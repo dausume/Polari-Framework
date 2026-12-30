@@ -10,3 +10,6 @@ from mech_fasteners.objects.fastener.MechToolBit import MechToolBit  # noqa: F40
 from mech_fasteners.objects.fastener.MechBitShank import MechBitShank  # noqa: F401
 from mech_fasteners.objects.fastener.MechBitHolder import MechBitHolder  # noqa: F401
 from mech_fasteners.objects.fastener.MechFastenerGenerator import MechFastenerGenerator  # noqa: F401
+from mech_fasteners.objects.fastener.MechPrintedPlastic import MechPrintedPlastic  # noqa: F401
+from mech_fasteners.objects.fastener.MechPrintedScrewRule import MechPrintedScrewRule  # noqa: F401
+from mech_fasteners.objects.fastener.MechPrintedScrewTest import MechPrintedScrewTest  # noqa: F401

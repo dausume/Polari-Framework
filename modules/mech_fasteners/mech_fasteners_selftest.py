@@ -283,6 +283,106 @@ soft = CS.coupling_seat(M, ball_d_mm=12, groove_pin_d_mm=6, ball_material='tool-
 check('a hard ball on an ordinary pin is judged by the pin', soft['status'] == 'contact-yields'
       and soft['contact']['judged_by'].startswith('steel_carbon'), soft.get('contact'))
 
+print('== printed screws ==')
+from mech.custom.fastening import thread_strip_area  # noqa: E402
+from mech_fasteners.custom import layer_angle as LA, print_layout as PL, printed_screw as PS, printed_screws as PQ, screw_clock as SC  # noqa: E402
+t0 = PS.thread_dims(8.0, 1.25, 0.0)
+check('a printed M8 with no gap has the basic profile (6.647 and 7.188 mm) and the nut thread area of the shared formula',
+      near(t0['root'], 6.6468, 1e-4) and near(t0['d2'], 7.1881, 1e-4)
+      and near(PS.strip_areas(t0, 10.0)['nut'], thread_strip_area(.008, .00125, .010)['value'] * 1e6, 1e-3))
+fa = PS.filled_area(6.0, 2, 0.5, 0.5, 0.5)
+check('two lines of 0.5 mm round a half-filled middle that carries half its share: pi / 4 (36 - 16 + 16 x 0.25)',
+      near(fa['area'], math.pi / 4 * 24))
+base_ = dict(d=8.0, pitch=1.25, gap=0.0, way='lying', walls=99, line_mm=0.4, infill=1.0, infill_share=0.5, head_d=16.0, head_h=8.8,
+             hole_d=8.3, recess=dict(kind='hex', s=8.0, depth=4.0))
+mm = dict(pull=40.0, shear_axis=20.0, shear_twist=20.0, crush=25.0, notch=1.25, mu=0.12, long_share=0.05)
+h_ = PS.holds(base_, mm, 12.0)
+core_ = math.pi / 4 * 6.6468 ** 2 * 32
+twist_ = math.pi / 16 * 6.6468 ** 3 * 16 / 1000
+into_ = (1.25 / 2 / math.pi + 0.12 * 7.1881 / 2 / math.cos(math.pi / 6)) / 1000
+clamp_ = 1 / math.sqrt(1 / core_ ** 2 + (into_ / twist_) ** 2)
+check('pull: core x 40 / 1.25; tightening: pull and twist in the core together; the recess: 25 x 64 x 4 / 4 = 1.6 N m',
+      near(h_['short_n'], core_, 1e-4) and near(h_['clamp_at_break_n'], clamp_, 1e-3) and near(h_['twists']['recess is crushed'], 1.6)
+      and near(h_['long_n'], 0.05 * core_, 1e-4), (h_['short_n'], core_, h_['clamp_at_break_n'], clamp_))
+hu = PS.holds(base_, dict(mm, pull=None, long_share=None), 12.0)
+check('a strength nobody states leaves pull and torque unknown, not zero', hu['short_n'] is None and hu['breaking_torque_nm'] is None
+      and hu['long_n'] is None and set(hu['not_stated']) == {'pull', 'long_share'})
+RK, _ = PQ.rule(M)
+for t_ in S.SEEDS['MechPrintedScrewTest']:
+    got, _ = PQ.strengths(M, '', t_['way']), 0
+    q_ = dict(base_, d=12.0, pitch=1.75, way=t_['way'], head_d=18.0, head_h=7.5, hole_d=13.0, recess=None)
+    c_ = PS.holds(q_, dict({k: v[0] for k, v in got.items()}, notch=RK['notch_' + t_['way']], mu=RK['friction']), 10.0)['clamp_at_break_n']
+    low_ = min(json.loads(t_['results_json']))
+    check('the published M12 bolts printed %s: the model (%.0f N) stays under the weakest piece (%.0f N), by no more than half' % (
+        t_['way'], c_, low_), 0.5 * low_ < c_ < low_, c_)
+sy = PQ.steady_stress(M, 723.16 / 8766.0, 30.0)
+s10 = PQ.steady_stress(M, 10.0, 30.0)
+check('steady stress: the law gives back the longest test (10 MPa at 723 h) and 2.8 MPa for 10 years, saying it is stretched 121 '
+      'times; above the test temperature there is no figure', near(sy['stress_mpa'], 10.0, 1e-6) and near(s10['stress_mpa'], 2.8055, 1e-3)
+      and near(s10['stretched'], 87660 / 723.16, 1e-6) and PQ.steady_stress(M, 10.0, 40.0)['stress_mpa'] is None)
+m8 = PQ.printed_screw(M, d_mm=8, pull_n=13, plastic='mpp-insignia-pla-red', file='yes')
+check('an M8 in a filament nobody measured: every strength borrowed and marked so, clamp counted as nothing, 13 N carried for years, '
+      'its drawing made', m8['ok'] and all(v['borrowed'] for v in m8['figures'].values()) and m8['clamp_counted_n'] == 0.0
+      and m8['carries_it'] is True and m8['file']['bytes'] > 1000 and near(m8['mass_g'], m8['volume_mm3'] * 1.24e-3))
+st_ = {(r_['size'], r_['way']): r_ for r_ in PQ.printed_screw_table(M)['rows']}
+check('lying beats standing at every size, and an M8 carries more than an M6', all(
+    st_[z, 'lying']['allowed_pull_years_n'] > 3 * st_[z, 'standing']['allowed_pull_years_n'] for z in ('M6x1', 'M8x1.25', 'M10x1.5'))
+      and st_['M8x1.25', 'lying']['allowed_torque_nm'] > 2 * st_['M6x1', 'lying']['allowed_torque_nm'])
+
+print('== the grain of a print ==')
+errs = []
+for r_ in S.SEEDS['MechPrintedPlastic']:
+    a_ = json.loads(r_['angles_json'])
+    if a_:
+        T_ = {k: json.loads(r_['strengths_json'])[v] for k, v in PL.KEYS.items()}
+        for pl_, key_ in (('strands', 'turned_in_layer_mpa'), ('layers', 'turned_across_layers_mpa')):
+            errs += [LA.pull_strength(T_, x_, pl_) / y_ - 1 for x_, y_ in zip(a_['angles_deg'], a_[key_])]
+check('28 measured strengths (bars pulled at seven angles in two planes, two ways of laying lines): the rule is %.1f %% off on average, '
+      '%.1f %% too high at worst' % (100 * sum(map(abs, errs)) / 28, 100 * max(errs)), len(errs) == 28 and sum(map(abs, errs)) / 28 < 0.035
+      and max(errs) < 0.08)
+TT = dict(along=40.0, across=30.0, layers=25.0, shear_in=20.0, shear_between=18.0)
+check('the rule gives back its own strengths: pulled along, across the strands, across the layers, sheared in the layer and between',
+      near(LA.pull_strength(TT, 0), 40) and near(LA.pull_strength(TT, 90, 'strands'), 30) and near(LA.pull_strength(TT, 90), 25)
+      and near(1 / LA.share(LA.tensor(dict(xy=1)), (0, 0, 1), 0, TT), 20) and near(1 / LA.share(LA.tensor(dict(zx=1)), (0, 0, 1), 0, TT), 18))
+iso = dict(along=30.0, across=30.0, layers=30.0, shear_in=30 / math.sqrt(3), shear_between=30 / math.sqrt(3))
+check('with no grain at all it is von Mises, whichever way the part lies', all(near(LA.share(LA.tensor(dict(xx=12, xy=5, zz=-4)), u_, 40.0, iso),
+      math.sqrt(0.5 * (12 ** 2 + 4 ** 2 + 16 ** 2) + 75) / 30) for u_ in ((0, 0, 1), (1, 0, 0), (0.5, 0.5, 0.7))))
+U_, k_ = LA.steady(TT, 0.05, 1.8)
+check('steady load: along the strands its share, at 45 degrees 1.8 times less', near(U_['along'], 2.0) and near(
+    LA.pull_strength(U_, 45, 'strands'), 2.0 / 1.8, 1e-6) and k_ > 1)
+ft = PL.print_lay(M, points=json.dumps([dict(point='bottom', xx=1.29), dict(point='top', xx=-1.29)]), tilt='no')
+fw = {(w_['build'], w_['pattern']): w_ for w_ in ft['ways']}
+check('a foot pulled along x at 1.29 MPa for years: strands along x carry it (1.29 x 2 / 2.81 = 0.92 used), the slicer\'s crossed 45 '
+      'degrees do not, standing on its end is worst', near(fw['z', 'along']['used'], 1.29 * 2 / 2.8055, 1e-3) and fw['z', 'along']['strands_deg'] == 0.0
+      and not fw['z', 'crossed']['holds'] and ft['worst']['build'] == 'x', {k: w_['used'] for k, w_ in fw.items()})
+nu = PL.printed_nut(M, d_mm=8)
+th_ = LA.threaded_hole(PS.thread_dims(8.0, 1.25, 0.0), 10.0, 16.0, TT, 'along')
+hoop_ = math.tan(math.pi / 6) / (math.pi * 7.1881 * 10) * (64 + 16) / (64 - 16)
+check('a wall round a thread as a thick ring: split at 25 MPa between layers over tan 30 / (pi d2 L) x (Ro2 + Ri2) / (Ro2 - Ri2); a '
+      'printed M8 nut of 16 x 10 mm is stronger than its screw both ways', near(th_['forces']['the wall splits'], 25 / hoop_, 1e-4)
+      and all(nu['stronger_than_its_screw'].values()), th_)
+
+print('== turning a screw to its grain ==')
+ck = SC.screw_clocking(M, d_mm=8, steady='no', file='yes')
+S_, _w, _y = PL.grain(M, '')
+check('the turn is worth nothing to a pull and shear in the layer over shear between them (25.5 / 22.1 = 1.154) to a side push',
+      near(ck['turn_is_worth']['side_push'], 25.5 / 22.1 - 1, 1e-6) and len({round(r_['pull_mpa'], 9) for r_ in ck['turns']}) == 1)
+check('0.1 mm along an M8 is 28.8 degrees; eight slots and two holes stop it every 22.5; the worst miss keeps over 90 % of the side strength',
+      near(ck['stops']['turn_per_0_1_mm_deg'], 28.8) and ck['stops']['step_deg'] == 22.5 and ck['stops']['keeps_of_side_strength'] > 0.9)
+check('a 3 mm peg half in the rim at 8 mm: crushed over 1.5 x 7.04 mm at 26.87 MPa = 2.27 N m, more than breaks the screw; the slotted head '
+      'is drawn closed', near(ck['peg']['holds_nm'], 1.5 * 7.04 * 26.87 * 8e-3) and ck['peg']['stronger_than_the_screw'] and ck['file']['bytes'] > 1000)
+sc_ = PF.scalloped(16.0, 3.0, 8)
+lens = lambda R1, a_: 2 * a_ ** 2 * math.acos(a_ / 2 / R1) / 2 * 1 + R1 ** 2 * math.acos(1 - a_ ** 2 / 2 / R1 ** 2) - a_ / 2 * math.sqrt(4 * R1 ** 2 - a_ ** 2)  # noqa: E731
+check('eight slots take eight lenses (where a 3 mm circle on the rim overlaps the head) off a 16 mm head', near(
+    PF.area(sc_, 5760), math.pi * 64 - 8 * lens(8.0, 1.5), 1e-4), (PF.area(sc_, 5760), math.pi * 64 - 8 * lens(8.0, 1.5)))
+gs = SC.grain_stitch(M, d_mm=8, area_mm2=400, count=2)
+gq = SC.grain_stitch(M, d_mm=8, area_mm2=400, count=2, steady='no')
+check('screws across weak layers: under steady load one gives more than the plastic it removes, in a short pull less; and two of them '
+      'still hold when the layers have parted', gs['pays'] and not gq['pays'] and near(gs['screws_alone_n'], 2 * m8['allowed_pull_years_n'], 1e-3))
+check('refused: no size, an odd size with no pitch, an unknown plastic, a face that is not one, a hole with no wall', all(not r_['ok'] for r_ in (
+    PQ.printed_screw(M), PQ.printed_screw(M, d_mm=7), PQ.printed_screw(M, d_mm=8, plastic='no'), PL.print_lay(M, points='[{"xx": 1}]', faces='up'),
+    PL.printed_nut(M, d_mm=8, outer_mm=8), SC.screw_clocking(M), SC.grain_stitch(M, d_mm=8), PL.print_lay(M))))
+
 print('== rows ==')
 ref = lambda cls: {r_['name'] for r_ in S.SEEDS[cls]}
 check('every bit names a drive and a shank that exist, every build a catalogue screw; every drive dimension has a source',
@@ -294,9 +394,17 @@ import mech_fasteners.mech_fasteners_basis as basis  # noqa: E402
 import inspect  # noqa: E402
 check('every seed row fits its class', all(set(r_) - {'_converge'} <= set(inspect.signature(
     getattr(basis, k).__init__).parameters) for k, v in S.SEEDS.items() for r_ in v))
-check('every analysis resolves and takes the inputs it lists', all(
-    set(json.loads(a_['params_json'])) <= set(inspect.signature(getattr(F, a_['callable_ref'].split(':')[1])).parameters)
+import importlib  # noqa: E402
+
+
+def _call(ref_):
+    mod, fn = ref_.split(':')
+    return getattr(importlib.import_module(mod), fn)
+
+
+check('every analysis (%d) resolves and takes the inputs it lists' % len(S.SEED_ANALYSES), all(
+    set(json.loads(a_['params_json'])) <= set(inspect.signature(_call(a_['callable_ref'])).parameters)
     | (set(F._SAY) | {'material_ref', 'material_condition'} if a_['name'] == 'mech-bit-holder-check' else set())
-    for a_ in S.SEED_ANALYSES) and len(S.SEED_ANALYSES) == len(S.SEED_SOLUTIONS) == 6)
+    for a_ in S.SEED_ANALYSES) and len(S.SEED_ANALYSES) == len(S.SEED_SOLUTIONS) == 13)
 print('%d/%d checks passed' % (_n - _bad, _n))
 sys.exit(1 if _bad else 0)

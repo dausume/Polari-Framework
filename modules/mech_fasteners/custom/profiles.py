@@ -205,6 +205,27 @@ def bending(profile, n=720):
     return dict(i_mm4=float(least), z_mm3=float(best_z), area_mm2=float(A))
 
 
+def scalloped(d, slot_d, slots):
+    """a round head with half-round slots in its rim, for pegs that sit half in the head and half in the part beside it"""
+    R, a = d / 2.0, slot_d / 2.0
+    e = 2 * math.asin(a / 2 / R)                                         # the slot's edge, where the two circles meet
+    if slots < 1 or 2 * e >= 2 * math.pi / slots:
+        raise ValueError('%d slots of %.3g mm do not fit round a %.3g mm head' % (slots, slot_d, d))
+
+    def f(n):
+        if n % (2 * slots):
+            raise ValueError('a head with %d slots needs a number of points divisible by %d' % (slots, 2 * slots))
+        m = n // (2 * slots)                                             # points from a slot's middle to the next land's middle
+        k = max(2, m // 2)
+        b = np.linspace(0, math.pi / 2 + e / 2, k, endpoint=False)       # round the slot, from its floor to its edge
+        x, y = R - a * np.cos(b), a * np.sin(b)
+        h = np.concatenate([np.arctan2(y, x), np.linspace(e, math.pi / slots, m - k + 1)])
+        r = np.concatenate([np.hypot(x, y), np.full(m - k + 1, R)])
+        t, q = np.concatenate([h[:-1], 2 * math.pi / slots - h[::-1][:-1]]), np.concatenate([r[:-1], r[::-1][:-1]])
+        return np.concatenate([t + i * 2 * math.pi / slots for i in range(slots)]), np.tile(q, slots)
+    return f
+
+
 def _on_circle(u0, m, R):
     """angle at which the line u = u0 + m t meets the circle of radius R"""
     a, b, c = 1 + m * m, 2 * u0 * m, u0 * u0 - R * R

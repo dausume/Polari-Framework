@@ -42,13 +42,17 @@
    "objects/fastener/MechToolBit",
    "objects/fastener/MechBitShank",
    "objects/fastener/MechBitHolder",
-   "objects/fastener/MechFastenerGenerator"
+   "objects/fastener/MechFastenerGenerator",
+   "objects/fastener/MechPrintedPlastic",
+   "objects/fastener/MechPrintedScrewRule",
+   "objects/fastener/MechPrintedScrewTest"
   ],
   "basis": [
    "mech_fasteners_basis"
   ],
   "seed": [
-   "mech_fasteners_seed"
+   "mech_fasteners_seed",
+   "mech_fasteners_printed_seed"
   ],
   "selftests": [
    "mech_fasteners_selftest"
@@ -58,8 +62,13 @@
    "custom/fasteners",
    "custom/hard_materials",
    "custom/holding",
+   "custom/layer_angle",
+   "custom/print_layout",
+   "custom/printed_screw",
+   "custom/printed_screws",
    "custom/profiles",
    "custom/ring_solid",
+   "custom/screw_clock",
    "custom/screw_solid"
   ]
  },
@@ -70,7 +79,10 @@
   "MechToolBit",
   "MechBitShank",
   "MechBitHolder",
-  "MechFastenerGenerator"
+  "MechFastenerGenerator",
+  "MechPrintedPlastic",
+  "MechPrintedScrewRule",
+  "MechPrintedScrewTest"
  ],
  "imports": [
   [
@@ -83,6 +95,9 @@
     "MechBitShank",
     "MechBitHolder",
     "MechFastenerGenerator",
+    "MechPrintedPlastic",
+    "MechPrintedScrewRule",
+    "MechPrintedScrewTest",
     "MECH_FASTENERS_CLASSES"
    ]
   ],

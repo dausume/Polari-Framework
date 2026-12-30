@@ -108,6 +108,9 @@ def screw_rings(p, n, per_pitch):
         k, R, c = head['k'], head['dk'] / 2, head.get('chamfer') or 0.0
         up = -k
         side = [ring(R - c, -k, n)] + ([ring(R, -k + c, n)] if c > 0 else []) + [ring(R, 0, n)]
+        if head.get('slots'):                                 # slots in the rim, the head's whole height
+            ts, rs = PF.scalloped(2 * R, head['slot_d'], int(head['slots']))(n)
+            side = [ring(np.minimum(rs, R - c), -k, n, ts)] + ([ring(rs, -k + c, n, ts)] if c > 0 else []) + [ring(rs, 0, n, ts)]
         start = 0.0
     elif form == 'button':
         k, R = head['k'], head['dk'] / 2
@@ -148,7 +151,7 @@ def screw_rings(p, n, per_pitch):
     fade = min((p.get('fade_pitches') or 0.0) * P, 0.5 * b) if form != 'none' else 0.0
     shank = []
     if side:
-        shank.append(ring(d / 2, start, n))
+        shank.append(ring(d / 2, start, n, side[-1]['th'] if head.get('slots') else None))
         if z_t > start + 1e-9:
             shank.append(ring(d / 2, z_t, n))
     shank += thread_rings(d, P, z_t, L, per_pitch, n, fade0=fade, chamfer1=True, chamfer0=form == 'none')

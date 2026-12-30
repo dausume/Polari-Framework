@@ -6,6 +6,7 @@ was read; what no open source gives is listed as not stated. The hard materials 
 """
 import json
 
+from mech_fasteners import mech_fasteners_printed_seed as printed
 from mech_fasteners.custom import hard_materials
 from polariNoCode import graph_builder as gb
 
@@ -372,6 +373,9 @@ _A = [
      'the exact least size at will, the smallest drive tip, and the holders that keep it.')]
 
 
+_A = [(n, 'fasteners:' + fn, p, d) for n, fn, p, d in _A] + printed.ANALYSES
+
+
 def _solution(name, params, desc):
     sol = name.replace('mech-', 'mech-run-', 1)
     graph = gb.solution(sol, gb.node('Start', 'DirectInvocation', {}, outs=[['Call']]),
@@ -387,7 +391,7 @@ def _solution(name, params, desc):
                                           'executionRights': 'invoker'}))
 
 
-SEED_ANALYSES = [dict(name=n, domain='mech_fasteners', callable_ref='mech_fasteners.custom.fasteners:' + fn, description=d,
+SEED_ANALYSES = [dict(name=n, domain='mech_fasteners', callable_ref='mech_fasteners.custom.' + fn, description=d,
                       params_json=json.dumps(p), enabled=True, is_prior=True, provenance_id=PROV, notes='arc mfn',
                       _converge=('callable_ref', 'description', 'params_json')) for n, fn, p, d in _A]
 SEED_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
@@ -395,7 +399,7 @@ SEED_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
 #: seed rows by class, for the analyses when no manager holds them
 SEEDS = {'MechDriveGeometry': SEED_DRIVES, 'MechCutterGeometry': SEED_CUTTERS, 'MechBitShank': SEED_SHANKS,
          'MechBitHolder': SEED_HOLDERS, 'MechToolBit': SEED_BITS,
-         'MechScrewBuild': SEED_BUILDS, 'MechFastenerGenerator': SEED_GENERATORS}
+         'MechScrewBuild': SEED_BUILDS, 'MechFastenerGenerator': SEED_GENERATORS, **printed.SEEDS}
 
 
 def _all(rows):
