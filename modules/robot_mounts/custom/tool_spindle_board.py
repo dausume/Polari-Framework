@@ -169,14 +169,37 @@ class BoardSpindle:
         if self.queue:                              # a command while the world runs: the bytes wait for the line
             self.pending += down
             return b''
-        up = bytearray()
-        for o in range(0, len(down), 32):
-            self.dev.rx(down[o:o + 32])
-            up += self.dev.poll(self.code)
-        for _ in range(20):
+        # outside the world's run (set-up, a docking): the board's ticks are COUNTED at the line's speed. The bytes go
+        # down bytes_per_tick a tick; the board is ticked until its answer has come (20 ticks at most), and the answer's
+        # own bytes take their ticks on the way up. A wait with nothing sent is one tick.
+        up, rd, got, n = bytearray(), LK.Reader(device_id=self.b['project']['link']['device_id']), 0, 0
+
+        def tick():
+            nonlocal got, n
             self.dev.tick()
-            up += self.dev.poll(self.code)
-        self.setup_ticks += 20
+            u = self.dev.poll(self.code)
+            n += 1
+            up.extend(u)
+            if any(k == 'answer' for k, _v in rd.feed(u)):
+                got = len(u)
+
+        for o in range(0, len(down), self.bytes_per_tick):
+            self.dev.rx(down[o:o + self.bytes_per_tick])
+            tick()
+        if not down:
+            tick()
+        else:
+            for _ in range(20):
+                if got:
+                    break
+                tick()
+            for _ in range(65536):              # a store under way is let end (the model's count of it, not a chip's writing time)
+                if self.dev.store.phase == FW.P_IDLE:
+                    break
+                tick()
+            for _ in range(-(-got // self.bytes_per_tick)):
+                tick()
+        self.setup_ticks += n
         return bytes(up)
 
     def prepare(self):
@@ -216,7 +239,7 @@ class BoardSpindle:
             self.dev.tick()
             up += self.dev.poll(self.code)
             self.codes.append(self.code)
-        self.ticks = now
+        self.ticks = max(self.ticks, now)         # a board that used ticks ahead of the world (a docking) stands till then
         self.host._take(bytes(up))
         self._note()
         a = self.dev.app
@@ -376,8 +399,10 @@ class HeadAtDock:
 
     The board does not sense which head sits in its dock: the HOST knows it (from the changer) and tells the board,
     here when that head's spindle is turned on: the head docked before is taken off the board (its loop must be
-    off) and this one's program run from its slot. Those exchanges take board time that is not on the world's
-    clock (as prepare()'s): `board_ticks` is how many each docking took.
+    off) and this one's program run from its slot. Those exchanges take board ticks, counted at the line's speed
+    (`board_ticks`, one entry a docking), and they are ON THE WORLD'S CLOCK: the board stands for as many world
+    ticks afterwards, so the 'on' and the speed that follow reach it that much later. The loop is off throughout
+    (docking is refused otherwise), so nothing the board drove in those ticks depended on what it read.
     Turning off, or a speed, for a head that is not the docked one is refused: it would act on another head's program."""
 
     def __init__(self, board, head):
@@ -395,7 +420,10 @@ class HeadAtDock:
                 b.dock(self.head)
             except ValueError as exc:
                 return str(exc)
-            self.board_ticks.append(b.setup_ticks - t0)
+            used = b.setup_ticks - t0
+            self.board_ticks.append(used)
+            if b.ticks is not None:             # on the world's clock: the board has used these ticks, so it stands until
+                b.ticks += used                 # the world has caught up, and what is sent next waits on the line till then
         return b.command(setpoint=setpoint, enable=enable)
 
     def _mine(self):

@@ -172,8 +172,9 @@ is refused. After a power cut the programs are still in their slots and the boar
 
 In a `ToolScene` every head of the dock gets its own view of the one board (`DockBoard.loop_for(head)`). The board
 does not sense which head sits in its dock: the host knows it from the changer, and turning a head's spindle on is
-what tells the board (the head docked before is left, this one's program run from its slot). Those exchanges take
-board time that is not on the world's clock. A stopped board's time now passes in the scene (`idle`), so the "off"
+what tells the board (the head docked before is left, this one's program run from its slot). Those exchanges are counted
+at the line's speed and are on the world's clock: the board stands that long (37 to 45 ms in the selftest, at a
+1 kHz tick and the selftest's line speed) before the "on" that follows reaches it. A stopped board's time now passes in the scene (`idle`), so the "off"
 still on its line reaches it; and a start the loop refuses leaves the loop off.
 
 On the chip (`tool_dock_board_avr_selftest`, board engines image): the dock project builds for the ATmega328P

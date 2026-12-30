@@ -405,36 +405,47 @@ tsd, wd, dbd = dock_scene(11)
 tsd.run(0.5)
 go2(tsd, 'dock')
 wd.screw = True
+def first_drive(seconds):
+    """Run on; -> how long after now the spindle is first driven."""
+    t0, seen = tsd.arm.now(), []
+    tsd.run(t0 + seconds, lambda s_: seen.append(s_.arm.now()) if wd.su != 0.0 and not seen else None)
+    return seen[0] - t0 if seen else None
+
+
 ra = tsd.work('dock', 0.8, 20.0, False)
-tsd.run(tsd.arm.now() + 4.0)
+lag_switch = first_drive(4.0)                     # the board had no head: the driver's program is switched to first
 drv_was, drv_su, drv_sa = dbd.docked, wd.su, wd.sa
 fa = tsd.finish('dock')
 tsd.run(tsd.arm.now() + 0.2)                     # the 'off' reaches the board over its line while the arm is still there
 off_after = dbd.report().get('enable')
 steps = [go2(tsd, 'rack_d'), tsd.put_down('rack_d')['ok'], go2(tsd, 'rack_n'), tsd.take('rack_n')['ok'], go2(tsd, 'dock')]
 wd.sa, wd.sw = 0.0, 0.0                          # the next fastener
+t_sw = dbd.ticks
 fast = tsd.work('dock', 0.8, 50.0, False)        # more speed than the nut runner's program allows
 fast_docked, fast_running = dbd.docked, tsd.changer.running
+stood = dbd.ticks - t_sw                         # how far ahead of the world the board's count stands: the switch
 tsd.run(tsd.arm.now() + 2.0)
 off_refused = dbd.report().get('enable')
 fin = tsd.finish('dock')                         # the dock lets the head go again before the next try
 tsd.run(tsd.arm.now() + 1.0)
 rn = tsd.work('dock', 0.8, 15.0, False)
-tsd.run(tsd.arm.now() + 4.0)
-view = tsd.spindles['nut']['loop']
+lag_on = first_drive(4.0)                         # the nut runner is already the board's head: only the 'on' and the speed go down
+view, dview = tsd.spindles['nut']['loop'], tsd.spindles['drv']['loop']
 check('ONE board at the dock behind two heads (rm-head-10), in the arm\'s tool scene: the driver works docked and seats its screw at the '
       '0.8 N m asked (%.2f rad in); it is stopped, put in its pocket and the nut runner taken and docked. Turning the nut runner on is what '
-      'tells the board which head it has: the driver\'s program is left and the nut runner\'s run from its slot (%d board ticks, not on '
-      'the world\'s clock). Asked 50 rad/s the board\'s loop refuses (outside that program\'s travel) and the scene stops the spindle and turns the loop off again; '
+      'tells the board which head it has: the driver\'s program is left and the nut runner\'s run from its slot: %d board ticks at the line\'s speed, ON '
+      'the world\'s clock (the board stands that long: the driver, switched to from no head in %d ticks, was first driven %.0f ms after it was turned on; '
+      'the nut runner turned on again with no switch, %.0f ms). Asked 50 rad/s the board\'s loop refuses (outside that program\'s travel) and the scene stops the spindle and turns the loop off again; '
       'asked 15 it runs, and though the job allows 0.8 N m the bit gets %.3f: the nut runner\'s own limit of 0.4. The dock takes the '
       'torque each time and the arm none'
-      % (drv_sa, view.board_ticks[0], abs(wd.su)),
+      % (drv_sa, view.board_ticks[0], dview.board_ticks[0], lag_switch * 1e3, lag_on * 1e3, abs(wd.su)),
       ra['ok'] and ra['spindle'] == 'applied' and drv_was == 'drv' and abs(drv_su - 0.8) < 1e-9 and fa['ok'] and off_after is False
       and steps == ['applied', True, 'applied', True, 'applied'] and 'refused by the spindle' in fast.get('spindle', '') and fast_docked == 'nut'
       and fast_running is None and off_refused is False and fin['ok'] and rn['ok'] and rn['spindle'] == 'applied' and dbd.docked == 'nut' and 0.38 <= abs(wd.su) <= 0.4 + 1e-9
-      and wd.on_arm_nm == 0.0 and set(wd.taken) == {'dock'} and len(view.board_ticks) == 1
+      and wd.on_arm_nm == 0.0 and set(wd.taken) == {'dock'} and len(view.board_ticks) == 1 and stood == view.board_ticks[0] and 20 <= view.board_ticks[0] <= 200 and 0 < lag_on < 0.05
+      and abs(lag_switch - lag_on - dview.board_ticks[0] * DT) <= 2 * DT
       and 'not the one docked' in tsd.spindles['drv']['loop'].command(setpoint=5.0),
-      (ra, drv_was, drv_su, fa, off_after, steps, fast, fast_docked, fast_running, fin, rn, dbd.docked, wd.su, wd.taken, view.board_ticks))
+      (ra, drv_was, drv_su, fa, off_after, steps, fast, fast_docked, fast_running, fin, rn, dbd.docked, wd.su, wd.taken, view.board_ticks, stood, lag_on, lag_switch, dview.board_ticks))
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
