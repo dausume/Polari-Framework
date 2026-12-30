@@ -299,6 +299,24 @@ def fits_printer(u, room_mm):
             '%.0f x %.0f x %.0f mm in %g x %g x %g mm' % (x, y, z, bx, by, bz) for k, (_, (x, y, z)) in parts(u).items()}
 
 
+def front_pull(f, rail_long, pull_n):
+    """One pull on the bar of a front plate (a FRONTS entry), for a moment, shared by its two posts. The posts stand on the web between the sunk middle and
+    the groove for the rail; from there the pull runs into the lips that hook behind the rail. rail_long: mm of rail in the groove.
+    -> dict(web_mm, shear_mpa: the web beside the posts, straight out of the plate, between its layers when it is printed on its back; bend_mpa: the web
+    as the 45 degree flanks spread the lips, along the layers; plate_mpa: the web bent between
+    a post lower than it and the lips; post_mpa: the posts pulled across their layers). No corner's stress raiser is counted."""
+    if not (pull_n > 0 and rail_long > 0):
+        raise ValueError('front_pull: a pull and a length of rail above 0')
+    web = f['plate_t'] - f['sunk'] - f['rail_out'] - f['rail_play']
+    if web <= 0:
+        raise ValueError('front_pull: the sunk middle opens into the groove')
+    lever = (f['rail_out'] + f['rail_play']) / 2.0 + web / 2.0
+    span = f['rail_wide'] + 2 * f['rail_play']               # the web's free height; a stiff post presses at its own upper and lower edge
+    free = max(0.0, (span - f['bar_h']) / 2.0)
+    return dict(web_mm=web, plate_mpa=6.0 * pull_n / 4.0 * free / ((f['post'] + 2 * free) * web ** 2), shear_mpa=1.5 * pull_n / (4.0 * f['post'] * web), bend_mpa=6.0 * pull_n / 2.0 * lever / (rail_long * web ** 2),
+                post_mpa=pull_n / (2.0 * f['post'] * f['bar_h']))
+
+
 def against(u, room_mm, sag_max_mm, plan):
     """Everything that speaks against this unit, in words: ruled out, over the planning figure, or not fitting the printers.
     [] = nothing held speaks against it (which is not yet 'it holds'); what is open is in checks()."""
