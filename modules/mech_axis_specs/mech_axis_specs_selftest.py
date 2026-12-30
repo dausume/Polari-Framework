@@ -251,12 +251,12 @@ check('at 6:1 the margin is 2.58 and the fall settles at 1.7 mm/s, 29 x under th
 E1 = run('mas-limiter-check', limiter='mas-limiter-picker-eddy-1to1')
 E4 = run('mas-limiter-check', limiter='mas-limiter-picker-eddy-4to1')
 check('hexaferrite pair (B_r 0.39 T, 5 mm each side, 4 mm gap): 0.279 T in the gap (upper bound); 4 poles of 100 '
-      'mm^2 at 25 mm on 3 mm aluminium: 0.00102 N m s/rad', E1['gap_flux_T'] == 0.2786
-      and E1['rotational_damping_Nms'] == 0.001019)
-check('directly on the 6.37 mm pulley it lets the 3 kg picker fall at 1.17 m/s -> FAILS the 300 mm/s target; '
-      'stepped up 4:1 the damping is 16 x (402 N s/m) and it falls at 73 mm/s (margin 4.1)',
-      E1['status'] == 'fails' and E1['terminal_speed_mm_s'] == 1170.584 and E4['load_damping_N_s_per_m'] == 402.12
-      and E4['terminal_speed_mm_s'] == 73.162 and E4['checks'][-1]['margin'] == 4.101)
+      'mm^2 at 25 mm on 3 mm aluminium (3.538e7 S/m, cited at pms-4): 0.00103 N m s/rad', E1['gap_flux_T'] == 0.2786
+      and E1['rotational_damping_Nms'] == 0.00103)
+check('directly on the 6.37 mm pulley it lets the 3 kg picker fall at 1.16 m/s -> FAILS the 300 mm/s target; '
+      'stepped up 4:1 the damping is 16 x (406 N s/m) and it falls at 72 mm/s (margin 4.1)',
+      E1['status'] == 'fails' and E1['terminal_speed_mm_s'] == 1158.012 and E4['load_damping_N_s_per_m'] == 406.49
+      and E4['terminal_speed_mm_s'] == 72.376 and E4['checks'][-1]['margin'] == 4.145)
 check('the eddy law is used only in its low-speed regime (pole speed 0.076 of critical) and its return-path '
       'factor and the one-way clutch stay named unknowns', E4['checks'][0]['ratio'] == 0.0758
       and E4['status'] == 'unknown' and any('return-path' in g for g in E4['gaps']))
