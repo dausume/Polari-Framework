@@ -29,7 +29,7 @@ from robot_mounts.custom import tool_scene_cases as C
 
 N = int(os.environ.get('AO_RANDOM_PLANS', '40'))
 SEED0 = int(os.environ.get('AO_RANDOM_SEED', '1'))
-ARGS = dict(dwell={}, settle_s=1.5, settled_rad=0.002, stalled_rad_s=0.01)
+ARGS = dict(dwell={}, settle_s=1.5, settled_rad=0.002, rest_s=0.05, stalled_rad_s=0.01)
 POLICY = {'refused': 'give_up', 'not-settled': 'resume', 'not-seated': 'resume', 'fault': 'give_up', 'event': 'give_up', 'timeout': 'give_up'}
 RESULTS = ('complete', 'refused on paper', 'gave up', 'rounds used up', 'not made safe')
 RACKS = ('rack_g', 'rack_d', 'rack_n')

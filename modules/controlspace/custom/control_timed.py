@@ -12,7 +12,8 @@ board is only timing, read from a ControlTimingProfile (control_timing):
   - THE STEADY LOAD IS CARRIED over every change of source, as the firmware does it (cs-15, ctl_app.c): the integral part
     of the outgoing controller's output is added to the carry, and the drive is the incoming controller's output plus
     the carry, inside the drive's full scale. The carry is 0 from off and after a restart;
-  - after a restart nothing is driven for the `restart-hold` time, then the loop holds on its core, or stays off, as
+  - after a restart nothing is driven for the `restart-drive` time (reset to the holding loop's first drive; NOT
+    `restart-hold`, which runs to the first report and is about ten periods longer), then the loop holds on its core, or stays off, as
     the profiled build states.
 
 The times are drawn once per simulation (control_timing.draw: n samples of every timing, the shortest and the longest
@@ -55,6 +56,7 @@ class TimedLoop:
         self._steps = {PROGRAM: tuple(step_of), CORE: tuple(core_step_of)}
         for src in (PROGRAM, CORE):
             TM.seconds(profile, 'step', *self._steps[src])          # refused here if the profile has no such timing
+        TM.seconds(profile, 'restart-drive')
         self.core_design = core
         self.core = CS.Controller(core)
         self.design, self.ctl = None, None
@@ -140,10 +142,11 @@ class TimedLoop:
         return plan
 
     def restart(self, t):
-        """The board restarts at t: nothing is driven until the restart-hold time has passed."""
+        """The board restarts at t: nothing is driven until the restart-drive time has passed (the profile's measured
+        time from the reset to the holding loop's first drive)."""
         self.output, self.pending, self.events, self.swapping = 0.0, [], [], False
         self.source, self.enable, self.carry = NONE, False, 0.0
-        self.down_until = t + self.take('restart-hold')
+        self.down_until = t + self.take('restart-drive')
         self.log.append((t, 'restart'))
         return self.down_until
 

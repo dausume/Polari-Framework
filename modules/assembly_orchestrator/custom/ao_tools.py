@@ -46,18 +46,19 @@ DWELLS = dict(take=('lock', 'unlock'), put_down=('seat', 'lock', 'unlock'), fini
 
 
 class ToolStepper:
-    def __init__(self, ts, dwell, settle_s, settled_rad, stalled_rad_s):
+    def __init__(self, ts, dwell, settle_s, settled_rad, rest_s, stalled_rad_s):
         """ts: the tool scene (or its paper()). dwell: {'seat' | 'lock' | 'unlock': seconds}, a missing one is not
-        stated. settle_s, settled_rad: a move is done when every joint is within settled_rad of its target, and
-        stopped ('not-settled') if that has not happened settle_s after the move's own time.
+        stated. settle_s, settled_rad, rest_s: a move is done when every joint has STAYED within settled_rad of its
+        target for rest_s (a joint that flies through its target is not there), and stopped ('not-settled') if that
+        has not happened settle_s after the move's own time.
         stalled_rad_s: the spindle speed below which, at the torque asked, a fastener counts as seated."""
-        for what, v in (('settle_s', settle_s), ('settled_rad', settled_rad), ('stalled_rad_s', stalled_rad_s)):
+        for what, v in (('settle_s', settle_s), ('settled_rad', settled_rad), ('rest_s', rest_s), ('stalled_rad_s', stalled_rad_s)):
             if v is None or not v > 0:
                 raise ValueError('ToolStepper: state %s (above 0)' % what)
         if settled_rad > ts.tol:
             raise ValueError('ToolStepper: settled_rad %g is wider than the scene\'s station tolerance %g: a move would count as done '
                              'where a station does not yet count the arm as there' % (settled_rad, ts.tol))
-        self.ts, self.dwell, self.settle_s, self.settled_rad, self.stalled = ts, dict(dwell), settle_s, settled_rad, stalled_rad_s
+        self.ts, self.dwell, self.settle_s, self.settled_rad, self.rest_s, self.stalled = ts, dict(dwell), settle_s, settled_rad, rest_s, stalled_rad_s
         self.paper = bool(getattr(ts, 'is_paper', False))
         self.not_stated, self.gen, self.step, self.rows, self.no_speed_limit = [], None, None, [], set()
 
@@ -106,6 +107,11 @@ class ToolStepper:
             if hasattr(arm, 'route'):
                 arm.route = None
             did.append('move ended; the arm holds where it was last told')
+        # a joint whose loop has gathered a push (against a jam, or something in the way) would lunge when the thing
+        # lets go: the push is taken off, as far as the arm can tell the push from the load (ArmScene.unwind)
+        eased = arm.unwind() if hasattr(arm, 'unwind') else []
+        if eased:
+            did.append('push taken off %s' % ', '.join(eased))
         if self.gen is not None:
             self.rows.append(dict(step=self.step['name'], kind=self.step['kind'], start_s=self.t0, seconds=arm.now() - self.t0,
                                   result='halted', why=''))
@@ -142,11 +148,12 @@ class ToolStepper:
                 yield
                 if arm.stopped:
                     return ('stopped', 'fault', arm.stopped)
-            end, off = arm.now() + self.settle_s, None
+            end, off, there = arm.now() + self.settle_s, None, None
             while True:
                 q = arm.pose()
                 off = max(abs(q[j] - target[j]) for j in arm.joints)
-                if off <= self.settled_rad and not arm.ramp:
+                there = (there if there is not None else arm.now()) if off <= self.settled_rad and not arm.ramp else None
+                if there is not None and arm.now() - there >= self.rest_s - 1e-12:
                     return ('done', dict(off_rad=off, speed_not_stated=list(arm.speed_not_stated)))
                 if arm.now() >= end - 1e-12:
                     return ('stopped', 'not-settled', '%.4g rad from its target %g s after the move\'s time (within %g rad asked)'
@@ -419,7 +426,8 @@ def make_safe(ts, device, back_seconds, back_profile):
     # (a board that restarted holds its joint where it came up, not where it was told: the arm gave way there)
     p_ = ts.station_pose.get(dock)
     held_off = p_ is not None and max(abs(ts.arm.loops[j].setpoint - p_[j]) for j in p_) > ts.tol
-    if (c.on_arm is None and c.mated != dock and ts.at(dock)) or held_off:
+    locked_on = c.mated == dock and c.on_arm is not None and c.on_arm == c.seated.get(dock)     # the dock holds the arm by its head
+    if (c.on_arm is None and c.mated != dock and ts.at(dock)) or (held_off and not locked_on):
         if dock not in ts.station_pose:
             raise ValueError("make_safe: no pose is stated for '%s'" % dock)
         if not back_seconds or not back_seconds > 0 or back_profile not in ('line', 'smooth'):
@@ -431,8 +439,27 @@ def make_safe(ts, device, back_seconds, back_profile):
     return steps
 
 
+def stand_again(ts, device, steps, done):
+    """A done move is only done while the arm still stands where it left it. After a stop the arm may not: a guard
+    trip puts a joint's setpoint where the joint is, a board that restarted holds where it came up. The steps left
+    would then be refused on paper for ever (the arm is not at the station they need), and nobody would move it.
+    steps: the plan; done: the names done, in the order they were done.
+    -> [the device's last done move, to be made again] when the arm is not held at that move's end; [] when it is,
+    when the device has done no move, or when the arm is at a station by its head and locked there."""
+    by = {s['name']: s for s in steps}
+    last = next((by[n] for n in reversed(done) if n in by and by[n]['device'] == device and by[n]['kind'] in ('move_to', 'path')), None)
+    if last is None:
+        return []
+    g = last['goal']
+    pose = g['pose'] if last['kind'] == 'move_to' else g['poses'][-1]
+    if max(abs(ts.arm.loops[j].setpoint - pose[j]) for j in pose) <= ts.tol:
+        return []
+    return [dict(name="safe: again to where '%s' left the arm" % last['name'], device=device, kind='move_to',
+                 goal=dict(pose=dict(pose), seconds=g['seconds'], profile=g['profile']))]
+
+
 def supervise(steps, on_stop, scenes, stepper_args, advance, now, max_s, policy, max_rounds, back, events=None, on_event=None, whose=None,
-              keep=None, standing=None, clear=None, held=None):
+              keep=None, standing=None, clear=None, held=None, plan_all=None, done_before=None):
     """A plan seen THROUGH: screened, run, and after a stop made safe and resumed, for as long as the stated policy
     says and no longer.
 
@@ -444,6 +471,8 @@ def supervise(steps, on_stop, scenes, stepper_args, advance, now, max_s, policy,
         states none, and make_safe then refuses if it needs one.
     standing, clear: the paper screen's standstill and clearance checks (screen), applied to every round's screen.
     held: the shared places as an earlier run left them held (recover), for a plan taken up again.
+    plan_all, done_before: for a plan taken up again, the whole plan and what was done before (so that the arm can be
+        brought back to where a move done BEFORE left it); None for a plan run from its start.
     After a stop, a joint whose board restarted is waited for until it is up again (waited_s); a joint that is then
     still not driven (no controller, loop off) ends the plan as 'not made safe', named in the round's not_driven.
     -> dict(result: 'complete' | 'refused on paper' | 'gave up' | 'rounds used up' | 'not made safe',
@@ -455,6 +484,7 @@ def supervise(steps, on_stop, scenes, stepper_args, advance, now, max_s, policy,
     if not isinstance(max_rounds, int) or max_rounds < 1:
         raise ValueError('supervise: max_rounds is a whole number, 1 or more')
     t0, rounds, left, held = now(), [], list(steps), dict(held or {})
+    plan_all, done_all = list(plan_all or steps), list(done_before or [])
     while True:
         rnd = dict(steps=[s['name'] for s in left])
         rounds.append(rnd)
@@ -490,6 +520,11 @@ def supervise(steps, on_stop, scenes, stepper_args, advance, now, max_s, policy,
             except ValueError as exc:
                 rnd['safe'] = {d: str(exc)}
                 return dict(result='not made safe', rounds=rounds, left=resume(left, o), time_s=now() - t0)
+        done_all += [n for n in o['done'] if n not in done_all]
+        gone = done_all
+        for d, ts in sorted(scenes.items()):
+            again = stand_again(ts, d, plan_all, gone) if not any(s['kind'] == 'move_to' for s in safe[d]) else []
+            safe[d] = safe[d] + [dict(s, after=[x['name'] for x in safe[d]]) for s in again]
         rnd['safe'] = {d: [s['name'] for s in v] for d, v in safe.items()}
         todo = [s for v in safe.values() for s in v]
         if todo:

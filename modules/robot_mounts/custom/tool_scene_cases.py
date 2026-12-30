@@ -37,6 +37,7 @@ class World:
         self.kg, self.sw, self.sa, self.su, self.screw = 0.0, 0.0, 0.0, 0.0, False
         self.on_arm_nm, self.taken = 0.0, []
         self.stuck = {}                 # joint -> True: it does not move (a jam), for tests of a move that does not arrive
+        self.held = lambda: False       # is the arm locked onto a head that a locked station holds? (set by cell())
         self.wall = {}                  # joint -> (at_rad, N m per rad): something in the way beyond that angle, that gives
         self.wall_nm = {j: 0.0 for j in PHYS}       # what it presses back with now
 
@@ -50,7 +51,7 @@ class World:
 
     def step(self):
         for j, p in PHYS.items():
-            if self.stuck.get(j):
+            if self.stuck.get(j) or self.held():        # a jam; or the dock's lock, which holds the arm by its head
                 self.w[j] = 0.0
                 continue
             ext = self.on_arm_nm if j == 'b' else 0.0
@@ -142,5 +143,7 @@ def cell(seed, velocity=None, on_arm='drv', encoder=False):
     ch = TH.Changer(CP, HEADS, STATIONS, {s: h for h, s in home.items() if h != on_arm}, on_arm=on_arm, free_run_torque_nm=None)
     sp = lambda h: dict(loop=db.loop_for(h), read=lambda: w.sw, drive=lambda v: setattr(w, 'su', v), reaction=w.reaction)
     ts = TS.ToolScene(arm, ch, {}, {k: v for k, v in POSE.items() if k != 'away'}, 0.002, w.set_carried, dict(drv=sp('drv'), nut=sp('nut')))
+    w.held = lambda: (ch.mated is not None and ch.seated.get(ch.mated) is not None and ch.on_arm == ch.seated[ch.mated]
+                      and bool(ch.station_locked.get(ch.mated)))
     arm.enable(True)
     return ts, w, db

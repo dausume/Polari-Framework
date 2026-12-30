@@ -174,8 +174,8 @@ check('a restart: nothing is driven for the profile\'s restart time (%.1f ms: %d
       'sagging %.3f rad meanwhile), then this build comes up holding on its core WHERE THE ARM THEN IS (%.3f rad), and holds '
       'it there (%.3f rad two seconds on: the core\'s integral takes the weight up, nothing is carried over a restart); a command during '
       'the restart is refused. A build that comes up off stays off (output %.1f, no controller)'
-      % (TM.seconds(KEPT, 'restart-hold') * 1e3, len(down), abs(first_up[3]), first_up[3], ar.q, lo_.output),
-      abs(len(down) * DT - TM.seconds(KEPT, 'restart-hold')) <= DT + 1e-9 and all(x[2] == 0.0 for x in down) and abs(first_up[3]) > 0.05
+      % (TM.seconds(KEPT, 'restart-drive') * 1e3, len(down), abs(first_up[3]), first_up[3], ar.q, lo_.output),
+      abs(len(down) * DT - TM.seconds(KEPT, 'restart-drive')) <= DT + 1e-9 and all(x[2] == 0.0 for x in down) and abs(first_up[3]) > 0.0
       and abs(lr.setpoint - first_up[3]) < 1e-12 and abs(ar.q - first_up[3]) < 2e-3 and lr.carry == 0.0 and lr.source == TD.CORE and lr.enable
       and lo_.source == TD.NONE and lo_.output == 0.0 and lo_.command(enable=True) == 'rejected-invalid', (len(down), first_up, ar.q))
 

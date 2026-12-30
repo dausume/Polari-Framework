@@ -206,7 +206,7 @@ def interpreter_alone(tmp):
 
 
 # ---------------------------------------------------------------- what the runs below measure, for the timing profile (cs-13)
-MEASURED = dict(step=[], turn={}, load={}, restart=None, sha=None, report_bytes=0)     # turn / load: (cycles, request bytes, answer bytes)
+MEASURED = dict(step=[], turn={}, load={}, restart=None, drive=None, sha=None, report_bytes=0)     # turn / load: (cycles, request bytes, answer bytes)
 
 
 def answer_ends(frames, cycles):
@@ -298,6 +298,7 @@ def scenario():
 
 
 def twin(tmp, P, ev, end_ms, tag='fw', extra=()):
+    """extra: more flags for the twin, or a function (build directory, symbols) -> them, for flags that need the built ELF"""
     d = os.path.join(tmp, tag)
     os.makedirs(d)
     for n, t in P['files'].items():
@@ -311,6 +312,8 @@ def twin(tmp, P, ev, end_ms, tag='fw', extra=()):
     nm = subprocess.run(['avr-nm', 'fw.elf'], capture_output=True, text=True, timeout=60, cwd=d).stdout
     sym = {m.group(2): int(m.group(1), 16) & 0xFFFF for m in re.finditer(r'^([0-9a-f]+) \w (\w+)$', nm, re.M)}
     first_adc = 2500
+    if callable(extra):
+        extra = extra(d, sym)
     argv = ['polari-avr-twin', '--hex', 'fw.hex', '--mcu', 'atmega328p', '--freq', str(F_CPU), '--free', '--seconds', '%g' % (end_ms / 1000.0),
             '--status-ms', '0', '--adc0-mv', str(first_adc), '--uart-out', 'uart.bin', '--uart-tx-log', 'tx.bin', '--sp-watch',
             '--watch', '0x%x/1=rx_lost' % sym['ctl_rx_lost'],
@@ -326,7 +329,7 @@ def twin(tmp, P, ev, end_ms, tag='fw', extra=()):
         else:
             argv += ['--adc-at', 'cycle=%d,ch=0,mv=%d' % (t * MS, v)]
     r = subprocess.run(argv, capture_output=True, text=True, timeout=600, cwd=d)
-    facts = {}
+    facts, edges = {}, []
     for line in (r.stdout + r.stderr).splitlines():
         if line.startswith('{'):
             try:
@@ -334,12 +337,14 @@ def twin(tmp, P, ev, end_ms, tag='fw', extra=()):
             except ValueError:
                 continue
             facts[j.get('t')] = j
+            if j.get('t') == 'wire-edge':           # --wire: every change of the source pin's driven level, with its cycle
+                edges.append(j)
     if r.returncode or 'scenario' not in facts or not os.path.exists(os.path.join(d, 'uart.bin')):
         return dict(error='twin: %s' % (r.stdout + r.stderr)[-1500:])
     log = open(os.path.join(d, 'tx.bin'), 'rb').read()
     return dict(uart=open(os.path.join(d, 'uart.bin'), 'rb').read(), cycles=[struct.unpack_from('<Q', log, i)[0] for i in range(0, len(log), 9)],
                 flash=sec.get('text', 0) + sec.get('data', 0), ram=sec.get('data', 0) + sec.get('bss', 0), scen=facts['scenario'],
-                bss_end=sym.get('__bss_end'), first_adc=first_adc)
+                bss_end=sym.get('__bss_end'), first_adc=first_adc, edges=edges, facts=facts)
 
 
 def code_of(mv):
@@ -526,11 +531,33 @@ def core_scenario():
     return ev, t + 1700, tags
 
 
+# the drive's two pins in this build's HAL (ctl_app_drive: the direction pin, then the duty): ATmega328P I/O addresses
+# PORTD 0x0B, OCR0A 0x27 (DS40002061B, register summary). PB0 is unused by this build: the direction pin is wired to it
+# only so that the twin reports every change of the pin's driven level with its cycle (--wire); the firmware is unchanged.
+DIR_PIN, DIR_WIRED_TO = 'PD7', 'PB0'
+DRIVE_HAL = ('#define HAL_DIR_SET_HIGH() HAL_GPIO_SET_HIGH_PD7()', 'do { PORTD |= _BV(7); }',
+             '#define HAL_DRIVE_PWM_SET_DUTY(level) HAL_PWM_SET_DUTY_PD6(level)', 'do { OCR0A = (uint8_t)((level)); }')
+DRIVE_MARKS = {}
+
+
+def drive_marks(d, _sym):
+    """The flags that observe the drive in the core run, from the built ELF: the direction pin wired out (every change of
+    its level, with the cycle), and the cycles from the one instruction that sets it high (sbi PORTD,7) to the one that
+    writes a computed duty (out OCR0A from a register other than r1, the zero register the start-up write uses)."""
+    lst = subprocess.run(['avr-objdump', '-d', 'fw.elf'], capture_output=True, text=True, timeout=120, cwd=d).stdout
+    DRIVE_MARKS['sbi'] = [int(a, 16) for a in re.findall(r'^\s*([0-9a-f]+):\t[0-9a-f ]+\tsbi\t0x0b, 7\b', lst, re.M)]
+    DRIVE_MARKS['out'] = [int(a, 16) for a, r_ in re.findall(r'^\s*([0-9a-f]+):\t[0-9a-f ]+\tout\t0x27, r(\d+)', lst, re.M) if r_ != '1']
+    flags = ['--wire', '%s:%s' % (DIR_PIN, DIR_WIRED_TO)]
+    if len(DRIVE_MARKS['sbi']) == 1 and len(DRIVE_MARKS['out']) == 1:
+        flags += ['--fn-cycles', '0x%x:0x%x' % (DRIVE_MARKS['sbi'][0], DRIVE_MARKS['out'][0])]
+    return flags
+
+
 def whole_core(tmp):
     P = H.project(at_restart='hold', design=H.CORE_PROPORTIONAL)
     CN = H.CORE['design']['name']
     ev, end_ms, tags = core_scenario()
-    got = twin(tmp, P, ev, end_ms, tag='core')
+    got = twin(tmp, P, ev, end_ms, tag='core', extra=drive_marks)
     if 'error' in got:
         check('the project that holds at restart builds for the ATmega328P and runs on the twin', False, got['error'])
         return
@@ -547,6 +574,21 @@ def whole_core(tmp):
         MEASURED['load'][H.DESIGNS[name]['name']] = [turnaround(ends, tags['at'], c) for c in cids]
     after_reset = [e for e, _k in every if e > tags['reset_ms'] * MS]
     MEASURED['restart'] = (after_reset[0] - tags['reset_ms'] * MS) if after_reset else None
+    # THE FIRST DRIVE AFTER THE RESET (restart-drive): the direction pin's first rise after the reset (only ctl_app_drive sets
+    # it high, at every control period whose output is not negative; start-up sets it low), plus the cycles from that sbi to
+    # the out that writes the duty, which the twin measured over every drive of the run (--fn-cycles)
+    reset0 = tags['reset_ms'] * MS
+    dir_edges = [e for e in got['edges'] if e['src'] == DIR_PIN]
+    rise = next((e['cycle'] for e in dir_edges if e['v'] == 1 and e['cycle'] > reset0), None)
+    fn = sc.get('fn_cycles') or {}
+    gap = fn.get('min') if fn.get('n') and fn.get('min') == fn.get('max') else None       # the same on every drive: so on the first
+    MEASURED['drive'] = (rise + gap - reset0) if rise is not None and gap is not None else None
+    MEASURED['drive_seen'] = dict(rise=rise, gap=gap, fn=fn, reset0=reset0, marks=dict(DRIVE_MARKS),
+                                  before=[e for e in dir_edges if rise is not None and e['cycle'] < rise][-1:],
+                                  resets=[r_['cycle'] for r_ in (sc.get('resets') or {}).get('list', [])],
+                                  wire=sc.get('wire'), conflict='wire-conflict' in got['facts'],
+                                  hal=all(t_ in P['files']['polari_hal_atmega328p.h'] for t_ in DRIVE_HAL),
+                                  ticks=P['core']['ticks'])
     check('the CORE CONTROLLER on the simulated chip, in the build that holds at restart: over %.1f s, with a program '
           'arriving while the loop runs, two changes of controller, a program that faults and a restart, every one of the '
           '%d whole frames the chip sent is EXACTLY the model\'s, byte for byte; what was left over (%d bytes) is the '
@@ -945,6 +987,15 @@ def timing_profile():
     if M['restart']:
         T.append(TM.entry('restart-hold', sec(M['restart']), 'from the reset to the last byte of the first report leaving (a build that holds at '
                           'restart; the loop holds from before that report), on %s; one measurement, no range' % on, cycles=M['restart']))
+    if M['drive']:
+        T.append(TM.entry('restart-drive', sec(M['drive']), 'from the reset to the holding loop\'s first drive (a build that holds at restart; '
+                          'the same run and build as restart-hold): the reset is the cycle it was asked at, the end is the cycle the duty '
+                          'register (OCR0A) is written by the first control period after it, observed as the first rise of the drive\'s '
+                          'direction pin PD7 after the reset (the twin wired it out and stamped each change of its level with its cycle; only '
+                          'the drive sets it high, start-up sets it low) plus the %d cycles from that pin write to the duty write, which the '
+                          'twin measured as the same on all %d drives of the run that set the pin high; the duty takes effect at the pin from the next PWM cycle '
+                          '(OCR0A is double-buffered), not in this number; on %s; one measurement, no range'
+                          % (M['drive_seen']['gap'], M['drive_seen']['fn']['n'], on), cycles=M['drive']))
     T.append(TM.entry('keep', None, 'not measured: the simulated chip finishes a write to its kept storage at once, a real one does not'))
     P = H.project(at_restart='hold', design=H.CORE_PROPORTIONAL)
     prof = TM.profile('atmega328p-bench-loop', None, None, None, 'atmega328p',
@@ -977,8 +1028,31 @@ def timing_profile():
           % (len(T), ', '.join(acts), swp['total_s'] * 1e3, swp['hold_s'] * 1e3, TM.swap(prof, '', 'select')['total_s'] * 1e3,
              TM.seconds(prof, 'restart-hold') * 1e3, proc * 1e3, rpt),
           kept == prof and len(M['step']) == 4 and set(acts) == set(TM.ACTIONS) - {'keep'} and TM.find(prof, 'keep')['seconds'] is None
-          and all(t['min_seconds'] is not None for t in T if t['action'] not in ('keep', 'restart-hold')) and 0 < proc < 0.01,
+          and all(t['min_seconds'] is not None for t in T if t['action'] not in ('keep', 'restart-hold', 'restart-drive')) and 0 < proc < 0.01,
           'kept profile differs' if 'error' not in kept else kept['error'])
+
+
+def restart_drive():
+    """From the reset to the first drive of the holding loop, against the reset to the first report (restart-hold): the
+    time a host-side model may count as 'nothing drives the joint' is the first, not the second."""
+    M, D = MEASURED, MEASURED.get('drive_seen') or {}
+    per = D.get('ticks', 0) * F_CPU // H.KNOBS['tick_hz']            # one core period in cycles, from the build's numbers
+    ms = lambda c: (c or 0) * 1e3 / F_CPU
+    before = D.get('before') or [{}]
+    check('RESTART TO DRIVE, in the build that holds at restart (the same run as restart-hold): reset at cycle %s, the holding '
+          'loop first drove its actuator %s cycles (%.3f ms) after it: the direction pin %s first rose at reset + %s cycles '
+          '(it was low before: its last change was to %s at cycle %s) and the duty register was written %s cycles later (the '
+          'same on all %s drives of the run that set the pin high); the first report\'s last byte left %s cycles (%.3f ms) after the reset. So the '
+          'core was driving the joint for %.3f ms of the %.3f ms a restart takes to be reported; 0 < restart-drive <= restart-hold'
+          % (D.get('reset0'), M['drive'], ms(M['drive']), DIR_PIN, (D['rise'] - D['reset0']) if D.get('rise') else None, before[0].get('v'),
+             before[0].get('cycle'), D.get('gap'), (D.get('fn') or {}).get('n'), M['restart'], ms(M['restart']),
+             ms((M['restart'] or 0) - (M['drive'] or 0)), ms(M['restart'])),
+          M['drive'] is not None and M['restart'] is not None and 0 < M['drive'] <= M['restart']
+          and D['hal'] and len(D['marks'].get('sbi', [])) == 1 and len(D['marks'].get('out', [])) == 1 and not D['conflict']
+          and D['resets'] == [D['reset0']]                                           # the one reset, at the cycle asked
+          and before[0].get('v') == 0 and before[0]['cycle'] < D['reset0'] + per            # low going in: no rise missed
+          and M['drive'] >= per,                                     # not before the core's first period could come due
+          D)
 
 
 have = shutil.which('avr-gcc') and shutil.which('simavr') and shutil.which('polari-avr-twin')
@@ -994,6 +1068,7 @@ else:
         whole_carry(tmp)
         whole_silence(tmp)
         timing_profile()
+        restart_drive()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

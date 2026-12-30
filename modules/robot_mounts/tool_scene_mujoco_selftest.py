@@ -358,7 +358,7 @@ PLAN = [_to('to the rack', 'rack', []), _at('take the driver', 'take', 'rack', [
              goal=dict(station='dock', torque_nm=BIT_NM, speed_rad_s=SP['speed'], let_go=True, until=dict(seated_within_s=5.0))),
         _at('release', 'finish', 'dock', ['drive the screw']), _to('back to the rack', 'rack', ['release']),
         _at('put the driver back', 'put_down', 'rack', ['back to the rack'])]
-ARGS = dict(dwell={}, settle_s=3.0, settled_rad=min(0.003, tsp.tol), stalled_rad_s=0.01)
+ARGS = dict(dwell={}, settle_s=3.0, settled_rad=min(0.003, tsp.tol), rest_s=0.05, stalled_rad_s=0.01)
 SCR = AT.screen(lambda: PL.Orchestrator(PLAN, 'halt_all'), {'arm': TS.paper(tsp)}, ARGS)
 WRONG = AT.screen(lambda: PL.Orchestrator([dict(s_, goal=dict(s_['goal'], torque_nm=BIT_NM * 50)) if s_['kind'] == 'work' else s_ for s_ in PLAN], 'halt_all'),
                   {'arm': TS.paper(tsp)}, ARGS)
@@ -500,7 +500,8 @@ check('THE FOLLOWING-ERROR GUARD on this arm. Over the 7-step plan, the largest 
       'at its effort). With the guard the plan stops as a %s %.2f s into the plan, at "%s", the joint\'s drive at its limit '
       'for %.2f s (%s, so its loop is %s); in the second after the trip the joints move %.4f rad at most and the jammed joint\'s '
       'drive averages %.0f %% of its effort, at its limit for %.3f s. With no guard it stops as %s %.2f s into the plan, '
-      'at "%s" tried %d times, the drive at its limit for %.2f s and in the second after for %.2f s (%.0f %% on average). '
+      'at "%s" tried %d times, the drive at its limit for %.2f s; the halt that follows then takes the push off (in the second '
+      'after: at its limit %.2f s, %.0f %% on average). '
       'With the guard TOLD WHAT THE TWIN SAYS the joint holds there (%.2f N m), the tripped loop is started again carrying just '
       'that: stopped as a %s at %.2f s, and in the second after the joint\'s drive averages %.1f %% of its effort (the load, no '
       'push), the joints moving %.4f rad at most'
@@ -512,7 +513,7 @@ check('THE FOLLOWING-ERROR GUARD on this arm. Over the 7-step plan, the largest 
          JT['trips'][0]['carried_nm'], JT['kind'], JT['at_s'], JT['held'] * 100, JT['moved']),
       LR['outcome']['complete'] and GR['outcome']['complete'] and not tsg.arm.trips and JG['kind'] == 'fault' and JJ in JG['why']
       and len(JG['trips']) == 1 and JG['trips'][0]['joint'] == JJ and JG['at_s'] < JU['at_s']
-      and JG['pushed_s'] < JU['pushed_s'] and JG['after_s'] < JU['after_s'] and JU['kind'] == 'not-settled' and not JU['trips']
+      and JG['pushed_s'] < JU['pushed_s'] and JG['after_s'] < 0.05 and JU['kind'] == 'not-settled' and not JU['trips']
       and JT['kind'] == 'fault' and len(JT['trips']) == 1 and JT['after_s'] == 0 and JT['moved'] < 0.02
       and abs(JT['held'] * EFFORT[JK] - abs(JT['trips'][0]['carried_nm'])) < 0.1 * EFFORT[JK],
       (LAG, LAG_G, tsg.arm.trips, JG, JU, JT))
@@ -636,9 +637,9 @@ check('A JOINT\'S BOARD RESTARTS on this arm (joint 2, the one that carries most
       'joint gives way %.3f rad and the tool point drops %.1f mm before the board\'s own controller, come up holding from rest, '
       'has the load (looked at for 2 s). Of that drop %.1f mm had happened when the board was up again, the joint then turning at '
       '%.2f rad/s: the rest is the controller catching a falling arm from rest, knowing nothing of the load. In a move, 1.5 s into the plan: the step ends at once as a fault ("%s"), the plan waits %.3f s for the '
-      'board, goes on from where the arm stands and is %s in %d rounds; the joint gave way %.3f rad, the tool point %.1f mm'
+      'board (the tool point %.1f mm lower by then), goes on from where the arm stands and is %s in %d rounds'
       % (RS['up'], RS['fell'], RS['drop'] * 1e3, RS['down_drop'] * 1e3, abs(RS['down_w']), list(rk[0].values())[0][:62] if rk and rk[0] else '', RV['rounds'][0].get('waited_s', float('nan')),
-         RV['result'], len(RV['rounds']), RP['fell'], RP['drop'] * 1e3),
+         RP['down_drop'] * 1e3, RV['result'], len(RV['rounds'])),
       RS['fell'] > 0 and RS['drop'] > 0 and RS['down_drop'] is not None and RS['down_drop'] <= RS['drop'] and rk and list(rk[0].values())[0].startswith("fault: joint '%s'" % J2)
       and 0 < RV['rounds'][0]['waited_s'] <= RP['up'] + 0.01 and RV['result'] == 'complete' and len(RV['rounds']) == 2
       and tsr.changer.on_arm is None, (RS, RP, RV['result'], rk, [r_.get('safe') for r_ in RV['rounds']]))

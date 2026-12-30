@@ -47,12 +47,12 @@ def hold_of(device, pose, kg):
 
 
 def stated(ts, **change):
-    return dict(dict(on_stop='continue_independent', stepper=dict(dwell={}, settle_s=1.5, settled_rad=0.002, stalled_rad_s=0.01),
+    return dict(dict(on_stop='continue_independent', stepper=dict(dwell={}, settle_s=1.5, settled_rad=0.002, rest_s=0.05, stalled_rad_s=0.01),
                      policy={'refused': 'give_up', 'not-settled': 'resume', 'not-seated': 'resume', 'fault': 'give_up', 'event': 'give_up', 'timeout': 'give_up'},
                      max_rounds=3, max_s=60.0, back={}, standing=dict(hold_of=hold_of, limit={'arm': dict(a=9.0, b=3.0)}), clear=None,
                      watches=[AT.ForceWatch(ts, 'arm', hold_of, dict(a=0.5, b=0.15), 1.0, 0.2)],
                      on_event=dict(new_object='stop', object_update='stop', camera_moved='pass', force_mismatch='stop', alignment_mismatch='stop'),
-                     whose=lambda e: 'arm'), **change)
+                     whose=lambda e: 'arm', who='the selftest', if_held='take over'), **change)
 
 
 def cell(seed):
@@ -195,6 +195,42 @@ with tempfile.TemporaryDirectory() as tmp:
           died and len(snap['held']) == 1 and list(snap['held']) == ['dock area'] and together == 0.0 and J2['result'] == 'complete'
           and J2['recovered']['interrupted'] == snap['running'] and a_.at('rack_d') == '' and b_.at('rack_d') == '' and a_.changer.running is None and b_.changer.running is None
           and J2['record']['rounds'][-1]['outcome']['held'] == {} and not os.path.exists(CK), (died, snap, together, J2['result'], J2['recovered'], J2['left']))
+
+# ---- ONE orchestrator a job: a second one is refused, or states that the first is dead and takes over
+with tempfile.TemporaryDirectory() as tmp:
+    CK, RECS = os.path.join(tmp, 'job.checkpoint.json'), os.path.join(tmp, 'runs.jsonl')
+    ts, w, db = cell(401)
+    seen = dict(refused='', second=None, at=None)
+
+    def slow():
+        """The first orchestrator's world step. 3 s in, a second orchestrator is started on the same job: first asking
+        to be refused if the job is held, then stating that the holder is dead (it is not: it is only slow)."""
+        ts.step()
+        if seen['at'] is None and w.t >= 3.0:
+            seen['at'] = w.t
+            seen['refused'] = bad(lambda: JB.run_job('the job', STEPS, {'arm': ts}, stated(ts, who='second', if_held='refuse'), ts.step, ts.arm.now, CK, RECS))
+            seen['second'] = JB.run_job('the job', STEPS, {'arm': ts}, stated(ts, who='second', if_held='take over'), ts.step, ts.arm.now, CK, RECS)
+            seen['t_second_done'] = w.t
+    try:
+        first = JB.run_job('the job', STEPS, {'arm': ts}, stated(ts, who='first', if_held='refuse'), slow, ts.arm.now, CK, RECS)
+    except JB.Superseded as exc:
+        first = exc
+    t_first_out = w.t
+    recs = JB.records(RECS)[0]
+    left_lock = bad(lambda: JB.run_job('x', STEPS[:1], {'arm': ts}, stated(ts, who='third', if_held='refuse'), ts.step, ts.arm.now,
+                                       os.path.join(tmp, 'other.json'), RECS))
+    check('ONE ORCHESTRATOR A JOB. 3 s into a job a second orchestrator is started on it. Asking to be refused if the job is held, '
+          'it is ("%s"). STATING that the holder is dead, it takes the job over: halts, makes safe, finishes the %d steps left. The '
+          'first was not dead, only slow: the next time it is about to keep where the plan stands it finds the job is no longer '
+          'its own and stops (%s: "%s"), %.3f s of the world after the second finished. (Between a takeover and its next checkpoint a '
+          'slow holder may still send what it was about to send: the lock fences the plan, not each command.) One run is in the record (the second\'s), the checkpoint and the lock are gone, and another job beside it is '
+          'not refused'
+          % (seen['refused'][10:58], len(seen['second']['record']['plan']) if seen['second'] else -1, type(first).__name__, str(first)[:42],
+             t_first_out - seen.get('t_second_done', 0.0)),
+          'is held by first' in seen['refused'] and seen['second'] and seen['second']['result'] == 'complete'
+          and seen['second']['recovered']['interrupted'] and isinstance(first, JB.Superseded) and t_first_out - seen['t_second_done'] <= 2 * C.DT
+          and len(recs) == 1 and recs[0]['stated']['who'] == 'second' and not os.path.exists(CK) and not os.path.exists(CK + '.lock')
+          and left_lock == '' and ts.changer.running is None, (seen, first, t_first_out, [r['result'] for r in recs], left_lock))
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 if __name__ == '__main__':

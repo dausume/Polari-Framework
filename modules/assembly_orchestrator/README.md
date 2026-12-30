@@ -62,7 +62,7 @@ they report (`controlspace.custom.control_actions`). `ao_loops` gives the compos
 the one order that is safe: take up a checkpoint an earlier orchestrator left (halt, make safe), see the plan through
 (screen every round, run, make safe, resume or give up by the stated policy) with the checkpoint kept at every step
 and events taken from the stated watches, append the run to the record, and remove the checkpoint only when the plan
-is complete. `stated` holds EVERY choice (`ao_job.STATED`); a check that is not wanted is stated as `None` and the
+is complete. One orchestrator a job: `who` and `if_held` are stated, the lock lies beside the checkpoint. `stated` holds EVERY choice (`ao_job.STATED`); a check that is not wanted is stated as `None` and the
 record says so.
 
     PYTHONPATH=.:.. python3 -m assembly_orchestrator.ao_job_selftest
@@ -90,6 +90,9 @@ Each row is carried by a selftest (the one named); "paper" is the screen before 
 | the arm runs into something that gives (the loop pushes through, the guard is content) | `ContactWatch` while it moves; `ForceWatch` once it stands | `force_mismatch` event; the move stops there (no retreat by itself) | `ao_tools` |
 | the twin sees something (new object, laser off its sensor) | the twin's events | stop or pass by kind, only the device it concerns | `ao_tools` |
 | the orchestrator dies | the board (host silence, cs-19); the checkpoint | the spindle stops by itself; the next orchestrator halts, makes safe and takes the job up | `ao_job`, `ao_job_random`, `control_vm_firmware` |
+| two orchestrators on one job | the job's lock (`ao_job.take_job`) | the second is refused, or STATES the first dead and takes over; a first that was only slow raises `Superseded` at its next checkpoint | `ao_job` |
+| a done move no longer holds (a guard trip or a restart moved the arm's setpoint) | `stand_again` after every stop and at recovery | the move is made again before the steps left are screened | `ao_job_random` |
+| a loop that gathered a push (jam inside the guard's band, something leaning on the arm) | the guard: a drive that stands at its limit; every halt (`unwind`) | `fault`; the push is taken off, the joint restarted carrying what the twin says it holds | `ao_tools`, `ao_job_random` |
 | the plan was changed between two runs of a job | the checkpoint's fingerprint | refused | `ao_job` |
 | a checkpoint or a record line that does not read | `run_job`, `records` | refused / reported as torn; never guessed at | `ao_job` |
 
@@ -101,7 +104,10 @@ Known and NOT caught (each is a decision or a piece of work, none is hidden):
   the arm unless something holds it, so nothing is built until that is decided.
 - **The guard is on the host**, not beside the loop on the board: a host that is slow sees a jam late.
 - **A sensor that freezes while the arm stands** reads as an arm that stands. One sensor a joint cannot tell.
-- **Two orchestrators at once on one job** (the first not dead, only slow).
+- **Between a takeover and its next checkpoint** a slow orchestrator may still send the one command it was about to
+  send: the lock fences the plan, not each command. Fencing every command needs the boards to know who their host is.
+- **An arm whose guard is not told the twin's holding torque** starts a tripped loop again from rest; it has to find
+  its load again and may trip in its next move (2 of 200 random jobs ended that way and stayed for a person).
 - **Something in the way that the twin has not seen** is felt only once the arm presses on it: as a jam (guard), as a
   drive beyond what a move takes (`ContactWatch`; its tolerance is three times an ordinary move's, so about 4 N m at
   the selftest's joint against 12 N m without it), or as a load once it stands. Nothing sees it BEFORE contact.

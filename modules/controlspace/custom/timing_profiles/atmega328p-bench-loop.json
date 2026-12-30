@@ -191,6 +191,17 @@
    "seconds": 0.1123500625
   },
   {
+   "action": "restart-drive",
+   "basis": "from the reset to the holding loop's first drive (a build that holds at restart; the same run and build as restart-hold): the reset is the cycle it was asked at, the end is the cycle the duty register (OCR0A) is written by the first control period after it, observed as the first rise of the drive's direction pin PD7 after the reset (the twin wired it out and stamped each change of its level with its cycle; only the drive sets it high, start-up sets it low) plus the 9 cycles from that pin write to the duty write, which the twin measured as the same on all 299 drives of the run that set the pin high; the duty takes effect at the pin from the next PWM cycle (OCR0A is double-buffered), not in this number; on simavr ATmega328P at 16000000 Hz, cycle counts; one measurement, no range",
+   "cycles": 173168,
+   "design": "",
+   "form": "",
+   "max_seconds": null,
+   "min_seconds": null,
+   "range_basis": "",
+   "seconds": 0.010823
+  },
+  {
    "action": "keep",
    "basis": "not measured: the simulated chip finishes a write to its kept storage at once, a real one does not",
    "cycles": null,

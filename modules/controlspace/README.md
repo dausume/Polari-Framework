@@ -164,6 +164,7 @@ seconds, each with its basis.
 | `select` | running a program out of the kept library |
 | `use-core`, `use-program` | going onto the compiled core and back |
 | `restart-hold` | from a restart to the first report |
+| `restart-drive` | from a restart to the holding loop's first drive (10.8 ms on the bench build; the first report is ten periods later). This, not `restart-hold`, is how long nothing drives the joint |
 | `keep` | storing a program in the kept library |
 
 - A timing that was not measured has seconds null and is refused when asked for; it is never read as 0.

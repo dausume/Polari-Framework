@@ -97,6 +97,7 @@ class ArmScene:
         self.speed_not_stated = []          # the joints of the last move that turned with no stated speed limit
         self.follow_rad, self.follow_for_s, self.load_of = {}, None, None      # guard(): how far a joint may stand from its setpoint, and for how long
         self.over_since, self.trips = {}, []           # joint -> since when it is beyond that; every trip, kept
+        self.full_since = {}                           # joint -> since when its drive stands at its limit
         self.guard_not_stated = list(self.joints)      # the joints with no stated following limit (all, until guard())
 
     # ---- a joint that does not follow
@@ -128,23 +129,61 @@ class ArmScene:
         self.follow_rad, self.follow_for_s, self.over_since, self.load_of = dict(follow_rad), float(for_s), {}, load_of
         self.guard_not_stated = [j for j in self.joints if j not in self.follow_rad]
 
+    def unwind(self):
+        """Take the push off the loops, the arm not in a move (after a halt): a loop that pressed against something
+        keeps what its integral part gathered, and the joint lunges when the thing lets go. A guarded joint whose
+        holding torque the twin states (guard's load_of) is started again where it IS, carrying just that. A joint
+        the twin says nothing about is started again from rest only if its drive stands at its limit (it is pushing,
+        and what it carried is not known); otherwise it is left alone: its integral part is all that holds its load.
+        -> the joints eased."""
+        eased = []
+        if self.ramp is not None:
+            return eased
+        for j in self.joints:
+            lp = self.loops[j]
+            if not lp.enable or lp.source == 'none' or lp.down_until is not None:
+                continue
+            known = None if self.load_of is None or j not in self.follow_rad else self.load_of(j, self.pose())
+            pushing = abs(lp.output) >= lp.drive_full * (1 - 1e-9)
+            if known is None and not pushing:
+                continue
+            if known is not None and abs(lp.output - known) <= 1e-9:
+                continue
+            y = self.read(j)
+            lp.command(enable=False)
+            lp.command(setpoint=min(max(y, self.spec[j]['lower_rad']), self.spec[j]['upper_rad']))
+            lp.command(enable=True)
+            if known is not None:
+                lp.carry = max(-lp.drive_full, min(lp.drive_full, float(known)))
+            eased.append(j)
+        return eased
+
     def _guard(self, t):
         for j, lim in self.follow_rad.items():
             lp = self.loops[j]
             if not lp.enable:
                 self.over_since.pop(j, None)
+                self.full_since.pop(j, None)
                 continue
             y = self.read(j)
             e = lp.setpoint - y
-            if abs(e) <= lim:
+            pushing = abs(lp.output) >= lp.drive_full * (1 - 1e-9)
+            # a drive that STANDS at its limit is pushing on something, however near its setpoint the joint is held
+            stalled = pushing and t - self.full_since.setdefault(j, t) >= self.follow_for_s - 1e-12
+            if not pushing:
+                self.full_since.pop(j, None)
+            if abs(e) <= lim and not stalled:
                 self.over_since.pop(j, None)
                 continue
-            if t - self.over_since.setdefault(j, t) < self.follow_for_s - 1e-12:
+            if not stalled and t - self.over_since.setdefault(j, t) < self.follow_for_s - 1e-12:
                 continue
-            pushing = abs(lp.output) >= lp.drive_full * (1 - 1e-9)
+            self.full_since.pop(j, None)
             moving = self.ramp is not None
-            why = "joint '%s' stood %.4g rad from its setpoint for %g s (%g rad is allowed)%s" % (
+            why = ("joint '%s' stood %.4g rad from its setpoint for %g s (%g rad is allowed)%s" % (
                 j, e, self.follow_for_s, lim, ', its drive at its limit: it was pushing against something' if pushing else '')
+                   if abs(e) > lim else
+                   "joint '%s': its drive stood at its limit for %g s, %.4g rad from its setpoint (inside the %g rad allowed): it is "
+                   "pushing against something that holds it there" % (j, self.follow_for_s, e, lim))
             self.trips.append(dict(time_s=t, joint=j, error_rad=e, limit_rad=lim, during='a move' if moving else 'standing', pushing=pushing, why=why))
             if moving:
                 self.ramp, self.stopped, self.route = None, why, None
