@@ -668,9 +668,9 @@ WALL_AT, WALL_K = float(WALL_DIR @ (X0 + X1)) / 2, 2000.0      # selftest choice
 C_QUIET, C_FOR = 0.3, 0.05                                      # selftest choices, as on the made-up cell
 
 
-def contact_run(seed, tol, wall):
+def contact_run(seed, tol, wall, twin=False):
     ts_, sim_ = prepared(seed)
-    ts_.arm.guard(dict.fromkeys(JOINTS, LIM), GUARD_S, None)
+    ts_.arm.guard(dict.fromkeys(JOINTS, LIM), GUARD_S, (lambda j, pose: hold_of('arm', pose, ts_.carried_kg())[j]) if twin else None)
     if wall:
         sim_.wall = (WALL_DIR, WALL_AT, WALL_K)
     cw_ = AT.ContactWatch(ts_, 'arm', hold_of, tol, C_QUIET, C_FOR) if tol else None
@@ -694,19 +694,22 @@ K_TOL = {j: 3.0 * max(kw0.worst[j], 0.05) for j in JOINTS}                      
 K1, kw1, _s1, _t1, _m1 = contact_run(16, K_TOL, False)
 K2, _kw2, s2, t2, m2 = contact_run(17, None, True)
 K3, kw3, s3, t3, m3 = contact_run(17, K_TOL, True)
+K4, kw4, s4, t4, m4 = contact_run(17, K_TOL, True, twin=True)
 e3 = K3['events']
 check('SOMETHING IN THE WAY of this arm that gives (%.0f N a metre, met half way to the rack; selftest choices). In the ordinary '
       'move the drives of joints 1..7 differ from what holds the arm at the pose it passes by at most %s N m; the contact watch '
       'is three times that at each joint and says nothing in an ordinary move. With the guard alone the arm %s: the tool point '
       'presses %.0f N into the thing, %.0f mm deep (stopped: %s). With the contact watch the move is stopped %.3f s after '
-      'touching ("%s"), the most it pressed %.0f N, %.0f mm deep, and it holds there pressing %.0f N'
+      'touching ("%s"), the most it pressed %.0f N, %.0f mm deep; but the arm then holds where it was last TOLD, which is further in, and a '
+      'second later presses %.0f N. With the guard told what the twin says each joint holds, the halt starts the loops again '
+      'where the arm IS, carrying just that: a second later it presses %.1f N'
       % (WALL_K, ' / '.join('%.2f' % kw0.worst[j] for j in JOINTS),
          'arrives' if K2['outcome']['complete'] else 'does not arrive', s2['peak'], s2['deep'] * 1e3,
          '; '.join(K2['outcome']['stopped'].values())[:70] or 'no', (e3[0]['time_s'] - s3['touched']) if e3 and s3['touched'] else float('nan'),
-         e3[0]['subject'] if e3 else '', s3['peak'], s3['deep'] * 1e3, m3.wall_n),
+         e3[0]['subject'] if e3 else '', s3['peak'], s3['deep'] * 1e3, m3.wall_n, m4.wall_n),
       K0['outcome']['complete'] and kw0.looks > 500 and K1['outcome']['complete'] and not K1['events']
       and s2['peak'] > 0 and e3 and e3[0]['kind'] == 'force_mismatch' and s3['peak'] < s2['peak']
-      and list(K3['outcome']['stopped'].values())[0].startswith('event: force_mismatch'),
+      and list(K3['outcome']['stopped'].values())[0].startswith('event: force_mismatch') and K4['events'] and m4.wall_n < m3.wall_n,
       (kw0.worst, K_TOL, K1['events'], s2, K2['outcome'], s3, e3[:1]))
 
 # ---- on request: the task at several move times, as figures for the physics side (TOOL_TASK_REPORT=1; not a check)
