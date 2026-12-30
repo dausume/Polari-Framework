@@ -103,7 +103,7 @@ def _dock(encoder):
                          'atmega328p', pins, knobs, VK.CAPS,
                          None if encoder else dict(value_at_zero_code=-64.0, value_at_full_scale=64.0,
                                                    source='selftest: -64 to +64 rad/s over the converter\'s range'),
-                         dict(value_at_full_duty=1.0, source='selftest: full duty means 1 N m at the bit'), dict(VK.LINK, loop_name='dock'),
+                         dict(value_at_full_duty=1.0, source='selftest: full duty means 1 N m at the bit'), dict(VK.LINK_STOPS, loop_name='dock'),
                          VK.BAUD_OP, VK.STORE,
                          encoder=dict(name='mt6701-ssi', measure='speed', turns_per_output_turn=(1, 1), direction=1, status_bad_mask=0b1000,
                                       bad_frames_max=3, dead_window=64, zero_count=0, source='selftest: an MT6701 on the spindle') if encoder else None)

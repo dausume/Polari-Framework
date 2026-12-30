@@ -99,6 +99,7 @@ class DeviceModel:
         self.tx, self.frames, self.count, self.skipped = bytearray(), 0, 0, 0
         self.last_command_id, self.last_result, self.design = 0, '', ''
         self.answer, self.answer_due, self.ask = None, False, None
+        self.quiet, self.silenced = 0, 0             # cs-19: periods on since a frame for this board was heard; times turned off
 
     # ---- the two handlers
     def rx(self, data):
@@ -117,6 +118,7 @@ class DeviceModel:
         for mt, dev, _seq, payload, ver in self.parser.feed(data):
             if dev != self.link['device_id']:
                 continue
+            self.quiet = 0                              # the host is there
             if mt == DV.MSG_TYPE:
                 self._command(payload, ver)
             elif mt == VM.PART_MSG_TYPE:
@@ -127,6 +129,14 @@ class DeviceModel:
             if not self.app.ticks_per_period:
                 self._due(self.link['idle_report_ticks'])
             elif self.app.tick_(code):
+                limit = self.link['host_silence_periods']
+                if limit != FW.NEVER:                   # cs-19, as ctl_link_period: on, and nobody there: off
+                    if not self.app.enable:
+                        self.quiet = 0
+                    else:
+                        self.quiet += 1
+                        if self.quiet >= limit:
+                            self.quiet, self.app.enable, self.silenced = 0, False, min(0xFFFFFFFF, self.silenced + 1)
                 self._due(self.link['report_every'])
         S = self.store
         S.poll(self.app)
@@ -374,6 +384,7 @@ class BoardLoop:
         self.spec = self.reader.state_spec
         self.next_id, self.seq = first_command_id, 0
         self.state, self.limits, self.answers, self.reports = None, (None, None), [], 0
+        self.last_frame = None                      # cs-19: the last command's frame, to be repeated while the loop is on
 
     def _take(self, data):
         for kind, vals in self.reader.feed(data):
@@ -406,8 +417,17 @@ class BoardLoop:
         if enable is not None:
             cmd['enable'] = bool(enable)
         self.seq += 1
-        self.poll(DV.command_frame(self.spec, self.seq, cmd, device_id=self.device_id))
+        self.last_frame = DV.command_frame(self.spec, self.seq, cmd, device_id=self.device_id)
+        self.poll(self.last_frame)
         return cmd['command_id']
+
+    def still_here(self):
+        """cs-19: the last command once more, byte for byte. The board answers a number it has answered and applies
+        nothing again; having heard a frame of its own, it does not count its host as silent. This is how a host
+        keeps a loop on without changing anything."""
+        if self.last_frame is None:
+            raise ValueError("loop '%s': no command has been sent yet, so there is none to repeat" % self.name)
+        self.poll(self.last_frame)
 
     def fits(self, design):
         """Can this board run `design` (control_sim.design_specs)? -> (prog, image). Refused with the reason if not: the

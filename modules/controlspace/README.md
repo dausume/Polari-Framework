@@ -101,6 +101,23 @@ without a step is not built). Holding means a position setpoint equal to the pre
 speed loop would hold the present speed, which is rarely what is wanted. The fault that hands over to the core is
 the arithmetic one only: a program that is wrong but does not overflow keeps running. No watchdog hand-over yet.
 
+### The host goes silent (cs-19)
+
+What a loop that is ON does when nobody talks to its board any more is stated in the build, with no default: the
+link's `host_silence_periods` is a number of control periods, or `'never'`.
+
+- A number: on, and no whole frame addressed to this board for that many periods, the loop is turned off (the drive is
+  0 from the next period). Nothing is latched: the next command that enables starts it from rest. Reports show a
+  loop that is off with its last command still answered `applied`, so the host knows it did not ask for that.
+- `'never'`: the loop runs on with no host. That is the right statement for a joint that must go on holding its place,
+  and the wrong one for a spindle.
+- Any frame with the board's id counts as heard. A host keeps a loop on, changing nothing, by saying its last command
+  again byte for byte (`BoardLoop.still_here()`): the board answers a number it has answered and applies nothing twice.
+  A frame for another board, or a damaged one, does not count.
+
+It is the link's own count (`ctl_link.h`), not the chip's watchdog timer: it catches a host that died or a line that
+broke, not firmware that hangs.
+
 ### Where the RAM goes, and the longest name (cs-12e)
 
 Most of this firmware's RAM is the link's: the receive buffer, the object being decoded, the frame being sent, and the

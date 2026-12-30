@@ -39,8 +39,8 @@ LINK = dict(K.LINK, loop_name='dock-a')
 HEADS = [dict(head=H_DRV, design=DRV, slot=0), dict(head=H_NUT, design=NUT, slot=1)]
 
 
-def build(heads=HEADS, rest=REST, store=K.STORE, dock='dock-a'):
-    return SB.build_dock(dock, rest, heads, 'atmega328p', K.PINS, K.KNOBS, K.CAPS, SENSOR, DRIVE, LINK, K.BAUD_OP, store)
+def build(heads=HEADS, rest=REST, store=K.STORE, dock='dock-a', link=LINK):
+    return SB.build_dock(dock, rest, heads, 'atmega328p', K.PINS, K.KNOBS, K.CAPS, SENSOR, DRIVE, link, K.BAUD_OP, store)
 
 
 B = build()
@@ -144,6 +144,51 @@ check('refused: a head the dock keeps no program for; docking a second head whil
       'not built by build_dock',
       'keeps no program' in bad(lambda: SB.DockBoard(B).dock('saw')) and 'undock it first' in bad(lambda: db2.dock('drv'))
       and 'holds no head' in bad(lambda: SB.DockBoard(B).undock()) and 'build_dock' in bad(lambda: SB.DockBoard(dict(B, rest=None))))
+
+# ---- cs-19: the board stops its spindle when its host is silent, and the host keeps it on by saying its last command again
+BQ = build(link=dict(K.LINK_STOPS, loop_name='dock-a'))
+QN = BQ['project']['link']['host_silence_periods']
+limit_s = QN * SP['period']
+dq, wq = SB.DockBoard(BQ), Spindle()
+dq.prepare()
+dq.dock('drv')
+dq.command(setpoint=20.0, enable=True)
+run(dq, wq, 2.0)                                    # eight times the limit
+kept_on = (wq.w, dq.repeats, dq.fault())
+dq.host_dead = True
+t0, t_off = wq.t, None
+while wq.t < t0 + 2 * limit_s:
+    wq.u = dq.advance(wq.t, wq.w)
+    if t_off is None and wq.u == 0.0:
+        t_off = wq.t - t0
+    wq.step()
+dq.host_dead = False
+run(dq, wq, 0.1)
+said = dq.fault()
+dq.command(enable=False)
+run(dq, wq, 0.1)
+cleared = dq.fault()
+dq.command(setpoint=20.0, enable=True)
+run(dq, wq, 1.0)
+dn, wn = SB.DockBoard(B), Spindle()                 # the build that states 'never'
+dn.prepare()
+dn.dock('drv')
+dn.command(setpoint=20.0, enable=True)
+run(dn, wn, 0.5)                                    # the command has reached the board
+dn.host_dead = True
+run(dn, wn, 2.0)
+check('THE HOST GOES SILENT (cs-19). A dock board built to turn its loop off after %d control periods (%.2f s) with no frame from '
+      'its host: over 2 s of work, eight times that, the host says its last command again every %d ticks (half the limit, so one '
+      'lost on the line does not stop the spindle; %d times) and the spindle holds %.2f of 20 rad/s with nothing reported wrong. '
+      'The host dies: %.3f s later the board has taken its drive to 0 by itself. A host that comes back hears it from the '
+      'reports ("%s"); it turns the loop off (nothing is then wrong) and on again, and the spindle runs (%.2f rad/s): nothing '
+      'was latched. The build that states \'never\' is sent no repeats (%d) and runs on with its host dead (%.2f rad/s after '
+      '2 s): that is what was stated for it'
+      % (QN, limit_s, dq.alive_ticks, kept_on[1], kept_on[0], t_off if t_off is not None else float('nan'), said[:90], wq.w, dn.repeats, wn.w),
+      abs(kept_on[0] - 20.0) < 0.3 and kept_on[1] >= 14 and kept_on[2] == '' and dq.alive_ticks == int(limit_s * K.KNOBS['tick_hz']) // 2
+      and t_off is not None and limit_s / 2 - 0.01 <= t_off <= limit_s + 0.01 and 'turned its loop off by itself' in said and cleared == ''
+      and abs(wq.w - 20.0) < 0.3 and dn.alive_ticks is None and dn.repeats == 0 and abs(wn.w - 20.0) < 0.3,
+      (kept_on, t_off, said, cleared, wq.w, dn.repeats, wn.w))
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

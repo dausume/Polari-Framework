@@ -160,8 +160,16 @@ class BoardSpindle:
         self.bytes_per_tick = max(1, k['baud'] // 10 // k['tick_hz'])        # 8 data bits, a start and a stop bit
         self.code, self.pending, self.queue, self.ticks, self.setup_ticks = self._reads(0.0), bytearray(), False, None, 0
         self.sent, self.answers, self.codes = [], {}, []
+        # cs-19: a board built to turn its loop off when its host is silent is kept on by the host repeating its last
+        # command, at HALF the board's limit (so that one repeat lost on the line does not stop the spindle). The
+        # limit is in control periods; the shortest period of any design this board runs gives the ticks.
+        q = ln['host_silence_periods']
+        periods = [d['period_s'] for d in [built.get('design'), built.get('rest')] + [p['design'] for p in built.get('programs', [])] if d is not None]
+        self.alive_ticks = None if q == FW.NEVER else max(1, int(q * min(periods) * k['tick_hz']) // 2)
+        self.on, self.since, self.repeats = False, 0, 0
 
     line_dead = False       # set True: the encoder's data line reads nothing (a broken wire): every frame is all zeros
+    host_dead = False       # set True: the HOST is gone (its program died, its line is cut): nothing more is sent to the board
 
     def _reads(self, speed):
         if self.angle is None:
@@ -169,8 +177,13 @@ class BoardSpindle:
         return 0 if self.line_dead else frame_of(self.b, self.angle())
 
     def fault(self):
-        """'' or what the board's latest report says is wrong (its loop is then off until the board is restarted)."""
+        """'' or what the board's latest report says is wrong: a fault (its loop is then off until the board is
+        restarted), or a loop this host turned on that the board has turned off by itself (cs-19)."""
         st = self.host.state
+        if (st is not None and self.on and st.get('status') == 'idle' and self.sent and st.get('last_command_id') == self.sent[-1]
+                and st.get('last_command_result') == 'applied'):
+            return ("the spindle board '%s' has turned its loop off by itself: it had heard nothing from its host for %s control periods "
+                    "(it runs again when it is turned on again)" % (self.b['project']['link']['loop_name'], self.b['project']['link']['host_silence_periods']))
         if st is not None and st.get('status') == 'fault':
             return "the spindle board '%s' reports a fault (its loop is off until it is restarted)%s" % (
                 self.b['project']['link']['loop_name'], ': it reads an encoder, and a run of frames could not be believed' if self.angle is not None else '')
@@ -224,10 +237,7 @@ class BoardSpindle:
         if st and st.get('last_command_id') in self.sent and st['last_command_id'] not in self.answers:
             self.answers[st['last_command_id']] = st.get('last_command_result')
 
-    # ---- what the scene calls
-    def command(self, setpoint=None, enable=None):
-        if not self.host.on_core:
-            return 'the board is not on its controller yet (prepare)'
+    def _send(self, setpoint, enable):
         self.queue = True
         try:
             self.sent.append(self.host.command(setpoint=setpoint, enable=enable))
@@ -235,7 +245,16 @@ class BoardSpindle:
             return str(exc)
         finally:
             self.queue = False
+        if enable is not None:
+            self.on = bool(enable)                  # what this host last asked: the board's own word is in its reports
+        self.since = 0
         return 'applied'
+
+    # ---- what the scene calls
+    def command(self, setpoint=None, enable=None):
+        if not self.host.on_core:
+            return 'the board is not on its controller yet (prepare)'
+        return self._send(setpoint, enable)
 
     def advance(self, t, measurement):
         """The world is at time t and the spindle turns at `measurement` rad/s. -> the torque at the bit now, N m."""
@@ -245,6 +264,13 @@ class BoardSpindle:
             self.ticks = now
         up = bytearray()
         for _ in range(now - self.ticks):
+            if self.host_dead:                      # nothing more comes from the host, not even what it had begun to send
+                del self.pending[:]
+            elif self.on and self.alive_ticks is not None:
+                self.since += 1
+                if self.since >= self.alive_ticks and not self.pending:
+                    self.pending += self.host.last_frame            # still here: the last command again, applied to nothing
+                    self.since, self.repeats = 0, self.repeats + 1
             if self.pending:
                 self.dev.rx(self.pending[:self.bytes_per_tick])
                 del self.pending[:self.bytes_per_tick]
@@ -396,14 +422,7 @@ class DockBoard(BoardSpindle):
     def command(self, setpoint=None, enable=None):
         if self.docked is None:
             return "no head is docked at '%s': there is no spindle to command" % self.b['dock']
-        self.queue = True
-        try:
-            self.sent.append(self.host.command(setpoint=setpoint, enable=enable))
-        except ValueError as exc:
-            return str(exc)
-        finally:
-            self.queue = False
-        return 'applied'
+        return self._send(setpoint, enable)
 
 
 class HeadAtDock:

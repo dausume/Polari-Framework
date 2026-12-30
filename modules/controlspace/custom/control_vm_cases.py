@@ -53,7 +53,11 @@ BAUD_OP = 'uart.set_baud_x2'
 # the link: a selftest's choices (a report every 10 control periods; with no program, every 100 ticks; a 64-byte ring)
 # name_max 32: a selftest's choice (cs-12e), above the slots' 24 so that a name a slot cannot keep still reaches the board;
 # the codec allows up to 63, at 31 more bytes in each of four buffers
-LINK = dict(loop_name='bench-loop', device_id=7, report_every=10, idle_report_ticks=100, rx_ring=64, name_max=32)
+# cs-19: host_silence_periods 'never': the bench cases run their loop for hundreds of periods with a host that says
+# nothing (they are about other things), which is this build's STATED choice; the silent-host stop has its own cases,
+# built with LINK_STOPS.
+LINK = dict(loop_name='bench-loop', device_id=7, report_every=10, idle_report_ticks=100, rx_ring=64, name_max=32, host_silence_periods='never')
+LINK_STOPS = dict(LINK, host_silence_periods=50)        # a selftest choice: 50 control periods with no frame for this board
 C3_PINS = dict(tick='', adc='', uart='', cpu='', store='', drive_pin='GPIO4', dir_pin='GPIO5')
 # the kept library (cs-12c): the chip's 1024 bytes of EEPROM as 4 slots of 256 bytes (a selftest's choice of layout)
 STORE = dict(bytes=1024, slots=4, slot_bytes=256, name_max=24,
@@ -61,9 +65,11 @@ STORE = dict(bytes=1024, slots=4, slot_bytes=256, name_max=24,
 
 
 
-def project(**core):
-    """The ATmega328P project of these cases. core: what to state otherwise about the core (at_restart='hold')."""
-    return FW.project('atmega328p', PINS, KNOBS, CAPS, SENSOR, DRIVE, link=LINK, baud_op=BAUD_OP, store=STORE, core=dict(CORE, **core))
+def project(link=None, **core):
+    """The ATmega328P project of these cases. core: what to state otherwise about the core (at_restart='hold').
+    link: another link than LINK (LINK_STOPS: the build that turns its loop off when its host is silent)."""
+    return FW.project('atmega328p', PINS, KNOBS, CAPS, SENSOR, DRIVE, link=LINK if link is None else link, baud_op=BAUD_OP, store=STORE,
+                      core=dict(CORE, **core))
 
 
 plain = lambda name, nodes, period=0.01: design(name, [('sp', 'setpoint', dict(lo=-1.0, hi=1.0, unit='rad'), []), ('y', 'measurement', dict(unit='rad'), []),

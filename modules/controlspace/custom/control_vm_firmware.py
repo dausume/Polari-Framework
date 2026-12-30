@@ -47,7 +47,8 @@ KNOBS = ('f_cpu_hz', 'tick_prescaler', 'tick_hz', 'adc_prescaler', 'adc_channel'
 BAUD_OPS = ('uart.set_baud', 'uart.set_baud_x2')
 #: name_max (cs-12e): the longest name (the loop's, a design's) this build holds, in bytes. It sizes the codec's structs and
 #: the frame buffers, which are most of the firmware's RAM
-LINK = ('loop_name', 'device_id', 'report_every', 'idle_report_ticks', 'rx_ring', 'name_max')
+LINK = ('loop_name', 'device_id', 'report_every', 'idle_report_ticks', 'rx_ring', 'name_max', 'host_silence_periods')
+NEVER = 'never'          # host_silence_periods: the loop runs on with no host (stated, never assumed)
 #: cs-12c, the kept library: how many bytes the chip's kept storage has (with where that is stated), how many slots, the
 #: bytes of each, and the longest design name a slot keeps
 STORE = ('bytes', 'slots', 'slot_bytes', 'name_max', 'source')
@@ -168,6 +169,12 @@ def link_checked(link, knobs):
         raise ValueError('device_id %r: 0 to 65535' % (link['device_id'],))
     _whole('report_every', link['report_every'])
     _whole('idle_report_ticks', link['idle_report_ticks'])
+    # cs-19: what a loop that is ON does when its host goes silent is stated: off after so many control periods with no
+    # frame for this board, or 'never' (a joint that must go on holding). There is no default: either is a decision.
+    if link['host_silence_periods'] != NEVER:
+        q = _whole('host_silence_periods', link['host_silence_periods'])
+        if q > 0xFFFFFFFF:
+            raise ValueError('host_silence_periods %r: at most %d' % (q, 0xFFFFFFFF))
     r = _whole('rx_ring', link['rx_ring'], 2)
     if r > 256 or r & (r - 1):
         raise ValueError('rx_ring %r: a power of two from 2 to 256 (the ring\'s indices are one byte each)' % r)
@@ -336,6 +343,8 @@ def project(soc, pins, knobs, caps, sensor, drive, link=None, baud_op=None, stor
             '/* the link */',
             '#define CTL_LINK_LOOP_NAME "%s"' % link['loop_name'], '#define CTL_LINK_DEVICE_ID %du' % link['device_id'],
             '#define CTL_LINK_REPORT_EVERY %dUL' % link['report_every'], '#define CTL_LINK_IDLE_REPORT_TICKS %dUL' % link['idle_report_ticks'],
+            '/* cs-19: the loop runs on with no host (stated) */' if link['host_silence_periods'] == NEVER
+            else '#define CTL_LINK_SILENCE_PERIODS %dUL   /* cs-19: on, and no frame for this board for so many periods: off */' % link['host_silence_periods'],
             ] + core_cfg + [
             '/* the kept library: %s */' % store['source'],
             '#define CTL_STORE_BYTES %dUL' % store['bytes'], '#define CTL_STORE_SLOTS %du' % store['slots'],

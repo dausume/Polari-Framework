@@ -200,6 +200,7 @@ int main(void)
         case 'S': printf("s %lu %u %u %lu %lu %u %u %u\n", (unsigned long)ctl_app.periods, (unsigned)ctl_app.behind, (unsigned)ctl_rx_lost,
                          (unsigned long)ctl_link.skipped, (unsigned long)ctl_link.frames, (unsigned)ctl_link.last_command_id,
                          (unsigned)ctl_app.load.have, (unsigned)ctl_app.refusal); break;
+        case 'Q': printf("q %lu %lu\n", (unsigned long)ctl_link.quiet, (unsigned long)ctl_link.silenced); break;
         case 'W': sscanf(p, "%lu", &a); sim.nv_write_polls = (unsigned)a; break;
         case 'U': sscanf(p, "%lu", &a); sim.nv_stuck = a; break;
         case 'F': sscanf(p, "%lu", &a); sim.nv[a] ^= 1u; break;
@@ -286,7 +287,7 @@ SCRIPT += load('boom')[0] + down(cmd(enable=True)) + down(cmd(setpoint=1.0)) + [
 
 def model(script, tx_log=None, proj=None):
     proj = proj or P
-    m = LK.DeviceModel(KNOBS, CAPS, P['scale'], P['link'], store=P['store'], core=proj['core'])
+    m = LK.DeviceModel(KNOBS, CAPS, P['scale'], proj['link'], store=P['store'], core=proj['core'])
     pos, out, tx = 0, [], bytearray()
 
     def one(tick):
@@ -327,11 +328,13 @@ def model(script, tx_log=None, proj=None):
             m.store.mem[int(arg)] ^= 1
         elif c == 'Z':                                     # a restart: RAM starts over, the kept storage stays
             old = m
-            m = LK.DeviceModel(KNOBS, CAPS, P['scale'], P['link'], tx_per_poll=old.tx_per_poll, store=P['store'], core=proj['core'], mem=old.store.mem,
+            m = LK.DeviceModel(KNOBS, CAPS, P['scale'], proj['link'], tx_per_poll=old.tx_per_poll, store=P['store'], core=proj['core'], mem=old.store.mem,
                                write_polls=old.store.write_polls, code=pos // 64)
             m.store.stuck, m.store.all_writes = old.store.stuck, old.store.all_writes
         elif c == 'D':
             out.append('d %d %d %d %s' % (m.store.all_writes, m.store.writes, m.store.phase, bytes(m.store.mem).hex()))
+        elif c == 'Q':                                     # cs-19: periods on with nothing heard, and times turned off for it
+            out.append('q %d %d' % (m.quiet, m.silenced))
         elif c == 'S':
             out.append('s %d %d %d %d %d %d %d %d' % (m.app.periods, m.behind, m.rx_lost, m.skipped, m.frames, m.last_command_id,
                                                       int(m.app.load.machine is not None), m.app.refusal))
@@ -713,6 +716,63 @@ check('the same hand-overs in the middle of moves on the bench mechanism (which 
       m5.app.carry != 0 and len({r_[0] for r_ in runs5[1][-200:]}) == 1 and all(r_[3] == 0 for r_ in runs5[1][-200:]) and m5.app.source == FW.SRC_CORE,
       (m5.app.carry, runs5[1][-3:]))
 
+
+# ---------------------------------------------------------------- the host goes silent (cs-19)
+PQ = C.project(link=C.LINK_STOPS)
+QN, QT = C.LINK_STOPS['host_silence_periods'], PQ['core']['ticks']        # the limit in periods; ticks a period on the core
+per = lambda n: 'T %d' % (n * QT)
+S6 = ['P 400', 'T 120'] + part('uc_6', step='use-core') + ['T %d' % (2 * QT)] + down(cmd(enable=True)) + [per(QN - 2), 'Q', per(4), 'Q', 'S']
+# turned on again and KEPT on by the last command said again, byte for byte, every 30 periods
+on_again = cmd(enable=True)
+S6 += down(on_again) + [per(2)] + down(cmd(setpoint=0.5))
+keep_frame = cmd(setpoint=0.5)
+S6 += down(keep_frame)
+for _ in range(8):
+    S6 += [per(30)] + down(keep_frame)
+S6 += ['Q', 'S']
+# what does NOT count as the host: a frame for another board, and a frame with a flipped bit
+other = cmd(setpoint=0.25, dev=DEV_ID + 1)
+broken = bytearray(keep_frame); broken[15] ^= 0x10
+for _ in range(3):
+    S6 += [per(20)] + down(other) + down(bytes(broken))
+S6 += ['Q', per(10), 'Q', 'S']
+# off: nothing is counted and nothing is latched; on again it runs
+S6 += [per(3 * QN), 'Q'] + down(cmd(enable=True)) + [per(5), 'Q', 'S']
+WANT6, m6 = model(S6, proj=PQ)
+q6 = [tuple(int(x) for x in w.split()[1:]) for w in WANT6 if w[0] == 'q']
+runs6, cur = [], []
+for w in WANT6:
+    if w[0] == 'p':
+        cur.append([int(x) for x in w.split()[1:]])
+    elif w[0] == 's':
+        runs6.append(cur)
+        cur = []
+on6 = [[r_[5] for r_ in run] for run in runs6]
+st6 = [v for k, v in LK.Reader(device_id=DEV_ID).feed(bytes.fromhex(WANT6[-1][2:])) if k == 'state']
+first_off = next(i for i, s_ in enumerate(st6) if i and st6[i - 1]['enable'] and not s_['enable'])
+ev = lambda **k: bad(lambda: FW.project(**dict(dict(soc='atmega328p', pins=PINS, knobs=KNOBS, caps=CAPS, sensor=SENSOR, drive=DRIVE, link=LINK, baud_op=BAUD_OP,
+                                                    store=STORE, core=CORE), **k)))
+check('THE HOST GOES SILENT (cs-19). What a loop that is ON does then is stated in the build, with no default: off after so many '
+      'control periods with no frame for this board, or \'never\' (every other case here: they run for hundreds of periods with '
+      'a silent host). Built with %d: turned on and left alone, the loop is still on after %d periods (%d counted) and off after '
+      '%d more (turned off %d time, the count back at 0): it ran %d periods, the last of them the one after which it was turned '
+      'off, and the drive is 0 from the next. Its reports show a '
+      'loop that is off (enable false, status %s) with the last command still answered \'applied\': the host knows it did not '
+      'ask for that. Turned on again and told its last command again every 30 periods (answered, applied to nothing), it runs '
+      '%d periods and is still on. A frame for another board and a frame with a flipped bit do not count: with only those it '
+      'goes off again (%d times in all). Off, nothing is counted and nothing is latched: on again, it runs. A link that does '
+      'not state it is refused, and so is 0'
+      % (QN, QN - 2, q6[0][0], 4, q6[1][1], sum(on6[0]) + 1, st6[first_off]['status'], sum(on6[1]), q6[3][1]),
+      q6[0] == (QN - 2, 0) and q6[1] == (0, 1) and sum(on6[0]) == QN - 1 and on6[0][-1] == 0 and all(r_[3] == 0 for r_ in runs6[0][QN:])
+      and st6[first_off]['status'] == 'idle' and st6[first_off]['last_command_result'] == 'applied'
+      and all(on6[1][2:]) and sum(on6[1]) >= 240 and q6[2][1] == 1 and q6[2][0] <= 1
+      and q6[3] == (0, 2) and q6[4] == (0, 2) and sum(on6[2]) == QN - 1 and on6[2][-1] == 0 and q6[5] == (0, 2) and q6[6] == (5, 2) and all(on6[3][-5:])
+      and '#define CTL_LINK_SILENCE_PERIODS %dUL' % QN in PQ['files']['ctl_app_cfg.h'] and 'CTL_LINK_SILENCE_PERIODS' not in P['files']['ctl_app_cfg.h']
+      and sorted(n for n in P['files'] if P['files'][n] != PQ['files'][n]) == ['ctl_app_cfg.h']
+      and 'host_silence_periods' in ev(link={k: v for k, v in LINK.items() if k != 'host_silence_periods'})
+      and 'at least 1' in ev(link=dict(LINK, host_silence_periods=0)) and 'at least 1' in ev(link=dict(LINK, host_silence_periods='soon')),
+      (q6, [sum(x) for x in on6], st6[first_off]))
+
 CC = shutil.which('cc') or shutil.which('gcc')
 if not CC:
     skipped.append('no C compiler on this host: the loop\'s C was NOT compared with its model')
@@ -748,6 +808,17 @@ else:
             check('and so does the build that holds at restart (the same files but the one stated line of its configuration)',
                   bh.returncode == 0 and got4 == WANT4 and sorted(n for n in P['files'] if P['files'][n] != PH['files'][n]) == ['ctl_app_cfg.h'],
                   (bh.stderr[:600], next(((i, g[:200], w[:200]) for i, (g, w) in enumerate(zip(got4, WANT4)) if g != w), (len(got4), len(WANT4)))))
+            open(os.path.join(tmp, 'ctl_app_cfg.h'), 'w').write(PQ['files']['ctl_app_cfg.h'])
+            exe_q = os.path.join(tmp, 'app_stops')
+            bq = subprocess.run([CC, '-std=c99', '-O2', '-Wall', '-Wextra', '-Werror', '-o', exe_q, os.path.join(tmp, 'host_main.c')],
+                                capture_output=True, text=True, timeout=120)
+            r6 = subprocess.run([exe_q], input='\n'.join(S6) + '\n', capture_output=True, text=True, timeout=120) if bq.returncode == 0 else None
+            got6 = r6.stdout.split('\n')[:-1] if r6 else []
+            check('and the C of the build that stops when its host is silent does what its model does over that scenario: every one '
+                  'of %d control periods, every byte sent and both counts at each of %d looks' % (sum(1 for w in WANT6 if w[0] == 'p'), len(q6)),
+                  bq.returncode == 0 and got6 == WANT6,
+                  (bq.stderr[:600], next(((i, g[:200], w[:200]) for i, (g, w) in enumerate(zip(got6, WANT6)) if g != w), (len(got6), len(WANT6)))))
+            open(os.path.join(tmp, 'ctl_app_cfg.h'), 'w').write(P['files']['ctl_app_cfg.h'])
             r2 = subprocess.run([exe], input='\n'.join(S2) + '\n', capture_output=True, text=True, timeout=120)
             got2 = r2.stdout.split('\n')[:-1]
             check('the kept library\'s C does what its model does over that whole scenario: the %d bytes it sends are the model\'s '

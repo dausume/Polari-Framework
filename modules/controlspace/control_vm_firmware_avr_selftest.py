@@ -811,6 +811,93 @@ def whole_carry(tmp):
           (chip, model, got['flash'], got['ram'], free))
 
 
+def whole_silence(tmp):
+    """The host goes silent (cs-19), on the chip: the build stated to turn its loop off after LINK_STOPS' number of control
+    periods with no frame for this board. What it sends depends on HOW MANY periods have run, so explain() (which applies
+    an event only when the next frame needs it, and knows no time) cannot hold it: the model is run in time instead, a tick
+    each millisecond with each frame at the millisecond it is given to the chip, as in whole_carry(). Both count periods
+    from the use-core frame; every later frame is given HALF A PERIOD after that phase, so it is whole on the chip before
+    its next period and heard in the same period by chip and model. A PROPORTIONAL core (see scenario())."""
+    P = H.project(link=H.LINK_STOPS, design=H.CORE_PROPORTIONAL)
+    QN, per_ms = P['link']['host_silence_periods'], P['core']['ticks'] * 1000.0 / H.KNOBS['tick_hz']
+    ids, seqs = iter(range(1, 60000)), iter(range(1, 60000))
+    ev, cid, at_ms = [], {}, {}
+
+    def cmd(t, tag, dev=H.DEV_ID, **k):
+        cid[tag], at_ms[tag] = next(ids), t
+        ev.append((t, 'rx', H.DV.command_frame(H.SSPEC, next(seqs), dict(command_id=cid[tag], **k), device_id=dev)))
+        return ev[-1][2]
+    U, half = 400, int(per_ms / 2)
+    ev.append((U, 'rx', LK.part_frame(H.PSPEC, next(seqs), dict(command_id=next(ids), design='', design_rev=0, step='use-core'), H.DEV_ID)))
+    cmd(U + 200 + half, 'on1', enable=True)                 # then left alone
+    cmd(U + 1100 + half, 'on2', enable=True)
+    keep = cmd(U + 1200 + half, 'keep', setpoint=0.5)
+    REPEAT = 30                                     # the scenario's choice: the last command again every 30 periods, 8 times
+    for k in range(1, 9):
+        ev.append((at_ms['keep'] + int(k * REPEAT * per_ms), 'rx', keep))
+    last_keep = at_ms['keep'] + int(8 * REPEAT * per_ms)
+    for k in range(1, 4):                           # a frame for another board every 20 periods: not the host
+        cmd(last_keep + int(k * 20 * per_ms), 'other%d' % k, dev=H.DEV_ID + 1, setpoint=0.25)
+    cmd(last_keep + int(2 * QN * per_ms), 'on3', enable=True)
+    end_ms = at_ms['on3'] + int(QN * per_ms / 2)
+    got = twin(tmp, P, ev, end_ms, tag='silence')
+    if 'error' in got:
+        check('the project that stops when its host is silent builds for the ATmega328P and runs on the twin', False, got['error'])
+        return
+    code = code_of(got['first_adc'])
+    m = LK.DeviceModel(H.KNOBS, H.CAPS, P['scale'], P['link'], store=P['store'], core=P['core'], held=True, code=code)
+    sent = bytearray()
+    for ms in range(end_ms):
+        for _t, _k, v in (e for e in ev if e[0] == ms):
+            for o_ in range(0, len(v), 32):             # as on the chip: the main loop runs while a frame arrives
+                m.rx(v[o_:o_ + 32])
+                sent += m.poll(code)
+        m.tick()
+        sent += m.poll(code)
+    frames, rest = split(got['uart'])
+    model_frames, _r = split(bytes(sent))
+    rd, at, seen = LK.Reader(device_id=H.DEV_ID), 0, []      # (ms the frame began leaving the chip, kind, values)
+    for f in frames:
+        for kind, vals in rd.feed(f):
+            seen.append((got['cycles'][at] / float(MS), kind, vals))
+        at += len(f)
+    states = [(t, v) for t, k, v in seen if k == 'state']
+    offs = [i for i in range(1, len(states)) if states[i - 1][1]['enable'] and not states[i][1]['enable']]
+    ons = [i for i in range(1, len(states)) if not states[i - 1][1]['enable'] and states[i][1]['enable']]     # on1, on2, on3
+    off1, off2 = (states[offs[0]] if offs else (0, {})), (states[offs[1]] if len(offs) > 1 else (0, {}))
+    p_off1, p_off2 = (off1[0] - at_ms['on1']) / per_ms, (off2[0] - last_keep) / per_ms
+    run2 = [s_ for t, s_ in states if at_ms['on2'] < t < off2[0]]
+    p_run2 = (states[offs[1] - 1][0] - at_ms['on2']) / per_ms if len(offs) > 1 else 0
+    others = [t for t, kind, _v in ev if kind == 'rx' and last_keep < t < off2[0]]       # given before it was reported off
+    within = lambda p: QN - 1 <= p <= QN + P['link']['report_every'] + 1   # given inside a period, off after QN; shown by the next report
+    check('THE HOST GOES SILENT, ON THE SIMULATED CHIP (cs-19), in the build stated to stop after %d control periods (%g ms) with '
+          'no frame for it: turned on (on its core) and left alone, its first report with the loop off began leaving %.1f ms '
+          '(%.1f periods) after the turn-on was given to it, saying enable false, status %s, last command %r. Turned on again and '
+          'sent its last command again, the same bytes, every %d periods, it stays on for %.1f periods (%d reports, every one '
+          'enabled, last command %r); with then only frames for another board (%d of them before it was reported off) it goes '
+          'off %.1f periods after the last of its own frames; turned on once more, it runs (%d reports since, enabled). Flash %d B, '
+          'static RAM %d B; no byte lost by the receiver (%d)'
+          % (QN, QN * per_ms, off1[0] - at_ms['on1'], p_off1, off1[1].get('status'), off1[1].get('last_command_result'), REPEAT,
+             p_run2, len(run2), run2[-1]['last_command_result'] if run2 else None, len(others), p_off2,
+             len(states) - ons[-1] if ons else 0, got['flash'], got['ram'], got['scen']['watches'][0]['final']),
+          len(offs) == 2 and len(ons) == 3 and within(p_off1) and within(p_off2) and off1[1]['status'] == 'idle'
+          and off1[1]['last_command_result'] == 'applied' and p_run2 > 8 * REPEAT and run2 and all(s_['enable'] for s_ in run2)
+          and all(s_['last_command_result'] == 'applied' and s_['last_command_id'] == cid['keep'] for s_ in run2[2:])
+          and len(others) >= 2 and states[ons[2]][0] > at_ms['on3'] and all(s_['enable'] for _t, s_ in states[ons[2]:])
+          and got['scen']['watches'][0]['final'] == 0,
+          (offs, ons, p_off1, p_off2, p_run2, len(others), off1[1], states[-1]))
+    check('and the chip\'s bytes over that run are EXACTLY the model\'s (control_vm_link.DeviceModel built with this project\'s '
+          'link, host_silence_periods %r, run a tick a millisecond with the %d frames at the times they were given): all %d '
+          'whole frames, byte for byte, and the %d bytes left over at the end of the run are the start of the model\'s next; '
+          'the model turned the loop off %d times for it, as the chip\'s reports show'
+          % (m.link['host_silence_periods'], len(ev), len(frames), len(rest), m.silenced),
+          m.link['host_silence_periods'] == QN == H.LINK_STOPS['host_silence_periods'] and bytes(sent).startswith(got['uart'])
+          and model_frames[:len(frames)] == frames and len(model_frames) - len(frames) <= 1 and m.silenced == 2 == len(offs)
+          and len(frames) > 40 and '#define CTL_LINK_SILENCE_PERIODS %dUL' % QN in P['files']['ctl_app_cfg.h'],
+          (len(frames), len(model_frames), len(rest), m.silenced,
+           next((i for i, (a_, b_) in enumerate(zip(frames, model_frames)) if a_ != b_), None)))
+
+
 def timing_profile():
     """The runs above, as the build's TIMING PROFILE (cs-13), held against the one kept in the repository."""
     from controlspace.custom import control_timing as TM
@@ -905,6 +992,7 @@ else:
         whole_core(tmp)
         whole_library(tmp)
         whole_carry(tmp)
+        whole_silence(tmp)
         timing_profile()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
