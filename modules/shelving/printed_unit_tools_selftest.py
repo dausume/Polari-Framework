@@ -67,7 +67,8 @@ check('SEVERAL WAYS TO MAKE ONE PART: within the stated ratios they are equivale
 # power law through three breaking times (Molina 2018, CC BY: 723 h at 10 MPa, 53 h at 20, 1.1 h at 30; 30 C) halved, and halved again across.
 # Not proven, and NOT a figure for the filaments Dustin has. No modulus after long load is held from an open source: the sag stays open.
 # Shear between layers 0.34 MPa (from Caminero 2019, CC BY), M6 printed lying 21 N steady, head 12 x 6.6 mm.
-PLAN = dict(along_mpa=1.4, across_mpa=0.7, shear_mpa=0.34, screw_n=21.0, e_long_mpa=None, source='econ 2026-12-30, planning only, from Molina 2018 (CC BY)')
+# use: Dustin 2026-12-30, "Give extra room to ensure longevity and to account for other situations"; the 0.75 is econ's choice, a knob.
+PLAN = dict(along_mpa=1.4, across_mpa=0.7, shear_mpa=0.34, screw_n=21.0, use=0.75, e_long_mpa=None, source='econ 2026-12-30, planning only, from Molina 2018 (CC BY)')
 SMALL = dict(P.FIRST)
 u = P.unit(**SMALL)
 s, k, m = P.sizes(u), P.checks(u, 1.0, PLAN), P.masses(u)
@@ -80,7 +81,7 @@ check('ONE UNIT FOR BOTH PRINTERS: every part fits, two drawers of 82 x 69 x 44 
 for name, (n, size) in P.parts(u).items():
     print('  %d x %-7s %.0f x %.0f x %.0f mm' % (n, name, *size))
 for name, v in k.items():
-    print('  %-20s %-11s %s' % (name, v['verdict'], v['what'] if v['value'] is None else '%.3g %s' % (v['value'], v['unit'])))
+    print('  %-20s %-11s %s' % (name, v['verdict'], v['what'] if v['value'] is None else '%.3g %s%s' % (v['value'], v['unit'], ' (%.0f %% of the plan)' % (100 * v['of_plan']) if 'of_plan' in v else '')))
 L_ = P.loads(u)
 print('  open drawer: front %.0f N, tail %.0f N' % (L_['front_n'], L_['rear_n']))
 print('%d/%d checks passed' % (sum(ok), len(ok)))

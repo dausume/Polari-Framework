@@ -44,7 +44,7 @@ NOT_MODELLED = ('a person pulling hard, or leaning, on an open drawer', 'more th
                 'wear of the grooves')
 
 #: the first unit (2026-12-30): for the Prusa CORE One and the Voron 0.2, M6 screws printed lying. Proposed, nothing printed yet
-FIRST = dict(inside_w=82.4, inside_d=69, inside_h=44, drawers=2, drawer_wall=2.4, drawer_floor=4, drawer_front=4, tail=30, flange_out=5, flange_t=14,
+FIRST = dict(inside_w=82.4, inside_d=69, inside_h=44, drawers=2, drawer_wall=2.4, drawer_floor=4.4, drawer_front=4, tail=30, flange_out=5, flange_t=17,
              bearing=12, play_side=.4, play_up=.3, side_t=14, land_t=16, top_t=12, step=5, mouth=6, back_t=5, back_play=.4, back_rim=3, end_gap=1,
              foot=40, foot_lap=60, sole_t=12, head_d=12, head_h=6.6, head_rim=1, head_under=5, side_print='standing')
 
@@ -145,17 +145,21 @@ def tipping(u):
 def checks(u, sag_max_mm, plan):
     """-> {name: dict(verdict, value, unit, what)}; verdict 'ruled out' | 'over plan' | 'within plan' | 'open' | 'ok'.
     sag_max_mm: the floor sag the caller accepts. plan: dict(along_mpa, across_mpa: the steady stress planned with; shear_mpa: steady shear
-    between layers; screw_n: steady pull on one screw; e_long_mpa: the modulus after long load, or None; source: where they come from)."""
+    between layers; screw_n: steady pull on one screw; use: the share of those figures a
+    part may take, above 0 up to 1 (room for a long life and for what was not foreseen: Dustin 2026-12-30); e_long_mpa: the modulus after long load, or None; source: where they come from)."""
     if not sag_max_mm > 0:
         raise ValueError('checks: state the sag you accept, above 0 mm')
-    if set(plan) != {'along_mpa', 'across_mpa', 'shear_mpa', 'screw_n', 'e_long_mpa', 'source'} or not plan['source']:
-        raise ValueError('checks: plan states along_mpa, across_mpa, shear_mpa, screw_n, e_long_mpa (or None) and their source')
+    if set(plan) != {'along_mpa', 'across_mpa', 'shear_mpa', 'screw_n', 'use', 'e_long_mpa', 'source'} or not plan['source']:
+        raise ValueError('checks: plan states along_mpa, across_mpa, shear_mpa, screw_n, use, e_long_mpa (or None) and their source')
     if not (all(plan[k] > 0 for k in ('along_mpa', 'across_mpa', 'shear_mpa', 'screw_n')) and (plan['e_long_mpa'] is None or plan['e_long_mpa'] > 0)):
         raise ValueError('checks: the planning figures are above 0')
+    if not 0 < plan['use'] <= 1:
+        raise ValueError('checks: use is the share of the planning figures a part may take, above 0 up to 1')
+    use = plan['use'] * (1 + 1e-9)
 
     def _stress(mpa, along, what):
         allowed = plan['across_mpa'] if along == 'across' else plan['along_mpa']
-        return dict(verdict='ruled out' if mpa >= BREAKS_MPA else 'over plan' if mpa > allowed * (1 + 1e-9) else 'within plan', value=mpa,
+        return dict(verdict='ruled out' if mpa >= BREAKS_MPA else 'over plan' if mpa > allowed * use else 'within plan', value=mpa,
                     unit='MPa', of_plan=mpa / allowed, along=along, what=what)
     s, l, m, t = sizes(u), loads(u), masses(u), tipping(u)
     q = l['contents_n'] / (u['inside_w'] * u['inside_d'])         # N/mm^2 on the floor
@@ -182,14 +186,14 @@ def checks(u, sag_max_mm, plan):
                                      'none is held for steady pressing')
     # the flange's root is sheared between its layers (drawer printed floor down); the peak of a parabola, 1.5 x the mean
     tau = 1.5 * side / (u['bearing'] * u['flange_t'])
-    out['flange shear'] = dict(verdict='over plan' if tau > plan['shear_mpa'] * (1 + 1e-9) else 'within plan', value=tau, unit='MPa',
+    out['flange shear'] = dict(verdict='over plan' if tau > plan['shear_mpa'] * use else 'within plan', value=tau, unit='MPa',
                                of_plan=tau / plan['shear_mpa'], along='between layers', what='drawer flange at its root')
     if u['foot'] > 0:
         # at worst the whole unit, one drawer full and out, is carried by the front edge of the foot
         on = l['contents_n'] + G * (sum(m.values()) + m['drawer'] * (u['drawers'] - 1))
         pull = on * u['foot'] / u['foot_lap'] / 2.0
         out['foot stress'] = _stress(6 * on * u['foot'] / (s['width'] * u['sole_t'] ** 2), 'along', 'front sole at the unit\'s face')
-        out['sole screw pull'] = dict(verdict='over plan' if pull > plan['screw_n'] * (1 + 1e-9) else 'within plan', value=pull, unit='N',
+        out['sole screw pull'] = dict(verdict='over plan' if pull > plan['screw_n'] * use else 'within plan', value=pull, unit='N',
                                       of_plan=pull / plan['screw_n'], what='each of two screws at the back of the front sole, screw printed LYING, '
                                       'tightening NOT counted')
     out['room for the head'] = dict(verdict='ok' if u['side_t'] >= u['head_d'] + 2 * u['head_rim'] - 1e-9 else 'ruled out',
@@ -214,6 +218,7 @@ def parts(u):
     return out
 
 
+#: no patented way of printing (Dustin 2026-12-30: "only open source or expired"): no offset (brick) walls, no plugs through the layers
 #: how each part must be printed for the planning figures to apply (econ's direction model, 2026-12-30): all solid
 PRINT_AS = {'drawer': 'floor down; lines along the outline at the flanges',
             'side': 'standing on its front or back edge; outline lines through the whole land between two grooves, no crossed fill there',
