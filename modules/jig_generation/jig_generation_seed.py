@@ -214,7 +214,7 @@ SEED_OWN_KNOB_SETS = [
          knobs_json=_j(NUT_CLIP), basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True,
          provenance_id=PROV, notes='assembly clip for the own spring split nut (D-msr-4)'),
     dict(name='knobs:STATION@' + STATION_VERSION, set_name='STATION', version=STATION_VERSION, knobs_json=_j(STATION),
-         basis='knob (stated). arm_miss_mm 3 and arm_tilt_deg 3 are isle\'s design targets, 2026-12-30, not measurements; turn_catch_deg and cone_share_seen (13 N sideways of a 20 N push, against 15.8 by the slope) from isle\'s MuJoCo runs of a 35 degree cone; the reaction factor is D-mfc-1',
+         basis='knob (stated). arm_miss_mm 3 and arm_tilt_deg 3 are isle\'s design targets, 2026-12-30, not measurements; entry_runs and turn_catch_deg are isle\'s MuJoCo runs, 2026-12-30; the reaction factor is D-mfc-1',
          supersedes_ref='', is_prior=True, provenance_id=PROV, notes='screw stations: socket, bush, dock, inserter'),
     dict(name='knobs:ARBOR@' + ARBOR_VERSION, set_name='ARBOR', version=ARBOR_VERSION, knobs_json=_j(ARBOR),
          basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True, provenance_id=PROV,
