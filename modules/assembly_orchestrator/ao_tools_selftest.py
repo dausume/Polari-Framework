@@ -379,5 +379,29 @@ check('STANDING STILL is its own check on paper (the physics side: a drive holds
       and "joint 'a'" in S_low['stands_over']['take nut runner'][0] and not S_low['refused']
       and S_none['ok'] and any("joint 'b'" in x and 'at rest' in x for x in S_none['not_stated']), (H_drv, H_nut, S_low['stands_over'], S_none['not_stated']))
 
+# ---- a wire laid along a finished route, as plan steps (robot_mounts wire_route): the made-up arm follows joint poses
+from robot_mounts.custom import wire_route as WR
+WP = WR.point
+ROUTE = WR.check('test-box', dict(kind='test wire', diameter_m=0.0012, least_bend_radius_m=0.005, stripped=True),
+                 [WP('t1', 'terminal', [0.0, 0.0, 0.0], holds_without_power='yes'),
+                  WP('c1', 'holder', [0.06, 0.0, 0.0], holder_ref='clip-a', holds_without_power='yes', bend_radius_m=0.006),
+                  WP('t2', 'terminal', [0.06, 0.05, 0.0], holds_without_power='yes')], 0.08, 'selftest: a made-up longest unheld span')
+ALONG = [[dict(a=0.8, b=0.0), dict(a=0.85, b=0.02), dict(a=0.9, b=0.04)], [dict(a=0.9, b=0.04), dict(a=0.95, b=0.1)]]
+LAY, lay_missing = WR.plan_steps(ROUTE, ALONG, 0.03, 'line', dict(holder=0.3), 'arm', after=['to the start'])
+WIRE = [to('to the start', 'away', [])] + LAY
+ts10, w10, _d10 = C.cell(71)
+ts10.run(0.5)
+S10 = screened(ts10, WIRE)
+R10, _s10 = carried_out(ts10, WIRE)
+S10bad = screened(ts10, [dict(WIRE[0], goal=dict(WIRE[0]['goal'], pose=C.POSE['dock']))] + LAY)
+check('a WIRE LAY as plan steps (a finished route of robot_mounts\' wire_route: two stretches, a clip between two terminals): a move '
+      'to the route\'s start, then one path a stretch at the stated speed and a wait at the clip. On paper it passes (%.2f s of '
+      'stated time; the terminal\'s seating time is not stated and is named); carried out, the %d steps complete and the arm ends '
+      'at the route\'s last pose (%.3f, %.3f). The same lay after a move to somewhere else is refused on paper: "%s"'
+      % (S10['time_s'], len(WIRE), w10.q['a'], w10.q['b'], S10bad['refused'].get(LAY[0]['name'], '')[:60]),
+      S10['ok'] and [s['kind'] for s in WIRE] == ['move_to', 'path', 'wait', 'path'] and lay_missing and any('terminal' in x for x in lay_missing)
+      and R10['outcome']['complete'] and abs(w10.q['a'] - 0.95) < 5e-3 and abs(w10.q['b'] - 0.1) < 5e-3
+      and not S10bad['ok'] and 'starts' in S10bad['refused'].get(LAY[0]['name'], ''), (S10, R10['outcome'], lay_missing, S10bad['refused']))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

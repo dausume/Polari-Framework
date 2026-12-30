@@ -80,5 +80,19 @@ check('the lay as task steps: one path per stretch at the stated 30 mm/s (%.1f, 
       [s[0] for s in steps] == ['path', 'wait', 'path', 'wait', 'path'] and abs(steps[0][2] - 2.0) < 1e-9 and steps[1] == ('wait', 0.5)
       and missing == ['how long seating the wire in a terminal takes'] and 'one list of poses' in bad(lambda: WR.lay_steps(R, poses[:2], 0.03, {})), (steps, missing))
 
+ps, pm = WR.plan_steps(R, poses, 0.03, 'line', dict(holder=0.5, terminal=0.8), 'arm', after=['at the start'], feed_speed_m_s=0.05)
+check('the lay as steps of the orchestrator\'s plan: %d steps for the three stretches (%s), each after the one before and the '
+      'first after the step it is told to follow; with both seating times stated nothing is left out. An UNFINISHED route is '
+      'not laid ("%s"), nor one of which something is not stated; an arm that would outrun the wire feed is refused; with no '
+      'feed speed stated that is named'
+      % (len(ps), '; '.join(p_['name'] for p_ in ps[:2]) + '; ...', bad(lambda: WR.plan_steps(hang, poses, 0.03, 'line', {}, 'arm'))[:80]),
+      [p_['kind'] for p_ in ps] == ['path', 'wait', 'path', 'wait', 'path', 'wait'] and ps[0]['after'] == ['at the start']
+      and ps[1]['after'] == [ps[0]['name']] and ps[2]['after'] == [ps[1]['name']] and ps[5]['goal'] == dict(seconds=0.8) and pm == []
+      and ps[0]['goal']['profile'] == 'line' and abs(ps[0]['goal']['seconds'] - 2.0) < 1e-9
+      and 'not finished' in bad(lambda: WR.plan_steps(hang, poses, 0.03, 'line', {}, 'arm'))
+      and 'not stated' in bad(lambda: WR.plan_steps(unk, poses, 0.03, 'line', {}, 'arm'))
+      and 'outrun' in bad(lambda: WR.plan_steps(R, poses, 0.03, 'smooth', {}, 'arm', feed_speed_m_s=0.04))
+      and any('feed' in x for x in WR.plan_steps(R, poses, 0.03, 'line', {}, 'arm')[1]), (ps, pm))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

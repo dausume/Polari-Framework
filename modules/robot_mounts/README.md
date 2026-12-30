@@ -191,7 +191,9 @@ holds the wire) or `bend` (the wire only turns, round a stated radius). `check(a
 max_unheld_span_m, span_source)` says whether the route is FINISHED: both ends at terminals, every holding point
 keeping the wire with no power and no tool, every bend no tighter than the wire's least bend radius, no stretch
 between holding points longer than the stated span. `tool_points` puts the route in the arm's frame for a stated pose
-of the assembly and a stated standoff; `lay_steps` gives one path per stretch and a stop at each holding point. The
+of the assembly and a stated standoff; `lay_steps` gives one path per stretch and a stop at each holding point. `plan_steps` gives the lay as steps of the orchestrator's plan (`assembly_orchestrator`
+`ao_plan` / `ao_tools`), for a finished route only: an unfinished one, or one with a figure not stated, is not laid,
+and an arm that would outrun the wire feed is refused. The
 holders' mechanical design is the physics side's: here they are only named.
 
     cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.wire_route_selftest
