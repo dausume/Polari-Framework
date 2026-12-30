@@ -934,7 +934,7 @@
     "material_origami",
     "mech_screw",
     "mech_fasteners"
-    ],
+   ],
    "wave": 4,
    "description": "Jigs as math-defined, hash-named generated designs: families, strategies (each with a hand and a machine route), versioned knob sets, designs and variants, and the work supports (benches, sawhorses, stands) and mount interfaces that hold them; the fold-clamp-leaf generator; coverage and migration-parity checks (arc jgn)",
    "tier": "optional"

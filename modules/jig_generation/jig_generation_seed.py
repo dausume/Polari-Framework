@@ -396,6 +396,11 @@ SEED_STATION_STRATEGIES = [
              generator='jig_generation.custom.fasten_station:fasten_jig', status='designed', knob='knobs:STATION@' + STATION_VERSION,
              physics=dict(covers=['stops, lugs and lock peg against the tightening torque', 'what the cone catches, wedging', 'error at the screw'],
                           not_covered=['the arm\'s springiness', 'wear', 'warping'])),
+    _planned('drill-sleeve', 'screw-station', 2, 'fasten', 'a sleeve on the bit of any hand drill that drops into the same socket or dock and lets the bit slide '
+             'out of the screw before it is home', 'the socket', 'driving many screws by hand; not for tightening', 'any hand drill, last turn by hand',
+             'an arm uses its own driver head in the same dock', _OWN + '; letting go by depth is how plasterboard screwdrivers work',
+             generator='jig_generation.custom.fasten_station:drill_adapter', status='designed', knob='knobs:STATION@' + STATION_VERSION,
+             physics=dict(covers=['reach of the bit, where it lets go'], not_covered=['the drill\'s torque on a screw that binds'])),
     _planned('pin-inserter', 'screw-station', 1, 'fasten', 'a barrel with the same two lugs carries two pegs or one pin; a screw pushes them out to a '
              'fixed depth', 'the socket: its stop sets the angle', 'pegs in a screw\'s rim, locating pins', 'turned by a hand screwdriver',
              'the same barrel on the arm\'s coupling, turned by its driver', _OWN, generator='jig_generation.custom.fasten_station:pin_inserter',
@@ -509,6 +514,10 @@ _A = (
       'sole_mm': 'part thickness', 'head_d_mm': 'head', 'bore_d_mm': 'free hole', 'pegs': 'yes | no', 'torque_nm': 'tightening', 'mirror': 'yes: the twin '
       'for the other hand'},
      'The jig plates for a flat part with a row of screws along each side: fences, a socket per screw, split where screws are too close.'),
+    ('jgn-drill-sleeve', 'drill_adapter',
+     {'size_mm': 'screw size', 'head_d_mm': 'head', 'bore_d_mm': 'free hole', 'hand_miss_mm': 'how far a hand misses (optional)', 'hand_tilt_deg': 'and leans'},
+     'A sleeve that rides on the bit of any hand drill and fits the same socket and dock: how far the bit must stand out, where it lets go of the screw, '
+     'what it catches, and a test of whether the dock helps by hand.'),
     ('jgn-pin-inserter', 'pin_inserter',
      {'size_mm': 'screw size of the station', 'kind': 'pegs (default) | pin', 'pin_d_mm': 'pin', 'pin_long_mm': 'pin', 'push_n': 'wanted push (blank = the knob)',
       'dock_on': 'yes: longer snout, through a dock', 'head_d_mm': 'head', 'bore_d_mm': 'free hole'},
@@ -530,7 +539,7 @@ SEED_JGN_ANALYSES = [dict(name=n, domain='jig_generation', callable_ref={'fold_c
                                                                     'clinch_cframe': 'jig_generation.custom.clinch_cframe:clinch_cframe',
                                                                     'toggle_press': 'jig_generation.custom.toggle_press:toggle_press',
                                                                     'unit_placement': 'jig_generation.custom.unit_placement:unit_placement',
-                                                                    **{f: 'jig_generation.custom.fasten_station:' + f for f in ('fasten_station', 'fasten_jig', 'pin_inserter')}}
+                                                                    **{f: 'jig_generation.custom.fasten_station:' + f for f in ('fasten_station', 'fasten_jig', 'pin_inserter', 'drill_adapter')}}
                           .get(fn, 'jig_generation.custom.jig_checks:' + fn),
                           description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV,
                           notes='arc jgn') for n, fn, p, d in _A]

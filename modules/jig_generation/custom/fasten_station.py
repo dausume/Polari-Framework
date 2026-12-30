@@ -11,6 +11,9 @@ similar as possible and/or the docks can just be attachments onto the handscrew 
   dock     a nose below, the same socket above, and a cone that catches an arm's miss. Added to the hand jig, nothing else changes
   inserter a nose with a snout that carries two pegs, or one pin, and a screw that pushes them out to a fixed depth: turned by a hand
            screwdriver or by an arm's screwdriver head
+  drill    a nose that turns freely on the bit of any hand drill (Dustin 2026-12-30: "docking adapters for standard hand-drills"): pushed in, not
+  sleeve   turned, because the drill's drag presses it against the socket's wrong-way stop. The drill's chuck lands on its top and the bit
+           then slides out of the screw a little before the screw is home, so the drill never tightens it; the last turn is by hand
   lock peg dropped through the nose's rim into the socket's stop, so that undoing a screw does not open the lock; a loop to hook a finger or
            a gripper through, nothing to pinch. The dock's own peg lies flush under its cone and is pushed out from below, plate in hand
 
@@ -28,7 +31,7 @@ VERSION = 'jgn-station-1'
 STATION = dict(fit_gap_mm=0.15, head_gap_mm=0.3, tube_wall_mm=1.6, lug_out_mm=2.4, lug_high_mm=3.0, ledge_mm=3.0, pilot_mm=6.0, wall_mm=2.0,
                lug_deg=60.0, turn_deg=90.0, enter_play_deg=6.0, rim_mm=4.0, shank_across_flats_mm=6.35, guide_gap_mm=0.2, guide_high_mm=26.0,
                paddle_mm=[56.0, 12.0], arm_miss_mm=3.0, arm_tilt_deg=3.0, catch_extra_mm=1.0, cone_from_axis_deg=35.0, plate_mm=4.0,
-               fence_mm=5.0, lug_out_of_size=0.4, lug_high_of_size=0.35, wall_of_size=0.3, lock_peg_of_size=0.5, fence_down_mm=20.0, fence_play_mm=0.2, edge_mm=3.0, peg_tip_of_size=0.3, peg_gap_mm=0.1,
+               fence_mm=5.0, lug_out_of_size=0.4, lug_high_of_size=0.35, wall_of_size=0.3, lock_peg_of_size=0.5, fence_down_mm=20.0, fence_play_mm=0.2, edge_mm=3.0, left_proud_mm=1.0, tip_gap_mm=0.3, peg_tip_of_size=0.3, peg_gap_mm=0.1,
                peg_push_n=20.0, snout_wall_mm=1.2, drive_screw_mm=12.0, drive_nut_flats_mm=20.4, drive_nut_high_mm=10.8, cap_mm=5.0, follower_mm=4.0,
                friction=0.3, reaction_factor=1.25, material='pla')
 NOT_MODELLED = ['the arm\'s springiness and the forces while a nose slides down the cone (isle\'s MuJoCo runs)', 'wear of the lugs over many screws',
@@ -225,6 +228,19 @@ def dock(k, i):
     return dict(spec=_cut(body, [cone] + socket_cuts(k, i, deep, rot=k['turn_deg']) + [_cyl(i['bore_r'], 0.0, foot + k['rim_mm'] + i['nose_long'] + 1),
                                                                    _cyl(i['peg'] / 2 + 0.1, 0.0, foot + k['rim_mm'] + 0.1, hole)]),
                 mouth_r_mm=mouth, wide_r_mm=wide, cone_deep_mm=deep, raises_mm=foot + k['rim_mm'], lifts_mm=i['high'] + k['rim_mm'], peg_long_mm=i['high'] + k['rim_mm'] + k['ledge_mm'])
+
+
+def drill_sleeve(k, i):
+    """sleeve and setting gauge. `tip` = how deep the bit may reach, from the socket's top: the screw's head stands that much proud when let go"""
+    r = k['shank_across_flats_mm'] / math.sqrt(3.0) + k['guide_gap_mm']
+    nk, top = neck(k), k['guide_high_mm']
+    body = _fuse(nose_solids(k, i) + [_cyl(i['lug_r'], -nk - 0.01, nk + 0.01), _cyl(i['socket_r'], -top, top - nk)])
+    tip = i['high'] - k['left_proud_mm']
+    past = dict(jig=tip - i['nose_long'], dock=tip + i['high'] + k['rim_mm'] - i['nose_long'])      # bit beyond the sleeve's lower end
+    deep = past['dock']
+    gauge = _cut(_fuse([_cyl(i['tube_r'], 0.0, deep + 4.0), _cyl(i['bore_r'] - k['tip_gap_mm'], deep + 3.5, 0.5 - past['jig'])]), [_cyl(r + 1.0, -1.0, deep + 1.0)])
+    return dict(sleeve=_cut(body, [_cyl(r, -top - 1.0, top + k['ledge_mm'] + 1.0), _cyl(i['bore_r'], k['ledge_mm'], i['nose_long'])]), gauge=gauge, past=past,
+                bit_out_of_chuck_mm={w: top + i['nose_long'] + v for w, v in past.items()}, guide_long_mm=top + k['ledge_mm'], guide_r_mm=r)
 
 
 def lock_peg(k, i):
@@ -462,6 +478,43 @@ def pin_inserter(manager=None, size_mm='', kind='', pin_d_mm='', pin_long_mm='',
                 grip='a rubber ring or a strip of foam in the snout keeps the pieces from falling: they weigh a tenth of a gram, but no grip is held or tested',
                 routes=dict(hand='load, put it in the socket, turn to the stop, turn the screw until it stops', machine='the same barrel on the arm\'s coupling, its screw '
                             'turned by the arm\'s driver'), not_modelled=NOT_MODELLED + ['the push a printed pin really needs: %g N is a KNOB' % k['peg_push_n']])
+
+
+@read_only
+def drill_adapter(manager=None, size_mm='', head_d_mm='', bore_d_mm='', hand_miss_mm='', hand_tilt_deg=''):
+    """analysis jgn-drill-sleeve"""
+    q, why = _setup(manager, size_mm, head_d_mm, bore_d_mm, False)
+    if why:
+        return dict(ok=False, error=why)
+    k, i, scr = q['k'], q['i'], q['scr']
+    if k['left_proud_mm'] >= scr['recess']['depth']:
+        return dict(ok=False, error='left %.3g mm proud, the bit would never have reached into a recess %.3g deep' % (k['left_proud_mm'], scr['recess']['depth']))
+    d = drill_sleeve(k, i)
+    lean = math.degrees(math.atan(2 * k['guide_gap_mm'] / d['guide_long_mm']))
+    miss, tilt = _num(hand_miss_mm), _num(hand_tilt_deg) or 0.0
+    caught = {w: catches(k, i, w == 'dock', miss or 0.0, tilt, 0.0) for w in ('dock', 'bare socket')}
+    out = dict(ok=True, design=_name(q, 'drill-sleeve'), version=VERSION, size_mm=q['d'], parts=dict(sleeve=dict(spec=d['sleeve'], quantity=1), gauge=dict(spec=d['gauge'], quantity=1)),
+               fits='any drill that takes a 1/4 inch hexagon bit or bit holder; nothing is fixed to the drill',
+               bit=dict(tip=scr['recess'].get('bit'), out_of_chuck_mm=d['bit_out_of_chuck_mm'], beyond_the_sleeve_mm=d['past'],
+                        set_by='the gauge: its hollow end for use with the dock, its stepped end without'),
+               lets_go=dict(head_left_proud_mm=k['left_proud_mm'], turns_left=k['left_proud_mm'] / _pitch(q), finish_by_hand_at_nm=scr['allowed_torque_nm']),
+               leans_at_most_deg=lean, catches=caught,
+               screw_breaks_at_nm=scr['breaking_torque_nm'],
+               careful=['a screw that binds on the way in still gets the drill\'s whole torque and breaks: lowest clutch step, slowest speed, first on a '
+                        'spare screw and nut', 'what torque a drill\'s lowest clutch step gives is not held', 'the chuck rubs on the sleeve\'s top while it '
+                        'lands: let go of the trigger then'],
+               test=dict(what='does the dock help a hand?', ways=['free hand, no jig', 'drill sleeve in the bare socket', 'drill sleeve in the dock'], screws_each=10,
+                         order='mixed, not one way after the other', write_down=['seconds from picking the drill up to letting go', 'tries until the sleeve or bit was in',
+                                                                                'screws that went in crooked, broke or stripped', 'how far the head stands proud, mm']),
+               not_modelled=NOT_MODELLED + ['heat of the turning bit in the sleeve'])
+    if miss is not None:
+        out['hand_entry'] = dict(asked=dict(miss_mm=miss, tilt_deg=tilt), **{w.replace(' ', '_'): bool(c['ok'] and c['tilt_ok']) for w, c in caught.items()})
+    return out
+
+
+def _pitch(q):
+    from mech_fasteners.custom.printed_screws import COARSE
+    return COARSE[q['d']]
 
 
 def printed_bit(manager, k):

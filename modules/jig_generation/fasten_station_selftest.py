@@ -51,6 +51,10 @@ check('refused: no size, a pin too thick for the station, a pin without its leng
     Z.fasten_jig(M, **dict(A, width_mm=35)), Z.fasten_jig(M, **dict(A, stations='')))))
 check('design named by hash, the same every time', s6['design'] == Z.fasten_station(M, size_mm=6, bore_d_mm=12.6)['design'] != Z.fasten_station(M, size_mm=8)['design'])
 
+dr = Z.drill_adapter(M, size_mm=6, bore_d_mm=12.6, hand_miss_mm=3, hand_tilt_deg=2)
+check('drill sleeve: the bit ends 1 mm above a sunk head that is home, 26 + 12.3 - 1 = 37.3 mm out of the chuck, 16.3 more through the dock; one turn is left',
+      near(dr['bit']['out_of_chuck_mm']['jig'], 37.3) and near(dr['bit']['out_of_chuck_mm']['dock'], 53.6) and near(dr['lets_go']['turns_left'], 1.0), dr['bit'])
+check('a hand 3 mm off and 2 degrees tilted finds the dock, not the bare socket', dr['hand_entry']['dock'] and not dr['hand_entry']['bare_socket'], dr['hand_entry'])
 from mech.custom.assembly_geometry import Worker, freecad_available  # noqa: E402
 ok, why = freecad_available()
 if not ok:
@@ -60,7 +64,7 @@ else:
     w = Worker()
     try:
         specs = {'jig': j['jigs'][0]['spec'], 'twin': tw['jigs'][1]['spec'], 'bush': s6['parts']['bush']['spec'], 'dock': s6['parts']['dock']['spec'],
-                 'peg': s6['parts']['lock-peg']['spec'], 'dockpeg': s6['parts']['dock-peg']['spec'],
+                 'peg': s6['parts']['lock-peg']['spec'], 'dockpeg': s6['parts']['dock-peg']['spec'], 'sleeve': dr['parts']['sleeve']['spec'], 'gauge': dr['parts']['gauge']['spec'],
                  **{'%s-%s' % (n, a): v['spec'] for n, p in P.items() for a, v in p['parts'].items()}}
         for d in (8, 12):
             specs.update({'%s%d' % (n, d): Z.fasten_station(M, size_mm=d)['parts'][n]['spec'] for n in ('bush', 'dock')})
@@ -78,14 +82,14 @@ else:
         eye = dict(key='jig', pos=[0, 0, 0], rot=[[1, 0, 0], [0, 1, 0], [0, 0, 1]])
         hx, hy = Z.lock_hole(q['k'], q['i'], False)
         dp = dict(at('dockpeg', z=top), pos=[x + hx, y + hy, top])
-        w('place', bodies=dict(jig=eye, dock=at('dock', -90, -D['raises_mm']), dp=dp, in0=at('bush'), in45=at('bush', -45), home=at('bush', -89.9), up=at('bush', -89.9, -1.5), far=at('bush', -97), wrong=at(
+        w('place', bodies=dict(sl=at('sleeve'), sld=at('sleeve', 0, top), slw=at('sleeve', 12), jig=eye, dock=at('dock', -90, -D['raises_mm']), dp=dp, in0=at('bush'), in45=at('bush', -45), home=at('bush', -89.9), up=at('bush', -89.9, -1.5), far=at('bush', -97), wrong=at(
             'bush', 12), d0=at('bush', 0, top), dhome=at('bush', -89.9, top), dup=at('bush', -89.9, top - 1.5), ins=at('pindock-barrel', -89.9, top), pin=at('pin-barrel', -89.9)))
         hit = lambda a, c_: w('pairs', pairs=[[a, c_]])[0]['common_mm3']  # noqa: E731
-        free = [('in0', 'jig'), ('in45', 'jig'), ('home', 'jig'), ('dock', 'jig'), ('d0', 'dock'), ('dhome', 'dock'), ('ins', 'dock'), ('ins', 'jig'), ('pin', 'jig'), ('dp', 'dock'), ('dp', 'jig')]
+        free = [('in0', 'jig'), ('in45', 'jig'), ('home', 'jig'), ('dock', 'jig'), ('d0', 'dock'), ('dhome', 'dock'), ('ins', 'dock'), ('ins', 'jig'), ('pin', 'jig'), ('dp', 'dock'), ('dp', 'jig'), ('sl', 'jig'), ('sld', 'dock')]
         for a, c_ in free:
             v = hit(a, c_)
             check('%s clear of %s' % (a, c_), v < 0.01, v)
-        for a, c_, what in (('up', 'jig', 'cannot be lifted out'), ('dup', 'dock', 'nor out of the dock'), ('far', 'jig', 'stops at home'), ('wrong', 'jig', 'does not turn the wrong way')):
+        for a, c_, what in (('up', 'jig', 'cannot be lifted out'), ('dup', 'dock', 'nor out of the dock'), ('far', 'jig', 'stops at home'), ('wrong', 'jig', 'does not turn the wrong way'), ('slw', 'jig', '(drill sleeve) is not dragged round by the drill')):
             v = hit(a, c_)
             check('once home a nose %s' % what if 'up' in a else 'a nose %s' % what, v > 1.0, v)
     finally:
