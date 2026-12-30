@@ -113,6 +113,13 @@ Known and NOT caught (each is a decision or a piece of work, none is hidden):
   and record, so a superseded orchestrator sends nothing more once it looks. Between its look and its send there is
   still no fence: closing that needs the boards to know who their host is.
 - **A make-safe move with no clearance check stated** is screened by shared places only.
+- **The clearance check is sound and cautious.** On the OpenArm v2 model's two arms (`ao_clear_mujoco_selftest`: one
+  sphere a body, built from the model's own bounding spheres; truth from MuJoCo's geom distances over both moves at
+  once) it gave no false ok on 300 random two-arm plans at 5, 20 or 80 samples. Its price at 20 samples, with the
+  lever stated per joint: 245 called ok, 55 flagged, of which 18 truly come too close and 26 are false alarms (135
+  when one lever stood for all joints). With every joint allowed 0.04 rad off the line (the tool scene's guard) all
+  300 are flagged: the two first links turn about one axis 0.176 m apart and their spheres all but touch (0.014 m),
+  so any allowance closes the gap. Tighter covers (capsules) are the way to make it usable with a real stray.
 - **The clearance check is as true as what it is told**: that the spheres cover the arm and what it carries, and that
   `lever_m` and `stray_rad` are no smaller than the arm's. It sweeps from each arm's SETPOINTS at the start.
 - **The speed check bounds the setpoint, not the joint.** A joint catching up with a 'line' move turned 1.15 to 1.42

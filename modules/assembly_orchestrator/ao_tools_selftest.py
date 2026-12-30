@@ -592,7 +592,7 @@ def planar(base_x, side):
 
 d_left = planar(0.0, 1)(C.POSE['dock'])[-1][0]
 CLEAR = dict(reach=dict(left=planar(0.0, 1), right=planar(2 * d_left[0], -1)), clearance_m=0.05, samples=200,    # the two docks are one place
-             lever_m=dict(left=0.8, right=0.8),         # the tool is at most both 0.4 m links from the first joint's axis
+             lever_m=dict(left=dict(a=0.8, b=0.4), right=dict(a=0.8, b=0.4)),   # the tool: both 0.4 m links from the first joint's axis, one from the second's
              stray_rad=dict(left=dict(a=0.0, b=0.0), right=dict(a=0.0, b=0.0)))     # selftest choice: the joints on the plan's line
 a6, _wa6, b6, _wb6 = two(45)
 scr2 = lambda steps: AT.screen(lambda: PL.Orchestrator(steps, 'halt_all'), {'left': TS.paper(a6), 'right': TS.paper(b6)}, ARGS, clear=CLEAR)

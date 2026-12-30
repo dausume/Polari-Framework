@@ -221,6 +221,20 @@ except ValueError:
 check('an incomplete error model is refused for training', bad)
 check('an error model with no basis is incomplete',
       not C.error_model('nobasis', 0.002, 0.01, 0.04, 0.05, 0.02, basis='')['complete'])
+# an independent review (2026-12-30): a NaN or negative latency passed the loop-time rung (NaN passes every "over the
+# period" test), and an error model whose values were NaN counted as complete
+odd_lat = [float('nan'), -0.001]                                                       # seconds: selftest choice
+r_lat = [C.check_composition([dict(c, latency_s=v) if c['name'] == 'pose' else c for c in full], period_s=0.1) for v in odd_lat]
+odd_em = [('position_sigma_m', float('nan')), ('delay_s', -0.04), ('miss_rate', 1.5), ('mislabel_rate', float('nan'))]   # selftest choice
+m_em = [C.error_model('odd', **dict({k: em[k] for k in ('position_sigma_m', 'rotation_sigma_rad', 'delay_s', 'miss_rate', 'mislabel_rate')},
+                                     **{k: v}), basis=em['basis']) for k, v in odd_em]
+c_em = [m_['complete'] for m_ in m_em]
+check('a latency that is no number or below 0 is an error naming its component: %s; and an error model with a value that is no '
+      'number, below 0 or a rate above 1 is not complete: %s (the measured one: complete %r)'
+      % ('; '.join('pose at %r s -> ok %r, errors %r, latency %r' % (v, x['ok'], x['errors'], x['latency_s']) for v, x in zip(odd_lat, r_lat)),
+         ', '.join('%s %r complete %r' % (k, m_[k], m_['complete']) for (k, _v), m_ in zip(odd_em, m_em)), em['complete']),
+      all(x['ok'] is False and x['latency_s'] is None and any('pose' in e and 'latency' in e for e in x['errors']) for x in r_lat)
+      and c_em == [False] * len(odd_em) and em['complete'] is True, (r_lat, c_em))
 
 e = C.event('force_mismatch', 'arm:j2', 1.5, 'motor current 1.8 A against 1.1 A predicted', magnitude=0.7)
 check('events: the four kinds; a force mismatch is one of them; an unknown kind is refused',

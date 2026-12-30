@@ -915,6 +915,38 @@ else:
                   all(got8[q] == WANT8[q] and e8[q][1] == (1, 0, OFF8, 0) for q in WANT8),
                   {q: (e8[q], next(((i, g[:200], w[:200]) for i, (g, w) in enumerate(zip(got8[q], WANT8[q])) if g != w), (len(got8[q]), len(WANT8[q]))))
                    for q in WANT8})
+            # an independent review (2026-12-30): a data part whose offset is near 2^32 made `offset + n` wrap in the C, which
+            # answered 'repeat' (counted as applied) where its model answered 'past'; a design name with a NUL byte was cut
+            # there by the C and kept whole by its model
+            ans_of = lambda out, tag: [v['result'] if 'design' not in v or tag[:1] != 'n' else (v['result'], v['design'])
+                                       for k, v in LK.Reader(device_id=DEV_ID).feed(bytes.fromhex(out[-1][2:])) if k == 'answer' and v['command_id'] == ID[tag]]
+            S9 = ['P 500', 'T 120'] + part('w_begin', step='begin', total=len(IMG['general']), design='general', design_rev=3)
+            S9 += part('w_first', step='data', offset=0, data=IMG['general'][:48])                       # 48 bytes: selftest choice
+            S9 += part('w_ff', step='data', offset=0xFFFFFFFF, data=b'\x00')                              # selftest choice
+            S9 += part('w_f0', step='data', offset=0xFFFFFFF0, data=bytes(48)) + ['T 50', 'S']           # selftest choice
+            WANT9 = model(S9)[0]
+            got9 = subprocess.run([exe], input='\n'.join(S9) + '\n', capture_output=True, text=True, timeout=120).stdout.split('\n')[:-1]
+            w9 = {t: (ans_of(got9, t) if got9 else [], ans_of(WANT9, t)) for t in ('w_first', 'w_ff', 'w_f0')}
+            check('a data part whose offset is near 2^32, after the first 48 bytes of a program have arrived, is answered alike by the '
+                  'C and its model: at offset 0xFFFFFFFF with 1 byte C %s, model %s; at 0xFFFFFFF0 with 48 bytes C %s, model %s; and '
+                  'the C agrees with the model on %s of its %d lines of output (every byte it sent among them)' % (w9['w_ff'][0], w9['w_ff'][1], w9['w_f0'][0], w9['w_f0'][1],
+                                                                    'every one' if got9 == WANT9 else 'NOT all', len(WANT9)),
+                  got9 == WANT9 and w9['w_first'][1] == ['ok'] and w9['w_ff'][1] == w9['w_f0'][1] == ['past'],
+                  (w9, next(((i, g[:200], w[:200]) for i, (g, w) in enumerate(zip(got9, WANT9)) if g != w), (len(got9), len(WANT9)))))
+            NUL = 'gen\x00eral'                                                                           # selftest choice
+            k10, _ = keep('n_keep', 'general', 1, design=NUL)
+            S10 = ['P 500', 'T 120'] + k10 + ['T 2000'] + part('n_ask', step='slot', slot=1) + ['T 50', 'D']   # selftest choice
+            WANT10 = model(S10)[0]
+            got10 = subprocess.run([exe], input='\n'.join(S10) + '\n', capture_output=True, text=True, timeout=120).stdout.split('\n')[:-1]
+            a10 = (ans_of(got10, 'n_ask') if got10 else [], ans_of(WANT10, 'n_ask'))
+            bl = LK.BoardLoop(LINK['loop_name'], DEV_ID, KNOBS['frac_bits'], CAPS, KNOBS['tick_hz'], None)
+            f10 = (bad(lambda: bl.fits(dict(DESIGNS['general'], name=NUL))), bad(lambda: bl.fits(dict(DESIGNS['general'], name=''))))
+            check('a design name with a NUL byte (%r): the slot kept under it answers C %s, model %s, and the C agrees with the model '
+                  'on %s of its %d lines of output (every byte it sent and the storage\'s bytes among them); the host\'s fits refuses such a name (%s) and an empty one (%s)'
+                  % (NUL, a10[0], a10[1], 'every one' if got10 == WANT10 else 'NOT all', len(WANT10), f10[0] or 'taken', f10[1] or 'taken'),
+                  got10 == WANT10 and a10[1] and a10[1][-1][1] == NUL.split('\x00')[0] and all('NUL' in f for f in f10)
+                  and not bad(lambda: bl.fits(DESIGNS['general'])),
+                  (a10, f10, next(((i, g[:200], w[:200]) for i, (g, w) in enumerate(zip(got10, WANT10)) if g != w), (len(got10), len(WANT10)))))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

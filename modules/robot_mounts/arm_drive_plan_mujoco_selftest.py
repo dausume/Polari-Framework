@@ -73,16 +73,20 @@ def check(label, cond, extra=''):           # copied from tool_scene_mujoco_self
 PLAN_SOURCE = ('econ, 2026-12-30, "FINAL table for tonight, from committed code (framework branch econ/arm-hold, tip 76bba991)": '
                'SIMULATED motors (axial reluctance, 36 V), MODEL gears')
 COLS = ('hold_nm', 'rated_nm', 'peak_nm', 'speed_rad_s', 'inertia_kg_m2', 'efficiency')
+# CORRECTION by econ the same night (branch econ/arm-hold, tip a5d24eda): the speed limit of the joints driven BY CORD was
+# understated (the drum's turns were counted on one side only). Joint 4: 1.73 rad/s in plans A and B (was 1.30). Joint 6
+# "was also low by the same slip", and its corrected figure for plans A and B was not sent: the earlier, lower figures
+# are kept for joint 6 (4.46 and 2.34 rad/s), which holds its moves to less than the unit is said to give.
 PLANS = {
     'A': dict(what='PLAN A (general moves)', source=PLAN_SOURCE, joints={
         1: dict(zip(COLS, (38.6, 46.3, 76.8, 1.95, 25.2, 0.944))),
         2: dict(zip(COLS, (37.3, 46.2, 74.3, 2.00, 23.9, 0.939))),
-        4: dict(zip(COLS, (17.6, 24.9, 34.9, 1.30, 8.76, 0.956))),
+        4: dict(zip(COLS, (17.6, 24.9, 34.9, 1.73, 8.76, 0.956))),
         6: dict(zip(COLS, (9.3, 16.8, 18.3, 4.46, 2.40, 0.958)))}),
     'B': dict(what='PLAN B (sized for this driver/dock task at 1.5 s smooth)', source=PLAN_SOURCE, joints={
         1: dict(zip(COLS, (32.3, 56.3, 63.9, 1.25, 30.9, 'not stated'))),
         2: dict(zip(COLS, (48.1, 87.9, 95.0, 0.84, 67.6, 'not stated'))),
-        4: dict(zip(COLS, (17.5, 34.3, 34.6, 1.30, 8.76, 'not stated'))),
+        4: dict(zip(COLS, (17.5, 34.3, 34.6, 1.73, 8.76, 'not stated'))),
         6: dict(zip(COLS, (17.5, 34.1, 34.6, 2.34, 8.76, 'not stated')))}),
 }
 DRIVEN = (1, 2, 4, 6)                       # the joints the plans state (joint numbers, 1-based)

@@ -277,6 +277,12 @@ def _read(img, caps=None):
             if r['slot'] >= no or r['slot'] in seen_out:
                 return E_SLOT, None, None
             seen_out.add(r['slot'])
+        # the values a step relies on being the right way round (an honest compile never gives another; the board takes
+        # any program whose CRC matches): a limit's low above its high, a PID's least output above its most, a rate
+        # limit's step or a deadband's half width below 0 (which overflows 32 bits in the step, and flips the drive)
+        if (k == 'limit' and r['lo'] > r['hi']) or (k == 'pid' and r['out_min'] > r['out_max']) \
+                or (k == 'rate_limit' and r['step'] < 0) or (k == 'deadband' and r['half'] < 0):
+            return E_COEF, None, None
         if any(s > 30 or abs(c) > FX.COEF_LIMIT for c, s in coef_at[n_before:]):
             return E_COEF, None, None
         if st != want_st:
@@ -360,8 +366,6 @@ class Machine:
         out, st, v, sat = [0] * self.n_out, self.st, self.v, False
         for i, r in enumerate(self.recs):
             k, a = r['op'], r['at']
-            if k == 'pid' and st[a + 5]:
-                sat = True
             if r['every'] > 1 and self.ticks % r['every']:
                 if k == 'output':
                     out[r['slot']] = v[i]
@@ -678,6 +682,11 @@ static uint8_t ctl_vm_check(const uint8_t *img, uint16_t len)
             if (img[o] >= no || out_seen[img[o]]) return CTL_VM_E_SLOT;
             out_seen[img[o]] = 1;
         }
+        /* the values a step relies on being the right way round: a limit's low above its high, a PID's least output
+         * above its most, a rate limit's step or a deadband's half width below 0 (which overflows in the step) */
+        if (op == CTL_VM_OP_LIMIT && ctl_vm_i32(img + o) > ctl_vm_i32(img + o + 4u)) return CTL_VM_E_COEF;
+        if (op == CTL_VM_OP_PID && ctl_vm_i32(img + o + 21u) > ctl_vm_i32(img + o + 25u)) return CTL_VM_E_COEF;
+        if ((op == CTL_VM_OP_RATE || op == CTL_VM_OP_DEADBAND) && ctl_vm_i32(img + o) < 0) return CTL_VM_E_COEF;
         if (ncoef && !ctl_vm_coef_ok(img + o)) return CTL_VM_E_COEF;
         if (st != want) return CTL_VM_E_RECORD;
         used = (uint16_t)(used + st);
@@ -855,7 +864,7 @@ static uint8_t ctl_load_chunk(ctl_load_t *L, uint32_t offset, const uint8_t *dat
 {
     uint16_t i;
     if (!L->total) return CTL_LOAD_NOT_BEGUN;
-    if (offset + n > (uint32_t)L->total) return CTL_LOAD_PAST;
+    if (offset > (uint32_t)L->total || n > (uint32_t)L->total - offset) return CTL_LOAD_PAST;   /* offset + n may wrap */
     if (offset + n <= (uint32_t)L->got) return CTL_LOAD_REPEAT;
     if (offset != (uint32_t)L->got) return CTL_LOAD_GAP;
     for (i = 0; i < n; i++) L->staging[L->got + i] = data[i];

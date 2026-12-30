@@ -266,6 +266,7 @@ class DeviceModel:
         a.refusal, L.error = FW.R_NONE, 0
         res, kept = VM.R_MALFORMED, False
         name = (vals.get('design') or '').encode()[:self.link['name_max']].decode('utf-8', 'replace')
+        name = name.split('\x00')[0]                # the board holds names as C strings: one ends at its first NUL byte
         if step == 'use-core':                              # never held up by a store
             res = a.use_core(code)
             if res == VM.R_OK:
@@ -445,6 +446,8 @@ class BoardLoop:
         interpreter's own check at the board's capacities, then the loop's (its shape, its period against the tick)."""
         if self.core is not None and design['name'] == self.core['name']:
             raise ValueError("design '%s' has the name of the core compiled into loop '%s': a program needs another" % (design['name'], self.name))
+        if '\x00' in design['name'] or not design['name']:
+            raise ValueError("a design's name is at least one character and holds no NUL (the board would keep it cut there): %r" % design['name'])
         if self.name_max is not None and len(design['name'].encode()) > self.name_max:
             raise ValueError("design '%s' cannot run on loop '%s': its name (%d bytes) is longer than the board's build holds (%d)"
                              % (design['name'], self.name, len(design['name'].encode()), self.name_max))

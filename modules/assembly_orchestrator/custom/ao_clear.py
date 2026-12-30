@@ -24,13 +24,14 @@ where it stands. Pure geometry and bookkeeping: no clock, no devices, no physics
 
 What makes "ok" hold BETWEEN the sampled poses and off the plan's line (an independent review built moves that passed
 through a standing arm between two samples):
-  - `lever_m` {device: m per rad}: the most any sphere centre moves per radian of any ONE joint (for turning joints:
-    the farthest a sphere centre can be from a joint's axis). Between two neighbouring samples a centre then moves at
-    most lever_m x (the sum of the joints' steps), so every point of its way is within HALF of that of one of the two
-    samples: each sampled sphere of a move is grown by that half. Few samples give false alarms, never a false ok.
+  - `lever_m` {device: {joint: m per rad}}: the most any sphere centre moves per radian of THAT joint (for a turning
+    joint: the farthest a sphere centre can be from its axis; a wrist joint's is small, the first joint's is the
+    arm's reach). Between two neighbouring samples a centre then moves at most the sum over the joints of lever x the
+    joint's step, so every point of its way is within HALF of that of one of the two samples: each sampled sphere of
+    a move is grown by that half. Few samples give false alarms, never a false ok.
   - `stray_rad` {device: {joint: rad}}: how far each joint may be from the plan's line (lag, overshoot; the arm's
     following-error guard is what holds a joint to it). Every sphere of the device, moving or standing, is grown by
-    lever_m x (their sum).
+    the sum over the joints of lever x stray.
 What stays the caller's to make true: that the spheres cover the arm and what it carries, and that lever_m and
 stray_rad are no smaller than the arm's.
 """
@@ -79,12 +80,13 @@ def may_meet(steps, reach, start_pose, clearance_m, samples, lever_m, stray_rad)
     for d in sorted(d_ for d_, fn in reach.items() if fn is not None):
         if d not in start_pose:
             raise ValueError("may_meet: where device '%s' stands at the start is not stated" % d)
-        if not isinstance(lever_m, dict) or lever_m.get(d) is None or not lever_m[d] > 0:
-            raise ValueError("may_meet: state lever_m for device '%s' (above 0: the most a sphere centre moves per radian of one joint)" % d)
+        if not isinstance(lever_m, dict) or not isinstance(lever_m.get(d), dict) or set(lever_m[d]) != set(start_pose[d]) \
+                or any(v is None or isinstance(v, bool) or not 0 < v < float('inf') for v in lever_m[d].values()):
+            raise ValueError("may_meet: state lever_m for every joint of device '%s' (above 0: the most a sphere centre moves per radian of that joint)" % d)
         if not isinstance(stray_rad, dict) or not isinstance(stray_rad.get(d), dict) or set(stray_rad[d]) != set(start_pose[d]) \
                 or any(v is None or not v >= 0 for v in stray_rad[d].values()):
             raise ValueError("may_meet: state stray_rad for every joint of device '%s' (0 or more: how far it may be from the plan's line)" % d)
-        grow[d] = lever_m[d] * sum(stray_rad[d].values())
+        grow[d] = sum(lever_m[d][j] * stray_rad[d][j] for j in stray_rad[d])
         fat = lambda spheres, more: [(p, r + more) for p, r in spheres]
         mine = [s for s in steps if s['device'] == d]
         odd = [s for s in mine if s['kind'] not in MOVES + STANDS]
@@ -110,7 +112,7 @@ def may_meet(steps, reach, start_pose, clearance_m, samples, lever_m, stray_rad)
                 way = [pose] + ([s['goal']['pose']] if s['kind'] == 'move_to' else list(s['goal']['poses']))
                 swept = []
                 for a, b in zip(way, way[1:]):
-                    between = 0.5 * lever_m[d] * sum(abs(b[j] - a[j]) for j in a) / samples     # see the module's text
+                    between = 0.5 * sum(lever_m[d][j] * abs(b[j] - a[j]) for j in a) / samples  # see the module's text
                     for k in range(samples + 1):
                         swept += fat(reach[d](_lerp(a, b, k / float(samples))), grow[d] + between)
                 occ.append(dict(device=d, step=s['name'], what='moving', spheres=swept, places=set(held), me=s['name'], nxt=None))

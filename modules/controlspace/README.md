@@ -164,6 +164,19 @@ those bytes: C and model agree on that case and on 120 generated scripts of dama
 still fits the ATmega328P and its timing profile was measured again. On the host side a tool scene asks a spindle's
 stop again every step until its board takes it, and says so (`faults()`) meanwhile.
 
+### What the board refuses in a program, and where chip and model differed (cs-24)
+
+The board runs any program whose checksum matches, so its own check is the last one. An independent review found it
+accepted four things an honest compile never produces: a limit whose low is above its high, a PID whose least output
+is above its most, a rate limit with a step below 0 and a deadband with a half width below 0. The last overflows 32
+bits in the step: on the chip an error of -2147483647 came out as +2147483644, a full-scale drive the wrong way, with
+no fault, while the Python model computed another number. Both checks now refuse all four ("a coefficient is out of
+range"). The same review found three places where chip and model answered differently, all now alike: the model's
+`saturated` flag stayed set one period longer than the chip's; a program part whose offset is near 2^32 wrapped in C
+and was counted as a repeat; a design name with a NUL byte is cut there by the chip (the host now refuses such a
+name). With these set aside the reviewer's 3000 generated programs and 400 generated command scripts, run under
+address and undefined-behaviour checking, show no difference between the C and its model.
+
 ### Where the RAM goes, and the longest name (cs-12e)
 
 Most of this firmware's RAM is the link's: the receive buffer, the object being decoded, the frame being sent, and the
