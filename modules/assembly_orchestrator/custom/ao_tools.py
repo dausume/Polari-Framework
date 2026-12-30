@@ -426,7 +426,7 @@ def make_safe(ts, device, back_seconds, back_profile):
 
 
 def supervise(steps, on_stop, scenes, stepper_args, advance, now, max_s, policy, max_rounds, back, events=None, on_event=None, whose=None,
-              keep=None):
+              keep=None, standing=None, clear=None, held=None):
     """A plan seen THROUGH: screened, run, and after a stop made safe and resumed, for as long as the stated policy
     says and no longer.
 
@@ -436,6 +436,8 @@ def supervise(steps, on_stop, scenes, stepper_args, advance, now, max_s, policy,
     max_rounds: how many times the plan (or what is left of it) is run at most.
     back: {device: (seconds, profile)} for the way back of an arm that let go and left (make_safe); a device left out
         states none, and make_safe then refuses if it needs one.
+    standing, clear: the paper screen's standstill and clearance checks (screen), applied to every round's screen.
+    held: the shared places as an earlier run left them held (recover), for a plan taken up again.
     -> dict(result: 'complete' | 'refused on paper' | 'gave up' | 'rounds used up' | 'not made safe',
             rounds [dict(screen, run, safe {device: steps}, safe_run)]: every round kept whole, the failed ones too,
             left [the steps not done at the end], time_s)"""
@@ -444,11 +446,12 @@ def supervise(steps, on_stop, scenes, stepper_args, advance, now, max_s, policy,
         raise ValueError("supervise: the policy states 'resume' or 'give_up' for every kind of stop (missing: %s)" % ', '.join(missing))
     if not isinstance(max_rounds, int) or max_rounds < 1:
         raise ValueError('supervise: max_rounds is a whole number, 1 or more')
-    t0, rounds, left, held = now(), [], list(steps), {}
+    t0, rounds, left, held = now(), [], list(steps), dict(held or {})
     while True:
         rnd = dict(steps=[s['name'] for s in left])
         rounds.append(rnd)
-        rnd['screen'] = screen(lambda: PL.Orchestrator(left, on_stop, held), {d: ts.paper() for d, ts in scenes.items()}, stepper_args)
+        rnd['screen'] = screen(lambda: PL.Orchestrator(left, on_stop, held), {d: ts.paper() for d, ts in scenes.items()}, stepper_args,
+                               standing=standing, clear=clear)
         if not rnd['screen']['ok']:
             return dict(result='refused on paper', rounds=rounds, left=left, time_s=now() - t0)
         orch = PL.Orchestrator(left, on_stop, held)

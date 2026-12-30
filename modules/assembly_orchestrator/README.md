@@ -56,6 +56,17 @@ they report (`controlspace.custom.control_actions`). `ao_loops` gives the compos
   `not_engaged(step, shared)` lets whoever runs a plan stop a move on a locked joint instead of waiting for ever.
   `ao_shared_selftest` runs all of it from mount rows to motion.
 
+## One call for a job (`custom/ao_job.py`)
+
+`run_job(label, steps, scenes, stated, advance, now, checkpoint_path, records_path)` puts the parts below together in
+the one order that is safe: take up a checkpoint an earlier orchestrator left (halt, make safe), see the plan through
+(screen every round, run, make safe, resume or give up by the stated policy) with the checkpoint kept at every step
+and events taken from the stated watches, append the run to the record, and remove the checkpoint only when the plan
+is complete. `stated` holds EVERY choice (`ao_job.STATED`); a check that is not wanted is stated as `None` and the
+record says so.
+
+    PYTHONPATH=.:.. python3 -m assembly_orchestrator.ao_job_selftest
+
 ## A plan carried out on a tool scene (ao-6c, `custom/ao_tools.py`)
 
 `ao_plan` knows the TOOL step kinds: `move_to` and `path` (the arm to a pose, or through poses, in a stated time and
