@@ -510,7 +510,8 @@ _A = (
      'The one socket for hand and robot at a screw: its measures, what it holds, what the dock catches, the error at the screw by hand and by arm, the '
      'least distance between screws, and the guide bush, dock and pegs as solids.'),
     ('jgn-fasten-jig', 'fasten_jig',
-     {'size_mm': 'screw size', 'stations': 'JSON list, mm from the front edge', 'width_mm': 'part width', 'edge_in_mm': 'screw row to side edge',
+     {'size_mm': 'screw size', 'stations': 'JSON list, mm from the front edge', 'width_mm': 'part width', 'edge_in_mm': 'screw row to side edge, one row along each side',
+      'rows': 'or where the rows lie: JSON list, mm from the fence side',
       'sole_mm': 'part thickness', 'head_d_mm': 'head', 'bore_d_mm': 'free hole', 'pegs': 'yes | no', 'torque_nm': 'tightening', 'mirror': 'yes: the twin '
       'for the other hand', 'fence': 'both (default): over the part and the one below | own-edge', 'deck': 'yes: closed plate, a place for a weight'},
      'The jig plates for a flat part with a row of screws along each side: fences, a socket per screw, split where screws are too close.'),

@@ -399,7 +399,7 @@ def fasten_station(manager=None, size_mm='', head_d_mm='', bore_d_mm='', pegs=''
 
 
 @read_only
-def fasten_jig(manager=None, size_mm='', stations='', width_mm='', edge_in_mm='', sole_mm='', head_d_mm='', bore_d_mm='', pegs='', torque_nm='', mirror='', fence='', deck=''):
+def fasten_jig(manager=None, size_mm='', stations='', width_mm='', edge_in_mm='', sole_mm='', head_d_mm='', bore_d_mm='', pegs='', torque_nm='', mirror='', fence='', deck='', rows=''):
     """analysis jgn-fasten-jig: jigs with a socket at every screw of a flat part with two rows of screws, one along each side edge"""
     q, why = _setup(manager, size_mm, head_d_mm, bore_d_mm, _yes(pegs))
     if why:
@@ -409,15 +409,22 @@ def fasten_jig(manager=None, size_mm='', stations='', width_mm='', edge_in_mm=''
     except (TypeError, ValueError):
         X = []
     W, e, t = _num(width_mm), _num(edge_in_mm), _num(sole_mm)
-    if not X or not W or not e or not t or 2 * e >= W:
-        return dict(ok=False, error='state stations (JSON list, mm from the front edge), width_mm, edge_in_mm (row to side edge) and sole_mm (part thickness)')
+    try:
+        Ys = sorted(float(y) for y in (json.loads(rows) if isinstance(rows, str) and rows.strip() else rows or ([e, W - e] if e and W else [])))
+    except (TypeError, ValueError):
+        Ys = []
+    if not X or not W or not Ys or not t or Ys[0] <= 0 or Ys[-1] >= W:
+        return dict(ok=False, error='state stations (JSON list, mm from the front edge), width_mm, sole_mm (part thickness) and where the rows lie: edge_in_mm (one along each side) or rows (JSON list, mm '
+                                    'from the fence side)')
+    e = Ys[0]
     fence = fence or 'both'
     if fence not in ('both', 'own-edge'):
         return dict(ok=False, error='a fence reaches down over the part below (both) or stays on the part\'s own edge (own-edge), not %r' % fence)
     k, i = q['k'], q['i']
     pitch = 2 * i['socket_r'] - i['wall']
-    if W - 2 * e < pitch:
-        return dict(ok=False, error='the two rows are %.3g mm apart, two sockets need %.3g' % (W - 2 * e, pitch))
+    near = min((b - a for a, b in zip(Ys, Ys[1:])), default=pitch)
+    if near < pitch - 1e-9:
+        return dict(ok=False, error='two rows are %.3g mm apart, two sockets need %.3g' % (near, pitch))
     sets = []
     for x in X:                                                         # screws too close for one jig go to the next
         for s_ in sets:
@@ -434,9 +441,9 @@ def fasten_jig(manager=None, size_mm='', stations='', width_mm='', edge_in_mm=''
     for n, xs in enumerate(sets):
         g, f = k['fence_play_mm'], k['fence_mm']
         x1 = xs[-1] + i['socket_r'] + k['edge_mm']
-        spots = [(x, y) for x in xs for y in (e, W - e)]
+        spots = [(x, y) for x in xs for y in Ys]
         zb, zt = i['high'], i['high'] - k['plate_mm']
-        reach = max(i['socket_r'] - e, 0.0)
+        reach = max(i['socket_r'] - (W - Ys[-1]), 0.0)
         solids = [_box(-g - f, x1, -g - f, W + reach, zt, zb), _box(-g - f, -g, -g - f, W + reach, zt, zb + t * 0.7),
                   _box(-g - f, x1, -g - f, -g, zt, zb + (t + k['fence_down_mm'] if fence == 'both' else t - 1.0))] + [_cyl(i['socket_r'], 0.0, i['high'], p) for p in spots]
         sg = -1.0 if _yes(mirror) else 1.0
@@ -447,9 +454,9 @@ def fasten_jig(manager=None, size_mm='', stations='', width_mm='', edge_in_mm=''
         solids[3:] = [_cyl(i['socket_r'], 0.0, i['high'], p) for p in spots]
         lh = lock_hole(k, i, False)
         cuts = [c for p in spots for c in socket_cuts(k, i, 0.0, p)] + [_cyl(i['peg'] / 2 + 0.1, -1.0, i['high'] + 2.0, (p[0] + lh[0], p[1] + lh[1])) for p in spots]
-        window = (min(xs) + i['socket_r'], e + i['socket_r'] + 4)
-        if not _yes(deck) and W - 2 * window[1] > 20 and x1 - 12 > 12:
-            ya, yb = sorted((sg * window[1], sg * (W - window[1])))
+        window = (e + i['socket_r'] + 4, Ys[-1] - i['socket_r'] - 4)
+        if not _yes(deck) and window[1] - window[0] > 20 and x1 - 12 > 12:
+            ya, yb = sorted((sg * window[0], sg * window[1]))
             cuts.append(_box(12.0, x1 - 12.0, ya, yb, zt - 1, zb + 1))
         span = max(xs) - min(xs) if len(xs) > 1 else x1
         jigs.append(dict(name=_name(q, 'plate%d' % (n + 1)), stations_mm=xs, sockets=len(spots), spec=_cut(_fuse(solids), cuts),
@@ -467,7 +474,7 @@ def fasten_jig(manager=None, size_mm='', stations='', width_mm='', edge_in_mm=''
                                                   'while one of its sides is still free: a middle part first, never last. No jig locates in a screw\'s hole',
                 axis_error_mm=dict(jig=k['fence_play_mm'], screw_can_take=free, verdict='passes' if k['fence_play_mm'] <= free else 'fails'),
                 held='by the flat of the hand on the plate, or a clamp on its land; nothing to pinch and nothing screwed on',
-                hold_down=dict(what='only the inserter lifts it, through the lugs into the plate', lift_n=lift, weight_kg=lift * (W - e) / (W / 2.0) / 9.81, where='on the '
+                hold_down=dict(what='only the inserter lifts it, through the lugs into the plate', lift_n=lift, weight_kg=lift * Ys[-1] / (W / 2.0) / 9.81, where='on the '
                                'closed deck between the sockets (deck=yes)', why='the lift at the far row tips the plate over its fence side, the weight in the middle'), not_modelled=NOT_MODELLED)
 
 

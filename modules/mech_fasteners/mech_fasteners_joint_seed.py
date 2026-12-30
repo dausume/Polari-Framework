@@ -41,6 +41,23 @@ SEED_CASES = [
     _case('shelf-old-sole-front', 'Old drawer box: front sole to sides', 'printed drawer box', 6, [12, 50, 78], 3.7, 10.0, 'no', [_SIDE],
           notes='0.6, 2.4 and 3.7 N.')]
 
+_TS = 'isle (T-slot frame), 2026-12-30: one drawer of a column full of solid steel and left fully out, on one side only; two out for years is not allowed'
+
+
+def _tslot(name, display, count, at, load, years, stack, room, missing, notes, turn='no', head_up='no', stand=0.0, prior=False):
+    return dict(name='mjc-tslot-' + name, display_name='T-slot shelf two by two: ' + display, unit_ref='printed T-slot shelf 2 x 2', count=count, at_mm_json=json.dumps(at), load_n=load, load_angle_deg=0.0, lever_mm=0.0, years=years,
+                axis_from_vertical_deg=stand, head_up=head_up, nut_can_turn=turn, stack_json=json.dumps(stack), room_json=json.dumps(room), not_stated_json=json.dumps(missing), source=_TS, is_prior=prior, provenance_id='mfn-7', notes=notes)
+
+
+_PLA = 'mgr-pla-printed'
+SEED_CASES += [
+    _tslot('stud', 'stud right through a rear post', 6, [15, 100], 24.0, 10.0, [dict(part='sole or top under the nut', thickness_mm=4.0, grain=_PLA), dict(part='post, only pressed', thickness_mm=114.0, grain=_PLA)],
+           dict(hole_d=8.6), [], 'M8, a nut at either end; nuts at least 8 high (6.5 carries 21 N).', turn='yes'),
+    _tslot('foot', 'front sole into the foot bars', 12, [49, 72], 8.0, 10.0, [dict(part='sole', thickness_mm=5.4, grain=_PLA)], dict(head_hole_d=12.6, head_sunk=6.6, hole_d=6.6, nut_slot=[10.3, 7.8]), [],
+           'Takes the foot\'s push off the front stud. 49, not 50: two sockets of a jig need 22.9 between them.'),
+    _tslot('rail', 'rail to post, by a bar nut', 16, [15, 100], None, 10.0, [dict(part='rail above its groove', thickness_mm=7.4, grain=_PLA)], dict(head_hole_d=12.6, head_sunk=6.6, hole_d=6.6),
+           ['the sideways push of a drawer on its rail'], 'Only places the rail; the weight stands on rail and foot bar. One bar 70 long for the two screws 49 apart.', stand=90.0)]
+
 def _slot(name, display, system, lead, **k):
     return dict(name='mslot-' + name, display_name=display, system_ref=system, lead_in_deg=lead, lies='standing', is_prior=True, provenance_id='mfn-7', source='extrusion_lattice.SYSTEMS %s, where its sources stand' % system,
                 notes='The core and the rest of the section are our own design.', **k)

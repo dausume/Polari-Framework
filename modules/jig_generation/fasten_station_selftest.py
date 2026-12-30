@@ -47,6 +47,9 @@ check('cone from 14.05 down to the bore at 8.05, 30 degrees from the axis: 6 / t
 own, both = Z.fasten_jig(M, size_mm=6, bore_d_mm=12.6, stations=[12, 50, 78], width_mm=116, edge_in_mm=8.85, sole_mm=12, fence='own-edge', deck='yes'), Z.fasten_jig(
     M, size_mm=6, bore_d_mm=12.6, stations=[12, 50, 78], width_mm=116, edge_in_mm=8.85, sole_mm=12)
 check('an own-edge fence ends 1 mm above the underside of the 12 mm part: 13.3 + 11 = 24.3 high against 45.3', own['jigs'][0]['box_mm'][2] == 24.3 and both['jigs'][0]['box_mm'][2] == 45.3)
+rw = Z.fasten_jig(M, size_mm=6, bore_d_mm=12.6, stations=[15, 100], rows='[52, 101]', width_mm=114, sole_mm=14, fence='own-edge')
+check('rows may lie anywhere: a rail face with screws at 52 and 101; one row alone too; too near is refused', rw['ok'] and rw['jigs'][0]['sockets_at_mm'] == [[15, 52], [15, 101], [100, 52], [100, 101]] and Z.fasten_jig(
+    M, size_mm=6, stations=[15, 100], rows=[15], width_mm=30, sole_mm=14)['jigs'][0]['sockets'] == 2 and not Z.fasten_jig(M, size_mm=6, stations=[15], rows=[10, 25], width_mm=40, sole_mm=14)['ok'], rw)
 check('a 25 N lift at the far row needs 4.7 kg in the middle', near(own['hold_down']['weight_kg'], 25 * 107.15 / 58 / 9.81))
 A = dict(size_mm=6, bore_d_mm=12.6, stations=[12, 50, 78, 97], width_mm=116, edge_in_mm=8.85, sole_mm=12)
 j = Z.fasten_jig(M, **A)
@@ -73,7 +76,7 @@ else:
     import tempfile
     w = Worker()
     try:
-        specs = {'jig': j['jigs'][0]['spec'], 'twin': tw['jigs'][1]['spec'], 'own': own['jigs'][0]['spec'], 'bush': s6['parts']['bush']['spec'], 'dock': s6['parts']['dock']['spec'],
+        specs = {'jig': j['jigs'][0]['spec'], 'twin': tw['jigs'][1]['spec'], 'own': own['jigs'][0]['spec'], 'rail': rw['jigs'][0]['spec'], 'bush': s6['parts']['bush']['spec'], 'dock': s6['parts']['dock']['spec'],
                  'peg': s6['parts']['lock-peg']['spec'], 'dockpeg': s6['parts']['dock-peg']['spec'], 'sleeve': dr['parts']['sleeve']['spec'], 'gauge': dr['parts']['gauge']['spec'],
                  **{'%s-%s' % (n, a): v['spec'] for n, p in P.items() for a, v in p['parts'].items()}}
         for d in (8, 12):
