@@ -89,7 +89,7 @@ def slab_mould(manager=None, long_mm='', wide_mm='', thick_mm='', holes_at_mm=''
     if mix not in ('geopolymer', 'mortar'):
         return dict(ok=False, error='mix is geopolymer or mortar')
     need = k['grain_mm'] * k['grains_round_a_hole']
-    round_ = (T - d) / 2.0
+    round_ = (T - d) / 2.0 if ys else min(T, W)
     beside = min([y - d / 2.0 for y in ys] + [W - y - d / 2.0 for y in ys] + [b - a - d for a, b in zip(sorted(ys), sorted(ys)[1:])] or [W])
     checks = dict(round_the_hole=dict(verdict='passes' if min(round_, beside) >= need - 1e-9 else 'fails', least_mm=min(round_, beside), need_mm=need, why='%g grains of %g mm must fit between a hole and the face' % (k['grains_round_a_hole'], k['grain_mm'])))
     cure = _num(cure_c) or 40.0

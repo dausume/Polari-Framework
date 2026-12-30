@@ -127,7 +127,7 @@ check('wax for a geopolymer cured at 40 C (70 C inside): machinable wax holds wi
 hot = SM.slab_mould(None, long_mm=114, wide_mm=40, thick_mm=18, holes_at_mm=[20], cure_c=60)
 check('cured at 60 C no wax held is good enough; cured outside the measured range is unknown, not passed', hot['verdict'] == 'fails' and all(w['verdict'] == 'unknown' for w in SM.slab_mould(None, long_mm=114, wide_mm=40, thick_mm=18, holes_at_mm=[20], cure_c=20)['waxes']), hot['checks'])
 check('5 mm round an 8 mm hole in an 18 slab passes, a 14 slab fails; mortar stays open', sm['verdict'] == 'passes' and SM.slab_mould(None, long_mm=114, wide_mm=40, thick_mm=14, holes_at_mm=[20])['verdict'] == 'fails' and SM.slab_mould(
-    None, long_mm=114, wide_mm=40, thick_mm=18, holes_at_mm=[20], mix='mortar')['verdict'] == 'open' and not SM.slab_mould(None)['ok'], sm['checks'])
+    None, long_mm=114, wide_mm=40, thick_mm=18, holes_at_mm=[20], mix='mortar')['verdict'] == 'open' and not SM.slab_mould(None)['ok'] and SM.slab_mould(None, long_mm=244, wide_mm=115, thick_mm=12, holes_at_mm=[])['verdict'] == 'passes', sm['checks'])
 from mech.custom.assembly_geometry import Worker, freecad_available  # noqa: E402
 ok, why = freecad_available()
 if not ok:

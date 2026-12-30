@@ -29,12 +29,12 @@
  },
  "requires": {
   "modules": [
-   "casting",
-   "material_origami",
    "mech",
-   "mech_fasteners",
+   "material_origami",
    "mech_screw",
-   "motors"
+   "mech_fasteners",
+   "motors",
+   "casting"
   ],
   "libraries": [],
   "engines": []
