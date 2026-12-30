@@ -108,6 +108,11 @@ A step states its whole goal; nothing has a default. `ao_tools` carries such a p
 - **Runs kept**: `record` makes a run plain data (JSON), a stopped run exactly as a completed one; `tally` counts many
   records by step: done, stopped by kind, tried again, seconds.
 
+- **The orchestrator itself may die**: `checkpoint_to(path)` keeps where the plan stands on disk at every step's start
+  and end (whole or not at all); `recover(steps, snapshot)` gives the orchestrator that starts again the steps left
+  and the steps that were under way, which are neither known done nor not done: halt, make safe, screen, then run.
+  NOT covered: a spindle board keeps running while nobody talks to it (the loop firmware has no host-silence stop
+  yet), so until the new orchestrator halts it the spindle turns at its torque limit.
 - **Random plans** (`ao_tools_random_selftest`): many random plans, most wrong on purpose, each screened, run, and run
   again under a random disturbance (a jam, no screw, a late screw, a cut encoder line) and seen through. Six rules
   must hold for every one: nothing raises; undisturbed, paper and world agree; every step is accounted for; heads

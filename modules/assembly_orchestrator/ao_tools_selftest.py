@@ -482,5 +482,55 @@ check('a BOARD FAULT that is there before the plan starts (random plans 27 and 2
       and R11['outcome']['stopped'].get('drive screw', '').startswith('fault:') and R11['outcome']['done'] == ['to dock'],
       (S11a['refused'], S11b['refused'], R11['outcome']))
 
+# ---- the orchestrator itself dies in the middle of a step
+import os
+import tempfile
+
+
+class PowerCut(Exception):
+    pass
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    CK = os.path.join(tmp, 'plan.json')
+    ts12, w12, _d12 = C.cell(95)
+    ts12.run(0.5)
+    w12.screw = True
+
+    def dies():
+        ts12.step()
+        if w12.t > 3.4 and ts12.changer.running:            # the spindle is turning
+            raise PowerCut()
+    try:
+        AT.run_plan(PL.Orchestrator(STEPS, 'continue_independent'), {'arm': AT.ToolStepper(ts12, **ARGS)}, dies, ts12.arm.now, 60.0,
+                    keep=AT.checkpoint_to(CK))
+        died = False
+    except PowerCut:
+        died = True
+    left_behind = (ts12.changer.running, ts12.changer.station_locked['dock'])
+    files = sorted(os.listdir(tmp))
+    SNAP = json.load(open(CK))
+    # ---- a new orchestrator: it has the plan, the file, and the scene as it stands
+    REC = AT.recover(STEPS, SNAP)
+    blind = screened(ts12, REC['left'])                      # the steps left, tried without making anything safe
+    did12 = AT.ToolStepper(ts12, **ARGS).halt()
+    safe12 = AT.make_safe(ts12, 'arm', None, None)
+    Rs, _ = carried_out(ts12, safe12)
+    again = screened(ts12, REC['left'])
+    R12, _ = carried_out(ts12, REC['left'])
+check('the ORCHESTRATOR ITSELF dies in the middle of a step (the spindle turning, the dock locked). Where the plan stands is kept on '
+      'disk at every step\'s start and end, whole or not at all (one file, no half-written one beside it). The orchestrator that '
+      'starts again reads: done %s; under way, so neither known done nor not done: %s. Tried blind, the steps left are refused on '
+      'paper ("%s"). It halts the device (%s), makes it safe (%s), screens the steps left from where the scene now stands (they '
+      'pass) and runs them: the interrupted work is done again from its start and the whole plan completes. A snapshot of another '
+      'plan is refused'
+      % (SNAP['done'], REC['interrupted'], list(blind['refused'].values())[0][:70] if blind['refused'] else '', '; '.join(did12),
+         ', '.join(s['name'] for s in safe12)),
+      died and left_behind == ('drv', True) and files == ['plan.json'] and SNAP['done'] == ['to dock'] and REC['interrupted'] == ['drive screw']
+      and [s['name'] for s in REC['left']] == [s['name'] for s in STEPS[1:]] and REC['left'][0]['after'] == [] and not blind['ok']
+      and did12 == ['spindle stopped'] and [s['kind'] for s in safe12] == ['finish'] and Rs['outcome']['complete'] and again['ok']
+      and R12['outcome']['complete'] and ts12.changer.on_arm == 'nut' and ts12.changer.running is None
+      and 'not of this plan' in bad(lambda: AT.recover(STEPS[:1], SNAP)), (died, left_behind, files, SNAP, blind['refused'], did12, again['refused'], R12['outcome']))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

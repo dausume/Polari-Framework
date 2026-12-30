@@ -16,6 +16,8 @@ ao-6c: the symbolic orchestrator's plan CARRIED OUT ON A TOOL SCENE: an arm with
   make_safe     the steps that bring a stopped scene back to a state it can stay in (a spindle stopped, a dock
                 released, the head back on the arm).
   supervise     all of it: screened, run, made safe and resumed under a stated policy, every round kept.
+  checkpoint_to, recover   where a plan stands, kept on disk at every step's start and end, and what an
+                orchestrator that starts again does with it.
   record, tally a run as plain data to keep, and many runs counted by step: where plans stop and why.
 
 A stop has a KIND, so that what follows it can be stated per kind and not guessed from its words:
@@ -31,6 +33,9 @@ Every other kind needs the scene looked at first, which is make_safe and resume.
 Nothing has a default: the settle distance and time, the speed below which a spindle counts as stalled, the dwell of
 every lock, are stated by whoever builds the stepper; a dwell left out is NOT STATED, takes no time, and is named.
 """
+
+import json
+import os
 
 from assembly_orchestrator.custom import ao_composite as CO
 from assembly_orchestrator.custom import ao_plan as PL
@@ -186,7 +191,7 @@ class ToolStepper:
         return ('stopped', 'refused', "a tool scene does not carry out a '%s' step" % k)
 
 
-def run_plan(orch, steppers, advance, now, max_s, on_done=None, events=None, on_event=None, whose=None):
+def run_plan(orch, steppers, advance, now, max_s, on_done=None, events=None, on_event=None, whose=None, keep=None):
     """Carry `orch` (ao_plan.Orchestrator) out. steppers: {device: ToolStepper}; advance(): one step of the world
     (None on paper: nothing waits there); now(): the world's time; max_s: the time after which whatever still runs is
     stopped ('timeout'). on_done(step): called when a step is done.
@@ -195,6 +200,9 @@ def run_plan(orch, steppers, advance, now, max_s, on_done=None, events=None, on_
     a table the caller states); whose(event) -> the device it concerns, or None for every device. An event answered
     with stop ends that device's step as 'event' and bars the device: a step started on it afterwards is stopped at
     once with the same reason (the twin is not to be trusted there until somebody has looked).
+    keep(snapshot): called whenever a step starts, is done or stops, with where the plan stands as plain data (see
+    checkpoint_to): a step is written as running BEFORE its device is told, and as done only after it is, so that
+    an orchestrator that dies leaves behind at worst a step marked running that had not begun.
     -> dict(outcome (the orchestrator's), time_s, tries {step: how many times it was started}, halted_did {device:
             what halting did}, steps [each stepper's rows, in time order], not_stated [..])"""
     if max_s is None or not max_s > 0:
@@ -208,6 +216,11 @@ def run_plan(orch, steppers, advance, now, max_s, on_done=None, events=None, on_
             raise ValueError("run_plan: on_event states 'stop' or 'pass' for every event kind (missing: %s)" % (', '.join(missing) or '-'))
     t0, on, tries, halted, barred, seen = now(), {}, {}, {}, {}, []
 
+    def kept():
+        if keep is not None:
+            o = orch.outcome()
+            keep(dict(time_s=now(), done=o['done'], running=o['running'], stopped=o['stopped'], held=o['held'], tries=dict(tries)))
+
     def stop(dev, name, kind, why):
         did = steppers[dev].halt()
         if did:
@@ -218,6 +231,7 @@ def run_plan(orch, steppers, advance, now, max_s, on_done=None, events=None, on_
             if did:
                 halted[h['device']] = did
             on.pop(h['device'], None)
+        kept()
 
     while True:
         for ev in (events() if events is not None else ()):
@@ -238,7 +252,9 @@ def run_plan(orch, steppers, advance, now, max_s, on_done=None, events=None, on_
                     if did:
                         halted[h['device']] = did
                     on.pop(h['device'], None)
+                kept()
                 continue
+            kept()
             steppers[s['device']].start(s)
             on[s['device']] = s
         running = False
@@ -251,6 +267,7 @@ def run_plan(orch, steppers, advance, now, max_s, on_done=None, events=None, on_
             elif r[0] == 'done':
                 orch.finished(s['name'])
                 del on[dev]
+                kept()
                 if on_done:
                     on_done(s)
             elif r[1] in RETRIED and tries[s['name']] <= s['retry']:
@@ -373,7 +390,8 @@ def make_safe(ts, device, back_seconds, back_profile):
     return steps
 
 
-def supervise(steps, on_stop, scenes, stepper_args, advance, now, max_s, policy, max_rounds, back, events=None, on_event=None, whose=None):
+def supervise(steps, on_stop, scenes, stepper_args, advance, now, max_s, policy, max_rounds, back, events=None, on_event=None, whose=None,
+              keep=None):
     """A plan seen THROUGH: screened, run, and after a stop made safe and resumed, for as long as the stated policy
     says and no longer.
 
@@ -400,7 +418,9 @@ def supervise(steps, on_stop, scenes, stepper_args, advance, now, max_s, policy,
             return dict(result='refused on paper', rounds=rounds, left=left, time_s=now() - t0)
         orch = PL.Orchestrator(left, on_stop, held)
         rnd['run'] = run_plan(orch, {d: ToolStepper(ts, **stepper_args) for d, ts in scenes.items()}, advance, now, max_s,
-                              events=events, on_event=on_event, whose=whose)
+                              events=events, on_event=on_event, whose=whose,
+                              keep=None if keep is None else (lambda snap, before=[s['name'] for s in steps if s['name'] not in rnd['steps']]:
+                                                              keep(dict(snap, done=before + snap['done'], round=len(rounds)))))
         o = rnd['run']['outcome']
         if o['complete']:
             return dict(result='complete', rounds=rounds, left=[], time_s=now() - t0)
@@ -427,6 +447,37 @@ def supervise(steps, on_stop, scenes, stepper_args, advance, now, max_s, policy,
             return dict(result='gave up', rounds=rounds, left=left, time_s=now() - t0)
         if len(rounds) >= max_rounds:
             return dict(result='rounds used up', rounds=rounds, left=left, time_s=now() - t0)
+
+
+# ---------------------------------------------------------------- the orchestrator itself may die
+
+def checkpoint_to(path):
+    """-> keep(snapshot) for run_plan / supervise: where the plan stands, written to `path` as JSON every time a step
+    starts, is done or stops. Written whole to a file beside it and then put in its place in one move, so what is at
+    `path` is always one complete snapshot, the latest or the one before, never half of one."""
+    def keep(snap):
+        tmp = '%s.part' % path
+        with open(tmp, 'w') as f:
+            json.dump(snap, f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    return keep
+
+
+def recover(steps, snapshot):
+    """What an orchestrator that starts again does with the snapshot its predecessor left (checkpoint_to) and the plan.
+    -> dict(left: the steps not done, each after only what is itself not done (as resume gives them);
+            held: the shared places as they were held;
+            interrupted: the steps that were under way (or about to begin): NOT known to be done or not done. The
+                         devices are halted and made safe first (ToolStepper.halt, make_safe), and `left`, which holds
+                         these steps again, is SCREENED from where the scenes then stand before anything is run: a step
+                         that cannot simply be done again is refused there, and that is for a person to look at)."""
+    names = {s['name'] for s in steps}
+    gone = sorted(set(snapshot['done']) | set(snapshot['running']) | set(snapshot['stopped']))
+    if any(n not in names for n in gone):
+        raise ValueError('recover: the snapshot is not of this plan (it names %s)' % ', '.join(n for n in gone if n not in names))
+    return dict(left=resume(steps, dict(done=snapshot['done'])), held=dict(snapshot['held']), interrupted=list(snapshot['running']))
 
 
 # ---------------------------------------------------------------- runs kept
