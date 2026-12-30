@@ -63,13 +63,17 @@ class ToolStepper:
             raise ValueError('no step is under way')
         try:
             next(self.gen)
-            return None
+            wrong = [] if self.paper or not hasattr(self.ts, 'faults') else self.ts.faults()
+            if not wrong:
+                return None
+            self.gen.close()
+            r = ('stopped', 'fault', '; '.join(wrong))          # a board's own fault report ends the step at once
         except StopIteration as end:
             r = end.value
-            self.rows.append(dict(step=self.step['name'], kind=self.step['kind'], start_s=self.t0, seconds=self.ts.arm.now() - self.t0,
-                                  result=r[0], why='' if r[0] == 'done' else '%s: %s' % (r[1], r[2])))
-            self.gen = None
-            return r
+        self.rows.append(dict(step=self.step['name'], kind=self.step['kind'], start_s=self.t0, seconds=self.ts.arm.now() - self.t0,
+                              result=r[0], why='' if r[0] == 'done' else '%s: %s' % (r[1], r[2])))
+        self.gen = None
+        return r
 
     def halt(self):
         """The device brought to rest where it is: a running spindle stopped, a move ended (the arm holds its last
@@ -173,10 +177,10 @@ class ToolStepper:
         return ('stopped', 'refused', "a tool scene does not carry out a '%s' step" % k)
 
 
-def run_plan(orch, steppers, advance, now, max_s):
+def run_plan(orch, steppers, advance, now, max_s, on_done=None):
     """Carry `orch` (ao_plan.Orchestrator) out. steppers: {device: ToolStepper}; advance(): one step of the world
     (None on paper: nothing waits there); now(): the world's time; max_s: the time after which whatever still runs is
-    stopped ('timeout').
+    stopped ('timeout'). on_done(step): called when a step is done.
     -> dict(outcome (the orchestrator's), time_s, tries {step: how many times it was started}, halted_did {device:
             what halting did}, steps [each stepper's rows, in time order], not_stated [..])"""
     if max_s is None or not max_s > 0:
@@ -211,6 +215,8 @@ def run_plan(orch, steppers, advance, now, max_s):
             elif r[0] == 'done':
                 orch.finished(s['name'])
                 del on[dev]
+                if on_done:
+                    on_done(s)
             elif r[1] in RETRIED and tries[s['name']] <= s['retry']:
                 tries[s['name']] += 1
                 orch.log.append((s['name'], 'tried again', '%s: %s' % (r[1], r[2])))
@@ -242,11 +248,20 @@ def screen(make_orch, scenes, stepper_args):
     -> dict(ok: every step would be started and none refused; refused {step: why}; blocked {step: why};
             time_s: the plan's time from its STATED times (moves, dwells, timed work), lower_bound: True when
             something that takes time is not stated; not_stated [..]; end {device: dict(on_arm, seated, mated,
-            running)}: where everything is when the plan is over)"""
+            running)}: where everything is when the plan is over;
+            falls {step: [what is held by nothing if POWER IS LOST once that step is done]} (the changer's own
+            power_lost(); empty = nothing falls at any step's end), falls_at_start the same before the first step)"""
     orch = make_orch()
     steppers = {d: ToolStepper(ts, **stepper_args) for d, (ts, _u) in scenes.items()}
     clock = lambda: max(ts.arm.now() for ts, _u in scenes.values())
-    r = run_plan(orch, steppers, None, clock, 1e12)
+    falls = {}
+
+    def held(step):
+        lost = scenes[step['device']][0].changer.power_lost()
+        if lost:
+            falls[step['name']] = lost
+    start = {d: ts.changer.power_lost() for d, (ts, _u) in scenes.items()}
+    r = run_plan(orch, steppers, None, clock, 1e12, on_done=held)
     o = r['outcome']
     slow = {j for row in r['steps'] for j in ()}
     for st in steppers.values():
@@ -254,7 +269,7 @@ def screen(make_orch, scenes, stepper_args):
     unknown = sorted(set(r['not_stated']) | {u for _ts, us in scenes.values() for u in us}
                      | {"whether joint '%s' may turn as fast as the plan asks (it states no speed limit)" % j for j in slow})
     return dict(ok=o['complete'], refused=o['stopped'], blocked=o['blocked'], time_s=r['time_s'], lower_bound=bool(r['not_stated']),
-                not_stated=unknown, steps=r['steps'],
+                not_stated=unknown, steps=r['steps'], falls=falls, falls_at_start={d: v for d, v in start.items() if v},
                 end={d: dict(on_arm=ts.changer.on_arm, seated=dict(ts.changer.seated), mated=ts.changer.mated, running=ts.changer.running)
                      for d, (ts, _u) in scenes.items()})
 
@@ -279,7 +294,7 @@ def make_safe(ts, device, back_seconds, back_profile):
     if dock is None:
         return []
     steps = []
-    if ts.at(dock):
+    if c.on_arm is None and c.mated != dock and ts.at(dock):      # the arm let go and is somewhere else
         if dock not in ts.station_pose:
             raise ValueError("make_safe: no pose is stated for '%s'" % dock)
         if not back_seconds or not back_seconds > 0 or back_profile not in ('line', 'smooth'):

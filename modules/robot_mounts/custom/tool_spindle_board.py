@@ -161,8 +161,20 @@ class BoardSpindle:
         self.code, self.pending, self.queue, self.ticks, self.setup_ticks = self._reads(0.0), bytearray(), False, None, 0
         self.sent, self.answers, self.codes = [], {}, []
 
+    line_dead = False       # set True: the encoder's data line reads nothing (a broken wire): every frame is all zeros
+
     def _reads(self, speed):
-        return frame_of(self.b, self.angle()) if self.angle is not None else code_of(self.b, speed)
+        if self.angle is None:
+            return code_of(self.b, speed)
+        return 0 if self.line_dead else frame_of(self.b, self.angle())
+
+    def fault(self):
+        """'' or what the board's latest report says is wrong (its loop is then off until the board is restarted)."""
+        st = self.host.state
+        if st is not None and st.get('status') == 'fault':
+            return "the spindle board '%s' reports a fault (its loop is off until it is restarted)%s" % (
+                self.b['project']['link']['loop_name'], ': it reads an encoder, and a run of frames could not be believed' if self.angle is not None else '')
+        return ''
 
     # ---- the line
     def _exchange(self, down):
@@ -440,3 +452,6 @@ class HeadAtDock:
 
     def report(self):
         return self.board.report()
+
+    def fault(self):
+        return self.board.fault()

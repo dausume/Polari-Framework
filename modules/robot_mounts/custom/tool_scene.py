@@ -223,6 +223,16 @@ class ToolScene:
         self._tell()
         return dict(r, done=done + r['done'])
 
+    def faults(self):
+        """What the spindles' boards report as wrong now -> [sentence] (a loop that is not a board reports nothing)."""
+        out = []
+        for h in sorted(self.spindles):
+            f = getattr(self.spindles[h]['loop'], 'fault', None)
+            why = f() if f else ''
+            if why and why not in out:
+                out.append(why)
+        return out
+
     # ---- time
     def spindle_now(self):
         """The running spindle: dict(head, speed_rad_s, torque_nm, at_limit, taken_by), or None."""

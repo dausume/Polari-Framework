@@ -193,5 +193,48 @@ check('the plan\'s own time limit is a stop of the kind TIMEOUT (a 60 s wait und
       and 'no stepper' in bad(lambda: AT.run_plan(PL.Orchestrator(LET, 'halt_all'), {}, ts6.step, ts6.arm.now, 5.0))
       and 'settle_s' in bad(lambda: AT.ToolStepper(ts6, {}, None, 0.002, 0.01)) and 'wider than' in bad(lambda: AT.ToolStepper(ts6, {}, 1.5, 0.003, 0.01)), (o6, state6, need, safe6, R6s['outcome']))
 
+# ---- a board that reports a fault: the dock's board reads an encoder and its data line breaks while the screw is driven
+ts7, w7, db7 = C.cell(27, encoder=True)
+ts7.run(0.5)
+w7.screw = True
+cut = []
+
+
+def cut_line():
+    if ts7.changer.running and not cut and w7.sw > 5.0:
+        db7.line_dead = True
+        cut.append(w7.t)
+
+
+R7, _s7 = carried_out(ts7, STEPS, each=cut_line)
+o7 = R7['outcome']
+row7 = next(r for r in R7['steps'] if r['step'] == 'drive screw')
+stopped_after = row7['start_s'] + row7['seconds'] - cut[0] if cut else None
+check('a FAULT a board reports ends the step at once, in the board\'s words, without waiting for a time to run out: the dock\'s '
+      'board reads an encoder here, and its data line is cut while the screw is driven. %.0f ms later the work is stopped as a '
+      'FAULT ("%s ..."), where the 5 s allowed for seating had %.1f s still to run; the spindle is stopped and its drive is 0. '
+      'make_safe still gives the finish that releases the dock; the fault itself stays until the board is restarted, which the '
+      'orchestrator reports and does not do'
+      % (stopped_after * 1e3, o7['stopped'].get('drive screw', '')[:66], 5.0 - row7['seconds']),
+      bool(cut) and o7['stopped'].get('drive screw', '').startswith('fault: the spindle board') and 0 < stopped_after < 0.1
+      and row7['seconds'] < 4.0 and ts7.changer.running is None and w7.su == 0.0 and R7['halted_did'] == {'arm': ['spindle stopped']}
+      and [s['kind'] for s in AT.make_safe(ts7, 'arm', None, None)] == ['finish'] and ts7.faults() and len(o7['blocked']) == 8,
+      (cut, o7, row7, stopped_after, R7['halted_did'], ts7.faults()))
+
+# ---- power lost: what is held by nothing, step by step, on paper
+ts8, _w8, _d8 = C.cell(28)
+ts8.run(0.5)
+S8 = screened(ts8, STEPS)
+ts8.changer.coupling = dict(ts8.changer.coupling, holds_without_power=False)          # a coupling held shut by power
+S9 = screened(ts8, STEPS)
+check('the screen also asks, at the end of every step, what is held by nothing IF POWER IS LOST THEN (the changer\'s own rule). In '
+      'this cell the coupling\'s lock and the dock\'s vice hold without power, so nothing falls at any step. With a coupling that '
+      'is held shut by power, the head on the arm falls at the start and after %d of the 10 steps (%s: "%s"), and not while a '
+      'station holds it (after: %s)'
+      % (len(S9['falls']), ', '.join(sorted(S9['falls'])[:3]) + ', ...', S9['falls']['to dock'][0], ', '.join(s['name'] for s in STEPS if s['name'] not in S9['falls'])),
+      S8['falls'] == {} and S8['falls_at_start'] == {} and 'arm' in S9['falls_at_start'] and "head 'drv' is held by nothing" in S9['falls']['to dock'][0]
+      and 'drive screw' not in S9['falls'] and 'put driver' not in S9['falls'] and 'to nut pocket' not in S9['falls']
+      and "head 'nut'" in S9['falls']['take nut runner'][0] and S9['ok'], (S8['falls'], S9['falls'], S9['falls_at_start']))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

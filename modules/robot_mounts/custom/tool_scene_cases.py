@@ -3,7 +3,7 @@ a two-joint arm (each joint a bare inertia with damping under a load), a couplin
 and a nut runner whose engine is at the station), a rack pocket each, and one dock whose board keeps a spindle
 program per head. Pure Python. Every number is a selftest choice, not a fact of any arm, head or dock.
 
-    cell(seed, velocity=None, on_arm='drv') -> (ToolScene, World, DockBoard)
+    cell(seed, velocity=None, on_arm='drv', encoder=False) -> (ToolScene, World, DockBoard)
 """
 import json
 import os
@@ -91,12 +91,25 @@ def _rows():
 
 
 CP, HEADS, STATIONS = _rows()
-DOCK = SB.build_dock('dock', TS.spindle_design('rest', KP, KI, 0.0, 0.1, SP['period']),
-                     [dict(head=HEADS[1], design=TS.spindle_design('spin-drv', KP, KI, 60.0, 1.0, SP['period']), slot=0),
-                      dict(head=HEADS[2], design=TS.spindle_design('spin-nut', KP, KI, 20.0, 0.4, SP['period']), slot=1)],
-                     'atmega328p', VK.PINS, VK.KNOBS, VK.CAPS,
-                     dict(value_at_zero_code=-64.0, value_at_full_scale=64.0, source='selftest: -64 to +64 rad/s over the converter\'s range'),
-                     dict(value_at_full_duty=1.0, source='selftest: full duty means 1 N m at the bit'), dict(VK.LINK, loop_name='dock'), VK.BAUD_OP, VK.STORE)
+def _dock(encoder):
+    """The dock's board, its speed from an analogue signal or (encoder=True) from an MT6701 on the spindle, three pins."""
+    pins = dict(VK.PINS, enc_cs_pin='PB2', enc_clk_pin='PB5', enc_data_pin='PB4') if encoder else VK.PINS
+    if encoder:
+        pins = {k: v for k, v in pins.items() if k != 'adc'}
+    knobs = {k: v for k, v in VK.KNOBS.items() if not (encoder and k.startswith('adc_'))}
+    return SB.build_dock('dock', TS.spindle_design('rest', KP, KI, 0.0, 0.1, SP['period']),
+                         [dict(head=HEADS[1], design=TS.spindle_design('spin-drv', KP, KI, 60.0, 1.0, SP['period']), slot=0),
+                          dict(head=HEADS[2], design=TS.spindle_design('spin-nut', KP, KI, 20.0, 0.4, SP['period']), slot=1)],
+                         'atmega328p', pins, knobs, VK.CAPS,
+                         None if encoder else dict(value_at_zero_code=-64.0, value_at_full_scale=64.0,
+                                                   source='selftest: -64 to +64 rad/s over the converter\'s range'),
+                         dict(value_at_full_duty=1.0, source='selftest: full duty means 1 N m at the bit'), dict(VK.LINK, loop_name='dock'),
+                         VK.BAUD_OP, VK.STORE,
+                         encoder=dict(name='mt6701-ssi', measure='speed', turns_per_output_turn=(1, 1), direction=1, status_bad_mask=0b1000,
+                                      bad_frames_max=3, dead_window=64, zero_count=0, source='selftest: an MT6701 on the spindle') if encoder else None)
+
+
+DOCK, DOCK_ENC = _dock(False), _dock(True)
 
 
 def _design(j, name, joints):
@@ -105,9 +118,10 @@ def _design(j, name, joints):
                            **{k: v for k, v in AS.gains(PHYS[j]['J'], PHYS[j]['b'], OMEGA).items() if k != 'form'})
 
 
-def cell(seed, velocity=None, on_arm='drv'):
+def cell(seed, velocity=None, on_arm='drv', encoder=False):
     """velocity: {joint: rad/s} stated speed limits (a joint left out states none). on_arm: the head on the arm at the
-    start; the others sit in their rack pockets."""
+    start; the others sit in their rack pockets. encoder: the dock's board reads the spindle's speed from an encoder
+    (its data line can then be cut: `db.line_dead = True`)."""
     joints = [dict(j, velocity_rad_s=(velocity or {}).get(j['name'])) for j in JOINTS]
     sset = dict(arm='two-joint (made up for selftests)', payload_kg=0.0, torque_meaning='load torque about the joint axis; holding = minus this',
                 joints=joints, poses=[[0.0, 0.0], [1.0, 0.25], [1.5, -0.4]], torques=[[-6.0, 1.5]] * 3)
@@ -116,7 +130,8 @@ def cell(seed, velocity=None, on_arm='drv'):
                              (PID_STEP, 'compiled'), 10, seed * 100 + i, next(x for x in joints if x['name'] == j)['effort_nm'])
              for i, j in enumerate(sorted(PHYS))}
     arm = AS.ArmScene(sset, loops, lambda: w.t, lambda j: w.q[j], lambda j, v: w.u.__setitem__(j, v), w.step)
-    db = SB.DockBoard(DOCK)
+    w.sa = 0.3                              # where the spindle stands at the start (not on an encoder's zero)
+    db = SB.DockBoard(DOCK_ENC, angle=lambda: w.sa) if encoder else SB.DockBoard(DOCK)
     db.prepare()
     home = dict(grip='rack_g', drv='rack_d', nut='rack_n')
     ch = TH.Changer(CP, HEADS, STATIONS, {s: h for h, s in home.items() if h != on_arm}, on_arm=on_arm, free_run_torque_nm=None)

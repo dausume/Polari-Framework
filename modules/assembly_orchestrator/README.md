@@ -78,8 +78,14 @@ A step states its whole goal; nothing has a default. `ao_tools` carries such a p
   the arm going back first if it went away.
 - **`resume`**: the steps not done, to be screened from where the scene now stands and run again.
 
+- **Faults**: a fault a spindle's board reports (an encoder whose line went dead, say) ends the step at once as
+  `fault`, in the board's words, without waiting for a time to run out. The board stays faulted until it is
+  restarted; the orchestrator reports that and does not do it.
+- **Power lost**: `screen` also asks at the end of every step what would be held by nothing if power were lost then
+  (the changer's own rule) and lists it by step (`falls`).
+
 Not done: one device a tool scene (several arms in one world are not stepped together yet); a `move_to` does not
-put select steps before joints behind a shared drive unit; a stop does not yet read a board's own fault report.
+put select steps before joints behind a shared drive unit; a faulted board is not restarted by a step.
 
     PYTHONPATH=.:.. python3 -m assembly_orchestrator.ao_tools_selftest
 
