@@ -78,3 +78,6 @@ pull that slide sideways onto a rail on each drawer. Side grips for hoisting (`g
 
 `printed_unit_marks.front_of(holds, ...)` makes a drawer front from what the drawer holds: a view of the real part, its name and its label code. Change what it
 holds and the front changes. The view comes from the module `ornament` (part_grey). `python3 -m shelving.printed_unit_marks_selftest`
+
+`printed_unit_build.steps()` is the plan by which a robot builds the unit, standing on its face so that nothing is turned over until the end;
+`custom/freecad/printed_unit_steps.py` moves the solids along it and finds collisions. `python3 -m shelving.printed_unit_build_selftest`
