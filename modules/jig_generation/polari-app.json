@@ -75,7 +75,8 @@
    "custom/seam_roll",
    "custom/fasten_station",
    "custom/arm_tools",
-   "custom/nut_loader"
+   "custom/nut_loader",
+   "custom/kit_dock"
   ]
  },
  "classes": [

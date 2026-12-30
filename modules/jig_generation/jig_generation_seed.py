@@ -16,6 +16,7 @@ import json
 from polariNoCode import graph_builder as gb
 
 from jig_generation.custom.arm_tools import ARM_TOOL, VERSION as ARM_TOOL_VERSION
+from jig_generation.custom.kit_dock import KIT, VERSION as KIT_VERSION
 from jig_generation.custom.nut_loader import LOADER, VERSION as LOADER_VERSION
 from jig_generation.custom.fasten_station import STATION, VERSION as STATION_VERSION
 from jig_generation.objects.jig._shared import PROV
@@ -223,6 +224,8 @@ SEED_OWN_KNOB_SETS = [
          supersedes_ref='', is_prior=True, provenance_id=PROV, notes='finger tips and driver head for an arm'),
     dict(name='knobs:NUT-LOADER@' + LOADER_VERSION, set_name='NUT-LOADER', version=LOADER_VERSION, knobs_json=_j(LOADER), basis='slot: isle\'s panel shelf, 2026-12-30; ribs, chute and tray: knobs (stated)',
          supersedes_ref='', is_prior=True, provenance_id=PROV, notes='tray, guide and stick for nuts in side slots'),
+    dict(name='knobs:KIT@' + KIT_VERSION, set_name='KIT', version=KIT_VERSION, knobs_json=_j(KIT), basis='bed adhesion: Spitaels et al. 2024 (CC BY 3.0); the pull on a bin: accessible use, 22.2 N; the rest knobs (stated)',
+         supersedes_ref='', is_prior=True, provenance_id=PROV, notes='part release, kit dock, screw tray'),
     dict(name='knobs:ARBOR@' + ARBOR_VERSION, set_name='ARBOR', version=ARBOR_VERSION, knobs_json=_j(ARBOR),
          basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True, provenance_id=PROV,
          notes='ball-nut loading arbor (D-msr-4)')]
@@ -541,6 +544,12 @@ _A = (
      {'places': 'JSON list of [x, y] of the slots on the face, mm from its two fenced edges', 'long_mm': 'of the face, along x', 'wide_mm': 'of the face, along y', 'count': 'nuts in the tray (blank = one for each slot)',
       'nut_g': 'mass of a nut (0.9)', 'push_n': 'push at hand (20)', 'mirror': 'yes: the twin for the other face', 'catch_mm': 'how far a nut may miss the chute (3); less where slots are near each other'},
      'Square nuts into side slots, by hand or by an arm alike: a tray that holds them ready, a guide with a chute over each slot, a stick that seats them all at one depth, the rib that keeps them in, and a small block to try it on.'),
+    ('jgn-part-release', 'part_release', {'foot_a_mm': 'what touches the plate, one way', 'foot_b_mm': 'the other way', 'high_mm': 'of the part', 'arm_n': 'what the arm may push (20)'},
+     'Can an arm take this printed part off its plate: by tilting it, by pushing it, or only once the plate has let go; from published tests on a hot glass bed.'),
+    ('jgn-kit-dock', 'kit_dock', {'long_mm': 'kit, along x', 'wide_mm': 'along y, the way its bins are pulled', 'high_mm': 'its height', 'mass_kg': 'its mass', 'pull_at_mm': 'height of the highest bin pulled (blank = the top)', 'pull_n': 'pull on a bin (22.2)'},
+     'A dock in which a kit put down roughly slides home: how far off and turned it may be, whether pulling a bin tips it, and frame, posts and buttons as solids.'),
+    ('jgn-screw-tray', 'screw_tray', {'size_mm': 'screw size', 'length_mm': 'under the head', 'count': 'screws', 'columns': 'blank = near square'},
+     'A tray of printed screws, standing, heads up, each kept from turning by its flat, with room for an arm\'s finger tips.'),
     ('jgn-pin-inserter', 'pin_inserter',
      {'size_mm': 'screw size of the station', 'kind': 'pegs (default) | pin', 'pin_d_mm': 'pin', 'pin_long_mm': 'pin', 'push_n': 'wanted push (blank = the knob)',
       'dock_on': 'yes: longer snout, through a dock', 'head_d_mm': 'head', 'bore_d_mm': 'free hole'},
@@ -563,7 +572,7 @@ SEED_JGN_ANALYSES = [dict(name=n, domain='jig_generation', callable_ref={'fold_c
                                                                     'toggle_press': 'jig_generation.custom.toggle_press:toggle_press',
                                                                     'unit_placement': 'jig_generation.custom.unit_placement:unit_placement',
                                                                     **{f: 'jig_generation.custom.fasten_station:' + f for f in ('fasten_station', 'fasten_jig', 'pin_inserter', 'drill_adapter')},
-                                                                    **{f: 'jig_generation.custom.arm_tools:' + f for f in ('grip_tips', 'driver_head')}, 'nut_loader': 'jig_generation.custom.nut_loader:nut_loader'}
+                                                                    **{f: 'jig_generation.custom.arm_tools:' + f for f in ('grip_tips', 'driver_head')}, 'nut_loader': 'jig_generation.custom.nut_loader:nut_loader', **{f: 'jig_generation.custom.kit_dock:' + f for f in ('part_release', 'kit_dock', 'screw_tray')}}
                           .get(fn, 'jig_generation.custom.jig_checks:' + fn),
                           description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV,
                           notes='arc jgn') for n, fn, p, d in _A]

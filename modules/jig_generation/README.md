@@ -61,6 +61,8 @@ Each runs as a solution named `jgn-run-*`.
   - Screws closer than 22.9 mm (M6) go to a second plate. Every part is checked on real solids in `fasten_station_selftest`.
 - `jgn-grip-tips`, `jgn-driver-head` (`custom/arm_tools.py`): what an arm needs to build a shelf. Finger tips for a jaw that swings on two pivots, toed in and
   padded, that also hold a part by two sunk holes; a screwdriver head whose motor's current is its clutch. The jaw's figures are its maker's.
+- `jgn-nut-loader` (`custom/nut_loader.py`): square nuts into side slots by tray, guide, stick and one rib a slot. `jgn-part-release`, `jgn-kit-dock`, `jgn-screw-tray`
+  (`custom/kit_dock.py`): between printer, kit and assembly: whether an arm can take a part off its plate, a dock in which a roughly placed kit slides home, screws standing ready.
 - `jgn-knob-parity`: proves step 1 of the migration (below).
 
 ## Migration from mech's assembly_jigs (keep-old-code rule)

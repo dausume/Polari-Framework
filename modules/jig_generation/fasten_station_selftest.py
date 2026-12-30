@@ -101,6 +101,17 @@ ob = [[x, 7.9] for x in (12, 50, 76, 91.3)]
 check('slots 15.3 apart are too near for a 3 mm mouth, not for 1.7', not NL.nut_loader(M, places=ob, long_mm=115, wide_mm=114)['ok'] and NL.nut_loader(M, places=ob, long_mm=115, wide_mm=114, catch_mm=1.7)['ok'])
 check('over the printing error it still goes in by 20 N and stays; the shelf side\'s six slots get a chute each, 24 nuts stand in the tray', nl['verdict'] == 'passes' and nl['guide']['chutes'] == 6 and len(nl['tray']['nuts_at_mm']) == 24, nl['checks'])
 check('refused: no places, a place off the face, two slots too near', not any(r['ok'] for r in (NL.nut_loader(M), NL.nut_loader(M, places=[[200, 5]], long_mm=115, wide_mm=114), NL.nut_loader(M, places=[[12, 8], [22, 8]], long_mm=115, wide_mm=114))))
+from jig_generation.custom import kit_dock as KD
+cu = KD.part_release(M, foot_a_mm=20, foot_b_mm=20, high_mm=10)
+check('part release gives the published cube back: 50.59 N, pushed at half its height', near(cu['tilt_at_the_top_n'][1], 50.59) and near(cu['push_low_n'][0], 15.88), cu)
+sd, dw = KD.part_release(M, foot_a_mm=14, foot_b_mm=114, high_mm=115), KD.part_release(M, foot_a_mm=85, foot_b_mm=115, high_mm=48)
+check('a side printed standing tilts off even a hot plate; a drawer needs the plate to let go', sd['way'] == 'tilt' and dw['way'] == 'the plate must let go' and dw['tilt_at_the_top_n'][0] > 300, (sd['tilt_at_the_top_n'], dw['tilt_at_the_top_n']))
+kd = KD.kit_dock(M, long_mm=240, wide_mm=130, high_mm=100, mass_kg=3)
+check('a kit set down straight may be 8.5 mm off; turned by 3 degrees less, and less along its short way', near(kd['catches'][0]['off_x_mm'], 8.5) and near(kd['catches'][3]['off_y_mm'], 8.5 - 84 * math.sin(math.radians(3))) and kd['slides_home'], kd['catches'])
+check('pulling the top bin with 22 N could tip a 3 kg kit, so buttons hold it; a 12 kg one stays by itself', kd['tipping']['needs_buttons'] and not KD.kit_dock(M, long_mm=240, wide_mm=130, high_mm=100, mass_kg=12)['tipping']['needs_buttons'], kd['tipping'])
+st6 = KD.screw_tray(M, size_mm=6, length_mm=18, count=24)
+check('24 screws stand 32 apart across the fingers and 18 along, heads 5.1 proud, none can turn', st6['ok'] and st6['pitch_mm'] == [32.0, 18.0] and near(st6['head_proud_mm'], 5.1) and st6['flat_looks'] == '+y' and len(st6['screws_at_mm']) == 24, st6.get('pitch_mm'))
+check('refused: parts without a foot, a kit without mass, screws without number', not any(r['ok'] for r in (KD.part_release(M), KD.kit_dock(M, long_mm=240, wide_mm=130, high_mm=100), KD.screw_tray(M, size_mm=6, length_mm=18))))
 from mech.custom.assembly_geometry import Worker, freecad_available  # noqa: E402
 ok, why = freecad_available()
 if not ok:
@@ -110,7 +121,7 @@ else:
     w = Worker()
     try:
         specs = {'jig': j['jigs'][0]['spec'], 'twin': tw['jigs'][1]['spec'], 'own': own['jigs'][0]['spec'], 'rail': rw['jigs'][0]['spec'], 'bush': s6['parts']['bush']['spec'], 'dock': s6['parts']['dock']['spec'],
-                 'peg': s6['parts']['lock-peg']['spec'], 'dockpeg': s6['parts']['dock-peg']['spec'], 'sleeve': dr['parts']['sleeve']['spec'], 'gauge': dr['parts']['gauge']['spec'], 'fingertip': gt['parts']['tip']['spec'], 'sleeve2': gt['parts']['sleeve']['spec'], **{'nl-' + n: v['spec'] for n, v in nl['parts'].items()},
+                 'peg': s6['parts']['lock-peg']['spec'], 'dockpeg': s6['parts']['dock-peg']['spec'], 'sleeve': dr['parts']['sleeve']['spec'], 'gauge': dr['parts']['gauge']['spec'], 'fingertip': gt['parts']['tip']['spec'], 'sleeve2': gt['parts']['sleeve']['spec'], **{'nl-' + n: v['spec'] for n, v in nl['parts'].items()}, **{'kd-' + n: v['spec'] for n, v in kd['parts'].items()}, 'screwtray': st6['parts']['tray']['spec'],
                  **{'%s-%s' % (n, a): v['spec'] for n, p in P.items() for a, v in p['parts'].items()}}
         for d in (8, 12):
             specs.update({'%s%d' % (n, d): Z.fasten_station(M, size_mm=d)['parts'][n]['spec'] for n in ('bush', 'dock')})
