@@ -55,7 +55,8 @@ check('a most-limit works the other way: 12 N to push a nut passes, 25 fails', c
 check('a sample of the material is named as one and does not prove the product', stand('eim-panel-filament-life', rd(HB, 5, 7, 9)) == 'measured on a sample only' and stand('eim-panel-screw-torque', rd(T5, .4, .4, .4, .4, .4)) == 'checked')
 fix = [dict(name='a', test_ref=T5, value=4.1), dict(name='b', test_ref=T5, value=.41, corrects='a')]
 check('a wrong reading is corrected by another, not edited', card(T5, fix)['result']['values'] == [.41])
+check('the bar\'s stiffness formula: F L^3 / (48 I d) for 0.5 kg over 82 mm on 10 x 4', abs(0.5 * 9.81 * 82 ** 3 / (48 * 10 * 4 ** 3 / 12) - 1056) < 1, 0.5 * 9.81 * 82 ** 3 / (48 * 10 * 4 ** 3 / 12))
 check('refused: an unknown product, test or purpose; a threshold test on a metric without a limit', not any(r['ok'] for r in (P.product_tests(manager(), item='x'), P.product_tests(manager(), purpose='x'), card('x'), card(
-    'eit-panel-slide-pull', tests=[dict(next(t for t in S.SEED_TESTS if t['name'] == 'eit-panel-slide-pull'), purpose='threshold')]))))
+    'eit-panel-drive-trial', tests=[dict(next(t for t in S.SEED_TESTS if t['name'] == 'eit-panel-drive-trial'), purpose='threshold')]))))
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
 sys.exit(0 if all(_results) else 1)
