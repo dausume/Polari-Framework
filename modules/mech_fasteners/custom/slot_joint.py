@@ -1,0 +1,119 @@
+"""
+@module mech_fasteners.custom.slot_joint
+
+A screw in a slotted post, at its slot or at its end (mfn-7; the T-slot and V-slot shelves). Every figure is the pull ONE screw may put on the joint, margin and
+room taken off, in any material held for post, nut and screw.
+
+  slot   a bar nut, put in from the post's end before the ends are covered, one bar for all the screws of a joint
+           lips     bent down by the nut: cantilevers from the slot's side, and sheared through
+           nut      a beam from lip to lip, weakest across the hole
+           thread   shorn off, or the nut split
+           screw    its core
+  end    the thread in the post's bore: shorn off, or the core split; and the screw
+
+A printed post stands: its layers lie across it, so lips and core are loaded in the layers, which is the better way. MODEL, NOT MEASURED. mm, N, MPa.
+"""
+import math
+
+from mech_fasteners.custom import layer_angle as L, printed_screw as P
+from mech_fasteners.custom.fasteners import _f, _g, _rows, row
+from mech_fasteners.custom.joint_choice import ready
+from mech_fasteners.custom.printed_screws import COARSE, rule as _rule
+from mech_fasteners.custom.screw_suggest import used
+
+SLIDE = 0.35                                                            # play of the nut in the slot, each side
+
+
+def nut_section(p, tall):
+    """(x, y) of the bar nut's section: y = 0 under the lips, the neck up in the opening, the lower corners at 45 degrees as the slot's floor"""
+    op, lip, dep, und = (float(_g(p, k)) for k in ('opening_mm', 'lip_mm', 'depth_mm', 'undercut_mm'))
+    w, n = und / 2.0 - SLIDE, op / 2.0 - SLIDE
+    turn = lip - (dep + op / 2.0 - SLIDE * math.sqrt(2.0) - w)          # depth under the lips where the floor's slope meets the side
+    low = min(w, w - (tall + turn))
+    if turn > 0 or tall + lip > dep - 0.2 or low < n * 0.5:
+        raise ValueError('a nut %.3g mm high does not go into this slot' % tall)
+    neck = lip - 0.3
+    half = [(n, neck), (n, 0.0), (w, 0.0), (w, turn), (low, -tall)]
+    return half + [(-x, y) for x, y in half[::-1]], w, neck
+
+
+def nut_bar(p, d, core, screws, pitch, long, tall):
+    pts, w, neck = nut_section(p, tall)
+    spec = dict(kind='prism', points=[[round(x, 5), round(y, 5)] for x, y in pts], z0=round(-long / 2.0, 5), h=round(long, 5))
+    tool = None
+    for i in range(screws):
+        z = (i - (screws - 1) / 2.0) * pitch
+        c = dict(kind='cylinder', r=round(core / 2.0, 5), h=round(tall + neck + 2.0, 5), origin=[0, round(-tall - 1.0, 5), round(z, 5)], axis=[0, 1, 0])
+        tool = c if tool is None else dict(kind='fuse', base=tool, tool=c)
+    return dict(kind='cut', base=spec, tool=tool), w, neck
+
+
+def slot_joint(manager=None, profile='', at='', size_mm='', screws='', pitch_mm='', engaged_mm='', post='', nut='', screw='', load_n='', years='', rule='', **_):
+    """analysis mech-slot-joint"""
+    K, why = _rule(manager, rule)
+    p = row(manager, 'MechSlotProfile', profile)
+    if why or p is None:
+        return dict(ok=False, refusal=why or 'no MechSlotProfile %r: %s' % (profile, ', '.join(_g(x, 'name') for x in _rows(manager, 'MechSlotProfile'))))
+    at, d, Y = at or 'slot', _f(size_mm), _f(years) or 0.0
+    if at not in ('slot', 'end') or d not in COARSE:
+        return dict(ok=False, refusal='at is slot or end; size_mm one of %s' % ', '.join('%g' % x for x in COARSE))
+    names = dict(post=post or 'mgr-pla-printed', nut=nut or 'mgr-pla-printed')
+    names['screw'] = screw or (names['nut'] if at == 'slot' else 'mgr-pla-printed')
+    G = {}
+    for k, n in names.items():
+        g = row(manager, 'MechMaterialGrain', n)
+        if g is None:
+            return dict(ok=False, refusal='no MechMaterialGrain %r' % n)
+        G[k], why = ready(manager, g, K, Y)
+        if why:
+            return dict(ok=False, refusal='%s: %s' % (k, why))
+    if _g(row(manager, 'MechMaterialGrain', names['post']), 'kind') == 'fibre':
+        return dict(ok=False, refusal='a slotted post of wood splits along its lips: not offered')
+    S, room = G['screw'], K['use_at_most']
+    A, N = G['post'], G['nut']
+    pt = COARSE[d]
+    other = A if at == 'end' else N
+    t = P.thread_dims(d, pt, K['gap_mm'] if S['printed'] or other['printed'] else 0.0)
+    core = math.pi / 4.0 * t['root'] ** 2
+    F = {'the screw breaks': room / (S['m'] * used(S['T'], S['W'], S['notch'], core, t['root'], 1.0, 0.0, 0.0, 0, 0, S['printed']))}
+    out = dict(profile=_g(p, 'name'), at=at, size='M%gx%g' % (d, pt), materials=names, years=Y)
+    if at == 'end':
+        e, D = _f(engaged_mm) or 2.0 * d, _f(_g(p, 'core_d_mm'))
+        if t['nut_minor'] < _f(_g(p, 'bore_mm')) - 0.35:
+            return dict(ok=False, refusal='the bore of %.3g mm is wider than the core of an M%g thread: it takes the next size' % (_f(_g(p, 'bore_mm')), d))
+        try:
+            h = L.threaded_hole(t, e, D, A['T'], 'through')
+        except ValueError as x:
+            return dict(ok=False, refusal=str(x))
+        F.update({k: v * room / A['m'] for k, v in h['forces'].items()})
+        out.update(engaged_mm=e, wall_mm=h['wall_mm'], make='the thread printed or tapped in the bore; ream the bore to %.3g mm first' % t['nut_minor'])
+    else:
+        n = int(_f(screws) or 2)
+        op, lip, dep, und = (float(_g(p, k)) for k in ('opening_mm', 'lip_mm', 'depth_mm', 'undercut_mm'))
+        tall = dep - lip - 0.4
+        pitch = _f(pitch_mm) or 6.0 * d
+        long = (n - 1) * pitch + 3.5 * d
+        try:
+            spec, w, neck = nut_bar(p, d, t['nut_minor'], n, pitch, long, tall)
+        except ValueError as x:
+            return dict(ok=False, refusal=str(x))
+        meets = (op / 2.0 + w) / 2.0                                    # where a lip presses, from the middle
+        arm = und / 2.0 - meets
+        each = min(long / n, d + 2.0 * meets)                           # how much of the bar one screw reaches
+        TA, TN = A['T'], N['T']
+        F['the lips bend'] = 2.0 * min(TA['along'], TA['across']) * (each + 2.0 * arm) * lip ** 2 / 6.0 / arm * room / A['m']
+        F['the lips shear'] = 2.0 * TA['shear_in'] * (each + 2.0 * arm) * lip * room / A['m']
+        F['the nut bends'] = min(TN['along'], TN['across']) * (each - t['nut_major']) * tall ** 2 / 6.0 * 2.0 / meets * room / N['m']
+        h = L.threaded_hole(t, tall + neck, min(each, 2.0 * w), TN, 'through')
+        F.update({k: v * room / N['m'] for k, v in h['forces'].items()})
+        out.update(nut=dict(long_mm=long, high_mm=tall, neck_mm=neck, across_mm=2 * w, screws=n, pitch_mm=pitch, thread_mm=tall + neck), parts=dict(nut=dict(spec=spec, quantity=1)),
+                   make='printed flat on its wide face; slid in from the post\'s end before the ends are covered')
+    F = {k: float(v) for k, v in F.items()}
+    least = min(F, key=F.get)
+    load = _f(load_n)
+    out.update(ok=True, holds_n=F[least], gives_way_first=least, ways=F, load_n=load, enough=None if load is None else load <= F[least],
+               advice=[a for a in ('Let weight rest on solid material, never on the nut\'s grip: a printed slot loses its clamp.' if at == 'slot' else '',
+                                   'For years the lips carry only this little: use the slot to place things, not to hang them.' if at == 'slot' and A['printed'] and Y > 0 else '') if a],
+               basis='MODEL: lips as cantilevers, the nut as a beam, thread shear and a thick ring; margin %g and room %g taken off' % (S['m'], room),
+               not_modelled=['the nut turning in the slot', 'the screw as a lever', 'a chain of screws sharing unevenly'])
+    return out

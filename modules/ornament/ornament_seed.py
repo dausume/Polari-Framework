@@ -55,7 +55,7 @@ SEED_PART_DIMENSIONS = [
         dict(sym='d', what='Thread Size', kind=_ACROSS, at='high', value='inputs.d_mm', text='M{}', main=True, off_mm=0.35), dict(_PITCH),
         dict(sym='L', what='Length', kind=_ALONG, at='low', value='length_mm', main=True), dict(sym='b', what='Thread Length', kind='said', value='thread_high_mm', main=True)]),
     _dims('opd-pin', 'Pin', 'mech-pin', '{d} x {L} pin', [
-        dict(sym='d', what='Pin Size', kind='said', value='hole_mm', main=True), dict(sym='m', what='Made', kind=_ACROSS, at='widest', value='made_mm'),
+        dict(sym='d', what='Pin Size', kind='said', value='hole_mm', main=True), dict(sym='m', what='Made', kind=_ACROSS, at='high', value='made_mm'),
         dict(sym='L', what='Length', kind=_ALONG, at='high', value='length_mm', main=True)]),
     _dims('opd-bit', 'Tool bit', 'mech-bit-render', '{}', [dict(sym='', what='Tip', kind='named', value='name', main=True, find=[
         ['phillips-([0-9.]+)', 'Phillips {}'], ['six-lobe-([0-9.]+)', 'Six-lobe {}'], ['end-mill-([0-9.]+)', 'End mill {} mm'], ['drill-([0-9.]+)', 'Drill {} mm'], ['hex-([0-9.]+)', 'Hexagon {} mm']]),

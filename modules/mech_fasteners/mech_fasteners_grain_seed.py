@@ -43,6 +43,8 @@ SEED_GRAINS = [
            long_basis='a metal at room temperature does not creep at its yield margin', notch_basis=_METAL),
     _grain('aluminium-6061', 'Aluminium 6061-T6', 'aluminium-6061-t6', 'none', 'any', _same(276.0), 'core material aluminium-6061-t6: yield',
            long=1.0, long_basis='as steel, at room temperature', notch_basis=_METAL),
+    _grain('aluminium-6063', 'Aluminium 6063 (extrusions)', 'aluminium-6063', 'none', 'any', _same(145.0), 'core material aluminium-6063: yield, its lower temper',
+           long=1.0, long_basis='as steel, at room temperature', notch_basis=_METAL),
     _grain('pla-printed', 'PLA, printed', 'pla', 'strands-in-layers', 'printed', {}, 'MechPrintedPlastic and MechPrintedScrewRule rows',
            notes='Strengths, steady share and notch come from those rows (print_layout.limits).'),
     _grain('yellow-birch', 'Yellow birch', 'birch-yellow', 'fibre', 'cut', _wood(114.0, 13.0, 6.3), WOOD, borrowed=[_WN], long=0.6,

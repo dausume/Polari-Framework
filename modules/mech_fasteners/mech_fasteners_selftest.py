@@ -453,7 +453,7 @@ def _call(ref_):
 check('every analysis (%d) resolves and takes the inputs it lists' % len(S.SEED_ANALYSES), all(
     set(json.loads(a_['params_json'])) <= set(inspect.signature(_call(a_['callable_ref'])).parameters)
     | (set(F._SAY) | {'material_ref', 'material_condition'} if a_['name'] == 'mech-bit-holder-check' else set())
-    for a_ in S.SEED_ANALYSES) and len(S.SEED_ANALYSES) == len(S.SEED_SOLUTIONS) == 19)
+    for a_ in S.SEED_ANALYSES) and len(S.SEED_ANALYSES) == len(S.SEED_SOLUTIONS) == 20)
 pr_ = PL.print_strategies(M)
 ps_ = pr_['strategies']
 check('strategies: the ones to use come first, every one with its source; what a patent may stand on is never offered, only named',
@@ -510,6 +510,21 @@ check('lifted by its top, a wooden nut needs to be higher than a printed one: it
 check('too much for every size: says so with the best it found; refused without a load, or for a name not held', not jc_(
     load_n=5000, load_angle_deg=0, years=10, screws=['mgr-pla-printed'])['answers'][0]['enough'] and not jc_()['ok'] and not jc_(case='x')['ok']
     and not jc_(load_n=5, load_angle_deg=0, years=0, screws=['x'])['ok'])
+from mech_fasteners.custom import slot_joint as SJ
+sj_ = lambda **k: SJ.slot_joint(M, **dict(dict(profile='mslot-p30-s8', size_mm=6), **k))  # noqa: E731
+al6_ = sj_(post='mgr-aluminium-6063', nut='mgr-steel')
+mt_ = (4 + 7.9) / 2
+ar_ = 8.25 - mt_
+ea_ = min(57 / 2, 6 + 2 * mt_)
+check('aluminium lips by hand: two cantilevers 2 mm thick, %.2f mm arm, at 145 MPa over margin 2 with a quarter of room' % ar_, near(al6_['ways']['the lips bend'], 2 * 145 * (ea_ + 2 * ar_) * 4 / 6 / ar_ * 0.75 / 2, 1e-6)
+      and al6_['nut']['long_mm'] == 57, al6_)
+yr_, mi_ = sj_(years=10), sj_()
+check('a printed slot holds a few newtons for ten years though a hundred for minutes, and says to rest weight on solid material', yr_['holds_n'] < 10 < 80 < mi_['holds_n'] and 'solid' in yr_['advice'][0] and len(yr_['advice']) == 2, (
+    yr_['holds_n'], mi_['holds_n']))
+en_ = sj_(at='end', size_mm=8, engaged_mm=20, years=10, load_n=24)
+check('an M8 in the end of a printed post: the screw gives first, at three quarters of its ten-year allowance, so 24 N is carried and 48 is not', near(en_['holds_n'], 0.75 * PQ.printed_screw(M, d_mm=8)[
+    'allowed_pull_years_n'], 1e-6) and en_['enough'] and not sj_(at='end', size_mm=8, engaged_mm=20, years=10, load_n=48)['enough'], en_)
+check('refused: M6 in a bore for M8, no such profile, a wooden slotted post, PETG for years', not any(r_['ok'] for r_ in (sj_(at='end', size_mm=6), sj_(profile='x'), sj_(post='mgr-yellow-birch'), sj_(post='mgr-petg-printed', years=5))))
 from mech_fasteners.custom import holder_solid as HD, stud_pin as SD
 sd_ = SD.stud(M, d_mm=8, length_mm=60, file='yes', bed_flat='no')
 rt8_ = PS.thread_dims(8.0, 1.25, 0.3)
@@ -542,6 +557,15 @@ else:
     import tempfile
     w_ = Worker()
     try:
+        from mech.custom.families import extrusion_lattice as EL
+        lt_ = EL.build('tslot-extrusion-lattice', EL.default_spec('p30-s8', length_mm=114.0))
+        lr_ = lt_.get('math_bundle', lt_)
+        nb_ = w_('build', specs=dict(post=dict(kind='csg', rows=lr_['rows']['MathShapeDefinition'], shape_ref=lr_['shape_ref']), nutbar=yr_['parts']['nut']['spec']), cache_dir=tempfile.mkdtemp())
+        z0_ = nb_['post']['bbox_mm'][2]
+        w_('place', bodies={'post': dict(key='post', pos=[0, 0, 0], rot=[[1, 0, 0], [0, 1, 0], [0, 0, 1]]), **{k_: dict(key='nutbar', pos=[0, 13 + y_, z0_ + 57], rot=[[1, 0, 0], [0, 1, 0], [0, 0, 1]]) for k_, y_ in (
+            ('nin', -0.05), ('nup', 0.3))}})
+        in_, up_ = (w_('pairs', pairs=[['post', k_]])[0]['common_mm3'] for k_ in ('nin', 'nup'))
+        check('the bar nut lies free in the real slot and is stopped by its lips', nb_['nutbar']['valid'] and nb_['nutbar']['solids'] == 1 and in_ < 0.01 and up_ > 50, (nb_['post']['bbox_mm'], in_, up_))
         sp_ = {'%s--%s' % (n_, k_): v_['spec'] for n_, r_ in hd_.items() if r_['ok'] for k_, v_ in r_['parts'].items()}
         for n_, r_ in hd_.items():
             if r_['ok']:

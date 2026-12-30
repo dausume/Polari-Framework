@@ -50,7 +50,8 @@
    "objects/fastener/MechMaterialGrain",
    "objects/fastener/MechScrewAdvice",
    "objects/fastener/MechThreadKind",
-   "objects/fastener/MechJointCase"
+   "objects/fastener/MechJointCase",
+   "objects/fastener/MechSlotProfile"
   ],
   "basis": [
    "mech_fasteners_basis"
@@ -80,6 +81,7 @@
    "custom/screw_clock",
    "custom/screw_solid",
    "custom/screw_suggest",
+   "custom/slot_joint",
    "custom/stud_pin"
   ]
  },
@@ -98,7 +100,8 @@
   "MechMaterialGrain",
   "MechScrewAdvice",
   "MechThreadKind",
-  "MechJointCase"
+  "MechJointCase",
+  "MechSlotProfile"
  ],
  "imports": [
   [
@@ -119,6 +122,7 @@
     "MechScrewAdvice",
     "MechThreadKind",
     "MechJointCase",
+    "MechSlotProfile",
     "MECH_FASTENERS_CLASSES"
    ]
   ],
