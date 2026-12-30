@@ -737,6 +737,14 @@ _A = [
      'What one joint\'s unit can do before any gear set is looked for: per motor count and top speed, the '
      'reduction that leaves the most speeding-up and that speeding-up, the rule\'s margin kept at rest, turning and '
      'speeding up, the unit\'s own rotors counted. Shows where more motors stop helping.'),
+    ('mech-arm-plan-step-check', 'mech_pulleys.custom.arm_drive_plan:plan_step_check',
+     {'plan': 'plan_ref of the MechArmJointDrive rows (save_as of mech-arm-drive-plan)',
+      'steps': 'JSON [{step, seconds, joints: {joint: {angle_rad, load_torque_nm, load_inertia_kg_m2, '
+               'end_hold_torque_nm}}}]',
+      'least_margin': 'margin on every torque (default the plan rule\'s)', 'rule': 'MechArmDrivePlanRule'},
+     'A movement plan\'s steps against the drives planned for the arm: per step and joint whether it can hold what '
+     'the step ends with, whether it can make the move in the step\'s time, and the least time it needs; joints '
+     'with no drive or a missing figure are named, never passed.'),
     ('mech-arm-joint-move-time', 'mech_pulleys.custom.arm_drive_plan:joint_move_time',
      {'drive': 'MechArmJointDrive row', 'angle_rad': 'how far the joint turns',
       'load_torque_nm': 'the most the load puts on the joint during the move',

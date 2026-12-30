@@ -470,6 +470,27 @@ check('what a joint\'s unit can do before gears are looked for: one motor holdin
       and near(_e1['by_speed'][0]['speeding_up_rad_s2'],
                (0.14 * _e1['by_speed'][0]['reduction'] / 1.3 - 10.0) / (0.5 + 1e-4 * _e1['by_speed'][0]['reduction'] ** 2))
       and not DP.drive_envelope(None, hold_torque_nm=10.0)['ok'], str(_env)[:600])
+_dr = {'joint1': dict(hold_torque_nm=39.0, reflected_inertia_kg_m2=25.0, speed_limit_rad_s=2.0),
+       'joint2': dict(hold_torque_nm=39.0, reflected_inertia_kg_m2=None, speed_limit_rad_s=2.0)}
+_sc = DP.step_check(_dr, [
+    dict(step='reach', seconds=3.0, joints={'joint1': dict(angle_rad=1.0, load_torque_nm=10.0, load_inertia_kg_m2=0.5,
+                                                          end_hold_torque_nm=18.0)}),
+    dict(step='fast', seconds=1.0, joints={'joint1': dict(angle_rad=1.0, load_torque_nm=10.0, load_inertia_kg_m2=0.5)}),
+    dict(step='heavy', seconds=9.0, joints={'joint1': dict(end_hold_torque_nm=31.0),
+                                            'joint2': dict(end_hold_torque_nm=5.0),
+                                            'joint3': dict(end_hold_torque_nm=1.0)}),
+    dict(step='vague', seconds=None, joints={'joint1': dict(angle_rad=0.2, load_torque_nm=1.0,
+                                                            load_inertia_kg_m2=0.1)})], 1.3)
+check('plan steps against planned drives: 39 N m of hold over a margin of 1.3 leaves 30 less the 10 N m load on '
+      '25.5 kg m2, one radian in 2 sqrt(25.5 / 20) = 2.26 s: in time for a 3 s step, too slow for a 1 s one; 31 N m '
+      'to hold at the end is over 39 / 1.3; a drive row with no inertia, a joint with no drive and a step with no '
+      'time are named, not passed',
+      [s_['ok'] for s_ in _sc] == [True, False, False, False]
+      and near(_sc[0]['joints']['joint1']['least_seconds'], 2 * (25.5 / 20.0) ** 0.5)
+      and _sc[1]['joints']['joint1']['status'] == 'too-slow' and _sc[2]['joints']['joint1']['status'] == 'cannot-hold'
+      and _sc[2]['joints']['joint2']['status'] == 'not-stated' and _sc[2]['joints']['joint3']['status'] == 'not-driven'
+      and _sc[3]['joints']['joint1']['status'] == 'not-stated'
+      and not DP.plan_step_check(None, plan='no-such-plan', steps='[]')['ok'], _sc)
 check('a reduction as two whole numbers: (10 + 90) / 10 twice is 100 to 1; a cord drum adds its own turns',
       DP.whole_ratio([dict(sun_teeth=10, ring_teeth=90)] * 2) == [100, 1]
       and DP.whole_ratio([dict(sun_teeth=22, ring_teeth=114), dict(sun_teeth=16, ring_teeth=56)]) == [306, 11])

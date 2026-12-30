@@ -546,3 +546,85 @@ def drive_envelope(manager=None, rule='', hold_torque_nm='', load_inertia_kg_m2=
                 not_modelled=['the gear sets that exist near a reduction and their own inertia',
                               'torque above the continuous figure for a short time', 'the fall of torque with '
                               'speed while speeding up (the most continuous torque is used: the high side)'])
+
+
+def step_check(drives, steps, margin):
+    """a list of plan steps against planned joint drives. drives: {joint: MechArmJointDrive row}. steps: [{step,
+    seconds, joints: {joint: {angle_rad, load_torque_nm, load_inertia_kg_m2, end_hold_torque_nm}}}]. Per joint of a
+    step: 'ok' | 'cannot-hold' (what it must hold at the end x margin is over its hold at rest) | 'too-slow' (its
+    least time is over the step's) | 'cannot-move' (the load leaves no torque) | 'not-driven' (no drive row) |
+    'not-stated' (a figure the check needs is missing, named)"""
+    out = []
+    for st in steps:
+        res = {}
+        for jn, q in (st.get('joints') or {}).items():
+            d = drives.get(jn)
+            if d is None:
+                res[jn] = dict(status='not-driven', why='the plan holds no drive for %s' % jn)
+                continue
+            miss = [k for k in ('hold_torque_nm', 'reflected_inertia_kg_m2') if d.get(k) in (None, '')]
+            if miss:
+                res[jn] = dict(status='not-stated', why='the drive row holds no %s' % miss)
+                continue
+            r = dict(status='ok', hold_torque_nm=float(d['hold_torque_nm']))
+            eh = q.get('end_hold_torque_nm')
+            if eh is not None:
+                r['hold_margin'] = float(d['hold_torque_nm']) / abs(eh) if eh else None
+                if abs(eh) * margin > float(d['hold_torque_nm']):
+                    r.update(status='cannot-hold', why='holds %.4g N m at rest; %.4g x %.3g asked'
+                                                       % (float(d['hold_torque_nm']), abs(eh), margin))
+            if q.get('angle_rad'):
+                need = [k for k in ('load_torque_nm', 'load_inertia_kg_m2') if q.get(k) is None]
+                if need or st.get('seconds') is None:
+                    r.update(status='not-stated', why='the step states no %s' % (need or ['seconds']))
+                else:
+                    lim = d.get('speed_limit_rad_s')
+                    m = move_time(float(d['hold_torque_nm']) / margin, None if lim in (None, '') else float(lim),
+                                  float(d['reflected_inertia_kg_m2']), q['angle_rad'], q['load_torque_nm'],
+                                  q['load_inertia_kg_m2'])
+                    if m.get('refusal'):
+                        if r['status'] == 'ok':
+                            r.update(status='cannot-move', why=m['refusal'])
+                    else:
+                        r.update(least_seconds=m['seconds'], top_speed_rad_s=m['top_speed_rad_s'],
+                                 reaches_speed_limit=m['reaches_speed_limit'])
+                        if m['seconds'] > st['seconds'] * (1 + 1e-9) and r['status'] == 'ok':
+                            r.update(status='too-slow', why='least time %.3g s, the step gives %.3g s'
+                                                            % (m['seconds'], st['seconds']))
+            res[jn] = r
+        worst = [j for j, r in res.items() if r['status'] != 'ok']
+        out.append(dict(step=st.get('step'), seconds=st.get('seconds'), ok=not worst, not_ok=worst, joints=res,
+                        least_seconds=max([r['least_seconds'] for r in res.values() if r.get('least_seconds')]
+                                          or [None], key=lambda x: x or 0.0)))
+    return out
+
+
+def plan_step_check(manager=None, plan='', steps='', least_margin='', rule='', **_):
+    """analysis mech-arm-plan-step-check: the movement side's plan steps against the drives planned for the arm.
+    plan: the plan_ref of MechArmJointDrive rows (the save_as of mech-arm-drive-plan). steps: JSON as step_check.
+    least_margin: default the plan rule's. Every torque is the continuous one, with the margin: the low side."""
+    rows = [r for r in A.rows(manager, 'MechArmJointDrive') if r.get('plan_ref') == plan]
+    if not plan or not rows:
+        return dict(ok=False, refusal='no MechArmJointDrive rows of plan %r' % plan)
+    try:
+        S_ = A._j(steps) if isinstance(steps, str) else steps
+    except ValueError as e:
+        return dict(ok=False, refusal='steps is not JSON: %s' % e)
+    if not isinstance(S_, list) or not S_:
+        return dict(ok=False, refusal='steps not stated: [{step, seconds, joints: {joint: {angle_rad, '
+                                      'load_torque_nm, load_inertia_kg_m2, end_hold_torque_nm}}}]')
+    m = least_margin
+    if m in ('', None):
+        Rl = A.row(manager, 'MechArmDrivePlanRule', rule) if rule else next(
+            (x for x in A.rows(manager, 'MechArmDrivePlanRule') if x.get('is_default')), None)
+        if Rl is None:
+            return dict(ok=False, refusal='no margin stated and no MechArmDrivePlanRule %r' % rule)
+        m = A._j(Rl['parameters_json'])['least_margin']['default']
+    res = step_check({r['joint_ref']: r for r in rows}, S_, float(m))
+    return dict(ok=True, plan=plan, least_margin=float(m), all_ok=all(s['ok'] for s in res), steps=res,
+                seconds_least_in_all=sum(s['least_seconds'] or 0.0 for s in res),
+                basis='MODEL: each joint alone, at its drive row\'s hold torque over the margin less the load, its '
+                      'own inertia counted, never above its speed limit; SIMULATED motors behind the rows',
+                not_modelled=['joints loading each other while they move together', 'torque above the continuous '
+                              'figure for a short time', 'the controller\'s lag and jerk limits', 'the supply '
+                              'when several joints speed up at once'])
