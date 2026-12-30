@@ -17,6 +17,9 @@ COLUMNS stand side by side (Dustin 2026-12-30: at least four drawers, on two lay
 alike, and two neighbours share one MIDDLE side as thick as two, with grooves on both faces. So every figure here is of ONE column and
 holds for each: columns do not lean on one another. `drawers` is the number of layers.
 
+RIBS on the soles (rib_t, rib_h, rib_play; all 0 = none) stand along the inner foot of each side, and one lug before its front edge: they place the sides and take
+sideways and forward pushes, so that the screws only hold down. They end below the nut slots.
+
 GRIPS (Dustin 2026-12-30: drawers that come right out, with places on their sides to grasp and hoist them by): a slot through each side wall over
 the runner, in line with the middle of the contents, under a strap that carries the lift. grip_long, grip_high, grip_strap; all 0 = none. What
 lies higher than the slot's lower edge can fall out of it: grip_fill_mm in sizes() is how deep the drawer may be filled.
@@ -46,7 +49,7 @@ BREAKS_MPA = 15.0         # Waseem et al. 2020 (10.3390/polym12122962) Table 3: 
 KEYS = ('columns', 'inside_w', 'inside_d', 'inside_h', 'drawers', 'drawer_wall', 'drawer_floor', 'drawer_front', 'tail', 'flange_out',
         'flange_t', 'bearing', 'play_side', 'play_up', 'side_t', 'land_t', 'top_t', 'step', 'mouth',
         'back_t', 'back_play', 'back_rim', 'end_gap', 'foot', 'foot_lap', 'sole_t',
-        'grip_long', 'grip_high', 'grip_strap', 'head_d', 'head_h', 'head_rim', 'head_under')
+        'grip_long', 'grip_high', 'grip_strap', 'rib_t', 'rib_h', 'rib_play', 'head_d', 'head_h', 'head_rim', 'head_under')
 GRIP_EDGE = 2.0                         # mm of wall left between a grip and the runner, and at each end
 LIFT_FACTOR = 1.25                      # static test factor for lifting gear, EU 2006/42 Annex I 4.1.2.3 (as D-mfc-1)
 STOPS = ('fixed', 'none')               # what holds a drawer when it is right out
@@ -59,7 +62,7 @@ NOT_MODELLED = ('a person pulling hard, or leaning, on an open drawer', 'the ste
 FIRST = dict(columns=2, inside_w=82.4, inside_d=69, inside_h=44, drawers=2, drawer_wall=2.4, drawer_floor=4.4, drawer_front=4, tail=30, flange_out=5, flange_t=17,
              bearing=12, play_side=.4, play_up=.3, side_t=14, land_t=16, top_t=12, step=5, mouth=6, back_t=5, back_play=.4, back_rim=3, end_gap=1,
              grip_long=0, grip_high=0, grip_strap=0,
-             foot=30, foot_lap=86, sole_at=(12, 50, 78), sole_t=12, head_d=12, head_h=6.6, head_rim=1, head_under=5, side_print='standing',
+             rib_t=4, rib_h=3.4, rib_play=0.3, foot=30, foot_lap=86, sole_at=(12, 50, 78), sole_t=12, head_d=12, head_h=6.6, head_rim=1, head_under=5, side_print='standing',
              stop='fixed')
 
 #: its screws and nuts, mm (econ 2026-12-30: nut 10 across flats x 7.5 high, slot 10.3 x 7.8, 4 mm of plate to the edge). Where the
@@ -95,7 +98,7 @@ def unit(**u):
     if bad:
         raise ValueError('unit: state exactly these sizes: %s (wrong or missing: %s)' % (', '.join(KEYS), ', '.join(bad)))
     for k, v in u.items():
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0 or (v == 0 and k not in ('foot', 'grip_long', 'grip_high', 'grip_strap')):
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0 or (v == 0 and k not in ('foot', 'grip_long', 'grip_high', 'grip_strap', 'rib_t', 'rib_h', 'rib_play')):
             raise ValueError('unit: %s must be a number above 0 (foot may be 0), got %r' % (k, v))
     if any(u[k] != int(u[k]) for k in ('drawers', 'columns')):
         raise ValueError('unit: drawers and columns are whole numbers')
@@ -103,6 +106,9 @@ def unit(**u):
         raise ValueError('unit: the flange (%g mm) does not reach past its side play (%g mm)' % (u['flange_out'], u['play_side']))
     if u['side_t'] <= u['flange_out']:
         raise ValueError('unit: the groove for a %g mm flange cuts through a %g mm side' % (u['flange_out'], u['side_t']))
+    ribs = [u[k] for k in ('rib_t', 'rib_h', 'rib_play')]
+    if any(ribs) and (not all(ribs) or u['rib_h'] >= u['land_t'] or u['rib_t'] + u['rib_play'] > u['foot']):
+        raise ValueError('unit: ribs have a thickness, a height below the lowest groove, a play, and a foot in front to stand on; or none of them')
     grip = [u[k] for k in ('grip_long', 'grip_high', 'grip_strap')]
     if any(grip) and not all(grip):
         raise ValueError('unit: a grip has a length, a height and a strap over it, or none of them')
@@ -270,8 +276,8 @@ def parts(u):
     n, stand = int(u['columns']), u['side_print'] == 'standing'
     plate = lambda thick: (side_h, thick, s['depth']) if stand else (side_h, s['depth'], thick)
     out = {'drawer': (n * int(u['drawers']), (s['box_w'] + 2 * u['flange_out'], s['drawer_l'], s['box_h'])), 'side': (2, plate(u['side_t'])),
-           'top': (n, (s['width'], s['depth'], u['top_t'])), 'front sole': (n, (s['width'], u['foot'] + u['foot_lap'], u['sole_t'])),
-           'rear sole': (n, (s['width'], s['depth'] - u['foot_lap'], u['sole_t'])), 'back': (n, (s['box_w'] + 2 * u['flange_out'], side_h, u['back_t']))}
+           'top': (n, (s['width'], s['depth'], u['top_t'])), 'front sole': (n, (s['width'], u['foot'] + u['foot_lap'], u['sole_t'] + u['rib_h'])),
+           'rear sole': (n, (s['width'], s['depth'] - u['foot_lap'], u['sole_t'] + u['rib_h'])), 'back': (n, (s['box_w'] + 2 * u['flange_out'], side_h, u['back_t']))}
     if n > 1:
         out['middle'] = (n - 1, plate(2 * u['side_t']))
     return out

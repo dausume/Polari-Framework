@@ -108,6 +108,16 @@ def column(u, w):
     parts['side left'], parts['side right'] = side, mirror(side)
     # ---- soles and top
     front, rear = box(-u['foot_lap'], u['foot'], -yo, yo, 0, zs), box(-depth, -u['foot_lap'], -yo, yo, 0, zs)
+    if u['rib_t']:                                          # ribs inside each side and a lug before it; clear of the back's channel
+        assert u['rib_h'] < w['ledge'], 'the ribs would stand before the nut slots'
+        lap, back_x, rh, p = u['foot_lap'], xb - u['back_t'] - u['back_play'], zs + u['rib_h'], u['rib_play']
+        for sy in (1, -1):
+            a, b = sorted((sy * (yi - p), sy * (yi - p - u['rib_t'])))
+            front = front.fuse(box(-lap, 0, a, b, zs - 1, rh))
+            rear = rear.fuse(box(xb + p, -lap, a, b, zs - 1, rh))
+            a, b = sorted((sy * (yi - p - u['rib_t']), sy * yo))
+            front = front.fuse(box(p, p + u['rib_t'], a, b, zs - 1, rh))
+        front, rear = front.removeSplitter(), rear.removeSplitter()
     top = box(-depth, f['top_over'] if f else 0, -yo, yo, zt, zt + u['top_t'])
     screws = []
     for x, end in holes:
@@ -182,6 +192,12 @@ def main(sizes, out):
                                fits=x <= room[0] + 1e-6 and y <= room[1] + 1e-6 and b.ZLength <= room[2] + 1e-6)
     c = rep['checks']
     c['shut: parts overlap'] = {'%s | %s' % (a, b): overlap(parts[a], parts[b]) for i, a in enumerate(names) for b in names[i + 1:] if overlap(parts[a], parts[b]) > 1e-6}
+    if u['rib_t']:
+        def pushed(dx, dy):
+            s = parts['side left'].copy()
+            s.translate(V(dx, dy, 0))
+            return sum(overlap(s, parts[n]) for n in names if 'sole' in n)
+        c['side held by the ribs'] = {'pushed 1 mm forward': pushed(1.0, 0), 'pushed 1 mm inward': pushed(0, -1.0)}
     c['screws overlap plates'] = {n: sum(overlap(parts[n], s) for s in screws) for n in names if sum(overlap(parts[n], s) for s in screws) > 1e-6}
     fronts = [n for n in names if n.startswith('front ') and 'sole' not in n]
     still = Part.makeCompound([parts[n] for n in names if not n.startswith('drawer') and n not in fronts])
@@ -209,6 +225,7 @@ def main(sizes, out):
     for n in [n for n in names if n.startswith('drawer')]:
         wrong += ['%s: %s' % (n, k) for k, v in c[n].items() if (v > 1e-6) == (k.endswith('worst overlap') or (u['stop'] == 'none' and 'past the stop, drooping' not in k and 'past the stop' in k))
                   and not (u['stop'] == 'none' and 'drooping' in k)]      # free ways are free, stops stop
+    wrong += ['side not held: %s' % k for k, v in c.get('side held by the ribs', {}).items() if v <= 1e-6]
     rep['wrong'] = wrong
     comp = Part.makeCompound([parts[n] for n in names] + screws)
     comp.exportStep(out + '/unit.step')
