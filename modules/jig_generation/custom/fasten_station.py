@@ -414,7 +414,7 @@ def fasten_jig(manager=None, size_mm='', stations='', width_mm='', edge_in_mm=''
     except (TypeError, ValueError):
         Ys = []
     if not X or not W or not Ys or not t or Ys[0] <= 0 or Ys[-1] >= W:
-        return dict(ok=False, error='state stations (JSON list, mm from the front edge), width_mm, sole_mm (part thickness) and where the rows lie: edge_in_mm (one along each side) or rows (JSON list, mm '
+        return dict(ok=False, error='state stations (JSON list, mm from the edge of THIS part that the short fence touches; a foot that reaches out moves that edge), width_mm, sole_mm (part thickness) and where the rows lie: edge_in_mm (one along each side) or rows (JSON list, mm '
                                     'from the fence side)')
     e = Ys[0]
     fence = fence or 'both'
@@ -469,7 +469,7 @@ def fasten_jig(manager=None, size_mm='', stations='', width_mm='', edge_in_mm=''
     return dict(ok=True, version=VERSION, knob_source=q['src'], size_mm=q['d'], jigs=jigs, least_pitch_mm=pitch,
                 split_why='' if len(sets) == 1 else 'screws nearer than %.3g mm cannot have a socket each in one jig' % pitch,
                 fence=fence, locates=['the outer side face: a long fence that also reaches the part below, so both stand flush' if fence == 'both' else
-                         'the part\'s own side edge, clear of what it stands on: something else must set the part below', 'the front edge: a short fence'],
+                         'the part\'s own side edge, clear of what it stands on: something else must set the part below', 'the edge the stations are counted from: a short fence on this part only; it does not set this part along the one below'],
                 mirrored=_yes(mirror), other_edge='a part whose free side is on the other hand takes the mirrored twin (mirror=yes); screw each part on '
                                                   'while one of its sides is still free: a middle part first, never last. No jig locates in a screw\'s hole',
                 axis_error_mm=dict(jig=k['fence_play_mm'], screw_can_take=free, verdict='passes' if k['fence_play_mm'] <= free else 'fails'),

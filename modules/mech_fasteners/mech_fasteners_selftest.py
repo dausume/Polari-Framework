@@ -497,8 +497,8 @@ def jc_(**k):
     return JC.joint_fasteners(M, **k)
 fr1_ = {a_['screw']: a_ for a_ in jc_(case='mjc-shelf-2x2-sole-front')['answers']}
 pl1_ = fr1_['mgr-pla-printed']['pick']
-check('the shelf\'s worst long-term screw (4.1 N, ten years): M6 coarse in printed PLA, its core used as screw_suggest says', pl1_['size_mm'] == 6 and pl1_[
-    'thread'] == 'mtk-coarse' and near(pl1_['shares']['core'], sg_(grain='mgr-pla-printed', load_n=4.1, load_angle_deg=0, years=10, sizes=[6])['used'], 1e-6), pl1_)
+check('the shelf\'s worst long-term screw (6.5 N, foot 40, ten years): M6 coarse in printed PLA, its core used as screw_suggest says', pl1_['size_mm'] == 6 and pl1_[
+    'thread'] == 'mtk-coarse' and near(pl1_['shares']['core'], sg_(grain='mgr-pla-printed', load_n=6.5, load_angle_deg=0, years=10, sizes=[6])['used'], 1e-6), pl1_)
 check('and what is not known for ten years is said, not guessed: PETG, ABS, ASA, both bamboos', sorted(k_ for k_, a_ in fr1_.items() if not a_['known']) == [
     'mgr-abs-printed', 'mgr-asa-printed', 'mgr-bamboo-laminated', 'mgr-bamboo-scrimber', 'mgr-petg-printed'])
 al_ = jc_(load_n=400, load_angle_deg=0, years=0, screws=['mgr-steel'])['answers'][0]['pick']

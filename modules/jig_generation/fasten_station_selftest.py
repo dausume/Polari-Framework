@@ -91,7 +91,7 @@ check('driver head: a motor that turns 0.15 N m and even at full current cannot 
     'screw_breaks_at_nm'] and dv['motor']['current_a'] < dv['motor']['rated_a'] and dv['size_mm']['whole'] > 100 and not AT.driver_head(M)['ok'] and not AT.driver_head(M, torque_nm=0.38)['ok'], dv)
 from jig_generation.custom import nut_loader as NL
 from mech_fasteners.custom.print_layout import printed_nut as PN
-PL = [[x, 7.9] for x in (12, 50, 78, 97)] + [[x, 106.1] for x in (20, 85)]
+PL = [[x, 7.9] for x in (12, 40, 68, 97)] + [[x, 106.1] for x in (20, 85)]
 nl = NL.nut_loader(M, places=PL, long_mm=115, wide_mm=114, count=24)
 sq, hx = PN(M, d_mm=6, outer_mm=10, height_mm=7.5, shape='square'), PN(M, d_mm=6, outer_mm=10, height_mm=7.5)
 check('a square nut fits 5.15 deep where a hexagon one of the same flats stands 0.62 proud', sq['ok'] and sq['across_flats_mm'] / 2 < 5.15 and near(hx['across_corners_mm'] / 2 - 5.15, 0.6235, 1e-3) and not PN(M, d_mm=6, shape='round')['ok'])
@@ -128,6 +128,8 @@ hot = SM.slab_mould(None, long_mm=114, wide_mm=40, thick_mm=18, holes_at_mm=[20]
 check('cured at 60 C no wax held is good enough; cured outside the measured range is unknown, not passed', hot['verdict'] == 'fails' and all(w['verdict'] == 'unknown' for w in SM.slab_mould(None, long_mm=114, wide_mm=40, thick_mm=18, holes_at_mm=[20], cure_c=20)['waxes']), hot['checks'])
 check('5 mm round an 8 mm hole in an 18 slab passes, a 14 slab fails; mortar stays open', sm['verdict'] == 'passes' and SM.slab_mould(None, long_mm=114, wide_mm=40, thick_mm=14, holes_at_mm=[20])['verdict'] == 'fails' and SM.slab_mould(
     None, long_mm=114, wide_mm=40, thick_mm=18, holes_at_mm=[20], mix='mortar')['verdict'] == 'open' and not SM.slab_mould(None)['ok'] and SM.slab_mould(None, long_mm=244, wide_mm=115, thick_mm=12, holes_at_mm=[])['verdict'] == 'passes', sm['checks'])
+ff, fr = (Z.fasten_jig(M, size_mm=6, bore_d_mm=12.6, stations=s, width_mm=116, edge_in_mm=8.85, sole_mm=12) for s in ([8, 36, 64], [17.8]))
+check('2 x 2 shelf with foot 40: front sole from its rear edge and rear sole from its own, each one plate; over both rows they are wider than a Voron 0.2 prints', all(r['ok'] and len(r['jigs']) == 1 and r['jigs'][0]['box_mm'][0] <= 116 < r['jigs'][0]['box_mm'][1] for r in (ff, fr)), [r['jigs'][0]['box_mm'] for r in (ff, fr)])
 from mech.custom.assembly_geometry import Worker, freecad_available  # noqa: E402
 ok, why = freecad_available()
 if not ok:
@@ -137,7 +139,7 @@ else:
     w = Worker()
     try:
         specs = {'jig': j['jigs'][0]['spec'], 'twin': tw['jigs'][1]['spec'], 'own': own['jigs'][0]['spec'], 'rail': rw['jigs'][0]['spec'], 'bush': s6['parts']['bush']['spec'], 'dock': s6['parts']['dock']['spec'],
-                 'peg': s6['parts']['lock-peg']['spec'], 'dockpeg': s6['parts']['dock-peg']['spec'], 'sleeve': dr['parts']['sleeve']['spec'], 'gauge': dr['parts']['gauge']['spec'], 'fingertip': gt['parts']['tip']['spec'], 'sleeve2': gt['parts']['sleeve']['spec'], **{'nl-' + n: v['spec'] for n, v in nl['parts'].items()}, **{'kd-' + n: v['spec'] for n, v in kd['parts'].items()}, 'screwtray': st6['parts']['tray']['spec'], **{'sm-' + n: v['spec'] for n, v in sm['parts'].items()},
+                 'peg': s6['parts']['lock-peg']['spec'], 'dockpeg': s6['parts']['dock-peg']['spec'], 'sleeve': dr['parts']['sleeve']['spec'], 'gauge': dr['parts']['gauge']['spec'], 'fingertip': gt['parts']['tip']['spec'], 'sleeve2': gt['parts']['sleeve']['spec'], **{'nl-' + n: v['spec'] for n, v in nl['parts'].items()}, **{'kd-' + n: v['spec'] for n, v in kd['parts'].items()}, 'screwtray': st6['parts']['tray']['spec'], **{'sm-' + n: v['spec'] for n, v in sm['parts'].items()}, 'plate-foot40': ff['jigs'][0]['spec'], 'plate-rear40': fr['jigs'][0]['spec'],
                  **{'%s-%s' % (n, a): v['spec'] for n, p in P.items() for a, v in p['parts'].items()}}
         for d in (8, 12):
             specs.update({'%s%d' % (n, d): Z.fasten_station(M, size_mm=d)['parts'][n]['spec'] for n in ('bush', 'dock')})

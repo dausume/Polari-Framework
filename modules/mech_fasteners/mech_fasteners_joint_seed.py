@@ -33,8 +33,8 @@ _SIDE = 'sideways load on the screws: nothing locates the sides on the soles yet
 _LIFT = ('own reading of isle\'s masses (2.3 kg empty and 7.8 kg in four full drawers): the whole unit lifted by its top, two of the four screws '
          'carrying it, and as much again for a jerk (KNOB): 10.1 kg x 9.81 / 2 x 2')
 SEED_CASES = [
-    _case('shelf-2x2-sole-front', 'Two by two shelf: front sole to sides', 'printed panel shelf 2 x 2', 6, [12, 50, 78], 4.1, 10.0, 'no', [_SIDE],
-          notes='0.6, 2.6 and 4.1 N at the three places; the worst is held here.'),
+    _case('shelf-2x2-sole-front', 'Two by two shelf: front sole to sides', 'printed panel shelf 2 x 2', 6, [12, 40, 68], 6.5, 10.0, 'no', [_SIDE],
+          notes='foot 40 since 2026-12-30: 6.5 N at the worst place (isle); places counted from the shelf\'s front face, the foot reaches out 40 before it.'),
     _case('shelf-2x2-sole-rear', 'Two by two shelf: rear sole to sides', 'printed panel shelf 2 x 2', 2, [97], 0.5, 10.0, 'no', [_SIDE]),
     _case('shelf-2x2-top', 'Two by two shelf: top to sides, lifted by the top', 'printed panel shelf 2 x 2', 4, [20, 85], 99.1, 0.0, 'yes',
           ['isle worked out no load', _SIDE], source=_LIFT, prior=True),
