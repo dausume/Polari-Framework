@@ -154,6 +154,27 @@ def solids(u, w, tips_mm, room_mm, wall_mm, play_mm):
     return out
 
 
+def refill(u, w, drawn, came_back):
+    """What the kit maker does with a kit that comes back (kits are re-usable, Dustin 2026-12-30: per shelf only the shelf's own parts are printed; bins are a one-time cost,
+    kept apart here). drawn: solids(). came_back: {bin name: dict(sound: bool, left: {part: count still in it, looked at and good})}, or {} for a new kit; a bin not named did
+    not come back. What was left in an unsound bin is used again too.
+    -> dict(per_shelf {part: count to make}, once [names of the bins to print], reused [names])"""
+    names = [q['name'] for q in drawn]
+    odd = [n for n in came_back if n not in names]
+    if odd:
+        raise ValueError('refill: no such bin in this kit: %s' % ', '.join(odd))
+    need = {q['part']: q['count'] for q in contents(u, w)}
+    for n, b in came_back.items():
+        if not isinstance(b.get('sound'), bool):
+            raise ValueError("refill: '%s' came back but nobody says whether it is sound" % n)
+        for part, k in b.get('left', {}).items():
+            if part not in need or k < 0 or k > need[part]:
+                raise ValueError('refill: %s holds %s %s, which this kit does not take' % (n, k, part))
+            need[part] -= k
+    reused = [n for n in names if came_back.get(n, {}).get('sound')]
+    return dict(per_shelf={p: k for p, k in need.items() if k}, once=[n for n in names if n not in reused], reused=reused)
+
+
 def missing(plan, u, w):
     """Every part and fastener a build plan takes against what the kit holds. -> {part: (taken, held)} where they differ"""
     took = {}

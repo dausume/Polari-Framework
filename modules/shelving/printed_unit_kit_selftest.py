@@ -75,6 +75,12 @@ check('A LOW PART STANDS IN A SHALLOW SLOT: the rear soles, 28.8 high, look 15 m
       len(low) == 2 and all(abs(t[5] - top - K.FREE) < 1e-6 for t, top in low) and sorted(n for q in drawn for n, _ in q['things']) == sorted(q['part'] for q in c for _ in range(q['count']) if q['part'] not in ('screw', 'nut')), low)
 own = {n: len(PP.plan([dict(name=q['name'], ways=[dict(way='as drawn', size_mm=(q['outer'][1], q['outer'][3], max([q['outer'][5]] + [p[3] for p in q['pegs']])))], with_='PLA') for q in drawn], b, GAP, 60, 1, 'fill the plate')) for n, b in (('Voron 0.2', VORON), ('CORE One', CORE))}
 check('the bins themselves are %d plates on the Voron 0.2 and %d on the CORE One, once for a kit that comes back to be filled again' % (own['Voron 0.2'], own['CORE One']), 0 < own['CORE One'] < own['Voron 0.2'] <= len(drawn), own)
+back = {q['name']: dict(sound=True) for q in drawn}
+new, again = K.refill(u, w, drawn, {}), K.refill(u, w, drawn, back)
+hurt = K.refill(u, w, drawn, dict(back, **{'tops': dict(sound=False), 'screws 1': dict(sound=True, left={'screw': 3})}))
+check('A KIT IS USED AGAIN: a new one needs its %d bins once, one that came back sound needs none and only the shelf\'s own %d parts; a broken bin alone is printed again, screws left over are counted'
+      % (len(new['once']), sum(again['per_shelf'].values())), len(new['once']) == 8 and new['per_shelf'] == again['per_shelf'] and again['once'] == [] and sum(again['per_shelf'].values()) == 63
+      and hurt['once'] == ['tops'] and hurt['per_shelf']['screw'] == 21 and 'whether it is sound' in bad(lambda: K.refill(u, w, drawn, {'tops': {}})) and 'no such bin' in bad(lambda: K.refill(u, w, drawn, {'x': dict(sound=True)})), (new, again, hurt))
 check('a printer too small for a bin is said', 'does not fit' in bad(lambda: K.bins(u, w, 10.0, (116, 80, 115), 2.4)))
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
