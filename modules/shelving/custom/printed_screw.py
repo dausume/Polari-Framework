@@ -35,11 +35,27 @@ def size(d, pitch, gap, nut_af, nut_h, head_d, head_h):
                 nut_corner_d=1.155 * nut_af, nut_chamfer=d / 8.0)
 
 
-#: econ's figures, 2026-12-30: head 2 d x 1.1 d, 0.3 mm of play, nut 10 x 7.5 for M6 and 16 x 10 for M8
-M6, M8 = size(6, 1.0, 0.3, 10.0, 7.5, 12.0, 6.6), size(8, 1.25, 0.3, 16.0, 10.0, 16.0, 8.8)
-#: the same rules carried on; the nuts' widths are ISO 4032's, their height 1.25 d as econ's two. PROPOSED: no strength figure is held for them
+#: econ's figures, 2026-12-30: head 2 d x 1.1 d, 0.3 mm of play, nuts of ISO 4032's width, 1.25 d high
+M6, M8 = size(6, 1.0, 0.3, 10.0, 7.5, 12.0, 6.6), size(8, 1.25, 0.3, 13.0, 10.0, 16.0, 8.8)
 M10, M12 = size(10, 1.5, 0.3, 16.0, 12.5, 20.0, 11.0), size(12, 1.75, 0.3, 18.0, 15.0, 24.0, 13.2)
-SIZES = {'M6': M6, 'M8': M8, 'M10': M10, 'M12': M12}
+M16 = size(16, 2.0, 0.3, 24.0, 20.0, 32.0, 17.6)
+SIZES = {'M6': M6, 'M8': M8, 'M10': M10, 'M12': M12, 'M16': M16}
+#: econ, 2026-12-30: ONE FLAT along the whole screw, head and thread, so that it prints lying with nothing overhanging and no supports: the plane's
+#: distance from the axis, and the smaller recess that leaves room for it (across flats, depth). The core of the thread is not touched.
+FLAT = {'M6': (2.60, 4.0, 4.6), 'M8': (3.52, 5.0, 6.2), 'M10': (4.44, 6.0, 7.7), 'M12': (5.36, 8.0, 9.2), 'M16': (7.28, 12.0, 12.3)}
+#: econ, 2026-12-30: steady pull (N) one screw may carry for 10 years at 30 C, margin 2; planning figures from other makers' PLA. The tilted ones are a
+#: model only, no test exists: from 45 degrees up no better than standing. A flat keeps the lying figure.
+STEADY_N = {(m, how): n for m, row in {'M6': (20.9, 7.2, 3.6), 'M8': (38.8, 13.3, 6.7), 'M10': (62.1, 21.4, 10.7), 'M12': (91.0, 31.3, 15.7), 'M16': (172.0, 59.0, 30.0)}.items()
+            for how, n in (('lying', row[0]), ('tilted 30', row[1]), ('tilted 45', row[2]), ('standing', row[2]))}
+
+
+def flatted(name):
+    """The figures of a size with its flat: size() plus flat_at and the smaller recess. One side of the hexagon faces the flat."""
+    at, af, deep = FLAT[name]
+    f = SIZES[name]
+    if at <= f['screw_major'] / 2.0 - f['depth'] or at <= af / 2.0:
+        raise ValueError('flatted: a plane %g mm from the axis cuts into the core or the recess of %s' % (at, name))
+    return dict(f, flat_at=at, recess_af=af, recess_h=deep)
 
 
 def choose(joint, steady_n, use):
@@ -86,6 +102,17 @@ def _ring(r, a, z):
     return np.stack([r * np.cos(a), r * np.sin(a), np.broadcast_to(z, a.shape)], axis=1)
 
 
+def _flat(rings, at):
+    """Cut every ring by the plane `at` from the axis, facing 30 degrees (the middle of a side of the hexagon)."""
+    e = np.array([math.cos(math.pi / 6), math.sin(math.pi / 6), 0.0])
+    out = []
+    for r in rings:
+        k = r @ e
+        s = np.where(k > at, at / np.where(k > at, k, 1.0), 1.0)
+        out.append(r * np.stack([s, s, np.ones_like(s)], axis=1))
+    return out
+
+
 def _steps(lo, hi, dz):
     return np.linspace(lo, hi, max(2, int(math.ceil((hi - lo) / dz)) + 1))
 
@@ -101,7 +128,8 @@ def screw(f, length, n, dz):
         down = f['depth'] - (f['depth'] - down) * min(1.0, z / f['fade'])                # the thread fades out at the head
         r = np.minimum(f['screw_major'] / 2.0 - down, minor + (length - z))               # 45 degree end
         rings.append(_ring(r, a, z))
-    return rings + [_ring(0 * one, a, length)]
+    rings.append(_ring(0 * one, a, length))
+    return _flat(rings, f['flat_at']) if 'flat_at' in f else rings
 
 
 def nut(f, n, dz):

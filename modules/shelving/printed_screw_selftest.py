@@ -56,19 +56,31 @@ check('EVERY SIZE HELD (%s) gives a closed screw and nut; the M6 is econ\'s to t
       all(v[0] == v[1] == 0 and v[2] > 0 and v[3] > 0 and abs(v[4] + S.SIZES[k]['head_h']) < 1e-9 and abs(v[5] - 3 * S.SIZES[k]['d']) < 1e-9 for k, v in shapes.items())
       and [round(x, 3) for x in (f['screw_major'], f['nut_major'], f['screw_major'] - 2 * f['depth'], f['nut_major'] - 2 * f['depth'], f['nut_mouth_d'], f['nut_corner_d'])]
       == [5.85, 6.15, 4.767, 5.067, 6.55, 11.55], shapes)
-# econ's table of 2026-12-30: steady pull for 10 years at 30 C, planning figures with a margin of 2
-N = {('M6', 'lying'): 21.0, ('M6', 'standing'): 6.0, ('M8', 'lying'): 39.0, ('M8', 'standing'): 11.0}
-small = S.choose(dict(pull_n=4.1, print='standing', nut_room_mm=14, wall_mm=3.5, head_room_mm=15, sink_mm=7), N, 0.75)
-large = dict(pull_n=7.0, print='standing', nut_room_mm=30, wall_mm=4, head_room_mm=30, sink_mm=20)
+N = S.STEADY_N
+for name in S.SIZES:
+    g = S.flatted(name)
+    t_ = S.mesh(S.screw(g, 3 * g['d'], 120, 0.1), False)
+    e = np.array([math.cos(math.pi / 6), math.sin(math.pi / 6), 0])
+    far, base = (t_ @ e), (t_ @ e) > g['flat_at'] - 1e-9
+    rest = t_[base.all(axis=1)]
+    whole = S.volume(S.mesh(S.screw(dict(g, flat_at=99.0), 3 * g['d'], 120, 0.1), False))
+    shapes[name] = (S.open_edges(t_), far.max() - g['flat_at'], rest[..., 2].min() + g['head_h'], 3 * g['d'] - rest[..., 2].max(), S.volume(t_) / whole)
+check('ONE FLAT ALONG THE SCREW: in every size it stays closed, nothing stands beyond the plane, and it touches the bed from the head\'s end to within %.1f mm of the '
+      'tip, so nothing hangs. The M6 keeps %.0f %% of its plastic' % (max(v[3] for v in shapes.values()), 100 * shapes['M6'][4]),
+      all(v[0] == 0 and v[1] < 1e-9 and abs(v[2]) < 1.7 and 0 <= v[3] < 2 and 0.8 < v[4] < 1 for v in shapes.values()), shapes)
+tilted = S.choose(dict(pull_n=4.1, print='tilted 45', nut_room_mm=14, wall_mm=3.5, head_room_mm=15, sink_mm=7), N, 0.75)
+small = S.choose(dict(pull_n=4.1, print='lying', nut_room_mm=14, wall_mm=3.5, head_room_mm=15, sink_mm=7), N, 0.75)
+large = dict(pull_n=5.0, print='standing', nut_room_mm=30, wall_mm=4, head_room_mm=30, sink_mm=20)
 big, more = S.choose(large, N, 0.75), S.choose(dict(large, pull_n=25.0, print='lying'), N, 0.75)
-words = {k: {n: v['verdict'] for n, v in d.items()} for k, d in (('small shelf', small), ('thick plates, 7 N', big), ('thick plates, 25 N lying', more))}
+words = {k: {n: v['verdict'] for n, v in d.items()} for k, d in (('small shelf', small), ('small shelf, tilted 45', tilted), ('thick plates, 5 N standing', big), ('thick plates, 25 N lying', more))}
 try:
     S.size(10, 1.5, 0.3, 11, 12, 20, 11)
     thin = False
 except ValueError:
     thin = True
-check('WHICH SIZE FOR WHICH JOINT: %s. M10 and M12 fit thick plates but stay not known: no strength figure is held for them. A nut without a wall is refused' % words,
-      words == {'small shelf': dict(M6='serves', M8='does not', M10='does not', M12='does not'), 'thick plates, 7 N': dict(M6='does not', M8='serves', M10='not known', M12='not known'),
-                'thick plates, 25 N lying': dict(M6='does not', M8='serves', M10='not known', M12='not known')} and thin, (small, big, more))
+check('WHICH SIZE FOR WHICH JOINT: %s. Tilted 45 degrees no size serves the small shelf. A nut without a wall is refused' % words,
+      {k: [n for n, v in d.items() if v == 'serves'] for k, d in words.items()} == {'small shelf': ['M6'], 'small shelf, tilted 45': [], 'thick plates, 5 N standing': ['M8', 'M10', 'M12'],
+                                                                                    'thick plates, 25 N lying': ['M8', 'M10', 'M12']} and thin
+      and S.choose(dict(large, pull_n=1.0, print='on its head'), N, 0.75)['M8']['verdict'] == 'not known', words)
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

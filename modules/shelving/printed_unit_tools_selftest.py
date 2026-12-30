@@ -66,10 +66,10 @@ check('SEVERAL WAYS TO MAKE ONE PART: within the stated ratios they are equivale
 # the unit for both printers: two drawers, M6 screws. Planning figures from econ, 2026-12-30: 1.4 MPa along and 0.7 across the layers, the 10-year value of a
 # power law through three breaking times (Molina 2018, CC BY: 723 h at 10 MPa, 53 h at 20, 1.1 h at 30; 30 C) halved, and halved again across.
 # Not proven, and NOT a figure for the filaments Dustin has. No modulus after long load is held from an open source: the sag stays open.
-# Shear between layers 0.34 MPa (from Caminero 2019, CC BY), M6 printed STANDING 6 N steady (21 lying); tilted 45 degrees, its head alone on supports (Dustin), is not known yet, head 12 x 6.6 mm.
+# Shear between layers 0.34 MPa (from Caminero 2019, CC BY), M6 printed lying on its one flat 20.9 N steady (3.6 standing or tilted 45 degrees, which would not do), head 12 x 6.6 mm.
 # Shear inside the layers 0.50 MPa is econ's fitted figure, not a tested one.
 # use: Dustin 2026-12-30, "Give extra room to ensure longevity and to account for other situations"; the 0.75 is econ's choice, a knob.
-PLAN = dict(along_mpa=1.4, across_mpa=0.7, shear_mpa=0.34, shear_in_mpa=0.50, screw_n=6.0, use=0.75, e_long_mpa=None, source='econ 2026-12-30, planning only, from Molina 2018 (CC BY)')
+PLAN = dict(along_mpa=1.4, across_mpa=0.7, shear_mpa=0.34, shear_in_mpa=0.50, screw_n=20.9, use=0.75, e_long_mpa=None, source='econ 2026-12-30, planning only, from Molina 2018 (CC BY)')
 SMALL = dict(P.FIRST)
 u = P.unit(**SMALL)
 s, k, m = P.sizes(u), P.checks(u, 1.0, PLAN), P.masses(u)
