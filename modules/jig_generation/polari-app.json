@@ -51,7 +51,9 @@
    "jig_generation_basis"
   ],
   "seed": [
-   "jig_generation_seed"
+   "jig_generation_seed",
+   "clock_jig_seed",
+   "motor_jig_seed"
   ],
   "selftests": [
    "jig_generation_selftest",

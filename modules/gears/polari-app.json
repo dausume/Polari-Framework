@@ -53,7 +53,8 @@
   "seed": [
    "gear_rating_seed",
    "gear_scene_seed",
-   "gear_seed"
+   "gear_seed",
+   "clock_build_gear_seed"
   ],
   "selftests": [
    "gears_selftest"
@@ -65,9 +66,16 @@
    "custom/gear_motor",
    "custom/planetary",
    "custom/planetary_geometry",
-      "custom/tooth_profile",
-      "custom/rack_cut_tooth",
-      "custom/pygears_bridge"
+   "custom/tooth_profile",
+   "custom/rack_cut_tooth",
+   "custom/pygears_bridge",
+   "custom/upstream/freecad-gears-4164073/pygears/_functions",
+   "custom/upstream/freecad-gears-4164073/pygears/bevel_tooth",
+   "custom/upstream/freecad-gears-4164073/pygears/computation",
+   "custom/upstream/freecad-gears-4164073/pygears/cycloid_tooth",
+   "custom/upstream/freecad-gears-4164073/pygears/involute_tooth",
+   "custom/upstream/freecad-gears-4164073/pygears/profile",
+   "custom/upstream/freecad-gears-4164073/pygears/transformation"
   ]
  },
  "classes": [
