@@ -86,6 +86,7 @@
    "custom/microfactory_jig_lift",
    "custom/microfactory_rating",
    "custom/microfactory_tool_press",
+   "custom/freecad/printed_unit_bins",
    "custom/freecad/printed_unit_parts",
    "custom/freecad/printed_unit_steps",
    "custom/printed_screw",

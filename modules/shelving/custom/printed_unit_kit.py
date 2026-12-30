@@ -95,7 +95,7 @@ def bins(u, w, tips_mm, room_mm, wall_mm):
         out.append(dict(name='drawers %d' % (1 + sum(q['name'].startswith('drawers') for q in out)), kind='box', holds=[('drawer', k)],
                         outer_mm=(k * (d['stands_mm'][0] + 2.0) + (k + 1) * wall_mm, d['stands_mm'][1] + 2.0 + 2 * wall_mm, d['stands_mm'][2] - 25.0 + wall_mm)))
         left -= k
-    out.append(dict(name='tops', kind='foot', outer_mm=(90.0, 90.0, 20.0), holds=[('top', c['top']['count'])]))
+    out.append(dict(name='tops', kind='foot', outer_mm=(112.0, 90.0, 20.0), holds=[('top', c['top']['count'])]))
     for p, (px, py), high in (('screw', (18.0, 22.0), 27.0), ('nut', (18.0, 20.0), 13.0)):      # econ's trays: the tips close across, the second way; insert and what stands proud of it
         cols = int((rx - 2 * wall_mm + 1e-9) // px)
         rows, left = int((ry - 2 * wall_mm + 1e-9) // py), c[p]['count']
@@ -107,6 +107,50 @@ def bins(u, w, tips_mm, room_mm, wall_mm):
         x, y, z = q['outer_mm']
         if max(x, y) > max(rx, ry) + 1e-9 or min(x, y) > min(rx, ry) + 1e-9 or z > rz + 1e-9:
             raise ValueError('bins: %s (%.0f x %.0f x %.0f mm) does not fit the printers' % (q['name'], x, y, z))
+    return out
+
+
+FREE = 15.0                                    # mm of a standing part that must look out of its slot, for finger tips that hold 8 mm of its edge (ao_build_reach) or a hand
+
+
+def solids(u, w, tips_mm, room_mm, wall_mm, play_mm):
+    """bins() as simple solids for custom/freecad/printed_unit_bins.py: each bin in its own corner at 0, 0, 0, one outer block, `cuts` taken out, `pegs` put on, and the
+    `things` as boxes where they stand (their outer sizes, so a thing that fits here fits). play_mm: room on each side of a thing in its slot or pocket; a choice until one
+    is printed. boxes: (x0, x1, y0, y1, z0, z1); pegs: (x, y, z0, z1, d)."""
+    c, out = {q['part']: q for q in contents(u, w)}, []
+    for q in bins(u, w, tips_mm, room_mm, wall_mm):
+        X, Y, Z = q['outer_mm']
+        cuts, pegs, things_ = [], [], []
+        names = [p for p, k in q['holds'] for _ in range(k)]
+        if q['kind'] == 'comb':
+            x = tips_mm
+            for p in names:
+                a, b, h = c[p]['stands_mm']
+                deep = min(Z - wall_mm, h - FREE)               # a low part stands in a shallow slot, or nothing of it could be taken hold of
+                if deep < 5.0:
+                    raise ValueError('solids: %s is too low to stand in a slot and still be taken' % p)
+                cuts.append((x - play_mm, x + a + play_mm, -1.0, Y + 1.0, Z - deep, Z + 1.0))
+                things_.append((p, (x, x + a, (Y - b) / 2.0, (Y + b) / 2.0, Z - deep, Z - deep + h)))
+                x += a + tips_mm
+        elif names[0] == 'drawer':
+            a, b, h = c['drawer']['stands_mm']
+            for k, p in enumerate(names):
+                x = wall_mm + k * (a + 2.0 + wall_mm)
+                cuts.append((x, x + a + 2.0, wall_mm, Y - wall_mm, wall_mm, Z + 1.0))
+                things_.append((p, (x + 1.0, x + 1.0 + a, wall_mm + 1.0, wall_mm + 1.0 + b, wall_mm, wall_mm + h)))
+        elif names[0] == 'top':                                # sunk holes up, two pegs through the holes of one side; the robot takes it by the two of the other side
+            a, b, h = c['top']['stands_mm']
+            x1, x2 = w['top_screws'][:2]
+            d, off = w['hole_d'] - 2 * play_mm, a / 2.0 - u['side_t'] + w['slot_af'] / 2.0       # as printed_unit_parts sets the holes: half a nut slot out from the side's inner face
+            mid = (x1 + x2) / 2.0
+            y0 = Y / 2.0 + mid                                 # the pegs' middle over the foot's middle; the top's front edge lies at y0
+            for x in (x1, x2):
+                pegs.append((X / 2.0 - off, y0 - x, Z - 1.0, Z + len(names) * h, d))
+            for k, p in enumerate(names):
+                things_.append((p, (X / 2.0 - a / 2.0, X / 2.0 + a / 2.0, y0, y0 + b, Z + k * h, Z + (k + 1) * h)))
+        else:
+            cuts.append((wall_mm, X - wall_mm, wall_mm, Y - wall_mm, wall_mm, Z + 1.0))        # econ's insert with its rows of screws or nuts goes in here
+        out.append(dict(name=q['name'], kind=q['kind'], outer=(0.0, X, 0.0, Y, 0.0, Z), cuts=cuts, pegs=pegs, things=things_, holds=q['holds'], hole_d=w['hole_d']))
     return out
 
 
