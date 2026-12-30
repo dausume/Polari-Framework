@@ -383,7 +383,7 @@ def _fake_solve(manager, request='', motor_count=1, units_on_joint=1, duty='', g
         box=dict(overall=dict(length_mm=100.0 + 40 * n_, across_mm=117.0)),
         electrical=dict(rated_shaft_w=10.0 * n_, most_continuous_input_w=30.0 * n_),
         motor=dict(curve=[dict(speed_rad_s=100.0, continuous_torque_nm=0.14 * n_),
-                          dict(speed_rad_s=400.0, continuous_torque_nm=0.05 * n_)], rotor_inertia_kg_m2=1e-5,
+                          dict(speed_rad_s=400.0, continuous_torque_nm=0.05 * n_)], rotor_inertia_kg_m2=1e-5 * n_,
                    hold=dict(hold_torque_worst_nm=0.07 * n_)),
         couplings=dict(interconnects=[dict(kind=DP.HEAT, status='ok', items=items),
                                       dict(kind='mdi-envelope-parts-case', status='unknown', why='room not stated',

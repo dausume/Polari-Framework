@@ -55,13 +55,13 @@ def speed_limit(res, hold_nm, units):
 
 
 def own_inertia(res, units=1, drum=1.0):
-    """what the unit's own rotors and gears add at the joint: (motors x rotor + gears at the input) x (reduction x
+    """what the unit's own rotors and gears add at the joint: (the gang's rotors + gears at the input) x (reduction x
     drum turns per joint turn) squared, for every unit on the joint -> kg m2 | None when the rotor's inertia is
     not known"""
-    jr, n = res['motor'].get('rotor_inertia_kg_m2'), res['motor'].get('count') or res.get('motor_count')
-    if jr is None or not n:
+    jr = res['motor'].get('rotor_inertia_kg_m2')       # of the whole gang: the engine has added its motors
+    if jr is None:
         return None
-    return units * (n * jr + (res['gearbox'].get('inertia_at_input_kg_m2') or 0.0)) * (
+    return units * (jr + (res['gearbox'].get('inertia_at_input_kg_m2') or 0.0)) * (
         res['gearbox']['ratio'] * drum) ** 2
 
 
@@ -72,13 +72,13 @@ def ratio_with_own_inertia(res, duty, units, drum, speed_up, steps):
     rule gave -> (reduction, least margin there) | (None, None)"""
     from motors.custom.motor_engine_card import _interp
     M, G = res['motor'], res['gearbox']
-    jr, n = M.get('rotor_inertia_kg_m2'), M.get('count') or res.get('motor_count')
-    if jr is None or not n:
+    jr = M.get('rotor_inertia_kg_m2')                  # of the whole gang
+    if jr is None:
         return None, None
     curve = [(p['speed_rad_s'], p['continuous_torque_nm'] or 0.0) for p in M['curve']]
     most = max(t for _w, t in curve)
     hold = (M.get('hold') or {}).get('hold_torque_worst_nm')
-    eff, jm = G.get('efficiency') or 1.0, n * jr + (G.get('inertia_at_input_kg_m2') or 0.0)
+    eff, jm = G.get('efficiency') or 1.0, jr + (G.get('inertia_at_input_kg_m2') or 0.0)
     best = (None, None)
     for k in range(steps):
         R = G['ratio'] * (1.0 / steps) ** (k / float(steps - 1)) if steps > 1 else G['ratio']
@@ -257,7 +257,7 @@ def joint_drive(p, K, entry, joint, plan_name, arm):
     if Jr is None or Jg is None:
         why['reflected_inertia_kg_m2'] = 'the %s reports no inertia' % ('motor run' if Jr is None else 'gear set')
     else:
-        inertia = (p['motors'] * Jr + Jg) * (p['reduction'] * float(rho)) ** 2 * p['units']
+        inertia = (Jr + Jg) * (p['reduction'] * float(rho)) ** 2 * p['units']      # Jr is the gang's
     com = None
     if p['mounting'] == 'on-joint' and entry.get('shaft_end_from_joint_mm') is not None:
         ax = [float(x) for x in joint['axis']]
