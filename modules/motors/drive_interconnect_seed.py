@@ -115,6 +115,18 @@ def _card(ref, **kwargs):
                          'basis': 'the model that already exists for this kind'}}
 
 
+#: a kind whose model also says what the motor holds WITHOUT TURNING names it here; a kind without it answers no
+#: duty point at rest
+_HOLD_SRM = {'hold_ref': {'default': 'motors.custom.srm_standstill:hold',
+                          'meaning': 'what one motor holds at rest without end (worst rotor angle), asked with the '
+                                     'same design changes as the drive simulation',
+                          'basis': 'the design\'s own flux map and hot-spot model; axial reluctance designs only '
+                                   'so far'},
+             'hold_phases_on': {'default': 1, 'meaning': 'phases kept on while holding',
+                                'basis': 'one phase on holds more than two at the hot-spot limit (srx6 axial torque '
+                                         'design, 36 V, 2026-12-29: 0.070 against 0.040 N m)'}}
+
+
 def _drive(drive_ref, gates_ref, card, **fixed_from):
     """the knobs of a kind that also answers at detail drive (the campaign's step-by-step drive simulation)"""
     return dict(card, drive_ref={'default': drive_ref, 'meaning': 'the campaign function run at each speed',
@@ -165,7 +177,7 @@ SEED_MOTOR_GENERATORS = [
          'motors.custom.axial_flux', 'built', _CARD_MODEL, _card('motors.custom.axial_flux:pm_card'), (), ('card',),
          _CARD_GAPS, 'our own design rows (axf-*)'),
     _mmg('axial-dual-stator', 'Axial flux switched reluctance, two stators', 'switched-reluctance',
-         'motors.custom.axf_srm', 'built', _CARD_MODEL, _drive('motors.custom.campaign_srm:refine', 'motors.custom.campaign_srm:gates', _card('motors.custom.axf_srm:srm_card'),
+         'motors.custom.axf_srm', 'built', _CARD_MODEL, _drive('motors.custom.campaign_srm:refine', 'motors.custom.campaign_srm:gates', dict(_card('motors.custom.axf_srm:srm_card'), **_HOLD_SRM),
                 angle_search='ANGLE_SEARCH'), (), ('card', 'drive'),
          _CARD_GAPS, 'our own design rows (axf-srm-*)'),
     _mmg('radial-dual-salient', 'Radial flux switched reluctance', 'switched-reluctance', 'motors.custom.rsrm',

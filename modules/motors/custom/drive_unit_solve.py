@@ -50,7 +50,7 @@ def ratio_best_worst_point(curve, duty, rated, K):
             if not p.get('output_torque_nm'):
                 continue
             w = p.get('output_speed_rad_s')
-            have = top if w is None else (_interp(curve, w * r) or 0.0)
+            have = top if w is None else K.get('hold_torque_nm') or 0.0 if w == 0 else (_interp(curve, w * r) or 0.0)
             m = have * r / p['output_torque_nm']
             worst = m if worst is None else min(worst, m)
         if worst is not None and (best is None or worst > best[0]):
@@ -74,6 +74,13 @@ def gang_planetary(manager, R, G, K, motor_design, count, cooling, bus, reductio
     if rated is None:
         return dict(ok=False, refusal='%s states no continuous point with a speed: nothing to set the reduction by'
                                       % R['name'])
+    if any(p.get('output_speed_rad_s') == 0 and p.get('output_torque_nm') for p in duty):
+        hold = motor.get('hold') or {}
+        if not hold.get('ok'):
+            return dict(ok=False, motor=motor, refusal='the duty holds a point at rest and %s' % (
+                'the motor\'s model at rest refuses: %s' % hold['refusal'] if hold.get('refusal') else
+                'this kind of motor has no model at rest (its generator names no hold_ref)'))
+        K = dict(K, hold_torque_nm=hold['hold_torque_worst_nm'])
     live = [p for p in motor['curve'] if p['continuous_torque_nm']]
     if not live:
         return dict(ok=False, refusal='the motor holds no torque at any simulated speed', motor=motor)

@@ -144,6 +144,18 @@ def open_gang(manager, design, conditions, count=1, cooling='', gap_mm=None, pat
         res['rotor_inertia_kg_m2'] *= n
     top = max(res['curve'], key=lambda c: (c['continuous_torque_nm'] or 0.0) * c['speed_rad_s'])
     res['limits'] = dict(res['limits'], rated_speed_rad_s=top['speed_rad_s'])
+    holds = [(pos, k, r.get('hold')) for pos, k, r, _a in runs]
+    if all(h and h.get('ok') for _pos, _k, h in holds):
+        res['hold'] = dict(ok=True, hold_torque_worst_nm=sum(k * h['hold_torque_worst_nm'] for _p, k, h in holds),
+                           hold_torque_mean_nm=sum(k * h['hold_torque_mean_nm'] for _p, k, h in holds),
+                           copper_loss_w=sum(k * h['copper_loss_w'] for _p, k, h in holds),
+                           units=[dict(position=pos, count=k, hold_torque_worst_nm=h['hold_torque_worst_nm'],
+                                       current_a=h['current_a'], limited_by=h['limited_by']) for pos, k, h in holds],
+                           basis='the units\' holds added: rotors set alike on the shaft, so their weakest angles '
+                                 'coincide; ' + holds[0][2]['basis'], not_modelled=holds[0][2]['not_modelled'])
+    elif any(h for _pos, _k, h in holds):
+        res['hold'] = next(h for _pos, _k, h in holds if h and not h.get('ok')) if any(
+            h and not h.get('ok') for _pos, _k, h in holds) else None
     res['gang'] = dict(count=n, cooling=C['name'], gap_mm=gap, drivers=n, current='per unit, one driver each',
                        positions=[dict(position=pos, count=k) for pos, k, _r, _a in runs], basis=C['basis'])
     res['gaps'] = list(res['gaps']) + S._j(C['not_modelled_json'])

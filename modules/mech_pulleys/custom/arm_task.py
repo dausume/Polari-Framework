@@ -45,6 +45,7 @@ def inertia_about(joints, links, q, payload_kg=0.0, tip=None, extra=()):
 
 def duty_hold_and_reach(S, inertia, K):
     """the 'hold anywhere, reach speed in a set time' rule. Per joint:
+      hold   that same torque at rest, without end (a motor may hold less still than turning);
       rated  torque = the most weight puts on it at any pose (it may be held there without end), at the task's
              joint speed (never above the joint's stated speed limit);
       peak   that + the torque to bring the inertia it turns (at its worst pose) to that speed in the reach time,
@@ -57,7 +58,9 @@ def duty_hold_and_reach(S, inertia, K):
         v = j.get('velocity_rad_s')
         speed = K['joint_speed_rad_s'] if v is None else min(K['joint_speed_rad_s'], v)
         acc = None if speed is None else turn * speed / K['reach_time_s']
-        duty = [dict(point='rated', output_torque_nm=hold, output_speed_rad_s=speed, seconds=None,
+        duty = [dict(point='hold', output_torque_nm=hold, output_speed_rad_s=0.0, seconds=None,
+                     basis='TASK: the most weight puts on the joint at any sampled pose, held still without end'),
+                dict(point='rated', output_torque_nm=hold, output_speed_rad_s=speed, seconds=None,
                      basis='TASK: the most weight puts on the joint at any sampled pose, at the task\'s joint '
                            'speed %.3g rad/s' % speed),
                 dict(point='peak', output_torque_nm=None if acc is None else hold + acc, output_speed_rad_s=None,

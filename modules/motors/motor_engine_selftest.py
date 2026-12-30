@@ -331,6 +331,15 @@ check('a rotor held still: one phase on gives the best phase at each angle, leas
 check('a design with no campaign description is refused at rest, not guessed',
       not _SS.hold(None, 'no-such-design').get('ok'))
 
+_crv = [(100.0, 0.28), (400.0, 0.05)]
+_dty = [dict(point='hold', output_torque_nm=16.0, output_speed_rad_s=0.0),
+        dict(point='rated', output_torque_nm=16.0, output_speed_rad_s=1.0)]
+_r_hold, _ = _DS.ratio_best_worst_point(_crv, _dty, _dty[1], dict(ratio_scan_steps=300, hold_torque_nm=0.07))
+_r_free, _ = _DS.ratio_best_worst_point(_crv, _dty[1:], _dty[1], dict(ratio_scan_steps=300))
+check('a point held at rest is judged by what the motor holds still: holding a quarter of what it turns with, the '
+      'reduction chosen is higher than without the point',
+      _r_hold > _r_free * 1.5, (_r_hold, _r_free))
+
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))
 sys.exit(0 if n_ok == len(CHECKS) else 1)

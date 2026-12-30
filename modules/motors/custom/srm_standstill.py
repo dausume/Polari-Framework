@@ -32,6 +32,9 @@ def _open(manager, design_name, bus_v=None, patch=None):
         return None, None, None, 'no MotorDesignDefinition %r' % design_name
     gen = ME.generators(manager).get(row.get('topology')) or {}
     K = S._j(gen.get('parameters_json'))
+    from motors import drive_interconnect_seed as DI
+    seeded = next((S._j(g['parameters_json']) for g in DI.SEED_MOTOR_GENERATORS if g['name'] == gen.get('name')), {})
+    K = dict({k: v for k, v in seeded.items() if k not in K}, **K)
     camp = S._j(row['params_json']).get('campaign')
     if not camp or not (K.get('gates_ref') or {}).get('default'):
         return None, None, None, '%s holds no campaign description: nothing to take a flux map from' % design_name

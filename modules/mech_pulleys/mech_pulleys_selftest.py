@@ -345,12 +345,13 @@ t0 = {x['joint']: x for x in AT.arm_task_duty(None, payload_kg=0.0)['joints']}
 tr = {x['joint']: x for x in AT.arm_task_duty(None, payload_kg=1.0, joints=json.dumps(_E))['joints']}
 check('the duty of a task: rated = the most weight torque, peak = that + inertia x speed / reach time; a heavier '
       'load and units riding on the arm ask more; the duty is in the shape a unit solve takes',
-      td['ok'] and near(tj['joint2']['duty'][0]['output_torque_nm'], tj['joint2']['hold_nm'])
-      and near(tj['joint2']['duty'][1]['output_torque_nm'],
+      td['ok'] and near(tj['joint2']['duty'][1]['output_torque_nm'], tj['joint2']['hold_nm'])
+      and tj['joint2']['duty'][0]['point'] == 'hold' and tj['joint2']['duty'][0]['output_speed_rad_s'] == 0.0
+      and near(tj['joint2']['duty'][2]['output_torque_nm'],
                tj['joint2']['hold_nm'] + tj['joint2']['inertia_kg_m2'] * 1.3 / 1.5)
       and tj['joint2']['hold_nm'] > t0['joint2']['hold_nm'] and tj['joint2']['inertia_kg_m2'] > t0['joint2']['inertia_kg_m2']
       and tr['joint2']['hold_nm'] > tj['joint2']['hold_nm'] + 1.0 and near(tr['joint6']['hold_nm'], tj['joint6']['hold_nm'])
-      and [p['point'] for p in json.loads(td['duty_for_solve']['joint4'])] == ['rated', 'peak']
+      and [p['point'] for p in json.loads(td['duty_for_solve']['joint4'])] == ['hold', 'rated', 'peak']
       and not AT.arm_task_duty(None, task='nope')['ok'] and not AT.arm_task_duty(None, knobs='{"nope": 1}')['ok'],
       td.get('refusal'))
 _pt = AT.inertia_about(*A.chain(dict(arm, links_json=json.dumps([dict(name=A.chain(arm)[0][-1]['child'], mass_kg=2.0, com_m=[0.0, 0.0, 0.0])]))),
