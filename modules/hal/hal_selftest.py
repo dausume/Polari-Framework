@@ -485,8 +485,8 @@ def main():
     check('read-button/pin-change-interrupt requires 5 HAL operations on button_pin and fits all 23 UNO chip pins (Port C cited)',
           pci['requires'].count(',') == 4 and pci['atmega328p_fits'] == '23 of 23 pins', pci)
     # hal-3b step 1: every isotope of the sample now names its HAL operations (none left 'not written against the HAL yet'), and every one fits the UNO
-    check('every isotope is written against the HAL and fits the UNO (14 isotopes: the sample\'s jobs and, from the controlspace module\'s own catalogue, the interpreted control loop)',
-          len(rs.media['rows']) == 14 and not [r for r in rs.media['rows'] if r['atmega328p_fits'] == 'not written against the HAL yet' or not r['requires']]
+    check('every isotope is written against the HAL and fits the UNO (15 isotopes: the sample\'s jobs and, from the controlspace module\'s own catalogue, the interpreted control loop with a converter channel or with an angle encoder (cs-18) as its sensor)',
+          len(rs.media['rows']) == 15 and not [r for r in rs.media['rows'] if r['atmega328p_fits'] == 'not written against the HAL yet' or not r['requires']]
           and all(r['atmega328p_fits'].startswith('fits') or r['atmega328p_fits'].split(' of ')[0] not in ('0', '') for r in rs.media['rows']),
           [(r['key'], r['atmega328p_fits']) for r in rs.media['rows']])
     rs = _Resp(); api.on_get_isotope_fit(_Req({'soc': 'esp32c3'}), rs, 'read-button:pin-change-interrupt')

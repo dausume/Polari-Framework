@@ -1,0 +1,60 @@
+{
+ "isotope": "interpreted-encoder",
+ "variant_row": "",
+ "implemented_by": "the interpreted isotope's ctl_app.c + ctl_store.h + ctl_link.h + ctl_vm.h, with ctl_sense_enc_loop.h + ctl_sense_enc.h as the sensor",
+ "template": "ctl_sense_enc_loop.h",
+ "firmware_variants": [],
+ "minimum_level": "bare-c",
+ "requires": {
+  "tick": [
+   "timer.init_ctc",
+   "timer.irq_enable",
+   "timer.handler"
+  ],
+  "uart": [
+   "uart.frame_8n1",
+   "uart.tx_enable",
+   "uart.rx_enable",
+   "uart.rx_irq_enable",
+   "uart.rx_handler",
+   "uart.tx_ready",
+   "uart.write",
+   "uart.read"
+  ],
+  "drive_pin": [
+   "gpio.output",
+   "pwm.init_fast",
+   "pwm.connect",
+   "pwm.set_duty"
+  ],
+  "dir_pin": [
+   "gpio.output",
+   "gpio.set_high",
+   "gpio.set_low"
+  ],
+  "cpu": [
+   "cpu.irq_enable_all"
+  ],
+  "store": [
+   "nv.ready",
+   "nv.read",
+   "nv.write"
+  ],
+  "enc_cs_pin": [
+   "gpio.output",
+   "gpio.set_high",
+   "gpio.set_low"
+  ],
+  "enc_clk_pin": [
+   "gpio.output",
+   "gpio.set_high",
+   "gpio.set_low"
+  ],
+  "enc_data_pin": [
+   "gpio.input",
+   "gpio.read"
+  ]
+ },
+ "requires_note": "cs-18 (2026-12-29): the interpreted loop with its sensor an absolute angle encoder read on three ordinary pins (chip select, clock, data) instead of a converter channel: GPIO only, so it needs no serial peripheral and fits every chip the HAL answers GPIO for. The frame, its check and its timing are the encoder's datasheet's, as numbers in the generated configuration (controlspace.custom.control_encoder).",
+ "notes": "shares every file but the sensor with isotope `interpreted` (control_vm_firmware reads them from there); the baud-rate operation is added to `uart` by the build's knob baud_op"
+}

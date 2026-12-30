@@ -3,7 +3,7 @@
  * (the image of a no-code ControlDesign, controlspace.custom.control_vm) that can be replaced while the firmware runs.
  *
  * PLAIN C99, integers only. It names no register and has no interrupt syntax of its own: everything the chip does is asked
- * of the generated HAL header by ROLE (HAL_TICK_*, HAL_ADC_*, HAL_DRIVE_*, HAL_DIR_*, HAL_UART_*, HAL_CPU_*, HAL_STORE_*), so this text is the
+ * of the generated HAL header by ROLE (HAL_TICK_*, the sensor's, HAL_DRIVE_*, HAL_DIR_*, HAL_UART_*, HAL_CPU_*, HAL_STORE_*), so this text is the
  * same on every chip the HAL answers for. Every number that depends on the board (division factors, rates, full-scale
  * counts, what the interpreter may hold) is in the generated ctl_app_cfg.h, stated by the build.
  *
@@ -32,7 +32,7 @@
  *   - the program is replaced only while it is NOT the one running: with the loop off, or with the loop on the core.
  *   - a FAULT of the program (arithmetic that left 32 bits) puts the loop on the core, holding, with the fault latched:
  *     setpoints and use-program are refused until a new program is committed or selected; turning the loop off is not.
- *   - a fault of the CORE turns the loop off until restart.
+ *   - a fault of the CORE turns the loop off until restart, and so does a sensor that can no longer be believed.
  *   - at restart the loop is off with no controller, or holds on the core, as the build states (CTL_CORE_AT_RESTART_HOLD).
  * A program is taken only if this build can run it: one setpoint and one measurement in, one output, the build's
  * fraction bits, a period that is a whole number of ticks.
@@ -66,6 +66,7 @@
 /* a latched fault: whose arithmetic left 32 bits */
 #define CTL_APP_FAULT_PROGRAM 1u
 #define CTL_APP_FAULT_CORE 2u
+#define CTL_APP_FAULT_SENSOR 3u     /* as the core's: the loop is off until restart */
 /* a part's results beyond the loader's and the kept library's (ControlProgramPart's order; ctl_link.h holds them equal) */
 #define CTL_APP_FAULTED (CTL_LOAD_PROGRAM + 9u)
 #define CTL_APP_NO_PROGRAM (CTL_LOAD_PROGRAM + 10u)
@@ -127,11 +128,15 @@ static void ctl_store_init(void);
 static void ctl_store_poll(void);           /* one step of a store under way */
 static void ctl_app_to_core(uint8_t faulted);
 
+/* THE SENSOR is the build's (CTL_APP_SENSE_HEADER): ctl_app_sense_init(), ctl_app_sense(in_period) which leaves the
+ * measurement in counts (in_period 0: the loop only takes note of where it stands), and CTL_APP_SENSE_FAULT(), nonzero
+ * when the sensor can no longer be believed: the loop then turns itself off until restart */
+#include CTL_APP_SENSE_HEADER
+
 void ctl_app_init(void)
 {
     HAL_TICK_INIT_CTC(CTL_APP_TICK_PRESCALER, CTL_APP_TICK_HZ);
-    HAL_ADC_INIT(CTL_APP_ADC_PRESCALER);
-    HAL_ADC_SELECT(CTL_APP_ADC_CHANNEL);
+    ctl_app_sense_init();
     HAL_DRIVE_OUTPUT();
     HAL_DRIVE_PWM_INIT_FAST(CTL_APP_PWM_PRESCALER);
     HAL_DRIVE_PWM_SET_DUTY(0);
@@ -172,21 +177,11 @@ static void ctl_app_drive(int32_t count)
     HAL_DRIVE_PWM_SET_DUTY(ctl_app.duty);
 }
 
-/* one conversion of the sensor, to a count */
-static void ctl_app_sense(void)
-{
-    HAL_ADC_START();
-    while (HAL_ADC_BUSY()) { }
-    ctl_app.code = (uint16_t)HAL_ADC_RESULT();
-    ctl_app.measurement = (int32_t)((int64_t)CTL_APP_SENSE_AT_ZERO
-                                    + ctl_app_div((int64_t)CTL_APP_SENSE_SPAN * ctl_app.code, (int64_t)CTL_APP_ADC_CODES));
-}
-
 /* stand where it is: the setpoint becomes what the sensor reads now; the carry is the caller's */
 static void ctl_app_hold(void)
 {
     ctl_app.tick = 0;
-    ctl_app_sense();
+    ctl_app_sense(0);
     ctl_app.setpoint = ctl_app.measurement;
     ctl_app.error = 0; ctl_app.output = ctl_app.carry; ctl_app.saturated = 0;
 }
@@ -258,7 +253,10 @@ static void ctl_app_period(void)
 {
     int32_t in[2], out[1], total = 0;
     uint8_t scratch = 0;
-    ctl_app_sense();
+    ctl_app_sense(1);
+    if (CTL_APP_SENSE_FAULT() && ctl_app.fault < CTL_APP_FAULT_CORE) {
+        ctl_app.fault = CTL_APP_FAULT_SENSOR; ctl_app.enable = 0;   /* nothing to steer by: off until restart */
+    }
     ctl_app.error = ctl_sat((int64_t)ctl_app.setpoint - ctl_app.measurement, &scratch);
     ctl_app.saturated = 0;
     in[ctl_app.sp_slot] = ctl_app.setpoint;
@@ -291,7 +289,7 @@ uint8_t ctl_app_command(uint8_t has_setpoint, int32_t setpoint, uint8_t has_enab
 {
     uint8_t kind = 0, has_lo = 0, has_hi = 0;
     int32_t lo = 0, hi = 0;
-    if (ctl_app.fault == CTL_APP_FAULT_CORE) return CTL_APP_BUSY;
+    if (ctl_app.fault >= CTL_APP_FAULT_CORE) return CTL_APP_BUSY;
     if (ctl_app.source == CTL_APP_SRC_NONE) return CTL_APP_INVALID;
     /* with the program's fault latched the core only holds: nothing but turning the loop off is taken */
     if (ctl_app.fault && (has_setpoint || (has_enable && enable))) return CTL_APP_BUSY;
@@ -373,7 +371,7 @@ uint8_t ctl_app_commit(void)
 /* the loop runs the core from here, holding. -> CTL_LOAD_OK | faulted (the core's own fault: until restart) */
 uint8_t ctl_app_use_core(void)
 {
-    if (ctl_app.fault == CTL_APP_FAULT_CORE) return CTL_APP_FAULTED;
+    if (ctl_app.fault >= CTL_APP_FAULT_CORE) return CTL_APP_FAULTED;
     if (ctl_app.source != CTL_APP_SRC_CORE) ctl_app_to_core(0);
     return CTL_LOAD_OK;
 }

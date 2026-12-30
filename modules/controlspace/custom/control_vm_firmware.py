@@ -39,6 +39,9 @@ from controlspace.custom import control_fixed as FX
 from controlspace.custom import control_vm as VM
 
 CATOM, ISOTOPE = 'run-control-loop', 'interpreted'
+#: cs-18: the same loop with its sensor an absolute angle encoder on three ordinary pins (control_encoder)
+ISOTOPE_ENCODER = 'interpreted-encoder'
+ADC_KNOBS = ('adc_prescaler', 'adc_channel', 'adc_codes')
 KNOBS = ('f_cpu_hz', 'tick_prescaler', 'tick_hz', 'adc_prescaler', 'adc_channel', 'adc_codes', 'pwm_prescaler', 'pwm_top',
          'baud', 'frac_bits')
 BAUD_OPS = ('uart.set_baud', 'uart.set_baud_x2')
@@ -54,38 +57,38 @@ STORE_MARK, STORE_ERASED = 0xA5, 0xFF
 CORE = ('design', 'at_restart')
 AT_RESTART = ('off', 'hold')
 SRC_NONE, SRC_PROGRAM, SRC_CORE = 0, 1, 2
-FAULT_PROGRAM, FAULT_CORE = 1, 2
+FAULT_PROGRAM, FAULT_CORE, FAULT_SENSOR = 1, 2, 3
 APPLIED, INVALID, BUSY = 0, 1, 2
 R_NONE, R_SHAPE, R_FRAC, R_PERIOD = 0, 1, 2, 3
 REFUSALS = ('', 'not one setpoint and one measurement in and one output', 'another fraction-bit count than this build is scaled for',
             'its period is not a whole number of this board\'s ticks')
 
 
-def isotope():
+def isotope(name=ISOTOPE):
     from hal.custom import isotopes as ISO
-    c = next((x for x in ISO.catalogue() if x['catom'] == CATOM and x['isotope'] == ISOTOPE), None)
+    c = next((x for x in ISO.catalogue() if x['catom'] == CATOM and x['isotope'] == name), None)
     if c is None:
-        raise ValueError('isotope %s:%s is not in the HAL\'s catalogue' % (CATOM, ISOTOPE))
+        raise ValueError('isotope %s:%s is not in the HAL\'s catalogue' % (CATOM, name))
     return c
 
 
-def requires(baud_op):
+def requires(baud_op, name=ISOTOPE):
     """The isotope's declared needs, with the build's choice of baud-rate operation."""
     if baud_op not in BAUD_OPS:
         raise ValueError('baud_op %r: state one of %s (no default)' % (baud_op, ', '.join(BAUD_OPS)))
-    r = {v: list(ops) for v, ops in isotope()['requires'].items()}
+    r = {v: list(ops) for v, ops in isotope(name)['requires'].items()}
     r['uart'] = [baud_op] + r['uart']
     return r
 
 
-def fit(soc):
+def fit(soc, name=ISOTOPE):
     from hal.custom import isotopes as ISO
-    return ISO.fit(CATOM, ISOTOPE, soc)
+    return ISO.fit(CATOM, name, soc)
 
 
-def answer(soc, pins, baud_op):
+def answer(soc, pins, baud_op, name=ISOTOPE):
     from hal.custom import needs as N
-    return N.answer(soc, requires(baud_op), pins)
+    return N.answer(soc, requires(baud_op, name), pins)
 
 
 def _whole(what, v, lo=1):
@@ -98,13 +101,18 @@ def scale(frac_bits, sensor, drive):
     """The stated scales as the integers the firmware uses.
     sensor: value_at_zero_code, value_at_full_scale (SI, what the converter's lowest code and its full scale mean), source.
     drive: value_at_full_duty (SI, the output that means full duty), source."""
-    for what, d, fields in (('sensor', sensor, ('value_at_zero_code', 'value_at_full_scale', 'source')),
-                            ('drive', drive, ('value_at_full_duty', 'source'))):
+    for what, d, fields in ((('sensor', sensor, ('value_at_zero_code', 'value_at_full_scale', 'source')),) if sensor is not None else ()) + (
+                            ('drive', drive, ('value_at_full_duty', 'source')),):
         missing = [f for f in fields if d.get(f) in (None, '')]
         if missing:
             raise ValueError('%s: state %s (no default)' % (what, ', '.join(missing)))
     s = 2 ** frac_bits
-    z, full, fd = FX.rha(sensor['value_at_zero_code'] * s), FX.rha(sensor['value_at_full_scale'] * s), FX.rha(drive['value_at_full_duty'] * s)
+    fd = FX.rha(drive['value_at_full_duty'] * s)
+    if sensor is None:                      # the sensor is an encoder: its scale is control_encoder's
+        if not 0 < fd <= FX.I32_MAX:
+            raise ValueError('drive: value_at_full_duty %r must be above 0 and fit at frac_bits %d' % (drive['value_at_full_duty'], frac_bits))
+        return dict(sense_at_zero=0, sense_span=0, drive_full=fd)
+    z, full = FX.rha(sensor['value_at_zero_code'] * s), FX.rha(sensor['value_at_full_scale'] * s)
     if max(abs(z), abs(full)) > FX.I32_MAX or full == z:
         raise ValueError('sensor: %r to %r does not fit, or is no range, at frac_bits %d' % (sensor['value_at_zero_code'], sensor['value_at_full_scale'], frac_bits))
     if not 0 < fd <= FX.I32_MAX:
@@ -124,8 +132,8 @@ def duty_of(sc, count, pwm_top):
     return min(pwm_top, _div(abs(count) * pwm_top, sc['drive_full'])), int(count >= 0)
 
 
-def app_text(name='ctl_app.c'):
-    return open(os.path.join(isotope()['dir'], name)).read()
+def app_text(name='ctl_app.c', iso=ISOTOPE):
+    return open(os.path.join(isotope(iso)['dir'], name)).read()
 
 
 def codec(name_max):
@@ -258,14 +266,21 @@ def report_bytes_max(name_max):
     return 12 + c_twin_v2.payload_max(codec(name_max)['state'], name_max + 1) + 4
 
 
-def project(soc, pins, knobs, caps, sensor, drive, link=None, baud_op=None, store=None, core=None):
-    """-> dict(files {name: text}, needs [records], requires, hal_header, ram_bytes, sha256, link, codec, store, core)."""
+def project(soc, pins, knobs, caps, sensor, drive, link=None, baud_op=None, store=None, core=None, encoder=None):
+    """-> dict(files {name: text}, needs [records], requires, hal_header, ram_bytes, sha256, link, codec, store, core, encoder).
+    The sensor is EITHER `sensor` (one converter channel, isotope `interpreted`) OR `encoder` (an absolute angle encoder
+    on three pins, isotope `interpreted-encoder`): dict(name, measure, turns_per_output_turn, direction, status_bad_mask,
+    bad_frames_max, dead_window, zero_count, source), control_encoder.compile_sense's stated numbers; `sensor` is then None."""
     from hal.custom import needs as N
-    missing = [k for k in KNOBS if k not in knobs]
+    if (sensor is None) == (encoder is None):
+        raise ValueError('state the sensor: either `sensor` (a converter channel) or `encoder` (an angle encoder), not both and not neither')
+    iso_name = ISOTOPE if encoder is None else ISOTOPE_ENCODER
+    missing = [k for k in KNOBS if k not in knobs and not (encoder is not None and k in ADC_KNOBS)]
     if missing:
         raise ValueError('state the board\'s knobs: %s (no default)' % ', '.join(missing))
     for k in KNOBS:
-        _whole(k, knobs[k], 0 if k == 'adc_channel' else 1)
+        if k in knobs:
+            _whole(k, knobs[k], 0 if k == 'adc_channel' else 1)
     if not 1 <= knobs['frac_bits'] <= 30:
         raise ValueError('frac_bits %r: 1 to 30' % knobs['frac_bits'])
     VM._caps(caps)
@@ -275,14 +290,25 @@ def project(soc, pins, knobs, caps, sensor, drive, link=None, baud_op=None, stor
     core_h, core_cfg = core_files(core)
     cd = codec(link['name_max'])
     sc = scale(knobs['frac_bits'], sensor, drive)
-    reqs = requires(baud_op)
+    reqs = requires(baud_op, iso_name)
+    enc = None
+    if encoder is not None:
+        from controlspace.custom import control_encoder as EN
+        enc = EN.compile_sense(frac_bits=knobs['frac_bits'], tick_hz=knobs['tick_hz'], f_cpu_hz=knobs['f_cpu_hz'], **encoder)
+        if core['at_restart'] == 'hold' and enc['cfg']['CTL_ENC_BAD_MAX'] * core['ticks'] / float(knobs['tick_hz']) < enc['power_up_s']:
+            raise ValueError("a board that holds at restart reads its encoder at once: '%s' gives no valid angle for %g ms after power-up, "
+                             "and %d unusable frames %g ms apart are a fault before that. State more bad frames, or be off at restart"
+                             % (enc['enc']['name'], enc['power_up_s'] * 1e3, enc['cfg']['CTL_ENC_BAD_MAX'], core['ticks'] * 1e3 / knobs['tick_hz']))
     try:
         h = N.header(soc, reqs, pins)
     except N.NeedsRefused as exc:
         raise ValueError('chip %s cannot be given this firmware yet: %s' % (soc, exc))
     names = {n['operation'] + '@' + n['variable']: n['name'] for n in h['needs']}
     app, lnk, sto = app_text(), app_text('ctl_link.h'), app_text('ctl_store.h')
-    used = set(re.findall(r'\bHAL_[A-Z0-9_]+\b', re.sub(r'/\*.*?\*/', '', app + lnk + sto, flags=re.S)))
+    sense = ({'ctl_sense_adc.h': app_text('ctl_sense_adc.h')} if enc is None else
+             {n: app_text(n, ISOTOPE_ENCODER) for n in ('ctl_sense_enc_loop.h', 'ctl_sense_enc.h')})
+    used = set(re.findall(r'\bHAL_[A-Z0-9_]+\b', re.sub(r'/\*.*?\*/', '', app + lnk + sto + ''.join(sense.values())
+                                                   + ('' if enc is None else '\n'.join(EN.render_cfg(enc))), flags=re.S)))   # the clock's two edges are named in the configuration
     declared = set(names.values())
     baud_name = names[baud_op + '@uart']
     undeclared, unused = sorted(used - declared), sorted(declared - used - {baud_name})
@@ -291,14 +317,16 @@ def project(soc, pins, knobs, caps, sensor, drive, link=None, baud_op=None, stor
             'calls not declared: %s' % ', '.join(undeclared) if undeclared else '',
             ('; ' if undeclared else '') + 'declared but not called: %s' % ', '.join(unused) if unused else ''))
     cfg = ['/* GENERATED by controlspace.custom.control_vm_firmware for chip %s. Do not edit.' % soc,
-           ' * sensor: %s' % sensor['source'], ' * drive: %s */' % drive['source'],
+           ' * sensor: %s' % (sensor['source'] if enc is None else enc['source']), ' * drive: %s */' % drive['source'],
            '#ifndef CTL_APP_CFG_H', '#define CTL_APP_CFG_H',
            '#ifndef F_CPU', '#define F_CPU %dUL' % knobs['f_cpu_hz'], '#endif',
-           '#define CTL_APP_HAL_HEADER "%s"' % h['name']]
+           '#define CTL_APP_HAL_HEADER "%s"' % h['name'],
+           '#define CTL_APP_SENSE_HEADER "%s"' % ('ctl_sense_adc.h' if enc is None else 'ctl_sense_enc_loop.h')]
     cfg += ['#define CTL_VM_MAX_%s %d' % (c.upper(), caps[c]) for c in VM.CAPS]
     cfg += ['#define CTL_APP_TICK_PRESCALER %du' % knobs['tick_prescaler'], '#define CTL_APP_TICK_HZ %dUL' % knobs['tick_hz'],
-            '#define CTL_APP_ADC_PRESCALER %du' % knobs['adc_prescaler'], '#define CTL_APP_ADC_CHANNEL %du' % knobs['adc_channel'],
-            '#define CTL_APP_ADC_CODES %dL' % knobs['adc_codes'], '#define CTL_APP_PWM_PRESCALER %du' % knobs['pwm_prescaler'],
+            ] + (['#define CTL_APP_ADC_PRESCALER %du' % knobs['adc_prescaler'], '#define CTL_APP_ADC_CHANNEL %du' % knobs['adc_channel'],
+                  '#define CTL_APP_ADC_CODES %dL' % knobs['adc_codes']] if enc is None else EN.render_cfg(enc)) + [
+            '#define CTL_APP_PWM_PRESCALER %du' % knobs['pwm_prescaler'],
             '#define CTL_APP_PWM_TOP %dL' % knobs['pwm_top'], '#define CTL_APP_BAUD %dUL' % knobs['baud'],
             '#define CTL_APP_UART_SET_BAUD(baud) %s(baud)' % baud_name,
             '#define CTL_APP_FRAC_BITS %du' % knobs['frac_bits'],
@@ -320,7 +348,8 @@ def project(soc, pins, knobs, caps, sensor, drive, link=None, baud_op=None, stor
     files = {h['name']: h['text'], 'ctl_vm.h': VM.render_c(), 'ctl_app.c': app, 'ctl_link.h': lnk, 'ctl_store.h': sto, 'ctl_core.h': core_h, 'ctl_edge.h': FX.render_edge_c(),
              'ctl_app_cfg.h': '\n'.join(cfg)}
     files.update(cd['files'])
-    return dict(files=files, needs=h['needs'], requires=reqs, hal_header=h['name'], scale=sc, link=link, codec=cd, store=store, core=core,
+    files.update(sense)
+    return dict(files=files, needs=h['needs'], requires=reqs, hal_header=h['name'], scale=sc, link=link, codec=cd, store=store, core=core, encoder=enc,
                 # the interpreter's own arrays: the running and the arriving program, each node's value, the blocks' state
                 ram_bytes=2 * caps['image'] + 4 * caps['nodes'] + 4 * caps['state'],
                 sha256=hashlib.sha256('\n'.join('%s\n%s' % (n, files[n]) for n in sorted(files)).encode()).hexdigest())
@@ -329,9 +358,14 @@ def project(soc, pins, knobs, caps, sensor, drive, link=None, baud_op=None, stor
 class AppModel:
     """ctl_app.c in Python, operation for operation (the device's side of a loop with a loadable controller)."""
 
-    def __init__(self, knobs, caps, sc, core, code=0):
-        """core: core_checked(...). code: what the converter reads at restart (a board that holds at restart reads it)."""
+    def __init__(self, knobs, caps, sc, core, code=0, encoder=None):
+        """core: core_checked(...). code: what the converter reads at restart (a board that holds at restart reads it).
+        encoder: project()['encoder'] when the sensor is an angle encoder; `code` is then everywhere the FRAME on its line."""
         self.k, self.sc, self.load = knobs, sc, VM.Loader(caps)
+        self.enc = None
+        if encoder is not None:
+            from controlspace.custom import control_encoder as EN
+            self.enc = EN.Sense(encoder)
         self.core, self.fc = core, FX.FixedController(core['prog'])
         self.setpoint = self.measurement = self.output = self.error = self.carry = 0
         self.periods = self.ticks_per_period = self.tick = self.code = self.duty = 0
@@ -341,13 +375,17 @@ class AppModel:
             self._to_core(code)
             self.enable = True
 
-    def _sense(self, code):
+    def _sense(self, code, in_period=True):
+        if self.enc is not None:
+            self.measurement = self.enc.sense(code, self.measurement, in_period, self.ticks_per_period)
+            self.code = self.enc.raw
+            return
         self.code, self.measurement = code, read_count(self.sc, code, self.k['adc_codes'])
 
     def _hold(self, code):
         """Stand where it is: the setpoint becomes what the sensor reads now, and what is on the drive stays on it (the carry)."""
         self.tick = 0
-        self._sense(code)
+        self._sense(code, False)
         self.setpoint = self.measurement
         self.error, self.output, self.saturated = 0, self.carry, False
 
@@ -382,7 +420,7 @@ class AppModel:
         self._hold(code)
 
     def use_core(self, code):
-        if self.fault == FAULT_CORE:
+        if self.fault >= FAULT_CORE:
             return VM.R_FAULTED
         if self.source != SRC_CORE:
             self._to_core(code)
@@ -410,6 +448,8 @@ class AppModel:
             return False
         self.tick = 0
         self._sense(code)
+        if self.enc is not None and self.enc.fault and self.fault < FAULT_CORE:
+            self.fault, self.enable = FAULT_SENSOR, False      # nothing to steer by: off until restart
         self.error = max(-FX.I32_MAX, min(FX.I32_MAX, self.setpoint - self.measurement))
         self.saturated, total = False, 0
         ins = [0, 0]
@@ -438,7 +478,7 @@ class AppModel:
         return True
 
     def command(self, setpoint=None, enable=None):
-        if self.fault == FAULT_CORE:
+        if self.fault >= FAULT_CORE:
             return BUSY
         if self.source == SRC_NONE:
             return INVALID

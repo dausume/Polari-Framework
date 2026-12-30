@@ -84,12 +84,12 @@ class DeviceModel:
                      leave. code: what the converter reads now. -> the bytes that left in this pass
       tx_per_poll    how many bytes the transmitter takes in one pass (None: all of them)"""
 
-    def __init__(self, knobs, caps, sc, link, tx_per_poll=None, store=None, mem=None, write_polls=0, held=False, core=None, code=0):
+    def __init__(self, knobs, caps, sc, link, tx_per_poll=None, store=None, mem=None, write_polls=0, held=False, core=None, code=0, encoder=None):
         """core: control_vm_firmware.core_checked(...) (project()['core']). code: what the converter reads at restart."""
         self.k, self.link, self.tx_per_poll = knobs, link, tx_per_poll
         if core is None:
             raise ValueError('state the core controller the firmware was built with (project()[\'core\'])')
-        self.app = FW.AppModel(knobs, caps, sc, core, code)
+        self.app = FW.AppModel(knobs, caps, sc, core, code, encoder)
         self.store = FW.StoreModel(FW.store_checked(store, caps), mem, write_polls, held)
         cd = FW.codec(link['name_max'])
         self.state_spec, self.part_spec = cd['state'], cd['part']

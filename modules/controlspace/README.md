@@ -492,3 +492,33 @@ library (the simulated bench chip keeps a library, its size against three design
 
     cd modules && PYTHONPATH=.:.. python3 -m controlspace.control_regions_selftest
     cd modules && ARM_MODEL_ROOT=<dir holding openarm_mujoco> PYTHONPATH=.:.. python3 -m controlspace.control_regions_mujoco_selftest
+
+## cs-18: reading encoders
+
+Dustin 2026-12-29: "we definitely need to be capable of reading encoders ... preferably the open source defined
+encoders". The open joint design (YHorizon-JM) defines two, both ABSOLUTE ANGLE encoders read as a frame over a
+serial line: the MT6701 (14 bits, 4 status bits, a 6-bit check) and the KTH7812 (16 bits with no check; a -C variant
+with 12 bits and a 4-bit check). `custom/control_encoder.py` holds each frame as its datasheet states it, every field
+cited (the datasheets are kept in `~/work/downloads/encoder-datasheets`), and is the model of the firmware's reading.
+
+The reading is `ctl_sense_enc.h` (catom `run-control-loop`, isotope `interpreted-encoder`): the frame is clocked in on
+THREE ORDINARY PINS (chip select, clock, data), so it needs no serial peripheral and its needs fit every chip the HAL
+answers GPIO for (the ESP32-C3 included). The loop firmware takes either sensor: `control_vm_firmware.project(...,
+sensor=None, encoder=dict(name, measure, turns_per_output_turn, direction, status_bad_mask, bad_frames_max,
+dead_window, zero_count, source))`. `measure` is `speed` (the angle's change per control period, the short way round,
+through the gear ratio) or `angle` (the changes added up from a stated zero).
+
+A frame is not used when its check fails, when a status bit the build calls bad is set, or when it is all zeros or
+all ones away from the wrap point (what a dead data line reads); `bad_frames_max` of them in a row turn the loop off
+with a fault until restart.
+
+What is and is not proven: the C equals the model bit for bit on the host against a stand-in that plays an encoder
+(7,200 readings, 12 configurations), with the pin sequence checked against each datasheet's clocking; on the
+simulated ATmega328P the firmware builds (about 26.6 kB flash, 1.5 kB RAM) and, with the data line dead, reports
+what the model reports. The chip simulator has no encoder to put on the pins, so a frame that carries an angle has
+not been read ON the simulated chip. Known limits: a shaft standing exactly on the encoder's zero at power-up is
+taken for a dead line (fault, the safe side); more than half an encoder turn per period cannot be told from the
+other way; the KTH7812 -N sends no check; encoders that only give edges (A/B tracks) are not read.
+
+    cd modules && PYTHONPATH=.:.. python3 -m controlspace.control_encoder_selftest
+    # on the simulated chip: see the top of control_encoder_avr_selftest.py

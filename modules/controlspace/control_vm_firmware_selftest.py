@@ -67,9 +67,9 @@ check('the generated project for the ATmega328P is plain C: %s. Its HAL header (
       '%d bytes of RAM at the stated capacities'
       % (', '.join(sorted(P['files'])), hal.count('\n'), len(names), re.search(r'#define HAL_TIMER_HANDLER_TIMER2 (.*)', hal).group(1), re.search(r'#define HAL_UART_RX_HANDLER_USART0 (.*)', hal).group(1),
          'sei()', P['ram_bytes']),
-      sorted(P['files']) == sorted(['ctl_app.c', 'ctl_app_cfg.h', 'ctl_core.h', 'ctl_edge.h', 'ctl_link.h', 'ctl_store.h', 'ctl_vm.h', 'controlloopstate_packets.h',
+      sorted(P['files']) == sorted(['ctl_app.c', 'ctl_app_cfg.h', 'ctl_core.h', 'ctl_edge.h', 'ctl_link.h', 'ctl_sense_adc.h', 'ctl_store.h', 'ctl_vm.h', 'controlloopstate_packets.h',
                                     'controlprogrampart_packets.h', P['hal_header']]) and names <= set(defs)
-      and not re.search(r'\b(ISR|_vect|sei|cli|PORT[A-D]|DDR[A-D]|TCCR|UCSR|ADCSRA|EECR|EEAR|EEDR|eeprom|avr/)\b', app + P['files']['ctl_link.h'] + P['files']['ctl_store.h'] + P['files']['ctl_vm.h'])
+      and not re.search(r'\b(ISR|_vect|sei|cli|PORT[A-D]|DDR[A-D]|TCCR|UCSR|ADCSRA|EECR|EEAR|EEDR|eeprom|avr/)\b', app + P['files']['ctl_link.h'] + P['files']['ctl_store.h'] + P['files']['ctl_vm.h'] + P['files']['ctl_sense_adc.h'])
       and '#define HAL_TIMER_HANDLER_TIMER2 ISR(TIMER2_COMPA_vect)' in hal and '#define HAL_UART_RX_HANDLER_USART0 ISR(USART_RX_vect)' in hal
       and 'sei();' in hal and '<avr/interrupt.h>' in hal and P['ram_bytes'] == 640
       and P['files']['controlprogrampart_packets.h'] == FW.codec(LINK['name_max'])['files']['controlprogrampart_packets.h']

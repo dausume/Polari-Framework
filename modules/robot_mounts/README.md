@@ -177,9 +177,10 @@ limit, both ways with no direction pin, an output with no stated limit) and says
 converter code in rad/s, one duty step in N m. `BoardSpindle(built)` is that board in a `ToolScene` in place of the
 idealised loop: speed through the converter, torque through the PWM duty, commands as frames at the line's speed.
 
-Rules taken: after a restart the spindle's loop is OFF; the speed arrives as one analogue signal (counting encoder
-edges needs a HAL operation that does not exist yet: owed). What the converter's range and full duty mean are the
-drive unit's and are passed in with their sources.
+Rules taken: after a restart the spindle's loop is OFF. The speed comes from an encoder (`encoder=`, controlspace
+cs-18: the open joint design's absolute angle encoders on three pins; `BoardSpindle(built, angle=fn)`) or from one
+analogue signal (`sensor=`); encoders that only give edges are not read yet. What full duty means is the drive
+unit's and is passed in with its source.
 
 Measured (selftest numbers, not a drive unit's): on the simulated ATmega328P the project takes 25,692 B of flash
 and 1,486 B of static RAM; a stalled spindle told 20 rad/s rests at 0.978 N m of a 1 N m limit, because this pid

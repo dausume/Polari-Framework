@@ -1,7 +1,7 @@
 {
  "isotope": "interpreted",
  "variant_row": "",
- "implemented_by": "ctl_app.c + ctl_store.h + ctl_link.h + ctl_vm.h (controlspace.custom.control_vm.render_c) + the standing generated codec headers",
+ "implemented_by": "ctl_app.c + ctl_sense_adc.h + ctl_store.h + ctl_link.h + ctl_vm.h (controlspace.custom.control_vm.render_c) + the standing generated codec headers",
  "template": "ctl_app.c",
  "firmware_variants": [],
  "minimum_level": "bare-c",

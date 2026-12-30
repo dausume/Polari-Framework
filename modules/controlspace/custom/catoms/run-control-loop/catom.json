@@ -4,7 +4,8 @@
  "title": "Run a control loop whose controller can be changed while it runs",
  "owner_module": "controlspace",
  "isotopes": [
-  "interpreted"
+  "interpreted",
+  "interpreted-encoder"
  ],
  "status": "declared over the HAL (cs-12); the code is isotopes/interpreted/ctl_app.c and the generated ctl_vm.h",
  "notes": "cs-12 (2026-12-28): written only against the HAL's role names (HAL_<ROLE>_<OP>), with a polled tick and a polled receive, so it has no interrupt syntax and names no register: the same text on every chip, and isotope fit (hal.custom.isotopes) answers for each. Division factors, rates and full-scale counts are the build's stated knobs (ctl_app_cfg.h), never in this text."

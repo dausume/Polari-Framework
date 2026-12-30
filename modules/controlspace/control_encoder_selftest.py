@@ -217,5 +217,88 @@ else:
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
+# ---- the encoder as the loop firmware's sensor (isotope interpreted-encoder)
+import re  # noqa: E402
+
+from controlspace.custom import control_vm_cases as K  # noqa: E402
+from controlspace.custom import control_vm_firmware as FW  # noqa: E402
+from controlspace.custom import control_vm_link as LK  # noqa: E402
+
+ENC_PINS = dict(tick='TIMER2', uart='USART0', cpu='CPU', store='EEPROM', drive_pin='PD6', dir_pin='PD7', enc_cs_pin='PB2', enc_clk_pin='PB5', enc_data_pin='PB4')
+ENC_KNOBS = {k: v for k, v in K.KNOBS.items() if not k.startswith('adc_')}
+BIND = dict(name='mt6701-ssi', measure='speed', turns_per_output_turn=(1, 1), direction=1, status_bad_mask=0b1000, bad_frames_max=3,
+            dead_window=64, zero_count=0, source='selftest: an MT6701 on the controlled shaft itself')
+SPEED = K.design('spin', [('sp', 'setpoint', dict(lo=-60.0, hi=60.0, unit='rad/s'), []), ('y', 'measurement', dict(unit='rad/s'), []),
+                          ('err', 'sum', dict(signs=[1, -1]), ['sp', 'y']),
+                          ('pid', 'pid', dict(kp=0.015, ki=0.32, kd=0.0, out_min=-1.0, out_max=1.0), ['err']),
+                          ('out', 'output', dict(actuator='drive', unit='N m'), ['pid'])], 0.005)
+CORE = dict(design=SPEED, at_restart='off')
+
+
+def enc_project(**k):
+    a = dict(soc='atmega328p', pins=ENC_PINS, knobs=ENC_KNOBS, encoder=BIND, core=CORE)
+    a.update(k)
+    return FW.project(a['soc'], a['pins'], a['knobs'], K.CAPS, None, K.DRIVE, link=K.LINK, baud_op=K.BAUD_OP, store=K.STORE, core=a['core'], encoder=a['encoder'])
+
+
+PE = enc_project()
+cfg = PE['files']['ctl_app_cfg.h']
+enc_names = sorted(n['name'] for n in PE['needs'] if n['name'].startswith('HAL_ENC_'))
+c3 = FW.answer('esp32c3', dict(tick='', uart='', cpu='', store='', drive_pin='GPIO4', dir_pin='GPIO5', enc_cs_pin='GPIO6', enc_clk_pin='GPIO7', enc_data_pin='GPIO10'),
+               K.BAUD_OP, FW.ISOTOPE_ENCODER)
+check('the loop firmware takes the encoder as its sensor: the same ctl_app.c with ctl_sense_enc_loop.h as its sensor header, the '
+      'three pins asked of the HAL by role (%s), no converter need at all, and the encoder\'s numbers in the generated '
+      'configuration. On the ESP32-C3 the three encoder pins FIT today (the HAL answers GPIO there); what that chip still '
+      'lacks is the loop\'s tick, line and drive. Refused: a sensor AND an encoder, or neither; a board that holds at '
+      'restart with so few bad frames allowed that the encoder\'s own power-up time (32 ms) would be a fault'
+      % ', '.join(enc_names),
+      enc_names == ['HAL_ENC_CLK_OUTPUT', 'HAL_ENC_CLK_SET_HIGH', 'HAL_ENC_CLK_SET_LOW', 'HAL_ENC_CS_OUTPUT', 'HAL_ENC_CS_SET_HIGH', 'HAL_ENC_CS_SET_LOW',
+                    'HAL_ENC_DATA_INPUT', 'HAL_ENC_DATA_READ']
+      and not any('ADC' in n['name'] for n in PE['needs']) and 'ctl_sense_adc.h' not in PE['files'] and 'ctl_sense_enc.h' in PE['files']
+      and '#define CTL_APP_SENSE_HEADER "ctl_sense_enc_loop.h"' in cfg and '#define CTL_ENC_ANGLE_BITS 14' in cfg and 'CTL_APP_ADC' not in cfg
+      and PE['files']['ctl_app.c'] == K.project()['files']['ctl_app.c'] and not re.search(r'HAL_ADC', PE['files']['ctl_app.c'])
+      and all(n['verdict'] == 'fits' for n in c3['needs'] if n['variable'].startswith('enc_'))
+      and 'not both' in bad(lambda: FW.project('atmega328p', ENC_PINS, ENC_KNOBS, K.CAPS, K.SENSOR, K.DRIVE, link=K.LINK, baud_op=K.BAUD_OP, store=K.STORE, core=CORE, encoder=BIND))
+      and 'not both' in bad(lambda: FW.project('atmega328p', ENC_PINS, ENC_KNOBS, K.CAPS, None, K.DRIVE, link=K.LINK, baud_op=K.BAUD_OP, store=K.STORE, core=CORE))
+      and 'power-up' in bad(lambda: enc_project(core=dict(CORE, at_restart='hold'))), (enc_names, [n for n in c3['needs'] if n['variable'].startswith('enc_')][:2]))
+
+# the firmware's model with a shaft behind it: inertia and friction, the encoder on the shaft
+J_, B_, DT_ = 2e-4, 1e-3, 0.001
+
+
+def spin(seconds, dead_at=None, speed=20.0):
+    dev = LK.DeviceModel(ENC_KNOBS, K.CAPS, PE['scale'], PE['link'], store=PE['store'], core=PE['core'], encoder=PE['encoder'])
+    rd, w, th, t, out = LK.Reader(device_id=K.DEV_ID), 0.0, 1.0, 0, []
+    ev = {300: LK.part_frame(K.PSPEC, 1, dict(command_id=1, design='', design_rev=0, step='use-core'), K.DEV_ID),
+          450: K.DV.command_frame(K.SSPEC, 2, dict(command_id=2, enable=True), device_id=K.DEV_ID),
+          600: K.DV.command_frame(K.SSPEC, 3, dict(command_id=3, setpoint=speed), device_id=K.DEV_ID),
+          int(seconds * 1000) - 300: K.DV.command_frame(K.SSPEC, 4, dict(command_id=4, enable=True), device_id=K.DEV_ID)}
+    for ms in range(int(seconds * 1000)):
+        if ms in ev:
+            dev.rx(ev[ms])
+        word = 0 if dead_at is not None and ms >= dead_at else EN.frame(MT, int(th / (2 * math.pi) * 16384) % 16384)
+        dev.tick()
+        out += [v for k_, v in rd.feed(dev.poll(word)) if k_ == 'state']
+        a = dev.app
+        u = (1.0 if a.dir else -1.0) * a.duty / ENC_KNOBS['pwm_top'] * K.DRIVE['value_at_full_duty'] / 5.0     # full duty: 1 N m here
+        w += DT_ * (u - B_ * w) / J_
+        th += DT_ * w
+    return dev, out, w
+
+
+dev1, rep1, w1 = spin(3.0)
+check('the loop closes on the encoder: the board, told 20 rad/s, brings a shaft (inertia, friction) to %.2f rad/s reading only '
+      'MT6701 frames, and reports %.3f rad/s (a speed step is %.4f rad/s at its 5 ms period)'
+      % (w1, rep1[-1]['measurement'], PE['encoder']['speed_step_rad_s'](5)),
+      abs(w1 - 20.0) < 0.5 and abs(rep1[-1]['measurement'] - 20.0) < 0.5 and rep1[-1]['status'] in ('active', 'saturated') and dev1.app.fault == 0, (w1, rep1[-1]))
+dev2, rep2, w2 = spin(3.0, dead_at=2000)
+after = [r for r in rep2 if r['status'] == 'fault']
+check('the encoder\'s data line goes dead at 2 s with the shaft turning at 20 rad/s: three unusable frames later (15 ms) the loop '
+      'is OFF with a fault that stays until restart, the drive at 0, and the shaft runs down (%.1f rad/s at 3 s); turning the '
+      'loop on again is answered %s'
+      % (w2, rep2[-1]['last_command_result']),
+      dev2.app.fault == FW.FAULT_SENSOR and dev2.app.enable is False and dev2.app.duty == 0 and len(after) >= 5 and w2 < 1.0
+      and rep2[-1]['last_command_id'] == 4 and rep2[-1]['last_command_result'] == 'rejected-busy' and rep2[-1]['enable'] is False, (dev2.app.fault, w2, rep2[-1]))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

@@ -85,7 +85,8 @@
    "controlspace_selftest",
    "control_regions_selftest",
    "control_regions_mujoco_selftest",
-   "control_encoder_selftest"
+   "control_encoder_selftest",
+   "control_encoder_avr_selftest"
   ],
   "custom": [
    "custom/control_actions",
