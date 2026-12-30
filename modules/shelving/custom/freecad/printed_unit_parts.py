@@ -66,6 +66,9 @@ def column(u, w):
     side = box(-depth, 0, yi, yo, zs, zt)
     tall, plain = u['flange_t'] + u['step'] + 2 * u['play_up'], u['flange_t'] + 2 * u['play_up']
     lows = [zs + u['land_t'] + i * pitch for i in range(int(u['drawers']))]
+    held = u['stop'] == 'fixed'
+    if not held:                                            # no stop: the groove runs out at the front as high as it is behind
+        plain = tall = u['flange_t'] + 2 * u['play_up']
     for z in lows:
         side = side.cut(box(-depth, -u['mouth'], yi - 1, yg, z, z + tall)).cut(box(-u['mouth'] - 1, 1, yi - 1, yg, z, z + plain))
     xb = -(length + u['end_gap'])                           # front face of the channel
@@ -106,7 +109,9 @@ def column(u, w):
             a, b = sorted((sy * hb, sy * (hb - u['drawer_wall'])))
             d = d.fuse(box(-length, -box_l + 1, a, b, z0, z0 + box_h))
             a, b = sorted((sy * (hb - 1), sy * (hb + u['flange_out'])))
-            d = d.fuse(box(-length, 0, a, b, z0, z0 + u['flange_t'])).fuse(box(-length, -box_l - u['mouth'], a, b, z0, z0 + u['flange_t'] + u['step']))
+            d = d.fuse(box(-length, 0, a, b, z0, z0 + u['flange_t']))
+            if held:
+                d = d.fuse(box(-length, -box_l - u['mouth'], a, b, z0, z0 + u['flange_t'] + u['step']))
         parts['drawer %d' % (i + 1)] = d.removeSplitter()
     return parts, screws, dict(box_l=box_l, length=length, depth=depth, height=zt + u['top_t'], lows=lows, box_h=box_h)
 
@@ -167,7 +172,8 @@ def main(sizes, out):
     wrong = [n for n, p in rep['parts'].items() if not (p['valid'] and p['solids'] == 1 and p['closed_mesh'] and p['fits'])]
     wrong += [k for k in ('shut: parts overlap', 'screws overlap plates') if c[k]]
     for n in [n for n in names if n.startswith('drawer')]:
-        wrong += ['%s: %s' % (n, k) for k, v in c[n].items() if (v > 1e-6) == k.endswith('worst overlap')]      # free ways are free, stops stop
+        wrong += ['%s: %s' % (n, k) for k, v in c[n].items() if (v > 1e-6) == (k.endswith('worst overlap') or (u['stop'] == 'none' and 'past the stop, drooping' not in k and 'past the stop' in k))
+                  and not (u['stop'] == 'none' and 'drooping' in k)]      # free ways are free, stops stop
     rep['wrong'] = wrong
     comp = Part.makeCompound([parts[n] for n in names] + screws)
     comp.exportStep(out + '/unit.step')

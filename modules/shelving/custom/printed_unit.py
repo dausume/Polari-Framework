@@ -10,7 +10,8 @@ back. Screws come through soles and top, heads sunk, into printed nuts held in s
 back has none: it drops into a channel in the sides and the top closes it in. A drawer's flange runs its whole length along
 both sides, so a shut drawer is carried in front too; behind the box a TAIL goes on, and there the flange is higher by a STEP. The
 groove's mouth is as high as the plain flange only, so the step meets it when the box is right out: a drawer goes in from behind,
-and the stop is part of the side plate, not a loose piece.
+and the stop is part of the side plate, not a loose piece. That is `stop`='fixed'; with 'none' (Dustin 2026-12-30: "make it configurable") mouth
+and flange are plain, a drawer goes in and out at the front like an old one's, and NOTHING holds it once its tail is out.
 
 COLUMNS stand side by side (Dustin 2026-12-30: at least four drawers, on two layers). Each has soles, a top and a back of its own, all
 alike, and two neighbours share one MIDDLE side as thick as two, with grooves on both faces. So every figure here is of ONE column and
@@ -42,6 +43,7 @@ KEYS = ('columns', 'inside_w', 'inside_d', 'inside_h', 'drawers', 'drawer_wall',
         'flange_t', 'bearing', 'play_side', 'play_up', 'side_t', 'land_t', 'top_t', 'step', 'mouth',
         'back_t', 'back_play', 'back_rim', 'end_gap', 'foot', 'foot_lap', 'sole_t',
         'head_d', 'head_h', 'head_rim', 'head_under')
+STOPS = ('fixed', 'none')               # what holds a drawer when it is right out
 SIDE_PRINT = ('standing', 'lying')   # standing: the drawer's way is up on the printer, so a groove's land is loaded along the layers
 NOT_MODELLED = ('a person pulling hard, or leaning, on an open drawer', 'the steady stress with more than one drawer of a column left out for years', 'the shock when a drawer '
                 'hits its stop', 'the slots and nuts in the sides (not laid out), screw torque', 'heat: PLA softens near 60 C',
@@ -50,7 +52,8 @@ NOT_MODELLED = ('a person pulling hard, or leaning, on an open drawer', 'the ste
 #: the first unit (2026-12-30): for the Prusa CORE One and the Voron 0.2, M6 screws printed lying. Proposed, nothing printed yet
 FIRST = dict(columns=2, inside_w=82.4, inside_d=69, inside_h=44, drawers=2, drawer_wall=2.4, drawer_floor=4.4, drawer_front=4, tail=30, flange_out=5, flange_t=17,
              bearing=12, play_side=.4, play_up=.3, side_t=14, land_t=16, top_t=12, step=5, mouth=6, back_t=5, back_play=.4, back_rim=3, end_gap=1,
-             foot=30, foot_lap=86, sole_at=(12, 50, 78), sole_t=12, head_d=12, head_h=6.6, head_rim=1, head_under=5, side_print='standing')
+             foot=30, foot_lap=86, sole_at=(12, 50, 78), sole_t=12, head_d=12, head_h=6.6, head_rim=1, head_under=5, side_print='standing',
+             stop='fixed')
 
 #: its screws and nuts, mm (econ 2026-12-30: nut 10 across flats x 7.5 high, slot 10.3 x 7.8, 4 mm of plate to the edge). Where the
 #: screws sit (x from the front face) is this layout's choice: three a side in the front sole, one in the rear sole, two in the top
@@ -64,6 +67,9 @@ def unit(**u):
     side_print = u.pop('side_print', None)
     if side_print not in SIDE_PRINT:
         raise ValueError("unit: state side_print, 'standing' or 'lying'")
+    stop = u.pop('stop', None)
+    if stop not in STOPS:
+        raise ValueError("unit: state stop, 'fixed' or 'none'")
     sole_at = u.pop('sole_at', None)                        # the front sole's screws on each side, mm behind the front face
     if not isinstance(sole_at, (list, tuple)) or not sole_at or not all(isinstance(x, (int, float)) and 0 < x < u.get('foot_lap', 0) for x in sole_at):
         raise ValueError('unit: state sole_at, how far behind the face the screws of the front sole sit, each within its lap')
@@ -83,7 +89,7 @@ def unit(**u):
         raise ValueError('unit: the mouth of the groove (%g mm) leaves the step of a %g mm tail no way to hold it down' % (u['mouth'], u['tail']))
     if u['bearing'] > u['tail']:
         raise ValueError('unit: the flange cannot bear over %g mm with a tail of %g mm' % (u['bearing'], u['tail']))
-    return dict(u, side_print=side_print, sole_at=tuple(sole_at))
+    return dict(u, stop=stop, side_print=side_print, sole_at=tuple(sole_at))
 
 
 def sizes(u):
@@ -218,6 +224,9 @@ def checks(u, sag_max_mm, plan):
                         'dips this far from the groove play alone')
     out['stands'] = dict(verdict='ok' if t['stands'] else 'ruled out', value=t['margin'], unit='x', what='holds against '
                          'tipping, the worst fill %.0f %%, heaped to the front' % (100 * t['worst_fill']))
+    held = u['stop'] == 'fixed'
+    out['held when right out'] = dict(verdict='ok' if held else 'not held', value=1.0 if held else 0.0, unit='', what='a stop in the side meets the drawer\'s tail' if held
+                                      else 'no stop: a drawer pulled past its tail falls, with up to %.1f kg in it' % l['contents_kg'])
     if u['drawers'] > 1:
         every = tipping(u, int(u['drawers']))
         out['stands, all out'] = dict(verdict='ok' if every['stands'] else 'ruled out', value=every['margin'], unit='x', what='every drawer full and right out at once')
