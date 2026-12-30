@@ -167,8 +167,30 @@ head is taken at the hand and no coupling part is added.
 Not modelled: the approach into a seat (contact), the time a lock takes, a head's own inertia, the coupling's and the
 dock's stiffness, wear and dirt on the seat. No coupling, head or station is seeded: none is designed yet.
 
+### The spindle's loop as firmware (rm-head-9)
+
+`custom/tool_spindle_board.py` builds a head's spindle design as the general HAL firmware (controlspace's C-atom
+`run-control-loop:interpreted`, the design compiled in as the board's core controller), so the loop exists for any
+board the HAL answers for. `build(head, design, soc, pins, knobs, caps, sensor, drive, link, baud_op, store)` refuses
+what cannot work (a sensor that cannot read the speed the design may be asked, full duty below the design's torque
+limit, both ways with no direction pin, an output with no stated limit) and says what one step is worth: one
+converter code in rad/s, one duty step in N m. `BoardSpindle(built)` is that board in a `ToolScene` in place of the
+idealised loop: speed through the converter, torque through the PWM duty, commands as frames at the line's speed.
+
+Rules taken: after a restart the spindle's loop is OFF; the speed arrives as one analogue signal (counting encoder
+edges needs a HAL operation that does not exist yet: owed). What the converter's range and full duty mean are the
+drive unit's and are passed in with their sources.
+
+Measured (selftest numbers, not a drive unit's): on the simulated ATmega328P the project takes 25,692 B of flash
+and 1,486 B of static RAM; a stalled spindle told 20 rad/s rests at 0.978 N m of a 1 N m limit, because this pid
+stops adding to its integral when the next addition would pass the limit: up to one addition (ki x period x error)
+less than the torque asked. Where the seating torque must be exact, that is the figure to watch.
+
+
     cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.tool_heads_selftest
     cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.tool_scene_selftest
+    cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.tool_spindle_board_selftest
+    # on the simulated chip: see the top of tool_spindle_board_avr_selftest.py (board engines image)
     cd modules && ARM_MODEL_ROOT=<dir holding openarm_mujoco> PYTHONPATH=.:.. python3 -m robot_mounts.tool_scene_mujoco_selftest
 
 ## Doors

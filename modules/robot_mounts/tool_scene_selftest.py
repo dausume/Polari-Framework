@@ -116,7 +116,7 @@ DRV_IN = dict(HEADS[1], engine_place='in-head', drive_unit='unit-s', engine_at_m
 KP, KI = 2 * SP['J'] * SP['w'] - SP['b'], SP['J'] * SP['w'] ** 2          # both poles of the speed loop at -w
 
 
-def scene(seed, free=None, on_arm='grip', in_head=False):
+def scene(seed, free=None, on_arm='grip', in_head=False, board=None):
     w = World()
     loops = {j: TD.TimedLoop(KEPT, jdesign(j, j + '-first'), jdesign(j, j + '-core'), 'sp', 'y', 'drive', (PID_STEP, 'interpreted'),
                              (PID_STEP, 'compiled'), 10, seed * 100 + i, next(x for x in SET['joints'] if x['name'] == j)['effort_nm'])
@@ -127,7 +127,7 @@ def scene(seed, free=None, on_arm='grip', in_head=False):
     seated = {s: h for s, h in dict(rack_g='grip', rack_d='drv').items() if h != on_arm}
     ch = TH.Changer(CP_FED if in_head else CP, [HEADS[0], DRV_IN] if in_head else HEADS, STATIONS, seated, on_arm=on_arm, free_run_torque_nm=free)
     ts = TS.ToolScene(arm, ch, {'unit-s': dict(mass_kg=0.25)}, {k: v for k, v in POSE.items() if k != 'away'}, 0.002, w.set_carried,
-                      dict(drv=dict(loop=sl, read=lambda: w.sw, drive=lambda v: setattr(w, 'su', v), reaction=w.reaction)))
+                      dict(drv=dict(loop=board or sl, read=lambda: w.sw, drive=lambda v: setattr(w, 'su', v), reaction=w.reaction)))
     arm.enable(True)
     return ts, w
 
@@ -333,6 +333,35 @@ check('refused before anything runs: a head whose mass is not stated (what the a
       and 'one spindle for every head' in bad(lambda: build(spindles={}))
       and 'outside the arm\'s travel' in bad(lambda: build(poses={'dock': dict(a=5.0, b=0.0)}))
       and 'pose_tol_rad' in bad(lambda: build(tol=0)))
+
+# ---- the spindle's loop as the board runs it (rm-head-9), in the same scene and the same task
+from controlspace.custom import control_vm_cases as VK  # noqa: E402
+from robot_mounts.custom import tool_spindle_board as SB  # noqa: E402
+
+
+def docked(board):
+    ts_, w_ = scene(7, on_arm='drv', board=board)
+    ts_.run(0.5)
+    go(ts_, 'dock')
+    w_.screw = True
+    r_ = ts_.work('dock', 0.8, 20.0, True)
+    ts_.run(ts_.arm.now() + 4.0)
+    return r_, ts_, w_
+
+
+BUILT = SB.build(HEADS[1], TS.spindle_design('spin', KP, KI, 60.0, 1.0, SP['period']), 'atmega328p', VK.PINS, VK.KNOBS, VK.CAPS,
+                 dict(value_at_zero_code=-64.0, value_at_full_scale=64.0, source='selftest: -64 to +64 rad/s over the converter\'s range'),
+                 dict(value_at_full_duty=1.0, source='selftest: full duty means 1 N m at the bit'), dict(VK.LINK, loop_name='spindle'), VK.BAUD_OP, VK.STORE)
+brd = SB.BoardSpindle(BUILT)
+brd.prepare()
+rb, tsb, wb_ = docked(brd)
+rf, tsf, wf_ = docked(None)
+check('the driver\'s spindle run by ITS BOARD (the generated firmware\'s model: speed through the converter, torque through the '
+      'PWM duty, commands as frames) does the docked task the idealised loop does: both seat the screw at the 0.8 N m asked of the bit, '
+      '%.2f rad in on the board and %.2f rad with the idealised loop, the dock taking the torque and the arm none'
+      % (wb_.sa, wf_.sa),
+      rb['ok'] and rf['ok'] and abs(wb_.su - 0.8) < 1e-9 and abs(wf_.su - 0.8) < 1e-9 and abs(wb_.sa - wf_.sa) / max(wf_.sa, 1e-9) < 0.03
+      and wb_.on_arm_nm == 0.0 and wb_.taken == ['dock'] and brd.report()['output'] >= 0.8, (rb, rf, wb_.sa, wf_.sa, wb_.su, wb_.taken))
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

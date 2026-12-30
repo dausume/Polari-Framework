@@ -59,7 +59,9 @@
    "arm_controllers_selftest",
    "tool_heads_selftest",
    "tool_scene_selftest",
-   "tool_scene_mujoco_selftest"
+   "tool_scene_mujoco_selftest",
+   "tool_spindle_board_selftest",
+   "tool_spindle_board_avr_selftest"
   ],
   "custom": [
    "custom/arm_controllers",
@@ -69,7 +71,8 @@
    "custom/sleeve_mechanism",
    "custom/tool_heads",
    "custom/tool_scene",
-   "custom/tool_task"
+   "custom/tool_task",
+   "custom/tool_spindle_board"
   ]
  },
  "classes": [
