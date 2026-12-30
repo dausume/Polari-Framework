@@ -17,8 +17,9 @@ import math
 from polariNoCode.analysis_calls import read_only
 
 VERSION = 'jgn-nut-1'
-LOADER = dict(nut_mm=10.0, nut_high_mm=7.5, slot_mm=[10.3, 7.8], print_error_mm=0.1, rib_proud_mm=0.6, rib_wide_mm=0.6, rib_long_mm=2.0, friction=0.3, relaxes_to=0.5, chute_play_mm=0.25, straight_mm=11.0, mouth_deep_mm=6.0, catch_mm=3.0, step_mm=0.6,
-              # isle's MuJoCo runs, 11 straight, 3 x 3 mouth, friction 0.3: lowered by the tips until 4.5 mm in, never dropped
+LOADER = dict(nut_mm=10.0, nut_high_mm=7.5, slot_mm=[10.3, 7.8], print_error_mm=0.1, rib_proud_mm=0.6, rib_wide_mm=0.6, rib_long_mm=2.0, friction=0.3, relaxes_to=0.5, chute_play_mm=0.25, straight_mm=11.0, mouth_deep_mm=3.0, catch_mm=3.0, step_mm=0.6, lowered_mm=4.5,
+              # isle's MuJoCo runs, 11 straight, 3 x 3 mouth, friction 0.3: lowered by the tips until 4.5 mm in, never dropped. A 6 mm
+              # deep mouth was worse: the nut was let go while it still hung in the mouth, and fell over
               seen=dict(off_mm=2.0, and_lean_or_turn_deg=5.0, off_alone_mm=2.8),
               plate_mm=4.0, fence_mm=5.0, fence_down_mm=8.0, fence_play_mm=0.2, stick_play_mm=0.4, stick_head_mm=[24.0, 14.0, 22.0], pocket_play_mm=0.6, pocket_deep_mm=4.5, finger_mm=6.0, finger_air_mm=2.0, finger_wide_mm=14.0, floor_mm=3.0)
 
@@ -139,7 +140,7 @@ def nut_loader(manager=None, places='', long_mm='', wide_mm='', count='', nut_g=
     G, F = _num(nut_g) or 0.9, _num(push_n) or 20.0
     checks = dict(push=dict(verdict='passes' if rb[-1]['push_n'] <= F else 'fails', most_n=rb[-1]['push_n'], given_n=F), stays=dict(verdict='passes' if rb[0]['holds_n'] >= 20 * G * 9.81e-3 else 'fails', least_n=rb[0]['holds_n'], nut_weighs_n=G * 9.81e-3,
                                                                                                                                              why='twenty times its weight, for jerks and knocks'),
-                  catch=dict(verdict='passes', nut_may_miss_by_mm=min(k['seen']['off_mm'], m), leaning_or_turned_deg=k['seen']['and_lean_or_turn_deg'], why='simulated by isle for a 3 mm mouth, the nut lowered 4.5 mm in; dropped it tips over. The mouth is now twice as deep, not yet simulated'))
+                  catch=dict(verdict='passes' if k['lowered_mm'] - k['mouth_deep_mm'] >= 1.5 - 1e-9 else 'fails', nut_may_miss_by_mm=min(k['seen']['off_mm'], m), leaning_or_turned_deg=k['seen']['and_lean_or_turn_deg'], let_go_in_the_straight_part_mm=k['lowered_mm'] - k['mouth_deep_mm'], why='simulated by isle, the nut lowered 4.5 mm in; dropped it tips over'))
     return dict(ok=True, version=VERSION, nut=dict(shape='square', across_mm=k['nut_mm'], high_mm=k['nut_high_mm'], make='mech-printed-nut, shape=square'), slot=dict(mm=k['slot_mm'], ribs=1, rib_mm=dict(
         proud=k['rib_proud_mm'], wide=k['rib_wide_mm'], long=k['rib_long_mm']), where='on the wall away from the screw\'s head, in the middle of its width, 2.5 behind the face, running along the push', over_the_printing_error=rb), checks=checks,
                 verdict='passes' if all(x['verdict'] == 'passes' for x in checks.values()) else 'fails', parts=dict(sample=dict(spec=sample(k), quantity=1), guide=dict(spec=guide, quantity=1), stick=dict(spec=stick, quantity=1), tray=dict(spec=tray, quantity=1)),

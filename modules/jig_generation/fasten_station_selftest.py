@@ -100,6 +100,10 @@ check('one rib 0.6 proud leaves 7.2 of 7.8: a 7.5 nut squeezes it by 0.3, flat o
 ob = [[x, 7.9] for x in (12, 50, 76, 91.3)]
 check('slots 15.3 apart are too near for a 3 mm mouth, not for 1.7', not NL.nut_loader(M, places=ob, long_mm=115, wide_mm=114)['ok'] and NL.nut_loader(M, places=ob, long_mm=115, wide_mm=114, catch_mm=1.7)['ok'])
 check('over the printing error it still goes in by 20 N and stays; the shelf side\'s six slots get a chute each, 24 nuts stand in the tray', nl['verdict'] == 'passes' and nl['guide']['chutes'] == 6 and len(nl['tray']['nuts_at_mm']) == 24, nl['checks'])
+NL.LOADER['mouth_deep_mm'] = 6.0
+deep_ = NL.nut_loader(M, places=PL, long_mm=115, wide_mm=114)
+NL.LOADER['mouth_deep_mm'] = 3.0
+check('the nut must be let go in the straight part: a mouth deeper than it is lowered fails, as simulated', deep_['verdict'] == 'fails' and nl['guide']['high_mm'] == 14 and near(nl['stick']['foot_mm'], 14.15), (deep_['checks']['catch'], nl['guide']))
 check('refused: no places, a place off the face, two slots too near', not any(r['ok'] for r in (NL.nut_loader(M), NL.nut_loader(M, places=[[200, 5]], long_mm=115, wide_mm=114), NL.nut_loader(M, places=[[12, 8], [22, 8]], long_mm=115, wide_mm=114))))
 from jig_generation.custom import kit_dock as KD
 cu = KD.part_release(M, foot_a_mm=20, foot_b_mm=20, high_mm=10)
