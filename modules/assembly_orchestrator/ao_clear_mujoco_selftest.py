@@ -900,6 +900,52 @@ check('the same %d plans with the levers PER SHAPE (%d samples; of the %d plans 
          l1_txt(False), l1_txt(True), TIME[False], TIME[True]),
       all(TAB2[k][1] == 0 for k in TAB2), repro(small_p) if small_p else TAB2)
 
+# ---- 3d. a halted joint runs on: the guard's stray plus the run-on of plan B7, per-shape levers, the sphere cover
+# Run-on per joint 1..7 (rad): the least a joint runs on after a halt at the driver/dock task's fastest setpoint speed with
+# the seven-joint drive plan B7 (econ, 2026-12-30, branch econ/arm-hold): assembly_orchestrator/custom/ao_envelope.py
+# run_on (speed^2 x the drive's inertia / (2 x peak)) on the row "THE ROW TO SIZE DRIVES FOR" and plan B7's rows in
+# robot_mounts/arm_drive_plan_mujoco_selftest.py (PLANS['B7']); a lower bound (links' inertia left out). The MuJoCo run of
+# a move halted half-way showed 0.065 / 0.024 / 0.179 / 0.005 / 0.070 / 0.004 / 0.008 rad.
+RUN_ON_B7 = (0.057, 0.025, 0.162, 0.004, 0.051, 0.002, 0.004)
+# selftest choice of how to combine them: the guard's stray (STRAY) and the run-on ADDED, the cautious way; both arms alike
+STRAY_RUN = {s: {jn: STRAY + RUN_ON_B7[k] for k, jn in enumerate(JOINTS[s])} for s in SIDES}
+t0 = time.time()
+# every joint's stray is at least the guard's, so a plan flagged with the guard's stray alone is flagged here too
+RP[(False, 2)] = [ask(x['P'], SAMPLES, STRAY_RUN, False, True) if r['ok'] else FLAG for r, x in zip(RP[(False, 1)], rows)]
+t_run = time.time() - t0
+
+
+def binding_with(stray, flagged):
+    """As binding(), for spheres with the per-shape levers and any stated stray {side: {joint: rad}}."""
+    g = {s: [float(sum(PER[s][k, i] * stray[s][JOINTS[s][k]] for k in range(7))) for i in range(len(ARM[s]['cbody']))] for s in SIDES}
+    seen = {}
+    for r, x in zip(flagged, rows):
+        if r['ok']:
+            continue
+        H = {s: REACH[s](pose(s, x['P'][s][0])) for s in SIDES}
+        best = min(((CL._gap([H['left'][a]], [H['right'][b]]) - g['left'][a] - g['right'][b], a, b)
+                    for a in range(len(H['left'])) for b in range(len(H['right']))))
+        seen.setdefault((best[1], best[2]), []).append(best[0])
+    if not seen:
+        return None
+    (a, b), v = max(seen.items(), key=lambda kv: len(kv[1]))
+    grow_ = g['left'][a] + g['right'][b]
+    return (name(BODY, ARM['left']['cbody'][a]), name(BODY, ARM['right']['cbody'][b]), len(v), sum(1 for e in v if e < CLEAR),
+            med(sorted(e + grow_ for e in v)), grow_, med(sorted(v)))
+
+
+TAB3 = tally(RP[(False, 2)])
+BIND_RUN = binding_with(STRAY_RUN, RP[(False, 2)])
+bad_r = [x for r, x in zip(RP[(False, 2)], rows) if r['ok'] and x['T']['least'] < CLEAR]
+small_r = min(bad_r, key=lambda x: (len(x['P']['left']) + len(x['P']['right']), x['T']['least'])) if bad_r else None
+check('a halted joint runs on: stray per joint = the guard\'s %.2f rad + plan B7\'s run-on after a halt (joints 1..7: %s rad, '
+      'added: this selftest\'s cautious choice), both arms, spheres with the per-shape levers, the same %d plans, %d samples: %s '
+      '(with the guard\'s stray alone: %s; of the %d truly clear). The pair binding most often at the flagged plans\' start '
+      'poses: %s. Time: %.3f s per plan asked again (only the plans ok with the guard\'s stray)'
+      % (STRAY, ' / '.join('%.3f' % (STRAY + v) for v in RUN_ON_B7), N_PLANS, SAMPLES, row_(TAB3), row_(TAB2[(False, 1)]), clear_n,
+         bind_txt(BIND_RUN), t_run / max(1, sum(1 for r in RP[(False, 1)] if r['ok']))),
+      TAB3[1] == 0, repro(small_r) if small_r else TAB3)
+
 # ---- 4. samples: caution against work
 SET = rows[:N_SET]
 per = []
@@ -916,14 +962,15 @@ check('how samples trades caution for work, the first %d plans (%d of them truly
       all(row[2] == 0 for row in per), per)
 
 per_c = []
-for n in SAMPLE_SET:
+for n in [n_ for n_ in SAMPLE_SET if n_ <= SAMPLES]:          # the 80-sample row is left out for capsules (run time)
     t0 = time.time()
     rs = RP[(True, 0)][:N_SET] if n == SAMPLES else [ask(x['P'], n, STRAY0, True, True) for x in SET]
     dt = TIME[True] if n == SAMPLES else (time.time() - t0) / len(SET)
     per_c.append((n, sum(1 for r in rs if not r['ok']), sum(1 for r, x in zip(rs, SET) if r['ok'] and x['T']['least'] < CLEAR),
                   sum(1 for r, x in zip(rs, SET) if not r['ok'] and x['T']['low'] >= CLEAR), dt))
-check('the same with capsules and the per-shape levers, stray 0, the first %d plans: %s. False oks are 0 at every count'
-      % (N_SET, '; '.join('samples %d: %d flagged, %d false ok, %d false alarms, %.3f s per plan' % row for row in per_c)),
+check('the same with capsules and the per-shape levers, stray 0, the first %d plans (the %d-sample row left out for run time): %s. '
+      'False oks are 0 at every count'
+      % (N_SET, max(SAMPLE_SET), '; '.join('samples %d: %d flagged, %d false ok, %d false alarms, %.3f s per plan' % row for row in per_c)),
       all(row[2] == 0 for row in per_c), per_c)
 
 # ---- 5. constructed cases: hands into each other; each arm on its own side
