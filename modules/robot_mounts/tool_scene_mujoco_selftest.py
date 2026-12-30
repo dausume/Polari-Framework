@@ -548,6 +548,53 @@ check('the plan SEEN THROUGH on this arm: the same 7 steps with no screw at the 
       and tsv.changer.on_arm is None and tsv.changer.seated['rack'] == 'driver' and tsv.changer.running is None,
       (V['result'], kinds, [r.get('safe') for r in V['rounds']]))
 
+# ---- the twin against the drives on this arm (ao_tools.ForceWatch): the part in the hand is not what the plan says
+_wait = lambda n, after: dict(name=n, device='arm', kind='wait', goal=dict(seconds=4.0), after=after)
+WPLAN = [_to('to the rack', 'rack', []), _wait('stand at the rack', ['to the rack']), _at('take the driver', 'take', 'rack', ['stand at the rack']),
+         _to('to the dock', 'dock', ['take the driver']), _wait('stand at the dock with the driver', ['to the dock'])]
+QUIET_S, FOR_S, TOL_X = 1.5, 0.2, 3.0       # selftest choices: looked at after 1.5 s of standing; a difference must last 0.2 s
+
+
+def watched_run(seed, tol, lose_kg=None):
+    ts_, sim_ = prepared(seed)
+    fw_ = AT.ForceWatch(ts_, 'arm', hold_of, tol, QUIET_S, FOR_S)
+    t0, lost = sim_.now(), [None]
+
+    def adv():
+        there = ts_.changer.on_arm is not None and ts_.arm.ramp is None and ts_.at('dock') == ''
+        began[0] = (began[0] if began[0] is not None else sim_.now()) if there else None
+        if lose_kg is not None and lost[0] is None and began[0] is not None and sim_.now() - began[0] >= 2.0:
+            sim_.payload_kg, lost[0] = 1.0 - lose_kg, sim_.now()
+        ts_.step()
+    orch_, began = PL.Orchestrator(WPLAN, 'halt_all'), [None]
+    R = AT.run_plan(orch_, {'arm': AT.ToolStepper(ts_, **ARGS)}, adv, ts_.arm.now, 120.0, events=fw_.poll,
+                    on_event=dict(new_object='stop', object_update='stop', camera_moved='pass', force_mismatch='stop', alignment_mismatch='stop'),
+                    whose=lambda e: 'arm')
+    return R, fw_, lost[0]
+
+
+WR, WF, _n = watched_run(9, dict(zip(JOINTS, EFFORT)))          # first with the widest watch there is, to MEASURE the ordinary difference
+W_TOL = TOL_X * max(WF.worst.values())
+WR2, WF2, _n2 = watched_run(10, dict.fromkeys(JOINTS, W_TOL))
+WD, WFD, lost_at = watched_run(11, dict.fromkeys(JOINTS, W_TOL), lose_kg=1.0)
+WL, WFL, lost_l = watched_run(12, dict.fromkeys(JOINTS, W_TOL), lose_kg=0.25)
+ed, el = WD['events'], WL['events']
+check('THE TWIN AGAINST THE DRIVES on this arm. Standing at the rack with no head and at the dock with the driver, looked at for %.1f s '
+      '(after %.1f s of standing each time), what joints 1..7 command differs from what the twin says they hold by at most %s N m. '
+      'The watch is this selftest\'s choice from that: %g times the worst, %.2f N m at every joint, lasting %.1f s. With it the '
+      'same standing (another timing draw) raises nothing. The 1 kg part FALLS out of the hand when the arm has stood 2 s at the dock: '
+      '%.2f s later %s reports %.2f N m %s than the twin expects and the plan stops (%d joints report in all). A quarter of it '
+      '(0.25 kg) lost: %s'
+      % (WF.looks * simp.m.opt.timestep, QUIET_S, ' / '.join('%.3f' % WF.worst[j] for j in JOINTS), TOL_X, W_TOL, FOR_S,
+         ed[0]['time_s'] - lost_at if ed else float('nan'), ed[0]['subject'][-7:-1] if ed else '?', abs(ed[0]['magnitude']) if ed else float('nan'),
+         'less' if ed and abs(ed[0]['magnitude'] + 0) and ed[0]['magnitude'] * hold_of('arm', POSE['dock'], HEAD_KG)[ed[0]['subject'].split("'")[1]] < 0 else 'other',
+         len(ed), ('seen %.2f s later, %.2f N m at %s' % (el[0]['time_s'] - lost_l, abs(el[0]['magnitude']), el[0]['subject'][-7:-1])) if el
+         else 'NOT seen with this watch (it is inside the %.2f N m allowed)' % W_TOL),
+      WR['outcome']['complete'] and not WR['events'] and WF.looks * simp.m.opt.timestep > 4.0 and WR2['outcome']['complete'] and not WR2['events']
+      and ed and ed[0]['kind'] == 'force_mismatch' and 0.2 <= ed[0]['time_s'] - lost_at < 2.0
+      and WD['outcome']['stopped'].get('stand at the dock with the driver', '').startswith('event: force_mismatch'),
+      (WF.worst, W_TOL, WR['outcome'], WR2['events'], ed, el, WD['outcome']))
+
 # ---- on request: the task at several move times, as figures for the physics side (TOOL_TASK_REPORT=1; not a check)
 if os.environ.get('TOOL_TASK_REPORT'):
     def tcp_length(a, b, n=200):
