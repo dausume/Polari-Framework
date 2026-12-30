@@ -373,6 +373,10 @@ check('two rotors set alike hold twice one motor\'s worst; spread half a stroke 
       and _SS.gang_hold([dict(hold_torque_worst_nm=1, hold_torque_mean_nm=1)] * 2, 'spread')[0] is None
       and _SS.gang_hold([_hd(1.0)], 'sideways')[0] is None, (_al[:2], _sp[:2]))
 
+check('a kept run is matched on its design changes as numbers: a gap that comes back from a stored row as the '
+      'text 8.0 is the same gap', _ME.open_kept(None, _run, 'd1', dict(bus_v=36.0),
+                                               {'gang': {'faces': '1', 'gap_mm': '8.0'}})[2] is None
+      and _ME.open_kept(None, _run, 'd1', dict(bus_v=36.0), {'gang': {'faces': 1, 'gap_mm': '9.0'}})[2])
 _slow = _ka(None, 50.0)
 check('slower than a kept run\'s slowest speed there is no simulation: the answer is what is held at rest at the '
       'worst angle (the low side), said so, never the turning figure',

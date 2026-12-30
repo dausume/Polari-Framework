@@ -87,6 +87,20 @@ def open_motor(manager, design, conditions, patch=None, detail='card', winding=N
     return res, ask, None
 
 
+def _same_numbers(v):
+    """a patch with every number as a float, whether it came as 8, 8.0 or '8.0' (a stored row returns text)"""
+    if isinstance(v, dict):
+        return {k: _same_numbers(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_same_numbers(x) for x in v]
+    if isinstance(v, bool) or v is None:
+        return v
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return v
+
+
 def open_kept(manager, kept, design, conditions, patch):
     """a motor run that was simulated before and kept (a MechanicalMotorCandidate row's name, or the same values as
     a dict), answered without running the model again. It stands for THIS question only if it was made for the same
@@ -113,7 +127,7 @@ def open_kept(manager, kept, design, conditions, patch):
     if conditions.get('bus_v') and res['conditions'].get('bus_v') != conditions['bus_v']:
         return None, None, 'kept run %s was made at %s V, not %s V' % (name, res['conditions'].get('bus_v'),
                                                                      conditions['bus_v'])
-    if (res.get('patch') or {}) != (patch or {}):
+    if _same_numbers(res.get('patch') or {}) != _same_numbers(patch or {}):
         return None, None, 'kept run %s was made with design changes %s, not %s' % (
             name, json.dumps(res.get('patch') or {}, sort_keys=True), json.dumps(patch or {}, sort_keys=True))
     hold = res['limits'].get('hold') if isinstance(res['limits'].get('hold'), dict) else res.get('hold')
@@ -179,7 +193,7 @@ def open_gang(manager, design, conditions, count=1, cooling='', gap_mm=None, pat
     C = S.named(manager, 'MechanicalMotorGangCooling', cooling)
     if C is None:
         return None, None, 'no MechanicalMotorGangCooling %r for a gang of %d' % (cooling, n)
-    gap = C['gap_mm'] if gap_mm in (None, '') else float(gap_mm)
+    gap = float(C['gap_mm'] if gap_mm in (None, '') else gap_mm)   # a stored row returns text
     places, left = [], n
     for P in S._j(C['positions_json']):
         k = left if P['count'] in ('all', 'rest') else min(int(P['count']), left)
