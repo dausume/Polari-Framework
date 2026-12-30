@@ -66,6 +66,7 @@ class ToolStepper:
         if self.gen is not None:
             raise ValueError("the device is on step '%s'" % self.step['name'])
         self.step, self.t0 = step, self.ts.arm.now()
+        self.trips0 = len(getattr(self.ts.arm, 'trips', ()))         # the arm's following-error trips so far (ArmScene.guard)
         self.gen = self._run(step)
 
     def poll(self):
@@ -77,6 +78,8 @@ class ToolStepper:
             # a spindle board's fault ends the step that runs the spindle; a move, or the release that makes the scene safe,
             # does not need the spindle and goes on
             wrong = [] if self.paper or self.step['kind'] != 'work' or not hasattr(self.ts, 'faults') else self.ts.faults()
+            # a joint that tripped its following-error guard during this step, moving or standing, ends the step whatever it is
+            wrong = [t['why'] for t in getattr(self.ts.arm, 'trips', ())[self.trips0:]] + wrong
             if not wrong:
                 return None
             self.gen.close()
@@ -365,7 +368,10 @@ def screen(make_orch, scenes, stepper_args, standing=None, clear=None):
     for st in steppers.values():
         slow |= set(getattr(st, 'no_speed_limit', ()))
     unknown = sorted(set(r['not_stated']) | no_limit | {u for _ts, us in scenes.values() for u in us}
-                     | {"whether joint '%s' may turn as fast as the plan asks (it states no speed limit)" % j for j in slow})
+                     | {"whether joint '%s' may turn as fast as the plan asks (it states no speed limit)" % j for j in slow}
+                     | {"how far joint '%s' of '%s' may stand from its setpoint before the arm acts (no following-error guard: a jam is pushed "
+                        "against at the drive's limit until the step's time is up)" % (j, d)
+                        for d, (ts, _u) in scenes.items() for j in getattr(ts.arm, 'guard_not_stated', ())})
     meet = None
     if clear is not None:               # several arms in one space: what the plan does not order may happen at once (ao_clear)
         from assembly_orchestrator.custom import ao_clear as CL

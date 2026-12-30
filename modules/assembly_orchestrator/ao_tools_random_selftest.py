@@ -147,6 +147,8 @@ def one(seed):
     t_at, t_len, j = rng.uniform(0.6, 8.0), rng.uniform(0.3, 4.0), rng.choice(('a', 'b'))
     ts2, w2, db2 = C.cell(seed + 100000, encoder=(kind == 'line cut'))
     ts2.run(0.5)
+    if seed % 3 == 0:                               # a third of the arms have the following-error guard (a jam is then a fault, at once)
+        ts2.arm.guard(dict(a=0.05, b=0.05), 0.1)
     w2.screw = kind not in ('no screw', 'screw late')
 
     def advance():

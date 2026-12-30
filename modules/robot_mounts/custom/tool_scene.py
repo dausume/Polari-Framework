@@ -317,6 +317,7 @@ class _PaperArm:
         self.q = {j: real.loops[j].setpoint for j in real.joints}
         self.loops = {j: SimpleNamespace(setpoint=self.q[j], output=0.0) for j in real.joints}
         self.t, self.ramp, self.stopped, self.speed_not_stated = real.now(), None, '', []
+        self.trips, self.guard_not_stated = [], list(getattr(real, 'guard_not_stated', []))
 
     def now(self):
         return self.t

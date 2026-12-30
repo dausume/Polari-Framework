@@ -605,5 +605,36 @@ check('two arms in ONE space (each given as three spheres; the two docks one and
       not M_free['ok'] and not M_free['refused'] and M_free['may_meet'] and M_one['ok'] and M_one['may_meet'] == []
       and screened(a6, STEPS[:4])['may_meet'] is None, (M_free['may_meet'][:3], M_one['may_meet'], M_one['refused']))
 
+# ---- a joint that jams in a move: with the arm's following-error guard (controlspace ArmScene.guard) the plan knows at once
+def jam_run(guarded, seed=101):
+    ts_, w_, _d = C.cell(seed)
+    ts_.run(0.5)
+    if guarded:
+        ts_.arm.guard(dict(a=0.05, b=0.05), 0.1)
+    pushed = [0.0]
+
+    def each():
+        if w_.t >= 1.3:
+            w_.stuck['a'] = True
+        if abs(w_.u['a']) >= 20.0 * (1 - 1e-9):
+            pushed[0] += C.DT
+    r, _st = carried_out(ts_, STEPS[:3], each=each)
+    return r, pushed[0], ts_, screened(ts_, STEPS[:1])
+
+
+J0, push_no, tj0, scr_no = jam_run(False)
+J1, push_yes, tj1, scr_yes = jam_run(True)
+stop0, stop1 = J0['outcome']['stopped']['to dock'], J1['outcome']['stopped']['to dock']
+check('a joint JAMS 0.8 s into the first move. With no guard the plan learns of it when the move\'s time and the settle time are up: '
+      'stopped as %s after %.2f s, the drive at its limit against the jam for %.2f s. With the arm\'s following-error guard the '
+      'step stops as a %s after %.2f s ("%s"), the push lasted %.2f s, and the steps after it are blocked as before. On paper an '
+      'arm with no guard is named for it (%d joints), an arm with one is not'
+      % (stop0.split(':')[0], J0['time_s'], push_no, stop1.split(':')[0], J1['time_s'], stop1[7:70], push_yes,
+         len([x for x in scr_no['not_stated'] if 'following-error guard' in x])),
+      stop0.startswith('not-settled') and push_no > 2.0 and stop1.startswith('fault: joint \'a\'') and J1['time_s'] < 1.2 and push_yes < 0.2
+      and sorted(J1['outcome']['blocked']) == ['drive screw', 'release'] and len(tj1.arm.trips) == 1
+      and len([x for x in scr_no['not_stated'] if 'following-error guard' in x]) == 2
+      and not [x for x in scr_yes['not_stated'] if 'following-error guard' in x], (stop0, push_no, stop1, push_yes, J1['time_s'], scr_no['not_stated']))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

@@ -95,6 +95,58 @@ class ArmScene:
         self.scheduled = {}                 # joint -> dict(scheduler, region, log) (control_regions)
         self.stopped = ''                   # why the last move stopped before its end, or ''
         self.speed_not_stated = []          # the joints of the last move that turned with no stated speed limit
+        self.follow_rad, self.follow_for_s = {}, None      # guard(): how far a joint may stand from its setpoint, and for how long
+        self.over_since, self.trips = {}, []           # joint -> since when it is beyond that; every trip, kept
+        self.guard_not_stated = list(self.joints)      # the joints with no stated following limit (all, until guard())
+
+    # ---- a joint that does not follow
+    def guard(self, follow_rad, for_s):
+        """The FOLLOWING-ERROR GUARD, the classical one. follow_rad: {joint: the farthest it may be from its setpoint, rad};
+        for_s: for how long before the arm acts (a joint lags its setpoint in every move; a jam is a lag that stays).
+        Both are stated by the caller; a joint left out has no guard and is named in `guard_not_stated`.
+
+        A joint beyond its limit for that long TRIPS: a move under way is ended (`stopped` says why, the other joints
+        hold the setpoints they had reached), and the joint's setpoint is put where the joint IS. If its drive stood
+        at its limit, the joint was being pushed against something: its loop is started again from rest, so the push
+        is taken off (a jam then carries the joint; if it lets go, the loop takes the load up again as it would from
+        any start). If it was not at its limit, its loop is left as it is: it was lagging, not pushing, and its
+        integral part is what holds the load. Every trip is kept in `trips`."""
+        if for_s is None or not for_s > 0:
+            raise ValueError('guard: state for_s (above 0)')
+        for j, v in follow_rad.items():
+            if j not in self.joints:
+                raise ValueError("guard: no joint '%s'" % j)
+            if v is None or not v > 0:
+                raise ValueError("guard: joint '%s': state how far it may be from its setpoint (above 0)" % j)
+        self.follow_rad, self.follow_for_s, self.over_since = dict(follow_rad), float(for_s), {}
+        self.guard_not_stated = [j for j in self.joints if j not in self.follow_rad]
+
+    def _guard(self, t):
+        for j, lim in self.follow_rad.items():
+            lp = self.loops[j]
+            if not lp.enable:
+                self.over_since.pop(j, None)
+                continue
+            y = self.read(j)
+            e = lp.setpoint - y
+            if abs(e) <= lim:
+                self.over_since.pop(j, None)
+                continue
+            if t - self.over_since.setdefault(j, t) < self.follow_for_s - 1e-12:
+                continue
+            pushing = abs(lp.output) >= lp.drive_full * (1 - 1e-9)
+            moving = self.ramp is not None
+            why = "joint '%s' stood %.4g rad from its setpoint for %g s (%g rad is allowed)%s" % (
+                j, e, self.follow_for_s, lim, ', its drive at its limit: it was pushing against something' if pushing else '')
+            self.trips.append(dict(time_s=t, joint=j, error_rad=e, limit_rad=lim, during='a move' if moving else 'standing', pushing=pushing, why=why))
+            if moving:
+                self.ramp, self.stopped, self.route = None, why, None
+            if pushing:
+                lp.command(enable=False)
+            lp.command(setpoint=min(max(y, self.spec[j]['lower_rad']), self.spec[j]['upper_rad']))
+            if pushing:
+                lp.command(enable=True)
+            self.over_since.pop(j, None)
 
     # ---- targets
     def refusal(self, pose):
@@ -261,6 +313,8 @@ class ArmScene:
                 self.ramp, self.route = None, None
         if self.scheduled:
             self._reschedule(t)
+        if self.follow_rad:
+            self._guard(t)
         for j in self.joints:
             self.drive(j, self.loops[j].advance(t, self.read(j)))
         self._step()

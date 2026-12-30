@@ -105,6 +105,9 @@ A step states its whole goal; nothing has a default. `ao_tools` carries such a p
   round is kept whole, the failed ones too. Results: `complete`, `refused on paper`, `gave up`, `rounds used up`,
   `not made safe`.
 
+- **A joint that jams**: an arm with a following-error guard (`controlspace` `ArmScene.guard`) ends the step as a
+  `fault` when a joint trips, moving or standing; without one the plan learns of a jam only when the move's time and
+  the settle time are up, and the paper screen names the joints that have no guard.
 - **Events**: `run_plan(..., events, on_event, whose)` takes the divergence monitor's events (`ao_composite.event`)
   while a plan runs. `on_event` states `stop` or `pass` for every event kind (found by experiment, so a table, not a
   rule built in). A stop ends that device's step as `event` and bars the device until somebody has looked.

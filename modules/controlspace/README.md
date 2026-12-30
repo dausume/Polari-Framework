@@ -101,6 +101,17 @@ without a step is not built). Holding means a position setpoint equal to the pre
 speed loop would hold the present speed, which is rarely what is wanted. The fault that hands over to the core is
 the arithmetic one only: a program that is wrong but does not overflow keeps running. No watchdog hand-over yet.
 
+### A joint that does not follow (cs-20)
+
+`ArmScene.guard(follow_rad, for_s)` is the classical following-error guard: how far each joint may stand from its
+setpoint and for how long, both stated (a joint left out has none and is named). A joint beyond that TRIPS: a move
+under way is ended, and the joint's setpoint is put where the joint is. If its drive stood at its limit it was
+pushing against something, and its loop is started again from rest so the push is taken off; if not, it was only
+lagging and its loop is left as it is (its integral part is what holds the load). Every trip is kept (`trips`).
+Without it a jammed joint is driven at its limit for the rest of the move and the settle time (3.1 s in the
+selftest's case; 0.07 s with the guard). It lives in the host's arm scene for now: on a board it belongs beside the
+loop, like the host-silence stop below, and is not in the firmware yet.
+
 ### The host goes silent (cs-19)
 
 What a loop that is ON does when nobody talks to its board any more is stated in the build, with no default: the
