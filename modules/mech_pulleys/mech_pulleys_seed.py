@@ -593,6 +593,9 @@ SEED_DRIVE_PLAN_RULES = [dict(
         'own_inertia_rounds': _knob(3, 'how many times a unit is solved again with the torque to speed up its own '
                                     'rotors and gears added to the peak', 'KNOB: the two agree within 2 % in two '
                                     'or three rounds; 0 leaves the unit\'s own inertia out'),
+        'own_inertia_ratio_steps': _knob(25, 'how many reductions, from the rule\'s own down to a twenty-fifth of '
+                                         'it, are weighed for the most margin with the unit\'s own inertia counted',
+                                         'KNOB: steps of about 14 %, finer than the gear sets found differ'),
         'gang_rotor_stagger': _knob('alike', 'how the rotors of a gang sit on the shaft: alike | spread',
                                     'alike asks nothing of how a gang is put together; spread (rotors set evenly '
                                     'over one stroke) holds more at rest and needs the rotors keyed apart'),

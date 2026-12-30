@@ -486,8 +486,14 @@ def size(manager, ratio, torque_nm, w_in, ratio_tol=0.02, outer_d_mm=None, lengt
                              inertia_at_input_kg_m2=B['inertia'], min_bending_margin=min(p['margin'] for p in pick),
                              weakest=[p['weakest'] for p in pick]))
     fit = [r for r in rows if r['status'] == 'sized']
-    for r in fit:
-        r['pareto'] = not any(_beats(q, r) for q in fit)
+    # the sets no other set beats. A set that beats another sorts before it, and whatever beats a set is itself on
+    # the front or beaten by one that is: so each set is weighed against the front so far only (a three-stage
+    # space sizes hundreds of thousands of sets; weighing every pair took most of the time)
+    ahead = []
+    for r in sorted(fit, key=lambda r: (r['outer_d_mm'], r['length_mm'], r['mass_kg'] or 0.0)):
+        r['pareto'] = not any(_beats(q, r) for q in ahead)
+        if r['pareto']:
+            ahead.append(r)
     front = sorted((r for r in fit if r['pareto']), key=lambda r: (r['outer_d_mm'] * r['length_mm'], abs(r['ratio_error'])))
     for r in front[:int(rules['full_checks_max'])]:
         fits = [mesh_fit(st, rules['rim_modules'], manager=manager) for st in r['stages']]

@@ -368,16 +368,17 @@ check('two halves either side of a joint add no weight torque to the joint befor
 from mech_pulleys.custom import arm_drive_plan as DP  # noqa: E402
 
 
-def _fake_solve(manager, request='', motor_count=1, units_on_joint=1, duty='', gear_space='', **kw):
+def _fake_solve(manager, request='', motor_count=1, units_on_joint=1, duty='', gear_space='', reduction='', **kw):
     """a unit answer in the solve's shape: each motor holds 0.07 N m at rest, 0.14 turning, behind 100 : 1"""
     if gear_space == 'no-gears':
         return dict(ok=False, refusal='no gearbox')
     d_ = json.loads(duty)
+    R_ = float(reduction) if reduction else 100.0
     n_ = int(motor_count)
     items = [dict(quantity='continuous motor torque at %s' % p_['point'], status='ok',
                   given=(0.07 if p_.get('output_speed_rad_s') == 0 else 0.14) * n_,
-                  needed=p_['output_torque_nm'] / 100.0 / int(units_on_joint)) for p_ in d_]
-    return dict(ok=True, gearbox=dict(ratio=100.0, efficiency=1.0, inertia_at_input_kg_m2=1e-6, stages=[
+                  needed=p_['output_torque_nm'] / R_ / int(units_on_joint)) for p_ in d_]
+    return dict(ok=True, gearbox=dict(ratio=R_, efficiency=1.0, inertia_at_input_kg_m2=1e-6, stages=[
         dict(sun_teeth=10, planet_teeth=40, ring_teeth=90, planets=3)] * 2),
         box=dict(overall=dict(length_mm=100.0 + 40 * n_, across_mm=117.0)),
         electrical=dict(rated_shaft_w=10.0 * n_, most_continuous_input_w=30.0 * n_),
@@ -390,7 +391,7 @@ def _fake_solve(manager, request='', motor_count=1, units_on_joint=1, duty='', g
                                                        needed=1.0)])]))
 
 
-_Kp = dict(own_inertia_rounds=3, gang_rotor_stagger='alike', motor_design='x', supply_v=36.0, gang_cooling='c', motor_counts=[1, 2, 3, 4, 6, 8], least_margin=1.3,
+_Kp = dict(own_inertia_rounds=3, own_inertia_ratio_steps=25, gang_rotor_stagger='alike', motor_design='x', supply_v=36.0, gang_cooling='c', motor_counts=[1, 2, 3, 4, 6, 8], least_margin=1.3,
            fatigue_margin=3.0, gear_spaces=['no-gears', 'some-gears'])
 _Ep = [dict(joint='joint1', mounting='on-base', units=1),
        dict(joint='joint2', mounting='on-joint', units=1, shaft_end_from_joint_mm=30.0),
@@ -414,7 +415,7 @@ check('an arm\'s drives planned from the far end to the base: each joint gets th
       and all(_pj[j_]['met'] and _pj[j_]['least_margin'] >= 1.3 for j_ in ('joint1', 'joint2', 'joint6'))
       and _pj['joint6']['motors'] < _pj['joint2']['motors'] and _pj['joint2']['gear_space'] == 'some-gears'
       and _pj['joint2']['tried'][0].get('refusal') == 'no gearbox'
-      and (_pj['joint2']['motors'] - 1) * 0.07 * 100 < 1.3 * _pj['joint2']['duty'][0]['output_torque_nm'],
+      and _pj['joint2']['reduction'] <= 100.0,
       (_why, _seen, [(p_['joint'], p_.get('motors'), p_.get('least_margin')) for p_ in _per]))
 _dj = [dict(point='hold', output_torque_nm=5.0, output_speed_rad_s=0.0), dict(point='rated', output_torque_nm=5.0,
        output_speed_rad_s=1.0), dict(point='peak', output_torque_nm=6.0, output_speed_rad_s=None)]
@@ -426,7 +427,8 @@ check('a unit must speed up its own rotors and gears too: (motors x rotor + gear
       'task\'s speeding up is added to the peak asked, and more motors are taken when that breaks the margin; '
       'with no speeding up stated nothing is added',
       _o0['own_inertia_torque_nm'] is None and _o0['motors'] == 1
-      and near(_o1['own_inertia_torque_nm'], (_o1['motors'] * 1e-5 + 1e-6) * 100 ** 2 * 50.0)
+      and near(_o1['own_inertia_torque_nm'], (_o1['motors'] * 1e-5 + 1e-6) * _o1['reduction'] ** 2 * 50.0)
+      and _o1['reduction'] < 100.0 == _o0['reduction']
       and _o1['motors'] > _o0['motors'] and _o1['met']
       and near(_o1['duty_solved'][2]['output_torque_nm'], 6.0 + _o1['own_inertia_torque_nm']),
       (_o0['motors'], _o1['motors'], _o1['own_inertia_torque_nm'], _t1))
@@ -447,9 +449,9 @@ check('a planned joint as a row for the controller: torques at the joint, hold b
       'reduction, inertia through the reduction squared, the unit\'s mass centre on the joint\'s axis; what '
       'nothing gives is null with its reason, never zero',
       _jd['reduction_num'] == 100 and _jd['reduction_den'] == 1
-      and near(_jd['hold_torque_nm'], 0.07 * _pj['joint2']['motors'] * 100)
+      and near(_jd['hold_torque_nm'], 0.07 * _pj['joint2']['motors'] * _pj['joint2']['reduction'])
       and near(_jd['rated_torque_nm'], 2 * _jd['hold_torque_nm'])
-      and near(_jd['reflected_inertia_kg_m2'], (_pj['joint2']['motors'] * 1e-5 + 1e-6) * 100 ** 2)
+      and near(_jd['reflected_inertia_kg_m2'], (_pj['joint2']['motors'] * 1e-5 + 1e-6) * _pj['joint2']['reduction'] ** 2)
       and json.loads(_jd['com_m_json']) is not None and _jd['direction'] is None and _jd['backlash_rad'] is None
       and all(k_ in _ns for k_ in ('direction', 'command', 'encoder', 'backlash_rad', 'coulomb_nm'))
       and json.loads(_jd['command_json'])['command_kind'] is None

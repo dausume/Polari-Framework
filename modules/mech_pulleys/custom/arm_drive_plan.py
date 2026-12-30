@@ -54,57 +54,120 @@ def speed_limit(res, hold_nm, units):
     return max(fast) / ratio if fast else None
 
 
-def own_inertia(res, units=1):
-    """what the unit's own rotors and gears add at the joint: (motors x rotor + gears at the input) x reduction
-    squared, for every unit on the joint -> kg m2 | None when the rotor's inertia is not known"""
+def own_inertia(res, units=1, drum=1.0):
+    """what the unit's own rotors and gears add at the joint: (motors x rotor + gears at the input) x (reduction x
+    drum turns per joint turn) squared, for every unit on the joint -> kg m2 | None when the rotor's inertia is
+    not known"""
     jr, n = res['motor'].get('rotor_inertia_kg_m2'), res['motor'].get('count') or res.get('motor_count')
     if jr is None or not n:
         return None
-    return units * (n * jr + (res['gearbox'].get('inertia_at_input_kg_m2') or 0.0)) * res['gearbox']['ratio'] ** 2
+    return units * (n * jr + (res['gearbox'].get('inertia_at_input_kg_m2') or 0.0)) * (
+        res['gearbox']['ratio'] * drum) ** 2
+
+
+def ratio_with_own_inertia(res, duty, units, drum, speed_up, steps):
+    """the gear reduction that leaves the most margin once the unit must speed up its own rotors: more reduction
+    gives more torque at the joint but the rotors' share grows with its square. Scanned over `steps` reductions
+    from the rule's own downwards, with the motor curve, the hold at rest and the gear efficiency of the unit the
+    rule gave -> (reduction, least margin there) | (None, None)"""
+    from motors.custom.motor_engine_card import _interp
+    M, G = res['motor'], res['gearbox']
+    jr, n = M.get('rotor_inertia_kg_m2'), M.get('count') or res.get('motor_count')
+    if jr is None or not n:
+        return None, None
+    curve = [(p['speed_rad_s'], p['continuous_torque_nm'] or 0.0) for p in M['curve']]
+    most = max(t for _w, t in curve)
+    hold = (M.get('hold') or {}).get('hold_torque_worst_nm')
+    eff, jm = G.get('efficiency') or 1.0, n * jr + (G.get('inertia_at_input_kg_m2') or 0.0)
+    best = (None, None)
+    for k in range(steps):
+        R = G['ratio'] * (1.0 / steps) ** (k / float(steps - 1)) if steps > 1 else G['ratio']
+        margins = []
+        for p in duty:
+            T = p.get('output_torque_nm')
+            if T is None:
+                continue
+            w = p.get('output_speed_rad_s')
+            if w == 0:
+                have = hold
+            elif w is None:
+                have, T = most, T + units * jm * (R * drum) ** 2 * speed_up
+            else:
+                wm = w * R * drum
+                have = _interp(curve, wm) if curve[0][0] <= wm <= curve[-1][0] else (
+                    min(hold, curve[0][1]) if hold is not None and wm < curve[0][0] else None)
+            if have is None:
+                margins = None
+                break
+            margins.append(have * R * drum * eff * units / T)
+        if margins and (best[1] is None or min(margins) > best[1]):
+            best = (R, min(margins))
+    return best
 
 
 def one_joint(manager, solve, K, E, request, duty, kept, extra, speed_up_rad_s2=None):
     """the fewest motors that keep the margin, gears looked for in each space in turn -> (entry of the plan, tried).
     speed_up_rad_s2: how fast the task speeds the joint up. A unit must also speed up its OWN rotors and gears,
-    which through a large reduction outweigh the arm: the peak asked is raised by that and the unit solved again
-    until the two agree (K own_inertia_rounds); the reduction may change on the way"""
+    which through a large reduction outweigh the arm. The rule's reduction does not know that, so the reduction is
+    chosen again with it counted (ratio_with_own_inertia), the torque to speed the unit up added to the peak asked,
+    and the unit solved at that reduction; once more if the gears found changed the figure"""
     tried, best = [], None
     units = E.get('units') or 1
+    drum = float(extra.get('drum_turns_per_joint_turn') or 1.0)
+
+    def run(d, reduction=''):
+        r = solve(manager, request=request, motor_design=K['motor_design'], motor_count=n,
+                  gang_cooling=K['gang_cooling'], bus_v=K['supply_v'], fatigue_margin=K['fatigue_margin'],
+                  units_on_joint=units, duty=json.dumps(d), gear_space=space, reduction=reduction,
+                  motor_runs=kept or '', gang_rotor_stagger=K.get('gang_rotor_stagger') or '', **extra)
+        if r.get('ok'):
+            r.setdefault('motor_count', n)
+        return r
+
+    def with_own(own, j_own):
+        return [dict(p, output_torque_nm=p['output_torque_nm'] + own,
+                     basis=(p.get('basis') or '') + '; + %.3g N m to speed up the unit\'s own rotors and gears '
+                           '(%.3g kg m2 at the joint) at %.3g rad/s2' % (own, j_own, speed_up_rad_s2))
+                if p['point'] == 'peak' and p.get('output_torque_nm') is not None else p for p in duty]
     for n in K['motor_counts']:
         for space in K['gear_spaces']:
-            d, own, res = duty, None, None
-            for _round in range(1 + int(K.get('own_inertia_rounds') or 0)):
-                res = solve(manager, request=request, motor_design=K['motor_design'], motor_count=n,
-                            gang_cooling=K['gang_cooling'], bus_v=K['supply_v'], fatigue_margin=K['fatigue_margin'],
-                            units_on_joint=units, duty=json.dumps(d), gear_space=space,
-                            motor_runs=kept or '', gang_rotor_stagger=K.get('gang_rotor_stagger') or '', **extra)
-                if not res.get('ok') or speed_up_rad_s2 is None:
-                    break
-                res.setdefault('motor_count', n)
-                j_own = own_inertia(res, units)
-                if j_own is None:
-                    break
-                was, own = own, j_own * speed_up_rad_s2
-                if was is not None and abs(own - was) <= 0.02 * max(own, 1e-9):
-                    break
-                d = [dict(p, output_torque_nm=p['output_torque_nm'] + own,
-                          basis=(p.get('basis') or '') + '; + %.3g N m to speed up the unit\'s own rotors and gears '
-                                '(%.3g kg m2 at the joint) at %.3g rad/s2' % (own, j_own, speed_up_rad_s2))
-                     if p['point'] == 'peak' and p.get('output_torque_nm') is not None else p for p in duty]
+            d, own, res = duty, None, run(duty)
+            capped = str(((res.get('reduction') or {}).get('chosen_by')) or '').startswith('the most')
+            rounds = int(K.get('own_inertia_rounds') or 0)
+            if res.get('ok') and speed_up_rad_s2 is not None and rounds and own_inertia(res, units, drum) is not None:
+                R, _m = ratio_with_own_inertia(res, duty, units, drum, speed_up_rad_s2,
+                                               int(K.get('own_inertia_ratio_steps') or 1))
+                if R < res['gearbox']['ratio'] * 0.999:
+                    capped = False          # the reduction wanted lies inside what this space makes
+                for _round in range(rounds):
+                    j_own = own_inertia(res, units, drum)
+                    was, own = own, j_own * speed_up_rad_s2 * (R / res['gearbox']['ratio']) ** 2 if _round == 0 \
+                        else j_own * speed_up_rad_s2
+                    if was is not None and abs(own - was) <= 0.02 * max(own, 1e-9):
+                        break
+                    d = with_own(own, j_own)
+                    nxt = run(d, reduction=R)
+                    if not nxt.get('ok'):
+                        res = nxt
+                        break
+                    res = nxt
+                if res.get('ok'):
+                    j_own = own_inertia(res, units, drum)
+                    own = j_own * speed_up_rad_s2
             if not res.get('ok'):
                 tried.append(dict(motors=n, gear_space=space, refusal=res.get('refusal')))
                 continue
             ok, least, short = judge(res, K['least_margin'])
-            if speed_up_rad_s2 is not None and own is None:
+            if speed_up_rad_s2 is not None and own is None and rounds:
                 ok = False
                 short = short + ['the torque to speed up the unit\'s own rotors: not known (no rotor inertia)']
             res['own_inertia_torque_nm'], res['duty_solved'] = own, d
             tried.append(dict(motors=n, gear_space=space, least_margin=least, short=short,
-                              own_inertia_torque_nm=own))
+                              own_inertia_torque_nm=own, reduction=res['gearbox']['ratio']))
             if ok or best is None or (least or 0.0) > (best[3] or 0.0):
                 best = (n, space, res, least, short)     # short of the margin: the closest so far is kept
-            if ok:
-                break
+            if ok or not capped:
+                break       # this space made the reduction wanted: a space of more stages would only add loss
         if best is not None and not best[4]:
             break
     if best is None:
