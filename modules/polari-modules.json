@@ -1073,6 +1073,16 @@
    "description": "Mechanical Rails and Linear Guides (arc mrl-1, Dustin 2026-12-12: dedicated modules for belts, pulleys and rails, pulling in broad open standards): cited reference rows for linear guides: profile rails, shafts and bushings, supports, V-slot, slides with V/I/D/A evidence, and read-only checks. Page /display/mech-rails.",
    "tier": "optional"
   },
+  "ornament": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/ornament",
+   "repo": "",
+   "requires": [],
+   "wave": 5,
+   "description": "A small catalogue of open ornaments with proven origins (old works, nature, artists who released their work), drawn on request from simple geometry for themed shelves, as grey maps for a relief and as SVG; and engravings of any part our own generators draw. A pattern without a clear open source is refused",
+   "tier": "optional"
+  },
   "mech_fasteners": {
    "kind": "official",
    "downloaded": true,

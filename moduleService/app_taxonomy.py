@@ -97,6 +97,8 @@ DEFAULTS = {
     'mech_gearbox': ('polari', ['making-mechanics'], ['mechanical', 'gears', 'gearbox', 'planetary', 'actuator']),
     # mech_fasteners: screws and driver bits as rows, linked to material and geometry, drawn on request (arc mfn)
     'mech_fasteners': ('polari', ['making-mechanics'], ['mechanical', 'screw', 'tool bit', 'bit holder', 'fastener', 'generator']),
+    # ornament: open ornaments with proven origins, and engravings of our own parts (arc orn)
+    'ornament': ('polari', ['making-mechanics'], ['ornament', 'engraving', 'relief', 'pattern', 'theme', 'svg']),
     # mech_encoders: position sensing as rows - range, turn count, resolution, magnet field (arc mdg)
     'mech_encoders': ('polari', ['making-mechanics'], ['mechanical', 'encoder', 'position sensing', 'actuator']),
     # mech_pulleys: arm skeletons, pose samples, cord and pulley systems solved against them (arc mpl)

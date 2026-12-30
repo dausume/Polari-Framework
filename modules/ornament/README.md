@@ -1,0 +1,13 @@
+# Ornament (arc orn)
+
+A small catalogue of open ornaments for themed shelves, and engravings of our own parts (Dustin, 2026-12-30).
+
+- **Origins first.** Every pattern names its `OrnamentSource`: the old work or natural fact, maker, date, holder, page, licence and the licence's own words. Without an
+  open licence and a page that was read, the pattern is refused.
+- **Drawings are ours**, made from circles, polygons, spirals and waves (`custom/motifs.py`) after the source. Drawn on request, never kept.
+- **Parts on request.** `orn-part-grey` / `orn-part-svg` take any generator that answers with a solid (screw, nut, bit, a jig's piece) and turn it into an engraving: from
+  the side, along its axis, at a slant, or cut open. No library of part pictures.
+- **Putting it on a part** is `mathshapes.custom.surface_relief` (isle): depth, places to keep free, printing direction, and the notice of credits.
+
+Rows: `OrnamentLicence`, `OrnamentSource`, `OrnamentTheme`, `OrnamentPattern`. Analyses: `orn-catalogue`, `orn-design-grey`, `orn-design-svg`, `orn-theme-shelf`, `orn-part-grey`,
+`orn-part-svg` (run as `orn-run-*`).

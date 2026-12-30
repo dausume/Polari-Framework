@@ -1,0 +1,268 @@
+"""
+@module ornament.custom.designs
+
+The analyses of the ornament catalogue: a design as a map of grey for mathshapes.custom.surface_relief (isle), as SVG for laser and CNC, the
+catalogue with its origins, a theme for a whole shelf, and an engraving of any part one of our generators can draw. A pattern is refused unless
+every source it names is open and proven. Nothing drawn is kept.
+"""
+import inspect
+import json
+
+import numpy as np
+
+from ornament.custom import drawn, motifs
+from polariNoCode.analysis_calls import read_only
+
+MOST_CELLS = 1500000                                                    # of one answer
+
+
+def _g(r, k, d=None):
+    v = r.get(k, d) if isinstance(r, dict) else getattr(r, k, d)
+    return d if v is None else v
+
+
+def _j(v, d):
+    if isinstance(v, str):
+        return json.loads(v) if v.strip() else d
+    return v if v is not None else d
+
+
+def _rows(manager, cls):
+    t = ((getattr(manager, 'objectTables', None) or {}).get(cls) or {}) if manager is not None else {}
+    if t:
+        return list(t.values())
+    from ornament import ornament_seed as S
+    return S.SEEDS[cls]
+
+
+def _row(manager, cls, name):
+    return next((r for r in _rows(manager, cls) if _g(r, 'name') == name), None)
+
+
+def _num(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def origin(manager, pattern):
+    """([one dict per source], credit line, why not)"""
+    names = _j(_g(pattern, 'source_refs_json'), [])
+    out = []
+    if not names:
+        return [], '', '%s names no source: nothing without a clear origin is drawn' % _g(pattern, 'name')
+    for n in names:
+        s = _row(manager, 'OrnamentSource', n)
+        lic = _row(manager, 'OrnamentLicence', _g(s, 'licence_ref', '')) if s is not None else None
+        lack = 'is not held' if s is None else 'has no open licence' if lic is None else 'was never confirmed' if _g(s, 'proof') != 'confirmed' else \
+            'has no page' if not _g(s, 'url') else 'quotes no words of its licence' if not _g(s, 'licence_quote') else ''
+        if lack:
+            return [], '', 'source %s %s' % (n, lack)
+        by = ', '.join(x for x in (_g(s, 'author', ''), _g(s, 'culture', ''), _g(s, 'made', '')) if x) or 'maker not recorded'
+        out.append(dict(source=n, by=by, proof='%s, read %s: "%s"' % (_g(s, 'url'), _g(s, 'checked_on', ''), _g(s, 'licence_quote')), licence=_g(lic, 'display_name'), licence_text=_g(lic, 'url'), needs_credit=_g(lic, 'needs_credit') == 'yes', share_alike=_g(lic, 'share_alike') == 'yes',
+                        **{k: _g(s, k, '') for k in ('title', 'culture', 'made', 'author', 'author_died', 'holder', 'ref', 'url', 'licence_quote', 'licence_url', 'kind', 'checked_on')}))
+    for o in out:                                                       # one line per source, for the notice that goes with a part's files
+        o['credit'] = '%s: own drawing after %s (%s), %s %s, %s, %s' % (_g(pattern, 'display_name'), o['title'], o['by'], o['holder'], o['ref'], o['licence'], o['url'])
+    credit = '; '.join(o['credit'] for o in out)
+    return out, credit, None
+
+
+def drawing(manager, pattern, width_mm, height_mm, line_mm, repeat_mm):
+    """-> (Drawing, row, w, h, line, repeat, origins, credit) or why not"""
+    r = _row(manager, 'OrnamentPattern', pattern)
+    if r is None:
+        return None, 'no OrnamentPattern %r: ask orn-catalogue' % pattern
+    src, credit, why = origin(manager, r)
+    if why:
+        return None, why
+    w, h = _num(width_mm), _num(height_mm)
+    if not w or not h or w <= 0 or h <= 0:
+        return None, 'state width_mm and height_mm of the face'
+    f = motifs.MOTIFS.get(_g(r, 'motif'))
+    if f is None:
+        return None, 'no motif %r' % _g(r, 'motif')
+    line, rep = _num(line_mm) or float(_g(r, 'line_mm')), _num(repeat_mm) or float(_g(r, 'repeat_mm'))
+    if line <= 0 or rep < 4 * line:
+        return None, 'a repeat of %.3g mm is too small for lines of %.3g mm: at least four times' % (rep, line)
+    if motifs.sort_of(_g(r, 'motif')) == 'band':
+        rep = min(rep, h * 0.8)                                         # a band is as high as its repeat: it must fit the face
+        if rep < 4 * line:
+            return None, 'a face %.3g mm high is too low for this band with lines of %.3g mm' % (h, line)
+    more = _j(_g(r, 'params_json'), {})
+    odd = set(more) - set(inspect.signature(f).parameters)
+    if odd:
+        return None, 'the motif %s knows no %s' % (_g(r, 'motif'), ', '.join(sorted(odd)))
+    return (f(w, h, rep, **more), r, w, h, line, rep, src, credit), None
+
+
+@read_only
+def grey(manager=None, pattern='', width_mm='', height_mm='', cell_mm='', line_mm='', repeat_mm='', **_):
+    """analysis orn-design-grey"""
+    d, why = drawing(manager, pattern, width_mm, height_mm, line_mm, repeat_mm)
+    if why:
+        return dict(ok=False, refusal=why)
+    D, r, w, h, line, rep, src, credit = d
+    cell = _num(cell_mm) or 0.2
+    if cell <= 0 or cell > line / 2.0 + 1e-9:
+        return dict(ok=False, refusal='cells of %.3g mm are too coarse for lines of %.3g: at most half' % (cell, line))
+    if w * h / cell ** 2 > MOST_CELLS:
+        return dict(ok=False, refusal='%.2g cells in one answer, at most %.2g: a coarser cell or a smaller face' % (w * h / cell ** 2, MOST_CELLS))
+    Z = drawn.height_map(D, w, h, line, cell)
+    return dict(ok=True, pattern=pattern, width_mm=w, height_mm=h, cell_mm=cell, line_mm=line, repeat_mm=rep, rows=np.rint(Z[::-1] * 255).astype(int).tolist(), covered=float(Z.mean()),
+                suits='solid', credit=credit, origin=src, care=_g(r, 'care', ''), follows=_g(r, 'follows', ''))
+
+
+@read_only
+def svg(manager=None, pattern='', width_mm='', height_mm='', line_mm='', repeat_mm='', **_):
+    """analysis orn-design-svg"""
+    d, why = drawing(manager, pattern, width_mm, height_mm, line_mm, repeat_mm)
+    if why:
+        return dict(ok=False, refusal=why)
+    D, r, w, h, line, rep, src, credit = d
+    return dict(ok=True, pattern=pattern, width_mm=w, height_mm=h, line_mm=line, repeat_mm=rep, svg=drawn.svg(D, w, h, line, _g(r, 'display_name'), credit), credit=credit, origin=src,
+                note='engrave it as it is; it is not a set of cut lines: woven and layered parts hide what is under them with white')
+
+
+@read_only
+def catalogue(manager=None, theme='', **_):
+    """analysis orn-catalogue"""
+    T = sorted(_rows(manager, 'OrnamentTheme'), key=lambda t: _g(t, 'order', 0))
+    if theme and theme not in [_g(t, 'name') for t in T]:
+        return dict(ok=False, refusal='no OrnamentTheme %r: %s' % (theme, ', '.join(_g(t, 'name') for t in T)))
+    out, bad = [], []
+    for t in T:
+        if theme and _g(t, 'name') != theme:
+            continue
+        P = []
+        for p in _rows(manager, 'OrnamentPattern'):
+            if _g(p, 'theme_ref') != _g(t, 'name'):
+                continue
+            src, credit, why = origin(manager, p)
+            if why:
+                bad.append(dict(pattern=_g(p, 'name'), why=why))
+            P.append(dict(pattern=_g(p, 'name'), display_name=_g(p, 'display_name'), sort=_g(p, 'sort'), usable=not why, why=why, credit=credit, care=_g(p, 'care', ''), follows=_g(p, 'follows', ''),
+                          origin=src))
+        out.append(dict(theme=_g(t, 'name'), display_name=_g(t, 'display_name'), what=_g(t, 'what'), faces=_j(_g(t, 'faces_json'), {}), patterns=P))
+    return dict(ok=True, themes=out, patterns=sum(len(t['patterns']) for t in out), not_usable=bad)
+
+
+@read_only
+def theme_shelf(manager=None, theme='', faces='', nozzle_mm='', **_):
+    """analysis orn-theme-shelf"""
+    t = _row(manager, 'OrnamentTheme', theme)
+    if t is None:
+        return dict(ok=False, refusal='no OrnamentTheme %r: %s' % (theme, ', '.join(_g(x, 'name') for x in _rows(manager, 'OrnamentTheme'))))
+    F, nozzle = _j(faces, None), _num(nozzle_mm) or 0.4
+    if not F:
+        return dict(ok=False, refusal='state faces: {"top": [width_mm, height_mm], ...}')
+    pick, out, credits = _j(_g(t, 'faces_json'), {}), [], []
+    for face, size in F.items():
+        if face not in pick:
+            out.append(dict(face=face, pattern=None, why='this theme leaves it plain'))
+            continue
+        d, why = drawing(manager, pick[face], size[0], size[1], '', '')
+        if why:
+            out.append(dict(face=face, pattern=pick[face], why=why))
+            continue
+        r, line, rep, credit = d[1], d[4], d[5], d[7]
+        out.append(dict(face=face, pattern=pick[face], display_name=_g(r, 'display_name'), line_mm=line, repeat_mm=rep, prints=line >= 2 * nozzle, why='' if line >= 2 * nozzle else 'lines of '
+                        '%.3g mm are under two widths of a %.3g nozzle' % (line, nozzle), care=_g(r, 'care', '')))
+        if credit not in credits:
+            credits.append(credit)
+    return dict(ok=True, theme=theme, display_name=_g(t, 'display_name'), faces=out, credits=credits,
+                put_on_by='mathshapes.custom.surface_relief (isle): depth, places to keep free and printing direction are checked there')
+
+
+def _part(manager, analysis, inputs, piece):
+    """-> ((points, triangles), the generator's answer, why not)"""
+    from ornament.custom import part_view as V
+    from polariNoCode.analysis_calls import call_analysis
+    if not analysis:
+        return None, None, 'analysis not stated: which generator draws the part? e.g. mech-printed-screw, mech-printed-nut, mech-screw-render, mech-bit-render'
+    if analysis.startswith('orn-') or analysis.startswith('ornament.'):
+        return None, None, 'an engraving is made of a part, not of an ornament'
+    given = _j(inputs, {})
+    try:
+        r = call_analysis(manager, analysis, given if piece else dict(given, file='yes'))
+    except (LookupError, KeyError, ValueError, TypeError, AttributeError, ImportError) as e:
+        return None, None, '%s did not draw: %s' % (analysis, e)
+    if not isinstance(r, dict) or not r.get('ok'):
+        return None, None, '%s did not draw: %s' % (analysis, (r or {}).get('refusal') or (r or {}).get('error') or 'no answer')
+    if piece:
+        spec = ((r.get('parts') or {}).get(piece) or {}).get('spec')
+        if spec is None:
+            return None, None, '%s has no piece %r: %s' % (analysis, piece, ', '.join(sorted(r.get('parts') or {})) or 'none')
+        from mech.custom.assembly_geometry import Worker, freecad_available
+        ok, why = freecad_available()
+        if not ok:
+            return None, None, 'this part is a CAD solid and needs FreeCAD: %s' % why
+        import base64
+        import tempfile
+        w = Worker()
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                b = w('build', specs={'part': spec}, cache_dir=tmp)['part']
+                if b.get('error'):
+                    return None, None, 'the solid did not build: %s' % b['error']
+                with open(b['stl'], 'rb') as f:
+                    file = dict(format='stl', contentBase64=base64.b64encode(f.read()).decode())
+        finally:
+            w.close()
+    else:
+        file = r.get('file')
+        if not file:
+            return None, None, '%s answers with no file: state which piece of it (%s)' % (analysis, ', '.join(sorted(r.get('parts') or {})) or 'it names none')
+    return V.mesh(file), r, None
+
+
+def _engraved(manager, analysis, inputs, piece, view, spin_deg, roll_deg, width_mm, height_mm, cell_mm, line_mm, margin_mm):
+    from ornament.custom import part_view as V
+    w, h, line = _num(width_mm), _num(height_mm), _num(line_mm) or 0.8
+    cell, margin = _num(cell_mm) or min(0.1, line / 8.0), 1.5 if _num(margin_mm) is None else _num(margin_mm)
+    view = view or 'side'
+    if view not in V.VIEWS:
+        return None, 'a part is seen from %s, not %r' % (', '.join(V.VIEWS), view)
+    if not w or not h or min(w, h) <= 2 * margin + 4 * line:
+        return None, 'state width_mm and height_mm of the place, larger than its margin and four lines'
+    if cell > line / 4.0 + 1e-9 or w * h / cell ** 2 > MOST_CELLS:
+        return None, 'cells of %.3g mm: at most a quarter of the line, and at most %.2g of them' % (cell, MOST_CELLS)
+    m, r, why = _part(manager, analysis, inputs, piece)
+    if why:
+        return None, why
+    g = V.engraving(m[0], m[1], view, 20.0 if _num(spin_deg) is None else _num(spin_deg), _num(roll_deg) or 0.0, w, h, cell, line, margin)
+    what = r.get('name') or ' '.join(x for x in (piece or analysis.replace('mech-', '').replace('-', ' '), str(r.get('size') or '')) if x)
+    own = dict(source='own-part', title='%s, seen %s' % (what, {'side': 'from the side', 'cut': 'cut open'}.get(view, view)), by='Polari, our own part generator %s' % analysis, licence='own work',
+               proof='drawn on request from the generator\'s own solid; no picture by anyone else is in it', needs_credit=False, share_alike=False, credit='')
+    return dict(g, w=w, h=h, cell=cell, line=line, view=view, what=what, origin=[own], generator=r.get('_analysis'), basis=r.get('basis', '')), None
+
+
+def _say(g):
+    return dict(ok=True, part=g['what'], view=g['view'], width_mm=g['w'], height_mm=g['h'], cell_mm=g['cell'], line_mm=g['line'], drawn_at_scale=g['scale'], groove_lines_drawn=g['valleys'],
+                crowded=g['crowded'], clear=g['ok'], origin=g['origin'], credit='', generator=g['generator'],
+                advice='' if g['ok'] else 'the lines run together at this size: a larger place, thinner lines, or style=relief', kept=False)
+
+
+@read_only
+def part_grey(manager=None, analysis='', inputs='', piece='', view='', spin_deg='', roll_deg='', style='', width_mm='', height_mm='', cell_mm='', line_mm='', margin_mm='', **_):
+    """analysis orn-part-grey"""
+    if style not in ('', None, 'lines', 'relief'):
+        return dict(ok=False, refusal='a part is drawn in lines or as relief, not %r' % style)
+    g, why = _engraved(manager, analysis, inputs, piece, view, spin_deg, roll_deg, width_mm, height_mm, cell_mm, line_mm, margin_mm)
+    if why:
+        return dict(ok=False, refusal=why)
+    Z = g['R'] if style == 'relief' else g['Z']
+    return dict(_say(g), rows=np.rint(Z[::-1] * 255).astype(int).tolist(), suits='relief' if style == 'relief' else 'solid', style=style or 'lines')
+
+
+@read_only
+def part_svg(manager=None, analysis='', inputs='', piece='', view='', spin_deg='', roll_deg='', width_mm='', height_mm='', cell_mm='', line_mm='', margin_mm='', **_):
+    """analysis orn-part-svg"""
+    from ornament.custom import part_view as V
+    g, why = _engraved(manager, analysis, inputs, piece, view, spin_deg, roll_deg, width_mm, height_mm, cell_mm, line_mm, margin_mm)
+    if why:
+        return dict(ok=False, refusal=why)
+    from xml.sax.saxutils import escape
+    d = ' '.join('M' + ' L'.join('%.2f %.2f' % (x, g['h'] - y) for x, y in c) + ' Z' for c in V.outlines(g['Z'], g['cell']))
+    return dict(_say(g), svg='<svg xmlns="http://www.w3.org/2000/svg" width="%gmm" height="%gmm" viewBox="0 0 %g %g"><title>%s</title><path fill="#000" fill-rule="evenodd" d="%s"/></svg>\n' % (
+        g['w'], g['h'], g['w'], g['h'], escape(g['origin'][0]['title']), d))

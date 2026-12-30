@@ -58,6 +58,8 @@ FEATURE_MODULES = frozenset({
     'mech_gearbox', 'mech_encoders',
     # mech_fasteners (arc mfn, 2026-12-30): screws and driver bits linked to material and geometry, drawn on request
     'mech_fasteners',
+    # ornament (arc orn, 2026-12-30): open ornaments with proven origins, and engravings of our own parts, drawn on request
+    'ornament',
     # mech_pulleys (arc mpl, 2026-12-28): arm skeletons, pose samples, cord and pulley systems solved against them
     'mech_pulleys',
     # mech_protection (arc mpr, 2026-12-11): shear pins, crush fuses and the other machine fault guards
