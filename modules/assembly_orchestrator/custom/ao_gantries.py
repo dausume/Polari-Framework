@@ -36,6 +36,8 @@ from assembly_orchestrator.custom.ao_surfaces import SIDES
 
 EPS = 1e-6
 OPENING_MIN_MM = (500.0, 125.0)                       # width, height: MIL-STD-1472F Figure 39
+OPENING_START_MM = (600.0, 400.0)                     # width, height to start layouts from: Dustin 2026-12-30. Not a default:
+                                                      # doorway() is still told its size
 REACH_LOW_MM = 380.0                                  # ADA 308.2.1
 REACH_DEPTH_MM = ((510.0, 1220.0), (635.0, 1120.0))   # ADA 308.2.2: (depth at most, height at most)
 NOT_MODELLED = ('arms meeting in the middle of the space (ao_clear on the plan)', 'room for the person\'s feet, knees or '

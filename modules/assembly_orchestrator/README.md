@@ -311,5 +311,6 @@ opening can be cleared and what a person reaches through it, `may_open()` the st
 - The person's reach is counted from outside the rail, so a rail standing further out costs depth: at most 635 mm in all,
   up to 1120 mm above the floor (510 mm up to 1220 mm; 2010 ADA Standards 308.2.2). A deeper space needs a doorway on two sides.
 - The least opening is 500 x 125 mm (MIL-STD-1472F Figure 39, both arms to the shoulders, WITHOUT seeing in). That is a
-  minimum, not comfort: the opening to provide is stated by the caller.
+  minimum, not comfort: the opening to provide is stated by the caller. Start layouts from 600 x 400 mm
+  (`OPENING_START_MM`, Dustin 2026-12-30: "a good enough starting point").
 - `rails_apart()` names rails that cross each other at a corner; `opens()` does not include it.

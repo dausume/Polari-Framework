@@ -32,7 +32,7 @@ R_OUT = 408.0
 SP = G.space([0, 0, 900], [1200, 600, 1300], 0)                  # 1.2 m wide, 0.6 m deep, bench at 0.9 m
 TGT = {'%d%s' % (i, c): [x, y, 1000] for i, x in enumerate((150, 450, 750, 1050)) for c, y in (('near', 150), ('far', 450))}
 PTS = {'near': [600, 150, 1000], 'middle': [600, 300, 1000], 'far': [600, 450, 1000]}
-DOOR = G.doorway('front', 'y-', (300, 900), (900, 1300))
+DOOR = G.doorway('front', 'y-', (300, 300 + G.OPENING_START_MM[0]), (900, 900 + G.OPENING_START_MM[1]))
 
 
 def low(name, side, s=(0, 1200)):
