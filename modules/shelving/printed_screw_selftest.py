@@ -67,7 +67,7 @@ for name in S.SIZES:
     shapes[name] = (S.open_edges(t_), far.max() - g['flat_at'], rest[..., 2].min() + g['head_h'], 3 * g['d'] - rest[..., 2].max(), S.volume(t_) / whole)
 check('ONE FLAT ALONG THE SCREW: in every size it stays closed, nothing stands beyond the plane, and it touches the bed from the head\'s end to within %.1f mm of the '
       'tip, so nothing hangs. The M6 keeps %.0f %% of its plastic' % (max(v[3] for v in shapes.values()), 100 * shapes['M6'][4]),
-      all(v[0] == 0 and v[1] < 1e-9 and abs(v[2]) < 1.7 and 0 <= v[3] < 2 and 0.8 < v[4] < 1 for v in shapes.values()), shapes)
+      set(S.TORQUE_NM) == set(S.FLAT) == set(S.SIZES) and all(S.TIGHTEN_NM[k] < S.TORQUE_NM[k] for k in S.TIGHTEN_NM) and all(v[0] == 0 and v[1] < 1e-9 and abs(v[2]) < 1.7 and 0 <= v[3] < 2 and 0.8 < v[4] < 1 for v in shapes.values()), shapes)
 tilted = S.choose(dict(pull_n=4.1, print='tilted 45', nut_room_mm=14, wall_mm=3.5, head_room_mm=15, sink_mm=7), N, 0.75)
 small = S.choose(dict(pull_n=4.1, print='lying', nut_room_mm=14, wall_mm=3.5, head_room_mm=15, sink_mm=7), N, 0.75)
 large = dict(pull_n=5.0, print='standing', nut_room_mm=30, wall_mm=4, head_room_mm=30, sink_mm=20)

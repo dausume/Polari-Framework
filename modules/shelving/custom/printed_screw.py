@@ -48,6 +48,11 @@ FLAT = {'M6': (2.60, 4.0, 4.6), 'M8': (3.52, 5.0, 6.2), 'M10': (4.44, 6.0, 7.7),
 STEADY_N = {(m, how): n for m, row in {'M6': (20.9, 7.2, 3.6), 'M8': (38.8, 13.3, 6.7), 'M10': (62.1, 21.4, 10.7), 'M12': (91.0, 31.3, 15.7), 'M16': (172.0, 59.0, 30.0)}.items()
             for how, n in (('lying', row[0]), ('tilted 30', row[1]), ('tilted 45', row[2]), ('standing', row[2]))}
 
+#: econ, 2026-12-30: the most a flatted screw may be tightened to (N m). The side of the recess next to the flat is thin (0.6 mm on the M6) and is NOT
+#: counted: five sides carry it. The driver's clutch is the limit, not the bit. M6: tighten to 0.15, clamp is not counted on anyway.
+TORQUE_NM = {'M6': 0.20, 'M8': 0.43, 'M10': 0.78, 'M12': 1.66, 'M16': 4.59}
+TIGHTEN_NM = {'M6': 0.15}
+
 
 def flatted(name):
     """The figures of a size with its flat: size() plus flat_at and the smaller recess. One side of the hexagon faces the flat."""
