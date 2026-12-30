@@ -86,15 +86,32 @@ check('A FULL FLOOR MAY SAG %.1f mm, the air to the drawer below; new, at the lo
       'which nobody has measured: open' % (P.sag_limit(u), quick['value'], need), abs(P.sag_limit(u) - 0.6) < 1e-9 and quick['verdict'] == 'ok' and k['floor sag']['verdict'] == 'open' and 400 < need < 600, (need, quick))
 solid4 = u['columns'] * (m['sides'] + m['top'] + m['front_sole'])
 left = 1.0 - 1.2 / solid4                                       # econ 2026-12-30: sides, middle, tops and front soles sliced at 20 % fill come out about 1.2 kg lighter in all
-light = {n: P.tipping(u, 2, dict.fromkeys(parts, left))['margin'] for n, parts in (('all four', ('sides', 'top', 'front_sole')), ('sides and tops', ('sides', 'top')), ('tops', ('top',)))}
-check('A HOLLOW FILL MAKES IT TIP: at 20 %% fill in sides, middle, tops and front soles it no longer stands with every full drawer of the unit out (%.2f, solid %.2f); sides and tops %.2f; tops alone %.2f'
-      % (light['all four'], P.tipping(u, 2)['margin'], light['sides and tops'], light['tops']), light['all four'] < 1 and light['sides and tops'] < 1 < light['tops'] < P.tipping(u, 2)['margin'] and P.tipping(u, 2, {}) == P.tipping(u, 2), light)
+short = P.unit(**dict(P.FIRST, foot=30, foot_lap=86, sole_at=(12, 50, 78)))        # as it was first drawn
+light = {(n, f): P.tipping(q, 2, dict.fromkeys(parts, left))['margin'] for f, q in ((30, short), (40, u)) for n, parts in (('all four', ('sides', 'top', 'front_sole')), ('sides and tops', ('sides', 'top')), ('tops', ('top',)))}
+check('A HOLLOW FILL AND THE FOOT: at 20 %% fill in sides, middle, tops and front soles, every full drawer out, it tips with a foot of 30 (%.2f; solid %.2f) and stands with 40 (%.2f; solid %.2f); strength of hollow parts is not known'
+      % (light[('all four', 30)], P.tipping(short, 2)['margin'], light[('all four', 40)], P.tipping(u, 2)['margin']), light[('all four', 30)] < 1 and light[('sides and tops', 30)] < 1 < light[('tops', 30)] and 1.5 < light[('all four', 40)] < P.tipping(u, 2)['margin']
+      and P.tipping(u, 2, {}) == P.tipping(u, 2), light)
 mid_, kg_ = P.sizes(u)['depth'] / 2.0, {k: v * u['columns'] for k, v in m.items()}
 same = [('sides', kg_['sides'], mid_), ('top', kg_['top'], mid_), ('front sole', kg_['front_sole'], (u['foot_lap'] - u['foot']) / 2.0), ('rear sole', kg_['rear_sole'], (mid_ * 2 + u['foot_lap']) / 2.0),
         ('back', kg_['back'], mid_ * 2 - u['back_rim'] - u['back_play'] / 2.0 - u['back_t'] / 2.0)]
 cases = {o: P.tipping_with(u, same, o)['margin'] for o in ((1, 0), (2, 0), (1, 1), (2, 2))}
 check('WHICH DRAWERS ARE OUT: tipping(u, 2) is EVERY drawer of the unit out, not one column: all four %.2f; two of one column, the other column shut, %.2f; one of each column %.2f; one alone %.2f'
       % (cases[(2, 2)], cases[(2, 0)], cases[(1, 1)], cases[(1, 0)]), abs(cases[(2, 2)] - P.tipping(u, 2)['margin']) < 1e-9 and abs(cases[(1, 1)] - P.tipping(u, 1)['margin']) < 1e-9 and cases[(2, 0)] > cases[(2, 2)], cases)
+def boards(kg_m3):
+    """econ's plywood body, 2026-12-30, 238 wide, the back behind the sides; its strips 197 g"""
+    b = lambda name, x, y, z, back: (name, x * y * z * kg_m3 * 1e-9, back)
+    return lambda q: [b('sides', 24, 114, 115, 57.5), b('middle', 18, 114, 115, 57.5), b('top', 238, 115, 12, 57.5), b('base', 238, 115 + q['foot'], 12, (115 - q['foot']) / 2.0), b('back', 238, 114, 6, 118), ('strips', 0.197, 57.5)]
+
+
+def foot_for(given, w, body=None, want=3.0):
+    return P.solve_foot(given, w, want, 116, 5, P.sag_limit(P.unit(**given)), PLAN, body)
+
+
+one, frame, ply = foot_for(P.FIRST, P.FIRST_SCREW), foot_for(P.FRAMED, P.FRAMED_SCREW), {r: foot_for(P.FIRST, P.FIRST_SCREW, boards(r)) for r in (500, 600, 700)}
+check('THE FOOT IS SOLVED FOR EACH SOLUTION, to stand three times over with every full drawer out, in steps of 5: two by two %d mm (%.2f), framed shelf %d (%.2f; built with 30: %.2f), plywood of 500, 600, 700 kg/m3 %s'
+      % (one['foot'], one['margin'], frame['foot'], frame['margin'], P.tipping(P.unit(**P.FRAMED), 2)['margin'], ', '.join('%d (%.2f)' % (q['foot'], q['margin']) for q in ply.values())),
+      one['foot'] == P.FIRST['foot'] and one['sole_at'] == P.FIRST['sole_at'] and one['sole_screws'] == P.FIRST_SCREW['sole_screws'] and frame['foot'] >= 30 and ply[500]['foot'] >= ply[700]['foot'] >= one['foot']
+      and foot_for(P.FIRST, P.FIRST_SCREW, want=1000.0) is None, (one, frame, ply))
 old = P.unit(**P.FRAMED)
 oc, os_ = P.checks(old, P.sag_limit(old), PLAN), P.sizes(old)
 check('THE FRAMED SHELF, three by two with framed fronts, %.0f x %.0f x %.0f mm: every part of its body fits both printers, nothing held speaks against it, it stands with every drawer out (x %.1f)'

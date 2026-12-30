@@ -61,11 +61,12 @@ NOT_MODELLED = ('a person pulling hard, or leaning, on an open drawer', 'the ste
                 'hits its stop', 'the slots and nuts in the sides (not laid out), screw torque', 'heat: PLA softens near 60 C',
                 'wear of the grooves')
 
+#: its foot is what solve_foot() finds for it (Dustin 2026-12-30: 40 mm "sure go ahead, but we should be solving per solution anyways"); another body or other contents get their own.
 #: the first unit (2026-12-30): for the Prusa CORE One and the Voron 0.2, M6 screws printed lying. Proposed, nothing printed yet
 FIRST = dict(columns=2, inside_w=82.4, inside_d=69, inside_h=44, drawers=2, drawer_wall=2.4, drawer_floor=4.4, drawer_front=4, tail=30, flange_out=5, flange_t=17,
              bearing=12, play_side=.4, play_up=.3, side_t=14, land_t=16, top_t=12, step=5, mouth=6, back_t=5, back_play=.4, back_rim=3, end_gap=1,
              grip_long=0, grip_high=0, grip_strap=0,
-             rib_t=4, rib_h=3.4, rib_play=0.3, fin_t=12, fin_h=30, foot=30, foot_lap=86, sole_at=(12, 50, 78), sole_t=12, head_d=12, head_h=6.6, head_rim=1, head_under=5, side_print='standing',
+             rib_t=4, rib_h=3.4, rib_play=0.3, fin_t=12, fin_h=30, foot=40, foot_lap=76, sole_at=(12, 40, 68), sole_t=12, head_d=12, head_h=6.6, head_rim=1, head_under=5, side_print='standing',
              stop='fixed')
 
 #: its screws and nuts, mm (econ 2026-12-30: nut 10 across flats x 7.5 high, slot 10.3 x 7.8, 4 mm of plate to the edge). Where the
@@ -73,12 +74,12 @@ FIRST = dict(columns=2, inside_w=82.4, inside_d=69, inside_h=44, drawers=2, draw
 #: the nut is SQUARE, and one rib in each slot is squeezed flat as it goes in and keeps it (econ, computed: 6 to 19 N in, 3 to 10 N hold it). It stands on the wall that
 #: faces the screw's head from beyond the nut, in the plane of the layers of a side printed standing: how proud, how wide, how long, how far its middle lies
 #: behind the inner face
-FIRST_SCREW = dict(crush=(0.6, 0.6, 2.0, 2.5), d=6, length=18, tighten_nm=0.15, hole_d=6.6, sink_d=12.6, slot_af=10.3, slot_h=7.8, ledge=4, reach=14, sole_screws=[[-12, 'front'], [-50, 'front'], [-78, 'front'], [-97, 'rear']],
+FIRST_SCREW = dict(crush=(0.6, 0.6, 2.0, 2.5), d=6, length=18, tighten_nm=0.15, hole_d=6.6, sink_d=12.6, slot_af=10.3, slot_h=7.8, ledge=4, reach=14, sole_screws=[[-12, 'front'], [-40, 'front'], [-68, 'front'], [-97, 'rear']],
                    top_screws=[-20, -85])
 
 #: a shelf of three by two drawers with framed fronts, modelled after photographs of an old box but no copy of it (Dustin 2026-12-30: "just guess on measurements and/or adjust it to a size
 #: just large enough to where it is realistic for the printers"). Same construction as FIRST; shallower, so that the top may stand out over the fronts
-FRAMED = dict(FIRST, columns=3, inside_d=60, foot_lap=84, sole_at=(12, 50, 76))
+FRAMED = dict(FIRST, columns=3, inside_d=60, foot=30, foot_lap=84, sole_at=(12, 50, 76))
 #: its fronts: separate plates that slide sideways onto a dovetail rail on the drawer, so that handle, label and looks can be changed (mm). The bar has the
 #: room behind it and the length that maker_kits.custom.handles asks for people, and the height a jaw closes on (20)
 FRONT = dict(plate_w=112, plate_h=46, plate_t=10, frame=13, sunk=3, mitre=0.8, rail_out=5, rail_mouth=12, rail_wide=20, rail_play=0.3, clear=32, bar_long=65, post=8, bar_t=8, bar_h=20,
@@ -219,6 +220,27 @@ def tipping_with(u, body, out):
     n = sum(out)
     have = sum(kg * (back + foot) for _, kg, back in body) + d * (n * (foot - forward) + (u['columns'] * u['drawers'] - n) * (foot + shut))
     return dict(need_kg_mm=n * one['need_kg_mm'], have_kg_mm=have, margin=have / (n * one['need_kg_mm']), body_kg=sum(kg for _, kg, _ in body))
+
+
+def solve_foot(given, w, want, longest_mm, step_mm, sag_max_mm, plan, body=None):
+    """The shortest foot with which THIS solution stands at least `want` times over with every drawer full and right out, or None if there is none. given: as for unit(), its
+    foot, foot_lap and sole_at are found here; w: its screws. longest_mm: the front sole's length that still is one print: what the foot gains, the lap behind the face loses.
+    body: None for the printed one, else a function of the unit that gives tipping_with() its pieces (boards); then the soles and their screws are not looked at.
+    -> dict(foot, foot_lap, sole_at, sole_screws, margin)"""
+    if want <= 0 or step_mm <= 0:
+        raise ValueError('solve_foot: want and step_mm are above 0')
+    foot, rear = step_mm, [x for x in w['sole_screws'] if x[1] == 'rear']
+    while longest_mm - foot >= 40:                            # three heads side by side under the lap
+        lap = longest_mm - foot
+        at = (12, round((12 + lap - 8) / 2.0), lap - 8)
+        u = unit(**dict(given, foot=foot, foot_lap=lap, sole_at=at))
+        screws = [[-x, 'front'] for x in at] + rear
+        all_out = tipping_with(u, body(u), (u['drawers'],) * int(u['columns'])) if body else tipping(u, u['drawers'])
+        bad = [] if body else [k for k, c in checks(u, sag_max_mm, plan).items() if c['verdict'] not in ('ok', 'within plan', 'open')] + slots_clear(u, dict(w, sole_screws=screws), 0.7)
+        if all_out['margin'] >= want and not bad:
+            return dict(foot=foot, foot_lap=lap, sole_at=at, sole_screws=screws, margin=all_out['margin'])
+        foot += step_mm
+    return None
 
 
 def checks(u, sag_max_mm, plan):
