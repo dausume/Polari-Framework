@@ -102,6 +102,12 @@ A step states its whole goal; nothing has a default. `ao_tools` carries such a p
   round is kept whole, the failed ones too. Results: `complete`, `refused on paper`, `gave up`, `rounds used up`,
   `not made safe`.
 
+- **Events**: `run_plan(..., events, on_event, whose)` takes the divergence monitor's events (`ao_composite.event`)
+  while a plan runs. `on_event` states `stop` or `pass` for every event kind (found by experiment, so a table, not a
+  rule built in). A stop ends that device's step as `event` and bars the device until somebody has looked.
+- **Runs kept**: `record` makes a run plain data (JSON), a stopped run exactly as a completed one; `tally` counts many
+  records by step: done, stopped by kind, tried again, seconds.
+
 Not done: several arms in ONE world, where they could collide (each arm's scene is its own here); a `move_to` does not
 put select steps before joints behind a shared drive unit; a faulted board is not restarted by a step.
 

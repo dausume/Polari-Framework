@@ -15,12 +15,15 @@ ao-6c: the symbolic orchestrator's plan CARRIED OUT ON A TOOL SCENE: an arm with
   resume        the steps of a plan that are not done, to be screened and run again from where the scene stands.
   make_safe     the steps that bring a stopped scene back to a state it can stay in (a spindle stopped, a dock
                 released, the head back on the arm).
+  supervise     all of it: screened, run, made safe and resumed under a stated policy, every round kept.
+  record, tally a run as plain data to keep, and many runs counted by step: where plans stop and why.
 
 A stop has a KIND, so that what follows it can be stated per kind and not guessed from its words:
   refused       the scene would not start it (its reason is the scene's)
   not-settled   the arm was not within the stated distance of its target after the stated time
   not-seated    the spindle did not stall at the torque asked within the stated time
-  fault         the arm's own move ended early (its reason)
+  fault         the arm's own move ended early, or a spindle's board reports a fault (its reason)
+  event         the divergence monitor says the twin is wrong (ao_composite event) and the stated response is stop
   timeout       the whole plan ran past the stated time
 Only 'not-settled' is tried again (a step's `retry` further tries): the arm is told the same target once more.
 Every other kind needs the scene looked at first, which is make_safe and resume.
@@ -29,9 +32,10 @@ Nothing has a default: the settle distance and time, the speed below which a spi
 every lock, are stated by whoever builds the stepper; a dwell left out is NOT STATED, takes no time, and is named.
 """
 
+from assembly_orchestrator.custom import ao_composite as CO
 from assembly_orchestrator.custom import ao_plan as PL
 
-STOP_KINDS = ('refused', 'not-settled', 'not-seated', 'fault', 'timeout')
+STOP_KINDS = ('refused', 'not-settled', 'not-seated', 'fault', 'event', 'timeout')
 RETRIED = ('not-settled',)
 DWELLS = dict(take=('lock', 'unlock'), put_down=('seat', 'lock', 'unlock'), finish=('lock', 'unlock'), top_on=('lock',), top_off=('unlock',))
 
@@ -181,10 +185,15 @@ class ToolStepper:
         return ('stopped', 'refused', "a tool scene does not carry out a '%s' step" % k)
 
 
-def run_plan(orch, steppers, advance, now, max_s, on_done=None):
+def run_plan(orch, steppers, advance, now, max_s, on_done=None, events=None, on_event=None, whose=None):
     """Carry `orch` (ao_plan.Orchestrator) out. steppers: {device: ToolStepper}; advance(): one step of the world
     (None on paper: nothing waits there); now(): the world's time; max_s: the time after which whatever still runs is
     stopped ('timeout'). on_done(step): called when a step is done.
+    events(): the events (ao_composite.event) that arrived since it was last asked; on_event: {event kind: 'stop' or
+    'pass'} for EVERY kind of ao_composite.EVENT_KINDS (which events stop a device is found by experiment, so it is
+    a table the caller states); whose(event) -> the device it concerns, or None for every device. An event answered
+    with stop ends that device's step as 'event' and bars the device: a step started on it afterwards is stopped at
+    once with the same reason (the twin is not to be trusted there until somebody has looked).
     -> dict(outcome (the orchestrator's), time_s, tries {step: how many times it was started}, halted_did {device:
             what halting did}, steps [each stepper's rows, in time order], not_stated [..])"""
     if max_s is None or not max_s > 0:
@@ -192,7 +201,11 @@ def run_plan(orch, steppers, advance, now, max_s, on_done=None):
     for s in orch.steps:
         if s['device'] not in steppers:
             raise ValueError("step '%s' is on device '%s', which has no stepper" % (s['name'], s['device']))
-    t0, on, tries, halted = now(), {}, {}, {}
+    if events is not None:
+        missing = sorted(set(CO.EVENT_KINDS) - set(on_event or {}))
+        if missing or any(v not in ('stop', 'pass') for v in on_event.values()):
+            raise ValueError("run_plan: on_event states 'stop' or 'pass' for every event kind (missing: %s)" % (', '.join(missing) or '-'))
+    t0, on, tries, halted, barred, seen = now(), {}, {}, {}, {}, []
 
     def stop(dev, name, kind, why):
         did = steppers[dev].halt()
@@ -206,11 +219,27 @@ def run_plan(orch, steppers, advance, now, max_s, on_done=None):
             on.pop(h['device'], None)
 
     while True:
+        for ev in (events() if events is not None else ()):
+            resp = on_event[ev['kind']]
+            seen.append(dict(ev, response=resp))
+            if resp == 'stop':
+                dev = whose(ev) if whose else None
+                for d in ([dev] if dev is not None else sorted(steppers)):
+                    barred[d] = "%s on '%s': %s" % (ev['kind'], ev['subject'], ev['evidence'])
+                    if d in on:
+                        stop(d, on[d]['name'], 'event', barred[d])
         for s in orch.ready():
             orch.started(s['name'])
+            tries[s['name']] = 1
+            if s['device'] in barred:
+                for h in orch.stopped(s['name'], 'event: ' + barred[s['device']]):
+                    did = steppers[h['device']].halt()
+                    if did:
+                        halted[h['device']] = did
+                    on.pop(h['device'], None)
+                continue
             steppers[s['device']].start(s)
             on[s['device']] = s
-            tries[s['name']] = 1
         running = False
         for dev, s in list(on.items()):
             if dev not in on:                   # halted a moment ago, with another device's stop
@@ -243,7 +272,7 @@ def run_plan(orch, steppers, advance, now, max_s, on_done=None):
             raise ValueError('run_plan: a step is waiting on the world and no advance() was given')
         advance()
     rows = sorted((r for st in steppers.values() for r in st.rows), key=lambda r: (r['start_s'], r['step']))
-    return dict(outcome=orch.outcome(), time_s=now() - t0, tries=tries, halted_did=halted, steps=rows,
+    return dict(outcome=orch.outcome(), time_s=now() - t0, tries=tries, halted_did=halted, steps=rows, events=seen, barred=barred,
                 not_stated=sorted({x for st in steppers.values() for x in st.not_stated}))
 
 
@@ -341,7 +370,7 @@ def make_safe(ts, device, back_seconds, back_profile):
     return steps
 
 
-def supervise(steps, on_stop, scenes, stepper_args, advance, now, max_s, policy, max_rounds, back):
+def supervise(steps, on_stop, scenes, stepper_args, advance, now, max_s, policy, max_rounds, back, events=None, on_event=None, whose=None):
     """A plan seen THROUGH: screened, run, and after a stop made safe and resumed, for as long as the stated policy
     says and no longer.
 
@@ -367,7 +396,8 @@ def supervise(steps, on_stop, scenes, stepper_args, advance, now, max_s, policy,
         if not rnd['screen']['ok']:
             return dict(result='refused on paper', rounds=rounds, left=left, time_s=now() - t0)
         orch = PL.Orchestrator(left, on_stop, held)
-        rnd['run'] = run_plan(orch, {d: ToolStepper(ts, **stepper_args) for d, ts in scenes.items()}, advance, now, max_s)
+        rnd['run'] = run_plan(orch, {d: ToolStepper(ts, **stepper_args) for d, ts in scenes.items()}, advance, now, max_s,
+                              events=events, on_event=on_event, whose=whose)
         o = rnd['run']['outcome']
         if o['complete']:
             return dict(result='complete', rounds=rounds, left=[], time_s=now() - t0)
@@ -394,3 +424,49 @@ def supervise(steps, on_stop, scenes, stepper_args, advance, now, max_s, policy,
             return dict(result='gave up', rounds=rounds, left=left, time_s=now() - t0)
         if len(rounds) >= max_rounds:
             return dict(result='rounds used up', rounds=rounds, left=left, time_s=now() - t0)
+
+
+# ---------------------------------------------------------------- runs kept
+
+def record(label, steps, result, stated):
+    """One run of a plan as a record that can be kept and compared (plain data: json.dumps takes it). A run that
+    stopped is kept exactly as one that completed: where plans stop, and why, is what the records are for.
+
+    label: what this run was (words). steps: the plan as it was given. result: run_plan's or supervise's answer.
+    stated: the numbers the run was made with (the stepper's, the policy, the cell's), as the caller holds them.
+    -> dict(label, plan [steps], stated, rounds [dict(outcome, steps rows, tries, events, time_s, stop_kinds)],
+            result ('complete' / 'stopped' for a single run; supervise's result otherwise), time_s)"""
+    def one(run):
+        o = run['outcome']
+        return dict(outcome=o, steps=run['steps'], tries=run['tries'], events=run.get('events', []), time_s=run['time_s'],
+                    not_stated=run['not_stated'], stop_kinds=sorted({w.split(':', 1)[0] for w in o['stopped'].values()}))
+    if 'rounds' in result:
+        rounds = [dict(one(r['run']), screen_ok=r['screen']['ok'], safe=r.get('safe')) if 'run' in r
+                  else dict(screen_ok=r['screen']['ok'], refused=r['screen']['refused'], stuck=r['screen']['stuck'],
+                            stands_over=r['screen']['stands_over']) for r in result['rounds']]
+        res = result['result']
+    else:
+        rounds, res = [one(result)], 'complete' if result['outcome']['complete'] else 'stopped'
+    return dict(label=label, plan=[dict(s) for s in steps], stated=stated, rounds=rounds, result=res, time_s=result['time_s'])
+
+
+def tally(records):
+    """Many records -> where plans stop: {step: dict(done, stopped {kind: n}, tried_again, seconds [each time it was
+    done])} and the results counted. The same step name in different plans is one row. `stopped` counts TRIES (a
+    step tried again and stopped again counts twice); `tried_again` counts the tries after the first."""
+    by, results = {}, {}
+    for rec in records:
+        results[rec['result']] = results.get(rec['result'], 0) + 1
+        for rnd in rec['rounds']:
+            for row in rnd.get('steps', []):
+                t = by.setdefault(row['step'], dict(done=0, stopped={}, tried_again=0, seconds=[]))
+                if row['result'] == 'done':
+                    t['done'] += 1
+                    t['seconds'].append(row['seconds'])
+                elif row['result'] == 'stopped':
+                    k = row['why'].split(':', 1)[0]
+                    t['stopped'][k] = t['stopped'].get(k, 0) + 1
+            for name, n in rnd.get('tries', {}).items():
+                if n > 1:
+                    by.setdefault(name, dict(done=0, stopped={}, tried_again=0, seconds=[]))['tried_again'] += n - 1
+    return dict(results=results, steps=by)

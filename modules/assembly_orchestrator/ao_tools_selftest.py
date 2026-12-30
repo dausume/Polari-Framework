@@ -311,7 +311,7 @@ check('ONE PLACE only one arm may be in: both arms\' plans take the "dock area" 
       and b5.changer.running is None, (S_one['stuck'], R_one['outcome'], r1, S_cross))
 
 # ---- a plan seen through: screen, run, make safe, resume, under a stated policy
-POLICY = {'refused': 'give_up', 'not-settled': 'resume', 'not-seated': 'resume', 'fault': 'give_up', 'timeout': 'give_up'}
+POLICY = {'refused': 'give_up', 'not-settled': 'resume', 'not-seated': 'resume', 'fault': 'give_up', 'event': 'give_up', 'timeout': 'give_up'}
 QUICK = goal(STEPS, 'drive screw', until=dict(seated_within_s=2.5))
 
 
@@ -402,6 +402,66 @@ check('a WIRE LAY as plan steps (a finished route of robot_mounts\' wire_route: 
       S10['ok'] and [s['kind'] for s in WIRE] == ['move_to', 'path', 'wait', 'path'] and lay_missing and any('terminal' in x for x in lay_missing)
       and R10['outcome']['complete'] and abs(w10.q['a'] - 0.95) < 5e-3 and abs(w10.q['b'] - 0.1) < 5e-3
       and not S10bad['ok'] and 'starts' in S10bad['refused'].get(LAY[0]['name'], ''), (S10, R10['outcome'], lay_missing, S10bad['refused']))
+
+# ---- events: the divergence monitor says the twin is wrong
+from assembly_orchestrator.custom import ao_composite as CO
+ON_EVENT = dict(new_object='stop', object_update='stop', camera_moved='pass', force_mismatch='stop', alignment_mismatch='stop')
+
+
+def with_events(seed, when):
+    a_, wa_, b_, wb_ = two(seed)
+    box = []
+
+    def events():
+        out = [e for t_, e in when if t_ <= a_.arm.now() and e not in box]
+        box.extend(out)
+        return out
+    orch = PL.Orchestrator(on('left', STEPS[:3]) + on('right', STEPS[:3]), 'continue_independent')
+    r = AT.run_plan(orch, {'left': AT.ToolStepper(a_, **ARGS), 'right': AT.ToolStepper(b_, **ARGS)}, lambda: (a_.step(), b_.step()), a_.arm.now, 60.0,
+                    events=events, on_event=ON_EVENT, whose=lambda e: 'right' if e['subject'].startswith('right') else None)
+    return r, a_, b_
+
+
+E1, ea, eb = with_events(81, [(1.0, CO.event('camera_moved', 'cam-2', 1.0, 'its twin camera no longer matches')),
+                              (1.5, CO.event('new_object', 'right cell', 1.5, 'a shape the twin does not hold, near the right dock'))])
+o1 = E1['outcome']
+E2, ea2, eb2 = with_events(83, [(3.5, CO.event('force_mismatch', 'left and right supply', 3.5, 'both drives draw more than the twin predicts'))])
+o2 = E2['outcome']
+check('EVENTS (the divergence monitor: the twin is wrong) stop a device by a stated table, never by a rule built in. A camera that '
+      'moved is answered "pass" here: kept in the record, nothing stops. A new object in the right cell at 1.5 s is answered '
+      '"stop" and concerns the right arm: its move is stopped as an EVENT ("%s"), the arm halted, and the device is barred (its '
+      'later steps are blocked); the left arm finishes its three steps. An event that concerns every device (%s at 3.5 s) stops '
+      'both: the left arm\'s spindle is stopped mid-work. A table that leaves an event kind out is refused'
+      % (o1['stopped'].get('right: to dock', '')[:64], E2['events'][0]['kind']),
+      [e['response'] for e in E1['events']] == ['pass', 'stop'] and o1['stopped'].get('right: to dock', '').startswith('event: new_object')
+      and o1['done'] == ['left: to dock', 'left: drive screw', 'left: release'] and len(o1['blocked']) == 2 and list(E1['barred']) == ['right']
+      and eb.arm.ramp is None and sorted(E2['barred']) == ['left', 'right'] and len(o2['stopped']) == 2
+      and all(v.startswith('event: force_mismatch') for v in o2['stopped'].values()) and ea2.changer.running is None
+      and 'every event kind' in bad(lambda: AT.run_plan(PL.Orchestrator(on('left', STEPS[:1]), 'halt_all'), {'left': AT.ToolStepper(ea, **ARGS)},
+                                                         ea.step, ea.arm.now, 5.0, events=lambda: [], on_event=dict(new_object='stop'))),
+      (E1['events'], o1, E1['barred'], o2, E2['halted_did']))
+
+# ---- runs kept: the records of the runs above, counted
+import json
+RECS = [AT.record('driver and nut runner, screws in place', STEPS, R, dict(ARGS)),
+        AT.record('a jam that stays', STEPS, R3, dict(ARGS)), AT.record('no screw', STEPS, R4, dict(ARGS)),
+        AT.record('screw put in late, seen through', QUICK, V1, dict(ARGS, policy=POLICY, max_rounds=3)),
+        AT.record('no screw ever, seen through', QUICK, V2, dict(ARGS, policy=POLICY, max_rounds=3)),
+        AT.record('refused on paper', STEPS, V4, dict(ARGS, policy=POLICY, max_rounds=3))]
+back = json.loads(json.dumps(RECS))
+TL = AT.tally(back)
+ds = TL['steps']['drive screw']
+check('RUNS ARE KEPT, the stopped ones exactly as the completed ones: six of the runs above as plain data (they survive a round trip '
+      'through JSON unchanged) and counted by step. Results: %s. The step "drive screw" was done %d times (%.2f to %.2f s) and '
+      'stopped %d times, all not-seated; "to driver pocket" failed to settle on %d tries, one of them the try again its step allows '
+      '(every try is a row). Where plans stop, '
+      'and why, is a table, not a memory'
+      % (', '.join('%s %d' % kv for kv in sorted(TL['results'].items())), ds['done'], min(ds['seconds']), max(ds['seconds']), sum(ds['stopped'].values()),
+         TL['steps']['to driver pocket']['stopped']['not-settled']),
+      back == RECS and TL['results'] == {'complete': 2, 'stopped': 2, 'rounds used up': 1, 'refused on paper': 1}
+      and ds['done'] == 3 and ds['stopped'] == {'not-seated': 5} and TL['steps']['to driver pocket']['stopped'] == {'not-settled': 2}
+      and TL['steps']['to driver pocket']['tried_again'] == 1 and RECS[5]['rounds'][0]['refused'] and RECS[3]['rounds'][0]['stop_kinds'] == ['not-seated'],
+      (TL['results'], ds, TL['steps']['to driver pocket']))
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
