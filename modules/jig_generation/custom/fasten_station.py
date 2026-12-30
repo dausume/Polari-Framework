@@ -30,11 +30,10 @@ VERSION = 'jgn-station-1'
 #: mm and degrees unless said; the live JigKnobSet row knobs:STATION@... goes before it
 STATION = dict(fit_gap_mm=0.15, head_gap_mm=0.3, tube_wall_mm=1.6, lug_out_mm=2.4, lug_high_mm=3.0, ledge_mm=3.0, pilot_mm=6.0, wall_mm=2.0,
                lug_deg=60.0, turn_deg=90.0, enter_play_deg=6.0, rim_mm=4.0, shank_across_flats_mm=6.35, guide_gap_mm=0.2, guide_high_mm=26.0,
-               paddle_mm=[56.0, 12.0], arm_miss_mm=3.0, arm_tilt_deg=3.0, catch_extra_mm=0.6, cone_from_axis_deg=30.0, turn_catch_deg=4.0, arm_push_n=20.0, arm_stiffness_n_mm=2.0,
-               # isle's MuJoCo runs of this cone, M6, friction 0.3: did the nose go in
-               entry_runs=[dict(miss_mm=3, tilt_deg=0, push_n=5, stiffness_n_mm=1, home=True), dict(miss_mm=3, tilt_deg=1, push_n=10, stiffness_n_mm=2, home=True),
-                           dict(miss_mm=3, tilt_deg=3, push_n=20, stiffness_n_mm=2, home=True), dict(miss_mm=3, tilt_deg=3, push_n=10, stiffness_n_mm=2, home=False),
-                           dict(miss_mm=4, tilt_deg=3, push_n=20, stiffness_n_mm=2, home=False)], plate_mm=4.0,
+               paddle_mm=[56.0, 12.0], arm_miss_mm=3.0, arm_tilt_deg=2.0, catch_extra_mm=0.6, cone_from_axis_deg=30.0, turn_catch_deg=4.0, arm_push_n=10.0, wedge_tilt_deg=3.0, lug_low_mm=1.0, edge_round_mm=4.0, arm_stiffness_n_mm=2.0,
+               # isle's MuJoCo runs of this very head and dock, M6, friction 0.3, nine ways of error and lean: did the nose go in, every time
+               entry_runs=[dict(miss_mm=3, tilt_deg=2, push_n=10, stiffness_n_mm=2, home=True), dict(miss_mm=3, tilt_deg=1, push_n=5, stiffness_n_mm=2, home=False),
+                           dict(miss_mm=3, tilt_deg=3, push_n=10, stiffness_n_mm=2, home=False), dict(miss_mm=3.5, tilt_deg=2, push_n=20, stiffness_n_mm=2, home=False)], plate_mm=4.0,
                fence_mm=5.0, lug_out_of_size=0.4, lug_high_of_size=0.35, wall_of_size=0.3, lock_peg_of_size=0.5, fence_down_mm=20.0, fence_play_mm=0.2, edge_mm=3.0, left_proud_mm=1.0, tip_gap_mm=0.3, peg_tip_of_size=0.3, peg_gap_mm=0.1,
                peg_push_n=20.0, snout_wall_mm=1.2, drive_screw_mm=12.0, drive_nut_flats_mm=20.4, drive_nut_high_mm=10.8, cap_mm=5.0, follower_mm=4.0,
                friction=0.3, reaction_factor=1.25, material='pla')
@@ -112,9 +111,9 @@ def interface(k, bore_r, size):
     r1 = bore_r + k['tube_wall_mm']
     out, wall = max(k['lug_out_mm'], k['lug_out_of_size'] * size), max(k['wall_mm'], k['wall_of_size'] * size)
     r2 = r1 + out
-    c = max(k['fit_gap_mm'], math.ceil(math.radians(k['arm_tilt_deg']) * k['friction'] * r1 * 100 - 1e-9) / 100.0)
+    c = max(k['fit_gap_mm'], math.ceil(math.radians(k['wedge_tilt_deg']) * k['friction'] * r1 * 100 - 1e-9) / 100.0)
     tall = max(k['lug_high_mm'], k['lug_high_of_size'] * size)
-    pocket = tall + 2 * c
+    pocket = tall + 2 * c + k['lug_low_mm']                              # lugs set lower: a leaning nose still clears the ledge and can turn
     high = k['ledge_mm'] + pocket + k['pilot_mm']
     half = k['lug_deg'] / 2.0
     stop = 180.0 - k['lug_deg'] - k['turn_deg'] - k['enter_play_deg']
@@ -158,7 +157,7 @@ def socket_cuts(k, i, z0=0.0, at=(0.0, 0.0), rot=0.0):
 
 def nose_solids(k, i, z0=0.0, long=None):
     """tube and lugs of a nose hanging from a shoulder at z0; the lugs drawn as put in (at 0 degrees)"""
-    zl = z0 + k['ledge_mm'] + i['gap']
+    zl = z0 + k['ledge_mm'] + i['gap'] + k['lug_low_mm']
     return [_cyl(i['tube_r'], z0 - 0.5, (long or i['nose_long']) + 0.5), _prism(_star(i['lug_r'], i['tube_r'] - 0.5, _lugs(0.0, i['lug_half'])), zl, i['lug_high'])]
 
 
@@ -213,7 +212,7 @@ def catches(k, i, docked, miss, tilt, turn, push=None, stiff=None):
     out = dict(miss_mm=side, turn_deg=k['turn_catch_deg'], tilt_before_it_can_wedge_deg=wedge, tilt_left_when_home_deg=free, slides_down_the_cone=slide,
                cone_deep_mm=cone_deep(k, i) if docked else 0.0)
     out['tilt_across_the_cone_mm'] = math.sin(math.radians(tilt)) * i['nose_long']
-    out['ok'] = (miss <= side if docked else miss + out['tilt_across_the_cone_mm'] <= side) and turn <= k['turn_catch_deg'] and slide
+    out['ok'] = (miss <= side if docked else miss + out['tilt_across_the_cone_mm'] <= side) and turn <= (k['turn_catch_deg'] if tilt <= 1 else 0.0) and slide
     out['tilt_ok'] = tilt <= wedge
     if docked:
         out['sideways_per_push'] = math.tan(math.radians(90.0 - k['cone_from_axis_deg']) - math.atan(mu)) if slide else 0.0
@@ -252,11 +251,16 @@ def dock(k, i):
     past = 0.4                                                          # a little into the bore, so that no two faces lie on each other
     cone = dict(kind='screw-iso7046', d=round(2 * (i['tube_r'] + i['gap'] - past * math.tan(math.radians(k['cone_from_axis_deg']))), 5), L=round(deep + past + 0.5, 5),
                 dk=round(2 * mouth, 5), dk_theo=round(2 * mouth, 5), k=round(deep + past, 5))
+    # the corner between cone and bore rounded, so that a leaning nose slides over it: in steps, never more than the round takes off
+    R_, half = k['edge_round_mm'], math.radians(k['cone_from_axis_deg'])
+    low, tall_ = deep + R_ * math.tan(half / 2.0), R_ * math.sin(half)
+    n_ = max(1, int(math.ceil(tall_ / 0.2)))
+    round_ = [_cyl(i['tube_r'] + i['gap'] + R_ - math.sqrt(R_ ** 2 - (tall_ * j / n_) ** 2), low - tall_ * (j + 1) / n_, tall_ / n_ + 0.05) for j in range(1, n_)]
     way_in = _prism(_star(r_in, i['tube_r'], _lugs(k['turn_deg'], i['lug_half'] + k['enter_play_deg'])), 0.0, deep + 0.5)
     wide = mouth + 1.2
     body = _fuse([_cyl(wide, 0.0, deep + 2.0), _cyl(i['socket_r'], 0.0, foot + k['rim_mm'])] + nose_solids(k, i, foot + k['rim_mm']))
     hole = lock_hole(k, i, True)
-    return dict(spec=_cut(body, [cone, way_in] + socket_cuts(k, i, deep, rot=k['turn_deg']) + [_cyl(i['bore_r'], 0.0, foot + k['rim_mm'] + i['nose_long'] + 1),
+    return dict(spec=_cut(body, [cone, way_in] + round_ + socket_cuts(k, i, deep, rot=k['turn_deg']) + [_cyl(i['bore_r'], 0.0, foot + k['rim_mm'] + i['nose_long'] + 1),
                                                                    _cyl(i['peg'] / 2 + 0.1, 0.0, foot + k['rim_mm'] + 0.1, hole)]),
                 mouth_r_mm=mouth, wide_r_mm=wide, cone_deep_mm=deep, raises_mm=foot + k['rim_mm'], lifts_mm=i['high'] + k['rim_mm'], peg_long_mm=i['high'] + k['rim_mm'] + k['ledge_mm'])
 
@@ -505,13 +509,14 @@ def pin_inserter(manager=None, size_mm='', kind='', pin_d_mm='', pin_long_mm='',
                   push=dict(verdict='unknown' if press is None else 'passes' if press >= F else 'fails', push_n=F, pieces_take_n=press),
                   lock=dict(verdict='passes' if h['pull_n'] >= F * k['reaction_factor'] and h['torque_nm'] >= T * k['reaction_factor'] else 'fails',
                             lifts_n=F, socket_holds_n=h['pull_n'], turning_nm=T, socket_holds_nm=h['torque_nm']))
+    lifts = k['lug_low_mm'] + 2 * i['gap']                               # before its lugs meet the ledge
     order = ('fails', 'unknown', 'passes')
     return dict(ok=True, design=_name(q, 'inserter-' + kind), version=VERSION, head_kind='pin-inserter', holds=kind, pieces=n, piece=dict(d_mm=d, long_mm=long, tip_mm=catch),
                 dock_on=on, stroke_mm=g['stroke_mm'], turns=g['stroke_mm'] / COARSE[k['drive_screw_mm']], drive=dict(
                     screw='printed M%g with its nut (mech-printed-screw, mech-printed-nut)' % k['drive_screw_mm'], bit=printed_bit(manager, k), torque_nm=T, push_n=F),
                 box_mm=dict(across=2 * g['outside_r_mm'], above_the_socket=g['high_mm'], below=g['end_mm']),
                 parts=dict(barrel=dict(spec=g['barrel'], quantity=1), follower=dict(spec=g['follower'], quantity=1)),
-                pieces_at_mm=g['spots'], loads=g['loads_from'], jig_hold_down_n=F * k['reaction_factor'], checks=checks,
+                pieces_at_mm=g['spots'], may_end_proud_mm=lifts, proud_why='the push lifts the head until its lugs meet the ledge: hold it down, or press the last bit home', loads=g['loads_from'], jig_hold_down_n=F * k['reaction_factor'], checks=checks,
                 verdict=min((c['verdict'] for c in checks.values()), key=order.index),
                 grip='a rubber ring or a strip of foam in the snout keeps the pieces from falling: they weigh a tenth of a gram, but no grip is held or tested',
                 routes=dict(hand='load, put it in the socket, turn to the stop, turn the screw until it stops', machine='the same barrel on the arm\'s coupling, its screw '

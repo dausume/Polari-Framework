@@ -38,14 +38,15 @@ c = s6['catches']
 check('the dock is good for the 3 mm it was simulated at, the bare socket for 0.15: only a taught arm may do without', c['dock']['miss_mm'] == 3 and near(c['bare socket']['miss_mm'], 0.15)
       and c['dock']['ok'] and not c['bare socket']['ok'], c)
 ent = lambda **kw: Z.fasten_station(M, size_mm=6, **kw)['checks']['arm_entry']  # noqa: E731
-check('as simulated: 3 mm and 3 degrees go in at 20 N, stick at 10 N; 4 mm sticks; straight, 5 N does on a soft arm', ent()['verdict'] == 'passes' and ent(arm_push_n=10)['simulated'] == 'stuck'
-      and ent(arm_miss_mm=4)['simulated'] == 'stuck' and ent(arm_tilt_deg=0, arm_push_n=5, arm_stiffness_n_mm=1)['verdict'] == 'passes', ent(arm_push_n=10))
-check('what nobody simulated is not passed: a stiff arm, 3 N; turned 5 degrees is refused', ent(arm_stiffness_n_mm=10, arm_push_n=50)['simulated'] == 'not simulated' and ent(arm_stiffness_n_mm=10, arm_push_n=50)[
-    'verdict'] == 'fails' and ent(arm_tilt_deg=0, arm_push_n=3, arm_stiffness_n_mm=1)['verdict'] == 'fails' and ent(arm_turn_deg=5)['verdict'] == 'fails')
+check('as simulated: 3 mm and 2 degrees go in at 10 N; 3 degrees, 3.5 mm or 5 N with a lean are not dependable and do not pass', ent()['verdict'] == 'passes' and all(
+    ent(**a_)['simulated'] == 'stuck' and ent(**a_)['verdict'] == 'fails' for a_ in (dict(arm_tilt_deg=3), dict(arm_miss_mm=3.5), dict(arm_push_n=5))))
+check('what nobody simulated is not passed: a stiff arm; nor a turn of 4 degrees on top of a lean, alone it is', ent(arm_stiffness_n_mm=10, arm_push_n=50)['simulated'] == 'not simulated' and ent(
+    arm_stiffness_n_mm=10, arm_push_n=50)['verdict'] == 'fails' and ent(arm_turn_deg=4)['verdict'] == 'fails' and ent(arm_tilt_deg=0, arm_turn_deg=4)['verdict'] == 'passes' and ent(
+    arm_tilt_deg=0, arm_turn_deg=5)['verdict'] == 'fails')
 check('cone from 14.05 down to the bore at 8.05, 30 degrees from the axis: 6 / tan 30 = 10.39 deep', near(c['dock']['cone_deep_mm'], 6 / math.tan(math.radians(30))))
 own, both = Z.fasten_jig(M, size_mm=6, bore_d_mm=12.6, stations=[12, 50, 78], width_mm=116, edge_in_mm=8.85, sole_mm=12, fence='own-edge', deck='yes'), Z.fasten_jig(
     M, size_mm=6, bore_d_mm=12.6, stations=[12, 50, 78], width_mm=116, edge_in_mm=8.85, sole_mm=12)
-check('an own-edge fence ends 1 mm above the underside of the 12 mm part: 12.3 + 11 = 23.3 high against 44.3', own['jigs'][0]['box_mm'][2] == 23.3 and both['jigs'][0]['box_mm'][2] == 44.3)
+check('an own-edge fence ends 1 mm above the underside of the 12 mm part: 13.3 + 11 = 24.3 high against 45.3', own['jigs'][0]['box_mm'][2] == 24.3 and both['jigs'][0]['box_mm'][2] == 45.3)
 check('a 25 N lift at the far row needs 4.7 kg in the middle', near(own['hold_down']['weight_kg'], 25 * 107.15 / 58 / 9.81))
 A = dict(size_mm=6, bore_d_mm=12.6, stations=[12, 50, 78, 97], width_mm=116, edge_in_mm=8.85, sole_mm=12)
 j = Z.fasten_jig(M, **A)
@@ -61,9 +62,9 @@ check('refused: no size, a pin too thick for the station, a pin without its leng
 check('design named by hash, the same every time', s6['design'] == Z.fasten_station(M, size_mm=6, bore_d_mm=12.6)['design'] != Z.fasten_station(M, size_mm=8)['design'])
 
 dr = Z.drill_adapter(M, size_mm=6, bore_d_mm=12.6, hand_miss_mm=3, hand_tilt_deg=2)
-check('drill sleeve: the bit ends 1 mm above a sunk head that is home, 26 + 12.3 - 1 = 37.3 mm out of the chuck, 16.3 more through the dock; one turn is left',
-      near(dr['bit']['out_of_chuck_mm']['jig'], 37.3) and near(dr['bit']['out_of_chuck_mm']['dock'], 53.6) and near(dr['lets_go']['turns_left'], 1.0), dr['bit'])
-check('a hand 3 mm off and 2 degrees tilted, pushing 20 N, finds the dock, not the bare socket', dr['hand_entry']['dock'] and not dr['hand_entry']['bare_socket'], dr['hand_entry'])
+check('drill sleeve: the bit ends 1 mm above a sunk head that is home, 26 + 13.3 - 1 = 38.3 mm out of the chuck, 17.3 more through the dock; one turn is left',
+      near(dr['bit']['out_of_chuck_mm']['jig'], 38.3) and near(dr['bit']['out_of_chuck_mm']['dock'], 55.6) and near(dr['lets_go']['turns_left'], 1.0), dr['bit'])
+check('a hand 3 mm off and 2 degrees tilted, pushing 10 N, finds the dock, not the bare socket', dr['hand_entry']['dock'] and not dr['hand_entry']['bare_socket'], dr['hand_entry'])
 from mech.custom.assembly_geometry import Worker, freecad_available  # noqa: E402
 ok, why = freecad_available()
 if not ok:

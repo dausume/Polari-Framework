@@ -53,8 +53,8 @@ Each runs as a solution named `jgn-run-*`.
 - `jgn-fasten-station`, `jgn-fasten-jig`, `jgn-pin-inserter` (`custom/fasten_station.py`): one two-lug socket at every screw of a jig, for hand and
   robot alike. A guide bush goes in by hand; a dock with a catching cone is added to the same socket for a robot; an inserter for two
   pegs or one pin fits either. Tightening turns the lock further shut; the stop fixes the angle; a peg with a loop locks it for undoing.
-  - The dock's cone runs down to the bore (isle's MuJoCo runs: a shorter one leaves a flat ring the nose lands on). Seen to work: 3 mm of miss straight
-    with 5 N on a soft arm, 3 mm and 3 degrees with 20 N on 2 N/mm; not 4 mm, not 10 N with 3 degrees. Anything not simulated does not pass.
+  - The dock's cone runs down to the bore (isle's MuJoCo runs: a shorter one leaves a flat ring the nose lands on). Good for 3 mm of miss and 2 degrees
+    of lean with a 10 N push on an arm giving 2 N/mm. Not for 3 degrees, 3.5 mm, or 5 N with any lean. Anything not simulated does not pass.
   - `fence=own-edge` keeps clear of a wider part below; a middle part goes on first, while a side is free. No jig locates in a screw's hole.
   - `jgn-drill-sleeve`: the same nose riding on the bit of any hand drill. The bit slides out of the screw 1 mm before it is home, so the
     drill never tightens a printed screw; the last turn is by hand. With a test plan: does the dock help a hand?
