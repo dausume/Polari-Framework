@@ -365,8 +365,9 @@ check('a wall round a thread as a thick ring: split at 25 MPa between layers ove
 print('== turning a screw to its grain ==')
 ck = SC.screw_clocking(M, d_mm=8, steady='no', file='yes')
 S_, _w, _y = PL.grain(M, '')
-check('the turn is worth nothing to a pull and shear in the layer over shear between them (25.5 / 22.1 = 1.154) to a side push',
-      near(ck['turn_is_worth']['side_push'], 25.5 / 22.1 - 1, 1e-6) and len({round(r_['pull_mpa'], 9) for r_ in ck['turns']}) == 1)
+check('the turn is worth nothing to a pull; to a side push at least 25.5 / 22.1 - 1 = 15 % (one product, fitted) and at most what the '
+      'lowest tested shear between layers, 14.5, makes of it: 25.5 x 26.1 / 30.7 / 14.5 - 1 = 50 %',
+      near(ck['turn_is_worth']['side_push_one_product'], 25.5 / 22.1 - 1, 1e-6) and near(ck['turn_is_worth']['side_push'], 25.5 * 26.1 / 30.7 / 14.5 - 1, 1e-6) and len({round(r_['pull_mpa'], 9) for r_ in ck['turns']}) == 1)
 check('two slots, pegs in first, then the nut: 0.15 mm of play over a 16 mm head is 0.54 degrees and costs the side push nothing to '
       'speak of; turning the screw instead, 0.1 mm of height is 28.8 degrees and the slots come round every 0.625 mm',
       near(ck['nut_tightened']['axis_off_by_at_most_deg'], math.degrees(math.asin(0.15 / 16))) and ck['nut_tightened'][
@@ -409,6 +410,10 @@ def _call(ref_):
 check('every analysis (%d) resolves and takes the inputs it lists' % len(S.SEED_ANALYSES), all(
     set(json.loads(a_['params_json'])) <= set(inspect.signature(_call(a_['callable_ref'])).parameters)
     | (set(F._SAY) | {'material_ref', 'material_condition'} if a_['name'] == 'mech-bit-holder-check' else set())
-    for a_ in S.SEED_ANALYSES) and len(S.SEED_ANALYSES) == len(S.SEED_SOLUTIONS) == 13)
+    for a_ in S.SEED_ANALYSES) and len(S.SEED_ANALYSES) == len(S.SEED_SOLUTIONS) == 14)
+ps_ = PL.print_strategies(M, plain_printer='yes', patent_free='yes')['strategies']
+check('strategies: the ones to use come first, none that a patent is given as standing on when asked so, every one with its source',
+      ps_[0]['advice'].startswith('use') and ps_[-1]['advice'].startswith('avoid') and not any(x_['patent'] for x_ in ps_)
+      and all(x_['source'] for x_ in ps_) and len(ps_) == 9, [x_['strategy'] for x_ in ps_])
 print('%d/%d checks passed' % (_n - _bad, _n))
 sys.exit(1 if _bad else 0)

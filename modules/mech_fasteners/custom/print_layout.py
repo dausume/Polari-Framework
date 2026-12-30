@@ -33,7 +33,13 @@ def grain(manager, plastic=''):
     else:
         note = 'its own strength across the layers'
     k = min(1.0, float(mine) / T['layers'])
-    return {a: v * k for a, v in T.items()}, dict(whose=_g(full, 'name'), scaled_by=k, why=note), None
+    out = {a: v * k for a, v in T.items()}
+    # shear between layers: its own test, else the lowest anybody measured (a fitted figure is no test)
+    sh = _j(_g(own, 'strengths_json')).get('shear_between_layers') if own is not None else None
+    low = [(float(_j(_g(r, 'strengths_json'))['shear_between_layers']), _g(r, 'name')) for r in rows if _j(_g(r, 'strengths_json')).get('shear_between_layers')]
+    shear, whose = (float(sh), plastic) if sh is not None else min(low)
+    out['shear_between'] = shear if sh is not None else min(shear, out['shear_between'])
+    return out, dict(whose=_g(full, 'name'), scaled_by=k, why=note, shear_between_layers_from=whose), None
 
 
 def limits(manager, K, plastic, steady, years, warm):
@@ -99,6 +105,21 @@ def print_lay(manager=None, points='', faces='', pattern='', steady='', tilt='',
                 not_modelled=['stresses not given, and peaks at corners', 'which way needs supports (say which faces it can lie on)',
                               'the outline\'s own strands at an edge (pattern outline takes them as following the pull)',
                               'steady pressing: taken as pulling'])
+
+
+def print_strategies(manager=None, acts_on='', plain_printer='', patent_free='', **_):
+    """analysis mech-print-strategies"""
+    out = []
+    for r in _rows(manager, 'MechPrintStrategy'):
+        g = _j(_g(r, 'gain_json'))
+        if (acts_on and _g(r, 'acts_on') not in (acts_on, 'any')) or (_yes(plain_printer, False) and _g(r, 'plain_printer') != 'yes') or (
+                _yes(patent_free, False) and _g(r, 'patent')):
+            continue
+        out.append(dict(strategy=_g(r, 'name'), what=_g(r, 'display_name'), change=g.get('change'), test=g.get('test'), costs=_g(r, 'costs'),
+                        plain_printer=_g(r, 'plain_printer'), patent=_g(r, 'patent'), advice=_g(r, 'advice'), source=_g(r, 'source')))
+    out.sort(key=lambda r: ('use try avoid'.split().index(r['advice'].split(':')[0].split()[0]), -(r['change'] or 0.0)))
+    return dict(ok=True, strategies=out, basis='each gain as its own paper measured it, on its own plastic and printer: gains do not add up or carry '
+                                               'over; a test bar of the filament at hand settles it')
 
 
 def print_angle_curve(manager=None, plastic='', steady='', years='', warmest_c='', rule='', **_):

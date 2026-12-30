@@ -13,6 +13,8 @@ MOLINA = 'Molina et al. 2018, Materia 23(2) (doi 10.1590/S1517-707620180002.0412
 ERALIEV = 'Eraliev et al. 2022, Applied Sciences 12, 3001 (doi 10.3390/app12063001), figure 2, CC BY'
 PASTOR = 'Pastor-Artigues et al. 2020, Materials 13, 15, table 5, CC BY (the lowest of its shapes; see core material pla)'
 
+CAMINERO = 'Caminero et al. 2019, Polymers 11, 799 (doi 10.3390/polym11050799), tables 3 and 5, CC BY'
+
 
 def _knob(default, meaning, basis):
     return {'default': default, 'meaning': meaning, 'basis': basis}
@@ -44,6 +46,12 @@ SEED_PLASTICS = [
         ('', '', 47.7, 35.8, 30.7, 25.5, 22.1, 0.8, [44.5, 46.6, 41.8, 39.1, 37.9, 37.5, 35.1], [49.5, 45.2, 42.4, 36.3, 34.6, 29.4, 30.9]),
         ('-overlapped', ', lines overlapped by 0.05 mm', 48.8, 38.9, 34.1, 29.4, 23.6, 0.75, [46.6, 47.4, 48.1, 44.5, 41.4, 40.4, 38.7],
          [49.8, 48.9, 45.0, 38.6, 36.4, 35.6, 34.5]))] + [
+    _plastic('mpp-pla-%s' % n, p, dict(pull_flat=a, pull_edge=b, pull_standing=c, shear_between_layers=t), CAMINERO, 5, prints=dict(
+        layer_mm=0.12, nozzle_mm=0.4, nozzle_c=210, infill_pct=100, printer='BQ WitBox'), missing=['crushing', 'time to break under steady '
+                                                                                                     'load'],
+        notes='Shear between layers tested on short bars (ASTM D2344), %s.' % w)
+    for n, p, a, b, c, t, w in (('smartfil', 'Smartfil PLA', 49.5, 66.5, 26.1, 14.5, '14.5 +- 0.61 MPa'),
+                                ('smartfil-3d850', 'Smartfil PLA 3D850', 52.9, 67.3, 27.8, 14.8, '14.8 +- 0.74 MPa'))] + [
     _plastic('mpp-pla-bcn3d', 'BCN3D PLA', dict(crush_flat=26.87), PASTOR, 6, prints=dict(layer_mm=0.1, infill_pct=90, nozzle_c=205),
              missing=['pull', 'shear', 'time to break under steady load']),
     _plastic('mpp-pla-molina', 'PLA, product not named', {}, MOLINA, 1, creep=[
@@ -139,7 +147,56 @@ SEED_RULES = [dict(
             'test pieces that would replace borrowed figures', 'each fits a 116 x 116 x 115 mm printer')}),
     basis='printed_screw; ' + ERALIEV, is_prior=True, provenance_id=PROV, notes='')]
 
-SEEDS = {'MechPrintedPlastic': SEED_PLASTICS, 'MechPrintedScrewTest': SEED_TESTS, 'MechPrintedScrewRule': SEED_RULES}
+
+def _way(name, display, how, acts, gain, costs, printer, advice, source, patent='', notes=''):
+    return dict(name='mps-' + name, display_name=display, how=how, acts_on=acts, gain_json=json.dumps(gain), costs=costs,
+                plain_printer=printer, patent=patent, advice=advice, source=source, is_prior=False, provenance_id=PROV, notes=notes)
+
+
+def _g(a, b, test, unit='mpa'):
+    return {'from_' + unit: a, 'to_' + unit: b, 'change': round(b / a - 1.0, 3), 'test': test}
+
+
+_FLEX = 'Kuznetsov et al. 2018, Polymers 10, 313 (doi 10.3390/polym10030313), CC BY'
+_DESK = 'Kuznetsov et al. 2019, Materials 12, 2071 (doi 10.3390/ma12132071), CC BY'
+SEED_STRATEGIES = [
+    _way('strands-along-pull', 'Lay the part so the pull runs along the strands', 'Turn the part on the bed, and the line direction in the '
+         'slicer, until the pull at its critical point runs along the lines (mech-print-lay finds the way).', 'any',
+         _g(26.1, 49.5, 'pulled standing against flat'), 'sometimes supports, or the part in two pieces', 'yes', 'use: the largest gain there '
+         'is, for nothing', CAMINERO),
+    _way('screws-lying', 'Print screws and pegs lying down', 'Axis in the bed\'s plane, solid, lines along the axis.', 'any',
+         _g(710.0, 3100.0, 'M12 bolts tightened until they broke, weakest pieces', 'n'), 'a rougher thread on the underside', 'yes', 'use',
+         ERALIEV),
+    _way('wide-lines', 'Wider lines at the same layer height', 'A 0.8 mm nozzle, or lines much wider than high (nozzle over layer height 2 to '
+         '4).', 'across layers', _g(50.8, 66.8, 'bending of standing tubes, 0.4 against 0.8 mm nozzle, 0.2 mm layers'), 'coarser detail; '
+         'threads need the fine nozzle', 'yes', 'use on plates and drawers', _FLEX),
+    _way('thin-layers', 'Thinner layers', '0.1 mm in place of 0.2 mm with a 0.4 mm nozzle.', 'across layers', _g(50.8, 59.9, 'bending of '
+         'standing tubes'), 'twice the time', 'yes', 'use on small parts that must stand, such as threads', _FLEX),
+    _way('line-overlap', 'Lines overlapped by 0.05 mm', 'Line distance a sixteenth less than line width (0.75 for 0.80 mm), or a few percent '
+         'more flow.', 'across layers', _g(30.9, 34.5, 'bars pulled standing'), 'about 5 % more plastic', 'yes', 'use', LI),
+    _way('hot-no-fan', 'Hotter nozzle, fan off', '250 C with no fan in place of 210 C with full fan.', 'across layers',
+         dict(from_n=1026.0, to_n=1596.0, change=0.556, test='a printed part; four other shapes gave -13, +53, +64 and +32 %'),
+         'overhangs droop; one shape got weaker', 'yes', 'try on plain shapes; the boxes of the filaments on hand say 230 C at most', _DESK),
+    _way('extra-flow-where-needed', 'Hotter, no fan and up to 130 % flow only where it is critical', 'Settings changed by height in the '
+         'slicer.', 'across layers', _g(1026.0, 2139.0, 'the same printed part', 'n'), 'some percent more plastic, swollen faces there', 'yes',
+         'try', _DESK),
+    _way('stitching', 'Plugs of plastic across the layers', 'Short channels left through several layers and filled by the nozzle.', 'across '
+         'layers', _g(6.77, 24.65, 'bars pulled standing, against 60 % infill'), '14 % more time; 6 % weaker along the strands; not in thin '
+         'walls', 'with scripts', 'try later: against part infill, not against solid', 'J. Manuf. Mater. Process. 2025, 9, 97, CC BY',
+         patent='a 2018 application (US 2018/0311891) is given as abandoned; US 10,471,702 on filling gaps under a sealed nozzle as in force to '
+                '2037: check first'),
+    _way('brick-layers', 'Walls offset by half a layer, like bricks', 'Every other wall printed half a layer higher.', 'across layers',
+         dict(from_mpa=18.25, to_mpa=22.28, change=0.221, test='0.28 mm layers; at 0.16 mm layers no gain (-1 %)'), 'post-processing scripts',
+         'with scripts', 'avoid: patents are given as in force, and the gain vanished with thin layers', 'J. Manuf. Mater. Process. 2024, 8, 295, '
+         'CC BY', patent='US 11,813,789 and US 11,331,848, given as in force to 2040'),
+    _way('tilt-45', 'Tilting the part 45 degrees on the bed', 'The part stands on supports at 45 degrees.', 'across layers',
+         _g(49.5, 36.3, 'pull at 45 degrees to the layers against along them'), 'supports, time', 'yes', 'avoid as a cure: it only trades; under '
+         '30 degrees keeps most of the strength', LI, notes='At part infill a 45 degree bar was the weakest of all (doi 10.3390/engproc2026157045).'),
+    _way('annealing', 'Baking the printed part', 'About 100 C in packed salt for hours.', 'across layers', _g(30.05, 30.01, 'bars pulled '
+         'standing'), 'an oven; parts shrink 1 to 2 % and swell in height', 'yes', 'avoid for this: no gain across the layers (it does '
+         'raise impact strength), and threads lose their fit', 'Materials 2026, 19, 4977 (doi 10.3390/ma19234977), CC BY')]
+
+SEEDS = {'MechPrintStrategy': SEED_STRATEGIES, 'MechPrintedPlastic': SEED_PLASTICS, 'MechPrintedScrewTest': SEED_TESTS, 'MechPrintedScrewRule': SEED_RULES}
 
 _COMMON = {'plastic': 'MechPrintedPlastic (blank = the lowest of every figure held)', 'way': 'lying | standing',
            'walls': 'lines round the infill (99 = solid)', 'infill': '0 to 1', 'gap_mm': 'gap on the diameter',
@@ -185,4 +242,8 @@ ANALYSES = [
         'd_mm': 'thread size', 'pitch_mm': 'blank = coarse', 'area_mm2': 'area of the weak section between layers', 'count': 'screws or pegs '
         'through it', 'steady': 'yes (default) | no', 'plastic': 'MechPrintedPlastic', 'rule': 'MechPrintedScrewRule'},
      'Screws printed lying, driven across a part\'s layers to hold them together: what the section takes with and without them, the '
-     'plastic their holes remove counted.')]
+     'plastic their holes remove counted.'),
+    ('mech-print-strategies', 'print_layout:print_strategies', {
+        'acts_on': 'across layers | along strands | round holes (blank = all)', 'plain_printer': 'yes: only what an ordinary printer does',
+        'patent_free': 'yes: leave out what a patent is given as standing on'},
+     'Ways of using or getting round the grain of a print, by the gain somebody measured, with cost, equipment, patents and advice.')]

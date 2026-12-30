@@ -13,3 +13,4 @@ from mech_fasteners.objects.fastener.MechFastenerGenerator import MechFastenerGe
 from mech_fasteners.objects.fastener.MechPrintedPlastic import MechPrintedPlastic  # noqa: F401
 from mech_fasteners.objects.fastener.MechPrintedScrewRule import MechPrintedScrewRule  # noqa: F401
 from mech_fasteners.objects.fastener.MechPrintedScrewTest import MechPrintedScrewTest  # noqa: F401
+from mech_fasteners.objects.fastener.MechPrintStrategy import MechPrintStrategy  # noqa: F401

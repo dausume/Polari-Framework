@@ -1062,6 +1062,7 @@ FEATURE_IMPORT_BLOCKS = (
         ('mech_fasteners.mech_fasteners_basis', (
             'MechDriveGeometry', 'MechCutterGeometry', 'MechScrewBuild', 'MechToolBit', 'MechBitShank', 'MechBitHolder',
             'MechFastenerGenerator', 'MechPrintedPlastic', 'MechPrintedScrewRule', 'MechPrintedScrewTest',
+            'MechPrintStrategy',
             'MECH_FASTENERS_CLASSES',
         )),
         ('mech_fasteners.mech_fasteners_seed', ('MECH_FASTENERS_SEED_PAIRS',)),

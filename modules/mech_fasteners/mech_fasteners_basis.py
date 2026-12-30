@@ -5,7 +5,9 @@ The INDEX of mech_fasteners rows: classes live one-per-file under objects/fasten
 """
 from mech_fasteners.objects.fastener import (MechDriveGeometry, MechCutterGeometry, MechScrewBuild,  # noqa: F401
                                              MechToolBit, MechBitShank, MechBitHolder, MechFastenerGenerator,
-                                             MechPrintedPlastic, MechPrintedScrewRule, MechPrintedScrewTest)
+                                             MechPrintedPlastic, MechPrintedScrewRule, MechPrintedScrewTest,
+                                             MechPrintStrategy)
 
 MECH_FASTENERS_CLASSES = [MechDriveGeometry, MechCutterGeometry, MechScrewBuild, MechToolBit, MechBitShank, MechBitHolder,
-                          MechFastenerGenerator, MechPrintedPlastic, MechPrintedScrewRule, MechPrintedScrewTest]
+                          MechFastenerGenerator, MechPrintedPlastic, MechPrintedScrewRule, MechPrintedScrewTest,
+                          MechPrintStrategy]

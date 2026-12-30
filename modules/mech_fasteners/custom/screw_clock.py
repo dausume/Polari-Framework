@@ -66,6 +66,9 @@ def screw_clocking(manager=None, d_mm='', pitch_mm='', side_n='', slots='', patt
         return dict(ok=False, refusal=str(e))
     rows = [dict(turn_deg=a, side_mpa=turned(T, a, pattern)[0], pull_mpa=turned(T, a, pattern)[1]) for a in range(0, 91, 15)]
     best, worst = max(r['side_mpa'] for r in rows), min(r['side_mpa'] for r in rows)
+    full = next(r for r in _rows(manager, 'MechPrintedPlastic') if _j(_g(r, 'strengths_json')).get('shear_in_layer'))
+    q_ = _j(_g(full, 'strengths_json'))
+    one = q_['shear_in_layer'] / q_['shear_between_layers'] - 1.0
     slots = int(_f(slots) or K['rim_slots'])
     if slots < 1:
         return dict(ok=False, refusal='a head needs at least one slot')
@@ -85,7 +88,10 @@ def screw_clocking(manager=None, d_mm='', pitch_mm='', side_n='', slots='', patt
     peg, gives = min((v, k) for k, v in ways.items())
     wall = R - pd / 2.0 - s['recess']['s'] / P.SQ3
     out = dict(ok=True, size='M%gx%g' % (d, p), pattern=pattern, load=how['load'], turns=rows,
-               turn_is_worth=dict(side_push=best / worst - 1.0, pull=0.0, what='gain of the best turn over the worst'),
+               turn_is_worth=dict(side_push=best / worst - 1.0, side_push_one_product=one, pull=0.0, what='gain of the best turn over the '
+                                  'worst. side_push sets the lowest shear between layers anybody tested against another product\'s shear in '
+                                  'the layer: the most it may be; side_push_one_product takes both from the one product they were fitted '
+                                  'for: the least. No plastic has both tested'),
                nut_tightened=dict(how='set the screw, push the pegs in, tighten the nut', axis_off_by_at_most_deg=play,
                                   keeps_of_side_strength=kept(play), needs='a nut that can be reached and turned'),
                screw_tightened=dict(how='the nut cannot turn: the screw must come to rest just where its slots meet the holes',

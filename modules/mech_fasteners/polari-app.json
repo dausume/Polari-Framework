@@ -45,7 +45,8 @@
    "objects/fastener/MechFastenerGenerator",
    "objects/fastener/MechPrintedPlastic",
    "objects/fastener/MechPrintedScrewRule",
-   "objects/fastener/MechPrintedScrewTest"
+   "objects/fastener/MechPrintedScrewTest",
+   "objects/fastener/MechPrintStrategy"
   ],
   "basis": [
    "mech_fasteners_basis"
@@ -82,7 +83,8 @@
   "MechFastenerGenerator",
   "MechPrintedPlastic",
   "MechPrintedScrewRule",
-  "MechPrintedScrewTest"
+  "MechPrintedScrewTest",
+  "MechPrintStrategy"
  ],
  "imports": [
   [
@@ -98,6 +100,7 @@
     "MechPrintedPlastic",
     "MechPrintedScrewRule",
     "MechPrintedScrewTest",
+    "MechPrintStrategy",
     "MECH_FASTENERS_CLASSES"
    ]
   ],
