@@ -46,3 +46,10 @@ PYTHONPATH=.:modules python3 -m mathshapes.pot_transparency_selftest   # on the 
 Conformance: `pol modules conform mathshapes`
 
 <!-- generated from polari-app.json by `pol modules manifests readme`; edit freely — the generator never overwrites a README without this marker -->
+
+## Text, pictures and patterns on a part (`custom/surface_relief.py`)
+
+Dustin 2026-12-30. A configuration names surfaces, designs (layers of text, image, pattern and clear, each raised or sunk by its depth) and which design
+goes where; `check()` says what cannot be printed or does not fit, `put()` sews the designs into a closed part's flat faces. Curved faces are not done.
+
+    PYTHONPATH=.:.. python3 -m mathshapes.surface_relief_selftest
