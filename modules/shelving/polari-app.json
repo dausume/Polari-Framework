@@ -63,6 +63,8 @@
    "microfactory_jig_lift_selftest",
    "microfactory_rating_selftest",
    "microfactory_tool_press_selftest",
+   "printed_unit_selftest",
+   "printed_unit_tools_selftest",
    "shelving_gridfinity_selftest",
    "shelving_selftest"
   ],
@@ -74,6 +76,7 @@
    "custom/microfactory_jig_lift",
    "custom/microfactory_rating",
    "custom/microfactory_tool_press",
+   "custom/printed_unit",
    "custom/remote/hf_transit_job",
    "custom/shelving_gridfinity",
    "custom/shelving_records",

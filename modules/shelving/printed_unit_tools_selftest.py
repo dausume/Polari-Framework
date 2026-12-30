@@ -1,0 +1,88 @@
+"""Selftest: the printed unit held to the two printers Dustin named (Prusa CORE One and Voron 0.2, 2026-12-30), through
+mech.custom.fab_constraints and the printers' real seeded rows.  From modules/: python -m shelving.printed_unit_tools_selftest"""
+import contextlib
+import importlib
+import io
+import sys
+import types
+
+from shelving.custom import printed_unit as P
+
+ok = []
+
+
+def check(name, cond, info=''):
+    ok.append(bool(cond))
+    print('%s %s%s' % ('PASS' if cond else 'FAIL', name, '' if cond else '  -> %s' % (info,)))
+
+
+def bad(fn):
+    try:
+        fn()
+    except ValueError as exc:
+        return str(exc)
+    return ''
+
+
+F = importlib.import_module('mech.custom.fab_constraints')
+rows = {'ManufacturingCapability': {}, 'ManufacturingLimit': {}}
+with contextlib.redirect_stdout(io.StringIO()):
+    pairs = importlib.import_module('voron.voron_capability_seed').voron_capability_seed_pairs() + importlib.import_module('shopprofiles.shopprofiles_seed').shopprofiles_seed_pairs()
+for name, cls, rs in pairs:
+    if name in rows:
+        rows[name].update({r['name']: types.SimpleNamespace(**r) for r in rs})
+M = types.SimpleNamespace(objectTables=rows)
+V, C = 'voron-0.2-fdm', 'novalabs-prusa-core-one-fdm'
+# margins: 2 mm at each side of the bed (this selftest's choice); 5 mm of height on the Voron, whose usable height is 115 mm with one
+# common hotend (seller's listing of the LDO V0.2R1 kit, matterhackers.com, read 2026-12-30)
+MARGIN = {V: dict(x=4, y=4, z=5), C: dict(x=4, y=4, z=0)}
+both = F.common(M, [V, C], 'pla', MARGIN)
+check('THE TOOLS SET THE LIMITS: for %s and %s together a part has %s mm, a nozzle of %g mm; the CORE One alone would allow %s. What a tool does not state is named: %s'
+      % (V, C, both['room_mm'], both['limits']['nozzle_diameter']['value'], F.common(M, [C], 'pla', MARGIN)['room_mm'], '; '.join(both['gaps'])),
+      both['room_mm'] == (116.0, 116.0, 115.0) and both['limits']['nozzle_diameter']['value'] == 0.4 and F.common(M, [C], 'pla', MARGIN)['room_mm'] == (246.0, 216.0, 270.0)
+      and both['gaps'] == ['%s states no material it can work' % V] and both['uncited'] == [], both)
+
+rows['ManufacturingCapability']['odd'] = types.SimpleNamespace(name='odd')
+L = lambda key, value, group='dimension', **k: rows['ManufacturingLimit'].__setitem__('odd:' + key, types.SimpleNamespace(**dict(dict(
+    name='odd:' + key, capability_ref='odd', group=group, key=key, kind='value', value=value, unit='mm', basis='cited', source='selftest'), **k)))
+L('build_x', 100.0), L('build_y', 400.0), L('min_wall', 1.2, 'scale')
+part = F.common(M, [V, 'odd'], 'pla', dict(MARGIN, odd=dict(x=0, y=0, z=0)))
+L('build_z', 300.0)
+whole = F.common(M, [C, 'odd'], 'pla', dict(MARGIN, odd=dict(x=0, y=0, z=0)))
+check('A TOOL WITHOUT A HEIGHT GIVES NO ENVELOPE (fits: %s, never yes); with one, a long narrow bed and the CORE One leave %s, turned a quarter; a wall limit only one states is '
+      'kept and the other named' % (F.fits(part, (10, 10, 10)), whole['room_mm']),
+      part['room_mm'] is None and F.fits(part, (10, 10, 10)) is None and whole['room_mm'] == (246.0, 100.0, 270.0) and F.fits(whole, (90, 240, 5)) is True
+      and F.fits(whole, (110, 110, 5)) is False and whole['limits']['min_wall']['value'] == 1.2 and '%s does not state min_wall' % C in whole['gaps']
+      and 'no ManufacturingCapability' in bad(lambda: F.common(M, ['none'], 'pla', {})) and 'margins' in bad(lambda: F.common(M, [V], 'pla', {})), (part, whole))
+
+T = dict(strength=dict(ratio=1.25, worse='low'), size_error=dict(ratio=1.5, worse='high'))
+a, b, c = dict(strength=40.0, size_error=.2), dict(strength=35.0, size_error=.25), dict(strength=20.0, size_error=.2)
+e = [F.equivalent({'one': a, 'two': x}, T) for x in (b, c, dict(strength=35.0))]
+check('SEVERAL WAYS TO MAKE ONE PART: within the stated ratios they are equivalent and the design counts on the WORST of them (%s); half the strength is not '
+      '(%s); a figure not known leaves it open' % (e[0]['design_for'], e[1]['apart'][0]),
+      [x['verdict'] for x in e] == ['equivalent', 'not equivalent', 'not known'] and e[0]['design_for'] == dict(strength=35.0, size_error=.25)
+      and e[2]['design_for']['size_error'] is None and 'no tolerance' in bad(lambda: F.equivalent({'one': a, 'two': dict(b, mass=1)}, T)), e)
+
+# the unit for both printers: two drawers, M8. Planning figures from econ, 2026-12-30: 1.4 MPa along and 0.7 across the layers, the 10-year value of a
+# power law through three breaking times (Molina 2018, CC BY: 723 h at 10 MPa, 53 h at 20, 1.1 h at 30; 30 C) halved, and halved again across.
+# Not proven, and NOT a figure for the filaments Dustin has. No modulus after long load is held from an open source: the sag stays open.
+PLAN = dict(along_mpa=1.4, across_mpa=0.7, e_long_mpa=None, source='econ 2026-12-30, planning only, from Molina 2018 (CC BY)')
+SMALL = dict(inside_w=82.4, inside_d=73.6, inside_h=44, drawers=2, drawer_wall=2.4, drawer_floor=4, drawer_front=4, tail=30, flange_out=5, flange_t=9, bearing=12,
+             play_side=.4, play_up=.3, side_t=14, land_t=9, plate_t=6, back_t=5, foot=40, foot_lap=50, foot_t=7, screw_d=8, screw_pitch=1.25, base_screws_rear=2, screw_wall=3,
+             side_print='standing')
+u = P.unit(**SMALL)
+s, k, m = P.sizes(u), P.checks(u, 1.0, PLAN), P.masses(u)
+flat = P.against(P.unit(**dict(SMALL, side_print='lying')), both['room_mm'], 1.0, PLAN)
+check('ONE UNIT FOR BOTH PRINTERS: every part fits, two drawers of 82 x 74 x 44 mm inside, at most %.2f kg of steel each, %.0f x %.0f x %.0f mm and a %g mm foot, %.2f kg of PLA; '
+      'nothing held speaks against it, the sag is open. With the sides printed lying one thing does: %s' % (P.loads(u)['contents_kg'], s['width'], s['depth'], s['height'],
+                                                                                                     u['foot'], sum(m.values()) + m['drawer'], flat),
+      P.against(u, both['room_mm'], 1.0, PLAN) == [] and all(F.fits(both, size) for _, size in P.parts(u).values()) and k['stands']['value'] > 1.5
+      and k['floor sag']['verdict'] == 'open' and len(flat) == 1 and flat[0].startswith('groove stress'), P.against(u, both['room_mm'], 1.0, PLAN))
+for name, (n, size) in P.parts(u).items():
+    print('  %d x %-7s %.0f x %.0f x %.0f mm' % (n, name, *size))
+for name, v in k.items():
+    print('  %-20s %-11s %s' % (name, v['verdict'], v['what'] if v['value'] is None else '%.3g %s' % (v['value'], v['unit'])))
+L_ = P.loads(u)
+print('  open drawer: front %.0f N, tail %.0f N' % (L_['front_n'], L_['rear_n']))
+print('%d/%d checks passed' % (sum(ok), len(ok)))
+sys.exit(0 if all(ok) else 1)

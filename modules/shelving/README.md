@@ -39,3 +39,15 @@ These are seeded in `shelving_seed.py` and run as `shelving-run-*` solutions.
 There are no pages yet. A page would list `ShelvingDesign` rows by `design`, newest revision first. For one revision
 it would show the interior, cost, stowage and load-check rows, plus the option study as a table sorted by tier and
 rank, with the not-evaluated options listed separately. It only needs the module's CRUDE reads.
+
+## The all-printed drawer unit (`custom/printed_unit.py`)
+
+Dustin 2026-12-30: a small unit for nuts and bolts, or a jewelry box, every part and screw printed PLA; it must stand with a
+drawer full of steel bolts, and a drawer pulled all the way out stays in. Forces only, before anything is drawn: a drawer taken
+as solid steel, tipping at the worst fill, sag, and steady stresses against a planning figure the caller states with its source
+(15 MPa is a failure held here). A stress is `ruled out`, `over plan` or `within plan`, never `ok`; without a modulus after long
+load the sag is `open`. Each part must fit every printer chosen
+(`mech.custom.fab_constraints.common`; Prusa CORE One and Voron 0.2 in `printed_unit_tools_selftest`).
+
+    PYTHONPATH=.:.. python3 -m shelving.printed_unit_selftest
+    PYTHONPATH=.:.. python3 -m shelving.printed_unit_tools_selftest

@@ -1,0 +1,81 @@
+"""Selftest of shelving.custom.printed_unit (the all-printed drawer unit).  From modules/: python -m shelving.printed_unit_selftest"""
+import sys
+
+from shelving.custom import printed_unit as P
+
+ok = []
+
+
+def check(name, cond, info=''):
+    ok.append(bool(cond))
+    print('%s %s%s' % ('PASS' if cond else 'FAIL', name, '' if cond else '  -> %s' % (info,)))
+
+
+def bad(fn):
+    try:
+        fn()
+    except ValueError as exc:
+        return str(exc)
+    return ''
+
+
+BED = (250, 220, 270)
+PLAN = dict(along_mpa=3.0, across_mpa=2.0, e_long_mpa=1000.0, source='made up for this selftest')
+ONE = dict(inside_w=120, inside_d=120, inside_h=40, drawers=3, drawer_wall=4, drawer_floor=5, drawer_front=4, tail=60, flange_out=5, flange_t=8,
+           bearing=15, play_side=.4, play_up=.3, side_t=10, land_t=8, plate_t=6, back_t=5, foot=40, screw_d=8, screw_pitch=1.25, base_screws_rear=2, screw_wall=1, foot_lap=50, foot_t=6, side_print='lying')
+u = P.unit(**ONE)
+l, s, m, t, c = P.loads(u), P.sizes(u), P.masses(u), P.tipping(u), P.checks(u, 1.0, PLAN)
+
+# the forces on one open drawer, summed here from scratch
+rear_x, front_x = -(u['tail'] - u['bearing'] / 2), -u['bearing'] / 2
+up, turn = (l['front_n'] - l['rear_n'] - l['contents_n'] - l['drawer_n'],
+            l['front_n'] * front_x - l['rear_n'] * rear_x - l['contents_n'] * l['centre_mm'] - l['drawer_n'] * (s['drawer_l'] / 2 - u['tail']))
+check('THE OPEN DRAWER IS IN BALANCE: %.2f kg of steel at most (by hand 120 x 120 x 40 mm x 7850 kg/m3 = 4.52), %.0f N on the front of the grooves, %.0f N holding '
+      'the tail down; forces and moments sum to 0' % (l['contents_kg'], l['front_n'], l['rear_n']),
+      abs(l['contents_kg'] - 4.5216) < 1e-6 and abs(up) < 1e-9 and abs(turn) < 1e-6, (up, turn))
+
+
+def tips(u, fill):
+    """balance about the foot's front edge, contents heaped to the front, part by part"""
+    s_, m_, foot = P.sizes(u), P.masses(u), u['foot']
+    far = u['drawer_wall'] + u['inside_d']
+    x = far - fill * u['inside_d'] / 2
+    parts = [(P.loads(u)['contents_kg'] * fill, x), (m_['drawer'], s_['drawer_l'] / 2 - u['tail'])] + [(m_['drawer'], -s_['drawer_l'] / 2)] * (u['drawers'] - 1)
+    parts += [(m_[k], -s_['depth'] / 2) for k in ('sides', 'top', 'base')] + [(m_['back'], -(s_['depth'] - u['back_t'] / 2)), (m_['foot'], (foot - u['foot_lap']) / 2)]
+    return sum(kg * (x_ - foot) for kg, x_ in parts)
+
+
+scan = max((tips(u, i / 1000.0), i / 1000.0) for i in range(1001))
+no_foot = P.unit(**dict(ONE, foot=0, foot_lap=0))
+long_foot = P.unit(**dict(ONE, foot=P.tipping(u)['foot_for_any_weight']))
+check('STANDING WITH THE DRAWER OUT: the worst fill found by scanning (%.1f %%, heaped to the front) is the one the rule gives (%.1f %%), and the balance agrees; '
+      'with a 40 mm foot it stands x %.2f, without a foot it falls (x %.2f), with a foot out to the drawer\'s front nothing pulls it over'
+      % (100 * scan[1], 100 * t['worst_fill'], t['margin'], P.tipping(no_foot)['margin']),
+      abs(scan[1] - t['worst_fill']) <= 0.001 and abs(scan[0] - (t['need_kg_mm'] - t['have_kg_mm'])) < 0.01 and t['stands']
+      and not P.tipping(no_foot)['stands'] and P.tipping(long_foot)['need_kg_mm'] == 0, (scan, t))
+
+thin = P.checks(P.unit(**dict(ONE, drawer_floor=2.5)), 1.0, PLAN)
+check('THE FLOOR SAGS BEFORE IT BREAKS: %.2f mm at 5 mm thick at the made-up modulus, eight times that at 2.5 mm, which is ruled out though its stress (%.1f MPa) is not'
+      % (c['floor sag']['value'], thin['floor stress']['value']),
+      c['floor sag']['verdict'] == 'ok' and abs(thin['floor sag']['value'] / c['floor sag']['value'] - 8) < 1e-9
+      and thin['floor sag']['verdict'] == 'ruled out' and thin['floor stress']['verdict'] == 'over plan' and P.checks(u, 1.0, dict(PLAN, e_long_mpa=None))['floor sag']['verdict'] == 'open', thin)
+stresses = {k: v for k, v in c.items() if v['unit'] == 'MPa'}
+weak = P.checks(P.unit(**dict(ONE, flange_t=2.5)), 1.0, PLAN)['flange stress']
+turned = P.checks(P.unit(**dict(ONE, side_print='standing')), 1.0, dict(PLAN, across_mpa=1.0))['groove stress']['verdict']
+flat = P.checks(u, 1.0, dict(PLAN, across_mpa=1.0))['groove stress']['verdict']
+check('NO STRESS IS EVER CALLED OK: %d stresses are within the stated plan, the highest %.0f %% of it; a flange at %.0f MPa is ruled out (15 MPa broke within hours). '
+      'The land between grooves is held to the figure ACROSS the layers when the side is printed lying (%s), along them when it stands (%s)'
+      % (len(stresses), 100 * max(v['of_plan'] for v in stresses.values()), weak['value'], flat, turned),
+      len(stresses) == 8 and all(v['verdict'] == 'within plan' for v in stresses.values()) and weak['verdict'] == 'ruled out' and flat == 'over plan'
+      and turned == 'within plan' and 'source' in bad(lambda: P.checks(u, 1.0, dict(PLAN, source=''))), stresses)
+check('NOTHING HELD RULES THIS ONE OUT; a drawer too wide for the printer is named. M8 x 1.25 has 36.6 mm2 and M6 x 1 20.1 mm2 (ISO 898-1)',
+      P.against(u, BED, 1.0, PLAN) == [] and any('printer' in w for w in P.against(P.unit(**dict(ONE, inside_w=240)), BED, 9.0, PLAN))
+      and round(P.stress_area(8, 1.25), 1) == 36.6 and round(P.stress_area(6, 1.0), 1) == 20.1, P.against(u, BED, 1.0, PLAN))
+check('REFUSED: a size left out, a groove through the side plate, a flange shorter than its play, a tail with no lever',
+      all((bad(lambda: P.unit(**{k: v for k, v in ONE.items() if k != 'foot'})), bad(lambda: P.unit(**dict(ONE, side_t=5))),
+           bad(lambda: P.unit(**dict(ONE, flange_out=.3))), bad(lambda: P.loads(P.unit(**dict(ONE, tail=15)))))))
+print(s, '| kg of PLA, solid: %.2f' % (sum(m.values()) + m['drawer'] * (u['drawers'] - 1)))
+for k, v in c.items():
+    print('  %-19s %-11s %.3g %s' % (k, v['verdict'], v['value'], v['unit']))
+print('%d/%d checks passed' % (sum(ok), len(ok)))
+sys.exit(0 if all(ok) else 1)
