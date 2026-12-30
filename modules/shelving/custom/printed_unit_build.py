@@ -56,6 +56,12 @@ def steps(u, w):
                 add('nut %s col %d %s %g' % (up, col + 1, end, x), 'nut', 'nut', [], into=up, at=(x, mids[col] + sy * yn, z), way=(0, sy, 0), travel_mm=20.0)
         nuts = [q['name'] for q in out if q['kind'] == 'nut' and q['into'] == up]
         add('place %s' % up, 'place', up, nuts, way=(1, 0, 0), travel_mm=s['depth'] + 20.0, **h[kind])
+    # ---- where a jaw holds each part, standing: the middle of its upper (rear) edge, and across which way it closes
+    y_up = {up: y for up, y in zip(uprights, [mids[0] - s['width'] / 2.0 + u['side_t'] / 2.0] + [(a + b) / 2.0 for a, b in zip(mids, mids[1:])] + [mids[-1] + s['width'] / 2.0 - u['side_t'] / 2.0])}
+    zm = zs + s['side_h'] / 2.0
+    for q in out:
+        if q['kind'] == 'place':
+            q.update(hold=(-s['depth'], y_up[q['part']], zm), jaw=(0, 1, 0))
     placed = ['place %s' % up for up in uprights]
     drive = lambda part, col, x, sy, z, way, after: add('drive %s col %d %g %s' % (part, col + 1, x, 'left' if sy > 0 else 'right'), 'drive', 'screw', after, holds=part,
                                                        at=(x, mids[col] + sy * yn, z), way=way, torque_nm=w['tighten_nm'], length_mm=w['length'])
@@ -63,7 +69,7 @@ def steps(u, w):
     for col in range(n):
         for sole, mine in (('front sole', 'front'), ('rear sole', 'rear')):
             part = '%s, column %d' % (sole, col + 1)
-            add('place %s' % part, 'place', part, placed, way=(0, 0, 1), travel_mm=60.0, **h[sole])
+            add('place %s' % part, 'place', part, placed, way=(0, 0, 1), travel_mm=60.0, hold=(-u['foot_lap'] if mine == 'front' else -s['depth'], mids[col], zs / 2.0), jaw=(0, 0, 1), **h[sole])
             for x, whose in w['sole_screws']:
                 for sy in (1, -1) if whose == mine else ():
                     drive(part, col, x, sy, u['head_h'], (0, 0, 1), ['place %s' % part])
@@ -72,11 +78,12 @@ def steps(u, w):
         inside = []
         for k in range(int(u['drawers'])):
             part = 'drawer %d, column %d' % (k + 1, col + 1)
-            add('place %s' % part, 'place', part, soles, way=(1, 0, 0), travel_mm=s['depth'] + 20.0, **h['drawer'])
+            add('place %s' % part, 'place', part, soles, way=(1, 0, 0), travel_mm=s['depth'] + 20.0,
+                hold=(-s['drawer_l'], mids[col] + (s['box_w'] - u['drawer_wall']) / 2.0, zs + u['land_t'] + k * s['pitch'] + u['play_up'] + s['box_h'] / 2.0), jaw=(0, 1, 0), **h['drawer'])      # by one wall of its tail, off its middle
             inside.append('place %s' % part)
         back, top = 'back, column %d' % (col + 1), 'top, column %d' % (col + 1)
-        add('place %s' % back, 'place', back, inside, way=(0, 0, -1), travel_mm=s['side_h'] + 20.0, **h['back'])
-        add('place %s' % top, 'place', top, ['place %s' % back], way=(0, 0, -1), travel_mm=60.0, **h['top'])
+        add('place %s' % back, 'place', back, inside, way=(0, 0, -1), travel_mm=s['side_h'] + 20.0, hold=(-s['depth'] + u['back_rim'] + u['back_t'] / 2.0, mids[col], zt), jaw=(1, 0, 0), level=True, **h['back'])       # lies flat, held by its last edge
+        add('place %s' % top, 'place', top, ['place %s' % back], way=(0, 0, -1), travel_mm=60.0, hold=(-s['depth'], mids[col], zt + u['top_t'] / 2.0), jaw=(0, 0, 1), **h['top'])
         for x in w['top_screws']:
             for sy in (1, -1):
                 drive(top, col, x, sy, zt + u['top_t'] - u['head_h'], (0, 0, -1), ['place %s' % top])

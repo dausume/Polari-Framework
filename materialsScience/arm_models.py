@@ -82,6 +82,10 @@ ARMS = {
                    'left arm (not moved here); the arm\'s first axis is horizontal in the model\'s world'),
 }
 
+#: the other arm of the same v2 pedestal
+ARMS['openarm-left-v2'] = dict(ARMS['openarm-right-v2'], joints=['openarm_left_joint%d' % i for i in range(1, 8)],
+                               tcp=dict(from_geoms_of=['openarm_left_ee_inner_finger', 'openarm_left_ee_outer_finger'], frame='openarm_left_ee_base_link'))
+
 GAPS = {
     'bcn3d-moveo': 'community URDF only (jesseweisberg/moveo_ros, MIT): ROS package:// paths, placeholder 8.06 kg odom '
                    'link, base_link without inertial - needs a cleaned MJCF before use',

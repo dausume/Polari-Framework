@@ -327,3 +327,11 @@ the assembler may run. `label()` makes the text to print (a code and an ISO 7064
 - The dock's switches and the program that reads text from a picture are not here: this takes their results.
 
     PYTHONPATH=.:.. python3 -m assembly_orchestrator.ao_kit_selftest
+
+## Building a shelf from start to finish (`custom/ao_build_reach.py`)
+
+Dustin 2026-12-30. Can a two-armed robot follow every movement of `shelving.custom.printed_unit_build`? The joints follow each straight way without a jump, and
+the holding torque is compared with their rating. OpenArm v2 with the unit on a turntable: all 39 ways of placing and screwing, 30 of them without turning.
+Nuts, collisions of the arms, gripping and changing heads are not in it.
+
+    ARM_MODEL_ROOT=... PYTHONPATH=.:.. python3 -m assembly_orchestrator.ao_build_reach_mujoco_selftest

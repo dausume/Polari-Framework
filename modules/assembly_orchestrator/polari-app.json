@@ -35,6 +35,7 @@
  "files": {
   "selftests": [
    "ao_bridge_selftest",
+   "ao_build_reach_mujoco_selftest",
    "ao_loops_selftest",
    "ao_plan_selftest",
    "ao_bridge_host_selftest",
@@ -54,6 +55,7 @@
   ],
   "custom": [
    "custom/ao_bridge",
+   "custom/ao_build_reach",
    "custom/ao_cameras",
    "custom/ao_composite",
    "custom/ao_lasers",
