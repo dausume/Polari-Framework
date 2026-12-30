@@ -38,16 +38,18 @@ def sound(sheets, want, bed):
 
 
 flat = [dict(t, ways=t['ways'][:1]) for t in K.things(u, w, 1)]
-table = {}
+table, tried = {}, {}
 for printer, bed in (('Voron 0.2', VORON), ('CORE One', CORE)):
     table[printer] = [PP.plan(flat, bed, GAP, 60, 1), PP.plan(K.things(u, w, 1), bed, GAP, 60, 1), PP.plan(K.things(u, w, 3), bed, GAP, 20, 1)]
     a, b, c3 = (len(p) for p in table[printer])
-    print('  %-10s one kit, all as drawn: %d plates; tops, backs and rear soles allowed on edge: %d (no plan below %d); three kits together: %d, %.1f a kit' % (printer, a, b, PP.least(K.things(u, w, 1), bed, GAP), c3, c3 / 3.0))
-check('PACKED BY ITSELF onto few prints, %g mm between things for a robot\'s finger tips; standing three kinds of part on edge saves plates, printing for several kits at once saves more' % GAP,
+    tried[printer] = PP.plan(K.things(u, w, 1, ('back',)), bed, GAP, 60, 1)
+    print('  %-10s one kit, all as drawn: %d plates; tops and rear soles allowed on edge: %d (no plan below %d); three kits together: %d, %.1f a kit; one kit, backs on edge too, once tried: %d' % (printer, a, b, PP.least(K.things(u, w, 1), bed, GAP), c3, c3 / 3.0, len(tried[printer])))
+check('PACKED BY ITSELF onto few prints, %g mm between things for a robot\'s finger tips; standing tops and rear soles on edge saves plates, printing for several kits at once saves more' % GAP,
       all(sound(p, t, b) for (n, b) in (('Voron 0.2', VORON), ('CORE One', CORE)) for p, t in zip(table[n], (flat, K.things(u, w, 1), K.things(u, w, 3))))
       and all(len(t[1]) < len(t[0]) and len(t[2]) <= 3 * len(t[1]) and len(t[1]) >= PP.least(K.things(u, w, 1), b, GAP) for t, b in ((table['Voron 0.2'], VORON), (table['CORE One'], CORE))), {k: [len(p) for p in v] for k, v in table.items()})
+turned = {o['name'].split(': ')[1].rsplit(' ', 1)[0] for s in tried['Voron 0.2'] for o in s if o['way'] != 'as drawn'}
 ways = {o['name'].split(': ')[1].rsplit(' ', 1)[0]: o['way'] for s in table['Voron 0.2'][1] for o in s}
-check('NO PART THAT CARRIES THE LOAD IS TURNED: sides, middle, front soles, drawers and screws lie as the strength figures ask', all(ways[p] == 'as drawn' for p in ('side', 'middle', 'front sole', 'drawer', 'screw', 'nut')), ways)
+check('NO PART THAT CARRIES THE LOAD IS TURNED: sides, middle, front soles, drawers and screws lie as the strength figures ask; the thin backs lie flat until one has been tried on edge', turned <= {'top', 'rear sole', 'back'} and ways['back'] == 'as drawn' and all(ways[p] == 'as drawn' for p in ('side', 'middle', 'front sole', 'drawer', 'screw', 'nut')), ways)
 two = PP.plan([dict(name='a', ways=[dict(way='x', size_mm=(20, 20, 5))], with_='red'), dict(name='b', ways=[dict(way='x', size_mm=(20, 20, 5))], with_='white')], VORON, GAP, 3, 1)
 check('two filaments do not share a plate; a thing too large is refused; without print hours none are made up', len(two) == 2 and 'does not fit' in bad(lambda: PP.plan([dict(name='x', ways=[dict(way='x', size_mm=(300, 10, 10))])], CORE, GAP, 1, 1))
       and PP.worth(two, 1800, {})['print_h'] is None and PP.worth(two, 1800, {'a': 1.0, 'b': 2.0}) == dict(plates=2, changes_h=1.0, print_h=3.0, most_lost_h=2.0))

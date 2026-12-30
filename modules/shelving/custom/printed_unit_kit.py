@@ -48,17 +48,20 @@ def contents(u, w):
 
 
 #: how each part may lie on the printer besides the way it is drawn, and why that is allowed: only parts that carry no steady load that would then cross the layers
-ALSO = {'top': ('standing on edge', (0, 2, 1), 'nothing hangs on it for long; lifting the unit by it is a short pull; on so narrow a foot it also comes off the plate more easily (econ)'), 'back': ('standing on edge', (0, 2, 1), 'it carries nothing; thin and tall, so with a brim'),
+ALSO = {'top': ('standing on edge', (0, 2, 1), 'on its front or rear edge, never a side edge, so that the pull between the sides stays in the layers (econ 2026-12-30); nothing hangs on it for long; lifting the unit by it is a short pull; on so narrow a foot it also comes off the plate more easily (econ)'), 'back': ('standing on edge', (0, 2, 1), 'it carries nothing, but 114 high on a foot 5 thick it may shake or let go while printing: with a brim, and only once one has been tried'),
         'rear sole': ('standing on edge', (0, 2, 1), 'it is only pressed and carries its own weight')}
 
 
-def things(u, w, kits, with_='PLA'):
-    """Everything `kits` kits need, for printing_suite.custom.plate_plan: each thing with the ways it may lie."""
+UNTRIED = ('back',)                            # may stand on edge only when the caller says one has been printed so and came out well
+
+
+def things(u, w, kits, tried=(), with_='PLA'):
+    """Everything `kits` kits need, for printing_suite.custom.plate_plan: each thing with the ways it may lie. tried: which of UNTRIED have been printed on edge and held."""
     out = []
     for k in range(kits):
         for q in contents(u, w):
             ways = [dict(way='as drawn', size_mm=q['print_mm'])]
-            if q['part'] in ALSO:
+            if q['part'] in ALSO and (q['part'] not in UNTRIED or q['part'] in tried):
                 way, turn, _ = ALSO[q['part']]
                 ways.append(dict(way=way, size_mm=tuple(q['print_mm'][a] for a in turn)))
             out += [dict(name='kit %d: %s %d' % (k + 1, q['part'], n + 1), ways=ways, with_=with_) for n in range(q['count'])]
@@ -93,12 +96,12 @@ def bins(u, w, tips_mm, room_mm, wall_mm):
                         outer_mm=(k * (d['stands_mm'][0] + 2.0) + (k + 1) * wall_mm, d['stands_mm'][1] + 2.0 + 2 * wall_mm, d['stands_mm'][2] - 25.0 + wall_mm)))
         left -= k
     out.append(dict(name='tops', kind='foot', outer_mm=(90.0, 90.0, 20.0), holds=[('top', c['top']['count'])]))
-    for p, (px, py) in (('screw', (18.0, 22.0)), ('nut', (18.0, 20.0))):      # econ's trays: the tips close across, the second way
+    for p, (px, py), high in (('screw', (18.0, 22.0), 27.0), ('nut', (18.0, 20.0), 13.0)):      # econ's trays: the tips close across, the second way; insert and what stands proud of it
         cols = int((rx - 2 * wall_mm + 1e-9) // px)
         rows, left = int((ry - 2 * wall_mm + 1e-9) // py), c[p]['count']
         while left > 0:
             k = min(cols * rows, left)
-            out.append(dict(name='%ss %d' % (p, 1 + sum(q['name'].startswith(p) for q in out)), kind='box', holds=[(p, k)], outer_mm=(cols * px + 2 * wall_mm, -(-k // cols) * py + 2 * wall_mm, 20.0)))
+            out.append(dict(name='%ss %d' % (p, 1 + sum(q['name'].startswith(p) for q in out)), kind='box', holds=[(p, k)], outer_mm=(cols * px + 2 * wall_mm, -(-k // cols) * py + 2 * wall_mm, high + wall_mm)))
             left -= k
     for q in out:
         x, y, z = q['outer_mm']
