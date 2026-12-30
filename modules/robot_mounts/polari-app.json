@@ -53,6 +53,7 @@
   ],
   "selftests": [
    "dock_entry_mujoco_selftest",
+   "nut_entry_mujoco_selftest",
    "robot_mounts_selftest",
    "mount_control_selftest",
    "arm_state_selftest",
@@ -74,6 +75,7 @@
    "custom/dock_entry",
    "custom/mount_control",
    "custom/mount_map",
+   "custom/nut_entry",
    "custom/sleeve_mechanism",
    "custom/tool_heads",
    "custom/tool_scene",
