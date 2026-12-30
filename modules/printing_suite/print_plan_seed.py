@@ -34,12 +34,21 @@ _T = (
     ('back', 'prusa-core-one', 0, 6167, 68.67, [97, 114, 5], [[1, 6167]]),
     ('front-sole', 'prusa-core-one', 0, 16905, 190.08, [116, 110, 12], [[1, 16905]]),
     ('rear-sole', 'prusa-core-one', 0, 5836, 60.45, [116, 35, 12], [[1, 5836]]),
+    ('drawer', 'voron-2.4-350', 0, 12240, 81.21, [85, 115, 48], [[1, 12218], [4, 48961]]),
+    ('side', 'voron-2.4-350', 0, 33337, 229.64, [14, 114, 115], [[1, 33337]]),
+    ('middle', 'voron-2.4-350', 0, 53470, 455.96, [28, 114, 115], [[1, 53470]]),
+    ('top', 'voron-2.4-350', 0, 19984, 198.90, [116, 115, 12], [[1, 19984]]),
+    ('back', 'voron-2.4-350', 0, 7499, 68.79, [97, 114, 5], [[1, 7499]]),
+    ('screw', 'voron-2.4-350', 323, 378, 1.12, [24.6, 12, 8.6], [[1, 701], [24, 9384]]),
+    ('nut', 'voron-2.4-350', 272, 239, 0.68, [10, 10, 7.5], [[1, 511], [24, 6012]]),
+    ('front-sole', 'voron-2.4-350', 0, 19170, 190.22, [116, 110, 12], [[1, 19170]]),
+    ('rear-sole', 'voron-2.4-350', 0, 7023, 60.61, [116, 35, 12], [[1, 7023]]),
 )
 SHELF_2X2 = {'drawer': 4, 'side': 2, 'middle': 1, 'top': 2, 'back': 2, 'screw': 24, 'nut': 24, 'front-sole': 2, 'rear-sole': 2}
 _BASIS = ('PrusaSlicer 2.9.2, 0.2 mm layers, 100 % solid, lines, the slicer\'s own PLA and speed presets for this printer (the Voron preset is marked unofficial there). Screw and nut: the real parts; '
           'the others: plain outlines without grooves, slots and holes, so a little heavy. The slicer\'s claim, not a timed print')
 SEED_PRINT_PART_TIMES = [dict(name='%s@%s' % (p, m), part=p, model=m, wait_s=w, each_s=e, grams=g, size_mm_json=json.dumps(z), slices_json=json.dumps(sl), basis=_BASIS, is_prior=True,
-                              notes='PLA 1.24 g/cm3; shelf of 2 x 2 drawers, both printers') for p, m, w, e, g, z, sl in _T]
+                              notes='PLA 1.24 g/cm3; shelf of 2 x 2 drawers, CORE One and Voron 0.2 bed sizes') for p, m, w, e, g, z, sl in _T]
 #: nozzle and bed at the slicer's temperatures put into the paper's fitted lines
 SEED_PRINTER_POWER = [
     dict(name='power:voron-0.2-120', model='voron-0.2-120', machine='', print_power=91.0, warm_wh=7.0, unit='VA', measured_on='Monoprice MP Mini Delta, open, heated bed about 110 mm wide', is_prior=True,
@@ -48,6 +57,10 @@ SEED_PRINTER_POWER = [
     dict(name='power:prusa-core-one', model='prusa-core-one', machine='', print_power=205.0, warm_wh=20.0, unit='VA', measured_on='Anycubic i3 Mega, open, bed 210 mm wide', is_prior=True,
          basis=_YANG + ', Table 7: motion 42.5 + rest 28.1 + nozzle at 220 C 48.3 + bed at 60 C 86.5 VA; warm-up from Appendix A, stretched to 40 degrees',
          notes='another printer of about this size; volt-amperes, so an upper limit of its watts. An enclosure should lower it. Replace with a wall meter reading')]
+SEED_PRINTER_POWER.append(
+    dict(name='power:voron-2.4-350', model='voron-2.4-350', machine='', print_power=225.0, warm_wh=120.0, unit='W', measured_on='Voron 2.4 350 of two owners, hot settings (nozzle 255 C; one warms its bed to 95 C)', is_prior=True,
+         basis='forum.vorondesign.com thread 920: 200 to 250 W while printing (post 1), 220 to 250 W (post 2), the middle of 200 to 250 taken; warm-up: about 350 W over the 20 minutes post 2 describes',
+         notes='not PLA settings: a bed at 60 C and a nozzle at 205 C draw less, so an upper estimate. Replace with a wall meter reading'))
 SEED_PRINT_PLAN_KNOBS = [dict(name='print-plan', knobs_json=json.dumps(KNOBS, sort_keys=True), is_prior=True, basis='chosen: 10 mm between parts for finger tips (isle), 2 mm to the edge; a rate leans on the '
                               'level above as if that were 20 prints; 9 of 10 certainty; a failure is noticed half way; until noted, every failure is taken to stop the plate', notes=PROV)]
 _A = (
@@ -56,7 +69,7 @@ _A = (
     ('prt-print-plan', 'print_plan',
      {'parts_json': '{"part": how many}', 'model': 'printer model', 'machine': 'one exact machine', 'change_min': 'minutes between two plates, cooling included', 'goal': 'speed, least loss or balance',
       'grams_per_hour': 'for balance: grams of lost plastic an hour saved is worth', 'assume_fail_pct': 'failure rate to start from', 'bed_mm_json': 'blank = from the SlicerProfile',
-      'most': 'at most so many on a plate', 'price_per_kwh': 'optional', 'plates_json': 'plates from the plate planner, to compare'},
+      'most': 'at most so many on a plate', 'price_per_kwh': 'optional', 'price_per_kg': 'of filament, optional', 'plates_json': 'plates from the plate planner, to compare'},
      'Hours, energy, plates and expected loss to print a set of parts for each packing strategy, and the best number per plate for each part, from failure rates learned per model, machine and part.'),
 )
 SEED_PRT_ANALYSES = [dict(name=n, domain='printing_suite', callable_ref='printing_suite.custom.print_plan:' + f, description=d, params_json=json.dumps(p, sort_keys=True), enabled=True, is_prior=True, provenance_id=PROV,

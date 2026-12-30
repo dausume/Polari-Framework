@@ -56,5 +56,7 @@ check('a meter reading of the machine itself wins; energy costs what is stated',
 mx = P.print_plan(W, {'side': 1, 'nut': 2}, V, change_min=30, goal='speed', assume_fail_pct=1, plates_json=[{'side': 1, 'nut': 2}])['strategies']
 check('a mixed plate from the plate planner is judged beside the others; wrong counts are refused', mx['the plates given']['plates'] == 1 and not P.print_plan(W, {'side': 1}, V, change_min=30, goal='speed', assume_fail_pct=1, plates_json=[{'nut': 1}])['ok'])
 check('what does not fit or was never sliced is refused', not P.print_plan(W, {'cup': 1}, V, change_min=1, goal='speed', assume_fail_pct=1)['ok'] and not P.print_plan(W, {'side': 1}, V, change_min=1, goal='speed', assume_fail_pct=1, bed_mm_json=[100, 100, 100])['ok'])
+v24 = P.print_plan(W, KIT, 'voron-2.4-350', change_min=30, goal='speed', assume_fail_pct=0, bed_mm_json=[350, 350, 310], price_per_kwh=0.2, price_per_kg=20)['strategies'][P.STRATEGIES[1]]
+check('the large Voron: one shelf costs its grams and its kilowatt-hours', abs(v24['filament_cost'] - v24['filament_g'] * 0.02) < 1e-9 and 2300 < v24['filament_g'] < 2400 and v24['plates'] == 9 and abs(v24['energy_cost'] - 0.2 * v24['energy_k_unit_h']) < 1e-9, v24)
 print('\n%d/%d checks passed' % (n - bad, n))
 sys.exit(bool(bad))

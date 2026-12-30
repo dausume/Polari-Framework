@@ -150,7 +150,7 @@ def failure_rates(manager=None, model='', machine='', part='', assume_fail_pct='
 
 
 @read_only
-def print_plan(manager=None, parts_json='', model='', machine='', change_min='', goal='balance', grams_per_hour='', assume_fail_pct='', bed_mm_json='', most='', price_per_kwh='', plates_json=''):
+def print_plan(manager=None, parts_json='', model='', machine='', change_min='', goal='balance', grams_per_hour='', assume_fail_pct='', bed_mm_json='', most='', price_per_kwh='', price_per_kg='', plates_json=''):
     """analysis prt-print-plan"""
     k = knobs(manager)
     if machine and not model:
@@ -207,13 +207,14 @@ def print_plan(manager=None, parts_json='', model='', machine='', change_min='',
         return min(sorted({n for n in k['tries'] if n < cap} | {cap}), key=lambda n: (lambda c: _score(goal, c['busy_s'] / 3600.0, c['lost_g'], gph))(lay(p, n, q)))
 
     pw = _best_power(manager, model, machine)
-    price = _num(price_per_kwh)
+    price, per_kg = _num(price_per_kwh), _num(price_per_kg)
+    made_g = sum(n * _get(T[p], 'grams') for p, n in want.items())
 
     def total(ls):
         z = {f: sum(l[f] for l in ls) for f in ('run_s', 'print_s', 'busy_s', 'lost_g', 'starts', 'plates')}
         kwh = None if pw is None else (z['print_s'] / 3600.0 * _get(pw, 'print_power') + z['starts'] * max(0.0, _get(pw, 'warm_wh'))) / 1000.0
         return dict(plates=z['plates'], hours_if_all_goes_well=(z['run_s'] + z['plates'] * S) / 3600.0, hours_expected=z['busy_s'] / 3600.0, printing_h=z['print_s'] / 3600.0, lost_g_expected=z['lost_g'], energy_k_unit_h=kwh,
-                    energy_cost=None if kwh is None or price is None else kwh * price, most_lost_at_once_g=max(l['most_on_a_plate_g'] for l in ls), longest_plate_h=max(l['longest_s'] for l in ls) / 3600.0)
+                    energy_cost=None if kwh is None or price is None else kwh * price, filament_g=made_g + z['lost_g'], filament_cost=None if per_kg is None else (made_g + z['lost_g']) / 1000.0 * per_kg, most_lost_at_once_g=max(l['most_on_a_plate_g'] for l in ls), longest_plate_h=max(l['longest_s'] for l in ls) / 3600.0)
 
     best = {p: pick(p) for p in want}
     out = {STRATEGIES[0]: total([lay(p, 1) for p in want]), STRATEGIES[1]: total([lay(p, min(caps[p], want[p])) for p in want]), STRATEGIES[2]: total([lay(p, best[p]) for p in want])}
