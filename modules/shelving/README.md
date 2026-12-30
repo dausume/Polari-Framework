@@ -51,3 +51,8 @@ load the sag is `open`. Each part must fit every printer chosen
 
     PYTHONPATH=.:.. python3 -m shelving.printed_unit_selftest
     PYTHONPATH=.:.. python3 -m shelving.printed_unit_tools_selftest
+
+The solid parts: `custom/freecad/printed_unit_parts.py`, run by FreeCAD's python (the cad-engines container) on
+`{"unit": FIRST, "screw": FIRST_SCREW, "room_mm": [116, 116, 115]}` as JSON. It writes one STL a part as laid on the printer, a STEP of
+the whole and a report, and fails if a part does not fit, two parts overlap, or a drawer does not slide, stop or stay captured.
+Screw threads, the labels, the inside dividers and the jigs are not in it yet.

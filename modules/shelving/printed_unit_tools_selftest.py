@@ -66,16 +66,14 @@ check('SEVERAL WAYS TO MAKE ONE PART: within the stated ratios they are equivale
 # the unit for both printers: two drawers, M6 screws. Planning figures from econ, 2026-12-30: 1.4 MPa along and 0.7 across the layers, the 10-year value of a
 # power law through three breaking times (Molina 2018, CC BY: 723 h at 10 MPa, 53 h at 20, 1.1 h at 30; 30 C) halved, and halved again across.
 # Not proven, and NOT a figure for the filaments Dustin has. No modulus after long load is held from an open source: the sag stays open.
-# Shear between layers 0.43 MPa (their direction model, a Hill rule), M6 printed lying 21 N steady, head 12 x 6.6 mm.
-PLAN = dict(along_mpa=1.4, across_mpa=0.7, shear_mpa=0.43, screw_n=21.0, e_long_mpa=None, source='econ 2026-12-30, planning only, from Molina 2018 (CC BY)')
-SMALL = dict(inside_w=82.4, inside_d=73.6, inside_h=44, drawers=2, drawer_wall=2.4, drawer_floor=4, drawer_front=4, tail=30, flange_out=5, flange_t=12, bearing=12,
-             play_side=.4, play_up=.3, side_t=14, land_t=9, top_t=6, back_t=5, foot=40, foot_lap=60, sole_t=12, head_d=12, head_h=6.6, head_rim=1, head_under=5,
-             side_print='standing')
+# Shear between layers 0.34 MPa (from Caminero 2019, CC BY), M6 printed lying 21 N steady, head 12 x 6.6 mm.
+PLAN = dict(along_mpa=1.4, across_mpa=0.7, shear_mpa=0.34, screw_n=21.0, e_long_mpa=None, source='econ 2026-12-30, planning only, from Molina 2018 (CC BY)')
+SMALL = dict(P.FIRST)
 u = P.unit(**SMALL)
 s, k, m = P.sizes(u), P.checks(u, 1.0, PLAN), P.masses(u)
-flat = P.against(P.unit(**dict(SMALL, side_print='lying')), both['room_mm'], 1.0, PLAN)
-check('ONE UNIT FOR BOTH PRINTERS: every part fits, two drawers of 82 x 74 x 44 mm inside, at most %.2f kg of steel each, %.0f x %.0f x %.0f mm and a %g mm foot, %.2f kg of PLA; '
-      'nothing held speaks against it, the sag is open. With the sides printed lying one thing does: %s' % (P.loads(u)['contents_kg'], s['width'], s['depth'], s['height'],
+flat = P.against(P.unit(**dict(SMALL, side_print='lying', land_t=9)), both['room_mm'], 1.0, PLAN)
+check('ONE UNIT FOR BOTH PRINTERS: every part fits, two drawers of 82 x 69 x 44 mm inside, at most %.2f kg of steel each, %.0f x %.0f x %.0f mm and a %g mm foot, %.2f kg of PLA; '
+      'nothing held speaks against it, the sag is open. With the sides printed lying and only 9 mm under the lowest groove one thing does: %s' % (P.loads(u)['contents_kg'], s['width'], s['depth'], s['height'],
                                                                                                      u['foot'], sum(m.values()) + m['drawer'], flat),
       P.against(u, both['room_mm'], 1.0, PLAN) == [] and all(F.fits(both, size) for _, size in P.parts(u).values()) and k['stands']['value'] > 1.5
       and k['floor sag']['verdict'] == 'open' and len(flat) == 1 and flat[0].startswith('groove stress') and set(P.parts(u)) < set(P.PRINT_AS), P.against(u, both['room_mm'], 1.0, PLAN))

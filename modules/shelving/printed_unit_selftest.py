@@ -22,7 +22,7 @@ def bad(fn):
 BED = (250, 220, 270)
 PLAN = dict(along_mpa=3.0, across_mpa=2.0, shear_mpa=1.0, screw_n=30.0, e_long_mpa=1000.0, source='made up for this selftest')
 ONE = dict(inside_w=120, inside_d=120, inside_h=40, drawers=3, drawer_wall=4, drawer_floor=5, drawer_front=4, tail=60, flange_out=5, flange_t=8,
-           bearing=15, play_side=.4, play_up=.3, side_t=14, land_t=8, top_t=6, back_t=5, foot=40, foot_lap=50, sole_t=12, head_d=12, head_h=6.6, head_rim=1, head_under=5, side_print='lying')
+           bearing=15, play_side=.4, play_up=.3, side_t=14, land_t=8, top_t=12, step=5, mouth=6, back_t=5, back_play=.4, back_rim=3, end_gap=1, foot=40, foot_lap=50, sole_t=12, head_d=12, head_h=6.6, head_rim=1, head_under=5, side_print='lying')
 u = P.unit(**ONE)
 l, s, m, t, c = P.loads(u), P.sizes(u), P.masses(u), P.tipping(u), P.checks(u, 1.0, PLAN)
 
@@ -41,7 +41,7 @@ def tips(u, fill):
     far = u['drawer_wall'] + u['inside_d']
     x = far - fill * u['inside_d'] / 2
     parts = [(P.loads(u)['contents_kg'] * fill, x), (m_['drawer'], s_['drawer_l'] / 2 - u['tail'])] + [(m_['drawer'], -s_['drawer_l'] / 2)] * (u['drawers'] - 1)
-    parts += [(m_[k], -s_['depth'] / 2) for k in ('sides', 'top')] + [(m_['back'], -(s_['depth'] - u['back_t'] / 2)), (m_['front_sole'], (foot - u['foot_lap']) / 2), (m_['rear_sole'], -(s_['depth'] + u['foot_lap']) / 2)]
+    parts += [(m_[k], -s_['depth'] / 2) for k in ('sides', 'top')] + [(m_['back'], -(s_['depth'] - u['back_rim'] - u['back_play'] / 2 - u['back_t'] / 2)), (m_['front_sole'], (foot - u['foot_lap']) / 2), (m_['rear_sole'], -(s_['depth'] + u['foot_lap']) / 2)]
     return sum(kg * (x_ - foot) for kg, x_ in parts)
 
 

@@ -6,11 +6,11 @@ nuts and bolts, and as a jewelry box; it must stand with a drawer full of steel 
 stays in the unit). Forces only: which sizes can be ruled out, before anything is drawn.
 
 The unit: two side plates with grooves, standing on two SOLES side by side (the front one reaches out as a foot), a top, a
-back. Screws come up through the soles, heads sunk, into printed nuts held in slots of the sides: no thread in a plate. Every
-part is one piece on the printers stated (Dustin 2026-12-30: each part must fit both the Prusa CORE One and the Voron 0.2). Each drawer has a
-flange along both sides that runs in the grooves, and a TAIL behind the box: when the box is fully out, the tail is still
-in. The grooves are closed at the front, so a drawer goes in from behind and the back plate, put on last, locks it in: the
-stop is part of the side plate, not a loose piece.
+back. Screws come through soles and top, heads sunk, into printed nuts held in slots of the sides: no thread in a plate. The
+back has none: it drops into a channel in the sides and the top closes it in. A drawer's flange runs its whole length along
+both sides, so a shut drawer is carried in front too; behind the box a TAIL goes on, and there the flange is higher by a STEP. The
+groove's mouth is as high as the plain flange only, so the step meets it when the box is right out: a drawer goes in from behind,
+and the stop is part of the side plate, not a loose piece.
 
   loads(u)          what one full drawer weighs at most, and the forces on the unit when it is fully out
   tipping(u)        does the unit stand with that drawer out, whatever the fill, heaped to the front?
@@ -35,12 +35,23 @@ STEEL_KG_M3 = 7850.0      # solid carbon steel; the upper bound for a drawer of 
 PLA_KG_M3 = 1240.0        # Fiberlogy Easy PLA, supplier figure in Kukla et al. 2022 (10.3390/ma15248740) Table 1
 BREAKS_MPA = 15.0         # Waseem et al. 2020 (10.3390/polym12122962) Table 3: 25 C, MakerBot PLA, 39 of 39 broke, 1.18-2.25 h
 KEYS = ('inside_w', 'inside_d', 'inside_h', 'drawers', 'drawer_wall', 'drawer_floor', 'drawer_front', 'tail', 'flange_out',
-        'flange_t', 'bearing', 'play_side', 'play_up', 'side_t', 'land_t', 'top_t', 'back_t', 'foot', 'foot_lap', 'sole_t',
+        'flange_t', 'bearing', 'play_side', 'play_up', 'side_t', 'land_t', 'top_t', 'step', 'mouth',
+        'back_t', 'back_play', 'back_rim', 'end_gap', 'foot', 'foot_lap', 'sole_t',
         'head_d', 'head_h', 'head_rim', 'head_under')
 SIDE_PRINT = ('standing', 'lying')   # standing: the drawer's way is up on the printer, so a groove's land is loaded along the layers
 NOT_MODELLED = ('a person pulling hard, or leaning, on an open drawer', 'more than one drawer out', 'the shock when a drawer '
                 'hits its stop', 'the slots and nuts in the sides (not laid out), screw torque', 'heat: PLA softens near 60 C',
                 'wear of the grooves')
+
+#: the first unit (2026-12-30): for the Prusa CORE One and the Voron 0.2, M6 screws printed lying. Proposed, nothing printed yet
+FIRST = dict(inside_w=82.4, inside_d=69, inside_h=44, drawers=2, drawer_wall=2.4, drawer_floor=4, drawer_front=4, tail=30, flange_out=5, flange_t=14,
+             bearing=12, play_side=.4, play_up=.3, side_t=14, land_t=16, top_t=12, step=5, mouth=6, back_t=5, back_play=.4, back_rim=3, end_gap=1,
+             foot=40, foot_lap=60, sole_t=12, head_d=12, head_h=6.6, head_rim=1, head_under=5, side_print='standing')
+
+#: its screws and nuts, mm (econ 2026-12-30: nut 10 across flats x 7.5 high, slot 10.3 x 7.8, 4 mm of plate to the edge). Where the
+#: screws sit (x from the front face) is this layout's choice: two a side in the front sole, one in the rear sole, two in the top
+FIRST_SCREW = dict(d=6, length=18, hole_d=6.6, sink_d=12.6, slot_af=10.3, slot_h=7.8, ledge=4, reach=14, sole_screws=[[-12, 'front'], [-50, 'front'], [-85, 'rear']],
+                   top_screws=[-20, -85])
 
 
 def unit(**u):
@@ -61,6 +72,8 @@ def unit(**u):
         raise ValueError('unit: the flange (%g mm) does not reach past its side play (%g mm)' % (u['flange_out'], u['play_side']))
     if u['side_t'] <= u['flange_out']:
         raise ValueError('unit: the groove for a %g mm flange cuts through a %g mm side' % (u['flange_out'], u['side_t']))
+    if u['mouth'] >= u['tail'] - u['bearing']:
+        raise ValueError('unit: the mouth of the groove (%g mm) leaves the step of a %g mm tail no way to hold it down' % (u['mouth'], u['tail']))
     if u['bearing'] > u['tail']:
         raise ValueError('unit: the flange cannot bear over %g mm with a tail of %g mm' % (u['bearing'], u['tail']))
     return dict(u, side_print=side_print)
@@ -71,10 +84,11 @@ def sizes(u):
     box_w = u['inside_w'] + 2 * u['drawer_wall']
     box_l = u['inside_d'] + u['drawer_front'] + u['drawer_wall']
     box_h = u['inside_h'] + u['drawer_floor']
-    pitch = box_h + 2 * u['play_up'] + u['land_t']
+    pitch = box_h + 2 * u['play_up']
     # the flange stands out into the groove; the box itself runs clear of the side plates by play_side
     return dict(box_w=box_w, box_l=box_l, box_h=box_h, pitch=pitch, width=box_w + 2 * u['play_side'] + 2 * u['side_t'],
-                depth=box_l + u['tail'] + u['back_t'], height=u['drawers'] * pitch + u['top_t'] + u['sole_t'],
+                depth=box_l + u['tail'] + u['end_gap'] + u['back_t'] + u['back_play'] + u['back_rim'],
+                side_h=u['land_t'] + u['drawers'] * pitch, height=u['land_t'] + u['drawers'] * pitch + u['top_t'] + u['sole_t'],
                 drawer_l=box_l + u['tail'])
 
 
@@ -83,11 +97,11 @@ def masses(u):
     s, k = sizes(u), PLA_KG_M3 * 1e-9
     drawer = k * (s['box_w'] * s['box_l'] * u['drawer_floor'] + 2 * u['drawer_wall'] * u['inside_h'] * s['drawer_l']
                   + s['box_w'] * u['inside_h'] * (u['drawer_front'] + u['drawer_wall']))
-    side_h = u['drawers'] * s['pitch']
+    side_h = s['side_h']
     return dict(drawer=drawer, sides=2 * k * u['side_t'] * side_h * s['depth'], top=k * s['width'] * s['depth'] * u['top_t'],
                 front_sole=k * s['width'] * (u['foot'] + u['foot_lap']) * u['sole_t'],
                 rear_sole=k * s['width'] * (s['depth'] - u['foot_lap']) * u['sole_t'],
-                back=k * u['back_t'] * s['width'] * side_h)
+                back=k * u['back_t'] * (s['box_w'] + 2 * u['flange_out']) * side_h)
 
 
 def loads(u):
@@ -122,7 +136,7 @@ def tipping(u):
     shut = -(s['drawer_l'] / 2.0)
     have = ((m['sides'] + m['top']) * (mid + foot) + m['front_sole'] * (foot + u['foot_lap']) / 2.0
             + m['rear_sole'] * (foot + (s['depth'] + u['foot_lap']) / 2.0)
-            + m['back'] * (s['depth'] - u['back_t'] / 2.0 + foot)
+            + m['back'] * (s['depth'] - u['back_rim'] - u['back_play'] / 2.0 - u['back_t'] / 2.0 + foot)
             + m['drawer'] * ((foot - out) + (u['drawers'] - 1) * (foot - shut)))
     return dict(need_kg_mm=need, have_kg_mm=have, stands=have > need, margin=(have / need) if need > 0 else math.inf,
                 worst_fill=f, foot_for_any_weight=reach)
@@ -163,7 +177,7 @@ def checks(u, sag_max_mm, plan):
     out['flange stress'] = _stress(6 * side * u['flange_out'] / (u['bearing'] * u['flange_t'] ** 2), 'along',
                                    'drawer flange at the front end of the groove, the drawer printed floor down')
     out['groove stress'] = _stress(6 * side * u['flange_out'] / (u['bearing'] * u['land_t'] ** 2), 'across' if u['side_print'] == 'lying'
-                                   else 'along', 'the land between two grooves, the side printed %s' % u['side_print'])
+                                   else 'along', 'the land under the lowest groove, the side printed %s (between two grooves the side is thicker)' % u['side_print'])
     out['groove pressure'] = _stress(side / (u['bearing'] * (u['flange_out'] - u['play_side'])), 'pressing', 'flange on groove; held to the figure for pull: '
                                      'none is held for steady pressing')
     # the flange's root is sheared between its layers (drawer printed floor down); the peak of a parabola, 1.5 x the mean
@@ -192,11 +206,11 @@ def checks(u, sag_max_mm, plan):
 def parts(u):
     """Outer sizes of every part as it lies on the bed (x, y, z), and how many."""
     s = sizes(u)
-    side_h = u['drawers'] * s['pitch']
+    side_h = s['side_h']
     out = {'drawer': (u['drawers'], (s['box_w'] + 2 * u['flange_out'], s['drawer_l'], s['box_h'])),
            'side': (2, (side_h, u['side_t'], s['depth']) if u['side_print'] == 'standing' else (side_h, s['depth'], u['side_t'])), 'top': (1, (s['width'], s['depth'], u['top_t'])),
            'front sole': (1, (s['width'], u['foot'] + u['foot_lap'], u['sole_t'])),
-           'rear sole': (1, (s['width'], s['depth'] - u['foot_lap'], u['sole_t'])), 'back': (1, (s['width'], side_h, u['back_t']))}
+           'rear sole': (1, (s['width'], s['depth'] - u['foot_lap'], u['sole_t'])), 'back': (1, (s['box_w'] + 2 * u['flange_out'], side_h, u['back_t']))}
     return out
 
 
