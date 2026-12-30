@@ -131,7 +131,10 @@ def run(ts, steps, poses, dwell, moving_rad_s, settle_s, settled_rad, work_timeo
                         break
                     ts.step()
                     tick()
-            close(st if kind == 'move' else ('path', len(st[1]), st[2]), t0, r, settled=off is not None and off <= settled_rad, off_rad=off)
+            # a move that was taken and then ended before its end (a guard's trip, a board restarting) says so: `answer` is
+            # only what the arm said when it was asked
+            close(st if kind == 'move' else ('path', len(st[1]), st[2]), t0, r, settled=off is not None and off <= settled_rad, off_rad=off,
+                  stopped=(arm.stopped or None) if r == 'applied' else None)
         elif kind in ('take', 'put_down'):
             r = getattr(ts, kind)(st[1])
             if r['ok']:

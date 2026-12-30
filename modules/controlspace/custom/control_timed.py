@@ -107,11 +107,11 @@ class TimedLoop:
         from rest carrying just that, standing where the joint was last read unless a setpoint is given."""
         if self.source == NONE or self.down_until is not None:
             return 'rejected-invalid'
-        if load is not None and (not enable or abs(load) > self.drive_full or self.measurement is None):
+        if load is not None and (not enable or not abs(load) <= self.drive_full or self.measurement is None):
             return 'rejected-invalid'
         if setpoint is not None:
             lo, hi = self._limits()
-            if (lo is not None and setpoint < lo) or (hi is not None and setpoint > hi):
+            if not abs(setpoint) < float('inf') or (lo is not None and setpoint < lo) or (hi is not None and setpoint > hi):
                 return 'rejected-invalid'
             self.setpoint = float(setpoint)
         if enable is not None:
@@ -193,6 +193,9 @@ class TimedLoop:
             self.next_period = t
         if t >= self.next_period - 1e-12:
             ctl = self._active()
+            if t > self.next_period + ctl.dt * (1 + 1e-9):
+                raise ValueError('TimedLoop: the world stepped past a whole period of the loop (%g s late for a period of %g s): step the '
+                                 'world no longer than the period, or the loop runs fewer periods than its board would' % (t - self.next_period, ctl.dt))
             began = self.next_period
             self.next_period = began + ctl.dt
             self.periods += 1

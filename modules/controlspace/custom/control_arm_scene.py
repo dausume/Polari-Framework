@@ -230,6 +230,11 @@ class ArmScene:
             self.over_since.pop(j, None)
 
     # ---- targets
+    def _inside(self, pose):
+        """A pose that refusal() passed, each joint put on its travel limit where it stood within refusal's rounding
+        allowance beyond it (the loops take no setpoint beyond their limits, by however little)."""
+        return {j: max(self.spec[j]['lower_rad'], min(self.spec[j]['upper_rad'], pose[j])) for j in self.joints}
+
     def refusal(self, pose):
         """Why this pose is not taken, or ''."""
         missing = [j for j in self.joints if j not in pose]
@@ -289,7 +294,7 @@ class ArmScene:
 
     def command(self, pose):
         """A target for every joint, at once. -> 'applied' or the reason it was refused (nothing changed)."""
-        why = self.refusal(pose) or self._send(pose)
+        why = self.refusal(pose) or self._send(self._inside(pose))
         if not why:
             self.ramp = None
         return why or 'applied'
@@ -303,9 +308,8 @@ class ArmScene:
         states no limit is not held to one and is named in `speed_not_stated`."""
         if profile not in ('line', 'smooth'):
             raise ValueError("move: profile 'line' or 'smooth'")
-        self.profile = profile
-        if not seconds > 0:
-            raise ValueError('move: a positive time')
+        if not 0 < seconds < float('inf'):
+            raise ValueError('move: a positive time (and not without end)')
         why = self.refusal(pose)
         if why:
             return why
@@ -315,8 +319,8 @@ class ArmScene:
             if fast:
                 return fast
         t = self.now()
-        self.route = None
-        self.ramp, self.stopped = (t, t + seconds, {j: self.loops[j].setpoint for j in self.joints}, dict(pose)), ''
+        self.route, self.profile = None, profile     # the profile only now: a refused move leaves the move under way as it is
+        self.ramp, self.stopped = (t, t + seconds, {j: self.loops[j].setpoint for j in self.joints}, self._inside(pose)), ''
         return 'applied'
 
     def follow(self, poses, seconds, profile='line'):
@@ -339,7 +343,7 @@ class ArmScene:
         if fast:
             return fast
         t = self.now()
-        self.profile, self.route = profile, [dict(p) for p in poses]
+        self.profile, self.route = profile, [self._inside(p) for p in poses]
         self.ramp, self.stopped = (t, t + seconds, dict(poses[0]), dict(poses[-1])), ''
         return 'applied'
 
@@ -409,7 +413,8 @@ class ArmScene:
                 x = g * (len(route) - 1)
                 k = min(int(x), len(route) - 2)
                 a, b, g = route[k], route[k + 1], x - k
-            why = self._send({j: a[j] + g * (b[j] - a[j]) for j in self.joints})
+            # at the end of a stretch the pose itself, not a + 1.0 * (b - a): that can round past b, and past a travel limit
+            why = self._send(dict(b) if g >= 1.0 else {j: a[j] + g * (b[j] - a[j]) for j in self.joints})
             if why:                         # a joint that does not take its setpoint (restarting, off) stops the whole move
                 self.ramp, self.stopped, self.route = None, why, None
             elif f >= 1.0:

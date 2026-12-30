@@ -36,6 +36,7 @@ typedef struct {
     uint8_t have;           /* an angle has been used since restart */
     uint8_t bad;            /* frames not used in a row (stops at 255) */
     uint8_t fault;          /* CTL_ENC_BAD_MAX in a row: latched until restart */
+    uint8_t dead;           /* frames in a row that read as a dead data line and were believed (next to the wrap point) */
 } ctl_enc_t;
 
 static ctl_enc_t ctl_enc;
@@ -48,7 +49,7 @@ static void ctl_enc_init(void)
     HAL_ENC_CLK_OUTPUT();
     for (r = 0; r < CTL_ENC_REPEAT; r++) { CTL_ENC_CLK_BACK(); }
     HAL_ENC_DATA_INPUT();
-    ctl_enc.frame = 0; ctl_enc.raw = 0; ctl_enc.pos = 0; ctl_enc.have = 0; ctl_enc.bad = 0; ctl_enc.fault = 0;
+    ctl_enc.frame = 0; ctl_enc.raw = 0; ctl_enc.pos = 0; ctl_enc.have = 0; ctl_enc.bad = 0; ctl_enc.fault = 0; ctl_enc.dead = 0;
 }
 
 /* one frame off the line */
@@ -132,6 +133,17 @@ static int32_t ctl_enc_sense(int32_t measurement, uint8_t in_period, uint16_t ti
         return measurement;
     }
     ctl_enc.bad = 0;
+    {   /* A frame of all zeros or all ones next to the wrap point may be the angle or a dead line: one cannot be told from
+         * the other, and believing it keeps the angle next to the wrap point, so the next is believed too. CTL_ENC_BAD_MAX
+         * of them in a row are taken for the dead line. */
+        uint32_t ones = (CTL_ENC_FRAME_BITS >= 32) ? 0xFFFFFFFFUL : ((1UL << CTL_ENC_FRAME_BITS) - 1UL);
+        if (ctl_enc.frame == 0UL || ctl_enc.frame == ones) {
+            if (ctl_enc.dead < 255u) ctl_enc.dead++;
+            if (ctl_enc.dead >= CTL_ENC_BAD_MAX) ctl_enc.fault = 1;
+        } else {
+            ctl_enc.dead = 0;
+        }
+    }
     if (!ctl_enc.have) {
         ctl_enc.have = 1;
         d = (int32_t)a - (int32_t)CTL_ENC_ZERO;

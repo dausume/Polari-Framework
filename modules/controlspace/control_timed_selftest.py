@@ -218,5 +218,43 @@ check('refused, never guessed: a swap over the link with no stated load timing, 
       and 'state drive_full' in bad(lambda: TD.TimedLoop(KEPT, D1, CORE, 'sp', 'y', 'drive', (PID_STEP, 'interpreted'), (PID_STEP, 'compiled'), 10, 1, None))
       and 'at_restart' in bad(lambda: loop(1, profile=dict(KEPT, implementation=dict(f_cpu_hz=1, tick_hz=1, baud=1)))))
 
+
+# ---- review 6, finding 6: a world step longer than the period, and a setpoint or load that is not a number
+def stepped(dt, seconds=3.0):
+    """The loop advanced by a world of step `dt` for `seconds`. -> (periods run, the error raised or '')."""
+    lp_ = loop(61)
+    lp_.command(enable=True, setpoint=0.5)
+    k = 0
+    try:
+        while k * dt < seconds - 1e-12:
+            lp_.advance(k * dt, 0.0)
+            k += 1
+    except ValueError as e:
+        return lp_.periods, str(e)
+    return lp_.periods, ''
+
+
+PER6 = loop(61)._active().dt
+ST6 = {dt: stepped(dt) for dt in (0.001, PER6, 0.015, 0.03)}        # selftest choice: shorter, equal, 1.5 and 3 times the period
+check('a world that steps longer than the loop\'s period is refused, not run slow: the period is %g s; with world steps of 1 ms '
+      'and of the period itself the loop runs %d and %d periods in 3 s (a board runs 300); with 15 and 30 ms steps it raises '
+      '("%s") after %d and %d periods, instead of running about 200 and 100 and falling behind'
+      % (PER6, ST6[0.001][0], ST6[PER6][0], ST6[0.015][1][:96], ST6[0.015][0], ST6[0.03][0]),
+      abs(PER6 - 0.01) < 1e-12 and ST6[0.001] == (300, '') and ST6[PER6] == (300, '')
+      and all('period of 0.01 s' in ST6[d][1] and ST6[d][0] < 10 for d in (0.015, 0.03)), ST6)     # < 10: within the first 0.1 s (selftest choice)
+
+lp6 = loop(62)
+lp6.command(enable=True, setpoint=0.0)
+for k in range(30):
+    lp6.advance(k * DT, 0.0)
+ans6 = [lp6.command(setpoint=float('nan')), lp6.command(setpoint=float('inf')), lp6.command(setpoint=float('-inf')),
+        lp6.command(enable=True, load=float('nan')), lp6.command(enable=True, load=float('inf'))]
+outs6 = [lp6.advance((30 + k) * DT, 0.0) for k in range(200)]
+check('a setpoint that is not a number (NaN, +inf, -inf) or a load that is not one (NaN, inf) is answered %s, the setpoint stays '
+      '%r, and the loop, its joint at that setpoint, drives %r at the end of 0.1 s more (the old fault: NaN applied, the drive '
+      'stuck at full scale)' % ('/'.join(ans6), lp6.setpoint, outs6[-1]),
+      ans6 == ['rejected-invalid'] * 5 and lp6.setpoint == 0.0 and all(math.isfinite(u) for u in outs6) and abs(outs6[-1]) < 1e-6,
+      (ans6, lp6.setpoint, outs6[-5:]))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

@@ -517,5 +517,35 @@ check('with a SECOND jig-dock in the cell and the heads\' spindles on the board 
       and ch8.running is None and ch8.on_arm == 'drv' and ch8.seated['dock2'] is None and ch8.mated is None,
       (r8, at8, db8.docked, db8.report(), db8.dev.app.duty, max(su8), ch8.running, ch8.seated, ch8.mated))
 
+
+# ---- review 6, finding 5: a move the guard stopped says so in the task's row
+from robot_mounts.custom import tool_scene_cases as SC  # noqa: E402
+
+
+def guarded_move(jam, pose='away'):
+    """The made-up cell (tool_scene_cases), the following-error guard on (0.05 rad for 0.1 s on both joints: selftest
+    choice), joint a jammed or not, and one task step: a 1 s move to `pose`. -> (the task's row, the arm's stopped)."""
+    ts_, w_, _d = SC.cell(1)
+    ts_.run(0.5)
+    ts_.arm.guard({'a': 0.05, 'b': 0.05}, 0.1, None)
+    if jam:
+        w_.stuck['a'] = True
+    T_ = TT.run(ts_, [('move', pose, 1.0)], dict(SC.POSE, far=dict(a=9.0, b=0.0)), {}, moving_rad_s=0.01, settle_s=0.5,
+                settled_rad=0.002, work_timeout_s=1.0)
+    return T_['steps'][0], ts_.arm.stopped
+
+
+rj, sj = guarded_move(True)
+rf, sf = guarded_move(False)
+rr, sr = guarded_move(False, 'far')
+check('a move the following-error guard STOPPED says so in the task\'s row: joint a jammed, the move is answered %r (what the '
+      'arm said when asked) and its row carries stopped = "%s"; the same move with nothing jammed ran to its end, settled=%r, '
+      'stopped=%r; a move refused when asked (out of travel, answered "%s") carries stopped=%r'
+      % (rj['answer'], (rj.get('stopped') or '')[:72], rf['settled'], rf.get('stopped', 'absent'), rr['answer'][:40], rr.get('stopped', 'absent')),
+      rj['answer'] == 'applied' and rj.get('stopped') == sj and sj and 'pushing against something' in rj['stopped'] and not rj['settled']
+      and 'stopped' in rf and rf['stopped'] is None and rf['answer'] == 'applied' and rf['settled'] and sf == ''
+      and 'stopped' in rr and rr['stopped'] is None and rr['answer'] != 'applied',
+      (rj, rf, rr))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

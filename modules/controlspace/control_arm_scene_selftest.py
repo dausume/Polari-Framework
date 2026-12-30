@@ -346,5 +346,96 @@ check('a FAST move is not a stall: joint a turned 1 rad in %s s, its drive at it
       and tj['time_s'] - FJ[3] >= 1.0 and 'stood at its limit' in tj['why'],
       ([(f[1], f[2], f[0].trips, f[4]) for f in F], FJ[0].trips))
 
+
+# ---- review 6, finding 3: a REFUSED move leaves the move under way as it is (its profile included)
+def refused_mid_move(refuse):
+    """Joint a states 1.2 rad/s; a 'line' move 0 -> 1 rad in 1 s is under way when a 'smooth' move is asked and refused.
+    -> (answer to the refused ask, profile after it, largest setpoint step in one world step, fastest setpoint speed)."""
+    LIM12 = dict(SET, joints=[dict(SET['joints'][0], velocity_rad_s=1.2), SET['joints'][1]])
+    s_, w_ = scene(31, LIM12)
+    s_.enable()
+    s_.run(0.3)
+    s_.move(dict(a=1.0, b=0.0), 1.0, 'line')
+    sps = []
+    for _ in range(250):
+        s_.step()
+        sps.append((s_.now(), s_.loops['a'].setpoint))
+    answer = refuse(s_)
+    prof = s_.profile
+    for _ in range(900):
+        s_.step()
+        sps.append((s_.now(), s_.loops['a'].setpoint))
+    steps = [(abs(b[1] - a[1]), abs(b[1] - a[1]) / (b[0] - a[0])) for a, b in zip(sps, sps[1:])]
+    return answer, prof, max(x[0] for x in steps), max(x[1] for x in steps), sps[-1][1]
+
+
+REF = [('out of travel', lambda s_: s_.move(dict(a=9.0, b=0.0), 1.0, 'smooth')),
+       ('too fast', lambda s_: s_.move(dict(a=0.0, b=0.0), 0.05, 'smooth')),
+       ('a bad time', lambda s_: bad(lambda: s_.move(dict(a=0.0, b=0.0), 0.0, 'smooth')))]
+RR = [(n, refused_mid_move(f)) for n, f in REF]
+check('a move that is REFUSED leaves the move under way as it was: during a constant-speed (line) move of joint a, 0 -> 1 rad in '
+      '1 s (1 rad/s; it states 1.2), a smooth move refused for being %s is asked: the profile stays %s, the largest setpoint '
+      'change in one 1 ms step is %s rad and the fastest setpoint speed %s rad/s, and the move ends at %s rad (the old fault: '
+      'the profile became smooth and the setpoint jumped back 0.093 rad)'
+      % (', '.join(n for n, _ in RR), '/'.join(r[1] for _, r in RR), '/'.join('%.4f' % r[2] for _, r in RR),
+         '/'.join('%.3f' % r[3] for _, r in RR), '/'.join('%.6f' % r[4] for _, r in RR)),
+      # 0.002 rad a step and 1.2 rad/s: the line's own 0.001 rad a step with room for rounding; the stated limit (selftest choices)
+      all(r[0] and r[0] != 'applied' and r[1] == 'line' and r[2] < 0.002 and r[3] <= 1.2 and abs(r[4] - 1.0) < 1e-12 for _, r in RR),
+      RR)
+
+
+# ---- review 6, finding 4: a move to exactly a travel limit ends ON the limit
+def scene_travel(seed, lo, hi):
+    S = dict(SET, joints=[dict(SET['joints'][0], lower_rad=lo, upper_rad=hi), SET['joints'][1]])
+    w = World()
+    def dz(j, name):
+        sp = next(x for x in S['joints'] if x['name'] == j)
+        return AS.joint_design(name, lower_rad=sp['lower_rad'], upper_rad=sp['upper_rad'], effort=sp['effort_nm'], period_s=PERIOD,
+                               **{k: v for k, v in AS.gains(PHYS[j]['J'], PHYS[j]['b'], OMEGA).items() if k != 'form'})
+    loops = {j: TD.TimedLoop(KEPT, dz(j, j + '-first'), dz(j, j + '-core'), 'sp', 'y', 'drive', (PID_STEP, 'interpreted'), (PID_STEP, 'compiled'),
+                             10, seed * 100 + i, next(x for x in S['joints'] if x['name'] == j)['effort_nm'])
+             for i, j in enumerate(sorted(PHYS))}
+    return AS.ArmScene(S, loops, lambda: w.t, lambda j: w.q[j], lambda j, v: w.u.__setitem__(j, v), w.step), w
+
+
+import random  # noqa: E402
+LO4, HI4 = -2.0, 3.026180978687283          # selftest choice: the reviewer's upper limit, one that a + 1.0 * (b - a) rounds past
+STARTS = [random.Random(6 + k).uniform(-1.9, 2.9) for k in range(24)]       # selftest choice: 24 starts, seeds 6 .. 29
+past = lambda x, g: x + 1.0 * (g - x) > g if g == HI4 else x + 1.0 * (g - x) < g
+KINDS = [('line move to the upper limit', HI4, lambda s_, x, g: s_.move(dict(a=g, b=0.0), 0.5, 'line')),
+         ('smooth move to the lower limit', LO4, lambda s_, x, g: s_.move(dict(a=g, b=0.0), 0.5, 'smooth')),
+         ('line path to the upper limit', HI4, lambda s_, x, g: s_.follow([dict(a=x, b=0.0), dict(a=g, b=0.0)], 0.5, 'line')),
+         ('smooth path to the lower limit', LO4, lambda s_, x, g: s_.follow([dict(a=x, b=0.0), dict(a=g, b=0.0)], 0.5, 'smooth'))]
+END4 = {}
+for kname, goal, go in KINDS:
+    rows = []
+    for x in STARTS:
+        s_, w_ = scene_travel(41, LO4, HI4)
+        s_.enable()
+        c0 = s_.command(dict(a=x, b=0.0))
+        r_ = go(s_, x, goal)
+        s_.run(s_.now() + 0.6)
+        rows.append((past(x, goal), c0, r_, s_.ramp, s_.stopped, s_.loops['a'].setpoint == goal))
+    END4[kname] = rows
+s5, _w5 = scene(2)
+s5.enable()
+why5, cmd5 = s5.refusal(dict(a=2.0 + 5e-10, b=0.0)), s5.command(dict(a=2.0 + 5e-10, b=0.0))
+check('a move to EXACTLY a travel limit ends on it (joint a\'s travel %g .. %r): from %d starts each, %s; of them %s start(s) '
+      'where a + 1.0 * (b - a) rounds past the limit (the old fault: one step short, "rejected-invalid"); every one taken, run to '
+      'its end with nothing stopped and the last setpoint exactly the limit. A pose 5e-10 rad past travel, inside refusal\'s 1e-9 '
+      'allowance, is %s and its setpoint put on the limit (%r)'
+      % (LO4, HI4, len(STARTS), ', '.join(END4), '/'.join(str(sum(r[0] for r in v)) for v in END4.values()), cmd5, s5.loops['a'].setpoint),
+      all(sum(r[0] for r in v) >= 1 for v in END4.values())
+      and all(r[1] == 'applied' and r[2] == 'applied' and r[3] is None and r[4] == '' and r[5] for v in END4.values() for r in v)
+      and why5 == '' and cmd5 == 'applied' and s5.loops['a'].setpoint == 2.0,
+      {k: [r for r in v if not (r[2] == 'applied' and r[3] is None and r[4] == '' and r[5])][:2] for k, v in END4.items()})
+
+# ---- review 6, finding 6 (the arm's part): a move without end is refused
+s6, _w6 = scene(7)
+s6.enable()
+inf6, nan6 = bad(lambda: s6.move(dict(a=1.0, b=0.0), float('inf'))), bad(lambda: s6.move(dict(a=1.0, b=0.0), float('nan')))
+check('a move asked to take for ever is refused: seconds=inf raises ("%s"), as NaN does, and no move is left under way (ramp %r)'
+      % (inf6, s6.ramp), 'without end' in inf6 and 'positive time' in nan6 and s6.ramp is None, (inf6, nan6, s6.ramp))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

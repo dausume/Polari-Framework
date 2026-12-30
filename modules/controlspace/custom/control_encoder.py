@@ -160,6 +160,13 @@ def compile_sense(name, measure, frac_bits, tick_hz, f_cpu_hz, turns_per_output_
                CTL_ENC_MEASURE_SPEED=int(measure == 'speed'), CTL_ENC_NUM=cfg_num, CTL_ENC_DEN=cfg_den)
     turn = 2.0 * math.pi * den / num                 # the output's angle for one encoder turn, rad
     notes = []
+    if bad_frames_max > 1:
+        notes.append("up to %d unusable frames in a row pass without a fault; the change over such a gap is still taken as less than "
+                     "half a turn, so with frames dropped the fastest speed read without losing a turn is max_speed_with_drops_rad_s "
+                     "(max_speed_rad_s / %d), and in speed mode the first reading after a gap is the whole gap's change in one period"
+                     % (bad_frames_max - 1, bad_frames_max))
+    notes.append("a frame of all zeros or all ones next to the wrap point is believed (it may be the angle), but %d of them in a row are "
+                 "taken for a dead data line and fault: do not let a joint rest on the encoder's wrap count" % bad_frames_max)
     if enc['check'] == 'none':
         notes.append("encoder '%s' sends no check: a frame damaged on the line is used as it came; only a dead data line is caught" % name)
     if enc.get('needs_mosi_low'):
@@ -171,6 +178,9 @@ def compile_sense(name, measure, frac_bits, tick_hz, f_cpu_hz, turns_per_output_
                 # speed: one encoder count of change in a period of `ticks` ticks, and the fastest speed such a period can tell
                 speed_step_rad_s=lambda ticks: turn / cpr * tick_hz / ticks,
                 max_speed_rad_s=lambda ticks: turn / 2.0 * tick_hz / ticks,
+                # with frames dropped: up to bad_frames_max - 1 in a row pass without a fault, and the next good frame's change
+                # then spans bad_frames_max periods and is still taken as less than half a turn
+                max_speed_with_drops_rad_s=lambda ticks: turn / 2.0 * tick_hz / ticks / bad_frames_max,
                 power_up_s=enc['power_up_s'], source=source, encoder_source=enc['source'], notes=notes)
 
 
@@ -195,7 +205,7 @@ class Sense:
 
     def __init__(self, cs):
         self.cs, self.c, self.enc = cs, cs['cfg'], cs['enc']
-        self.frame, self.raw, self.pos, self.have, self.bad, self.fault = 0, 0, 0, False, 0, False
+        self.frame, self.raw, self.pos, self.have, self.bad, self.fault, self.dead = 0, 0, 0, False, 0, False, 0
 
     def decode(self, w):
         """-> the angle when the frame may be used, else None."""
@@ -222,6 +232,14 @@ class Sense:
                 self.fault = True
             return measurement
         self.bad = 0
+        # a frame of all zeros or all ones next to the wrap point may be the angle or a dead line; believing it keeps the
+        # angle next to the wrap point, so the next is believed too: CTL_ENC_BAD_MAX of them in a row are the dead line
+        if w == 0 or w == (1 << frame_bits(self.enc)) - 1:
+            self.dead = min(255, self.dead + 1)
+            if self.dead >= c['CTL_ENC_BAD_MAX']:
+                self.fault = True
+        else:
+            self.dead = 0
         wrap = lambda d: d - cpr if d >= cpr // 2 else d + cpr if d < -(cpr // 2) else d
         if not self.have:
             self.have, self.pos, d = True, wrap(a - c['CTL_ENC_ZERO']), 0

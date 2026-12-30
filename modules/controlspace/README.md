@@ -603,3 +603,40 @@ other way; the KTH7812 -N sends no check; encoders that only give edges (A/B tra
 
     cd modules && PYTHONPATH=.:.. python3 -m controlspace.control_encoder_selftest
     # on the simulated chip: see the top of control_encoder_avr_selftest.py
+
+## cs-25: what a sixth review found in the arm scene, the timed loop and the encoder reading
+
+An independent review with reproductions (2026-12-30), each fault now held by a regression check:
+
+- **Encoder, a dead data line next to the wrap point.** A frame of all zeros or all ones is believed when the last
+  angle was within `dead_window` of the wrap point, since it may be the angle. Believing it keeps the angle there, so
+  a dead line was believed for ever: no fault, the angle frozen, the loop driving a joint it could not see. Now
+  `bad_frames_max` such frames in a row are taken for the dead line and fault (firmware and model alike). The price:
+  a joint resting exactly on the encoder's wrap count faults too; do not put a rest pose there.
+- **Encoder, frames dropped in a row (stated, NOT cured).** Up to `bad_frames_max - 1` unusable frames pass without a
+  fault, and the next good frame's change is still taken as less than half a turn. So the fastest speed read without
+  losing a turn is `max_speed_with_drops_rad_s` = `max_speed_rad_s / bad_frames_max`, and in speed mode the first
+  reading after a gap is the whole gap's change in one period. Both are in the notes of every compiled reading.
+- **ArmScene.** A refused move no longer changes the profile of the move under way (the setpoint jumped back
+  0.093 rad). The last setpoint of a move is the goal itself, not `a + 1.0 * (b - a)`, which can round past a travel
+  limit and was answered "rejected-invalid" one step short. A move without end (`seconds = inf`) is refused.
+- **TimedLoop.** A world stepped by more than the loop's period is refused (the loop ran one period a step and fell
+  behind without a word). A setpoint or load that is not a finite number is `rejected-invalid`.
+
+### Feedforward of the move's acceleration: tried as a design, and why it is not the way
+
+On drives with a large reflected inertia the loops ask 1.06 to 1.30 times the peak torque the move followed exactly
+would ask (`robot_mounts/arm_drive_plan_mujoco_selftest.py`, "THE LOOP'S RATIO"). The classical cure is to add
+inertia x the setpoint's acceleration to the output. Built as a no-code design (a `state_space` block taking the
+second difference of the setpoint, times J / Ts^2, summed with the PID and limited) it does NOT work, and the run is
+kept as a result:
+
+- in float it cuts the following error about four-fold (0.0053 to 0.0012 rad) but RAISES the torque ratio (to 1.20 to
+  1.48): the second difference is one period late, and the PID's derivative part and the feedforward then add;
+- its states start at 0, so after any jump of the setpoint or a board's restart it asks J q / Ts^2 for a period: the
+  drive at full torque one way, then the other;
+- on the board's number format (12 fraction bits) one count of the setpoint is worth more feedforward torque than the
+  whole move asks (169 N m a count at joint 1 against a peak of 74), and two joints overflow.
+
+The way that remains: the host knows the profile, so it states the move's own acceleration (as a torque) with each
+setpoint, and the loop adds it. That needs a field in the command the board takes; it is not built.
