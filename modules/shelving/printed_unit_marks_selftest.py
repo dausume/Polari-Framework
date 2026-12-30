@@ -118,16 +118,16 @@ def of_a_set(analysis, inputs, **k):
     return dict(part_grey(analysis, dict(size='M8', length=20), **k), legend=inputs['say'], name='M6 to M8')
 
 
-SET = dict(ROW, part_name='', part_inputs_json='{"d_mm": [6, 8], "length_mm": [10, 30], "say": ["d  M6 to M8", "L  10 to 30 mm"]}')
+SET = dict(ROW, part_name='', part_inputs_json='{"d_mm": [6, 8], "length_mm": [10, 30], "say": ["Pitch: 1 mm", "1/4 in (6.35 mm)"]}')
 s_ = MK.front_of(DC.holds(SET), u, P.FIRST_SCREW, of_a_set, LOOK, 'parts')
 lines = [(l['text'], l['cap_mm'], l['at_mm'][1]) for l in s_['designs']['front']['layers'] if l['kind'] == 'text']
 order = sorted(lines, key=lambda l: -l[2])
 many = dict(SET, part_inputs_json='{"say": ["a", "b", "c", "d", "e", "f", "g", "h"]}')
-check('A DRAWER FOR A SET says what the letters on its drawing mean: %s, from top to foot; the name comes with the picture; nothing overlaps' % [l[0] for l in order], [l[0] for l in order] ==
-      ['M6 to M8', 'd  M6 to M8', 'L  10 to 30 mm', printed[1]] and all(a[2] >= b[2] + b[1] for a, b in zip(order, order[1:])) and all(l[1] >= MK.LEAST_CAP_MM for l in lines), order)
+check('A DRAWER FOR A SET says what its drawing does not: %s, from top to foot; the name comes with the picture; nothing overlaps' % [l[0] for l in order], [l[0] for l in order] ==
+      ['M6 to M8', 'Pitch: 1 mm', '1/4 in (6.35 mm)', printed[1]] and all(a[2] >= b[2] + b[1] for a, b in zip(order, order[1:])) and all(l[1] >= MK.LEAST_CAP_MM for l in lines), order)
 check('A MIXED DRAWER FEEDS NO KIT: its count would not say which size was counted', 'not a set' in bad(lambda: DC.slots([dict(SET, part_name='M6 to M8')])) and DC.slots([dict(SET, need=0)]) == {})
-check('too many lines are refused, and so are letters without their legend', 'do not go between' in bad(lambda: MK.front_of(DC.holds(many), u, P.FIRST_SCREW, of_a_set, LOOK, 'parts'))
-      and 'need their 2 lines' in bad(lambda: MK.front_of(DC.holds(SET), u, P.FIRST_SCREW, of_a_set, LOOK, 'parts', words='code')))
+check('too many lines are refused; with the code alone the legend is left out', 'do not go between' in bad(lambda: MK.front_of(DC.holds(many), u, P.FIRST_SCREW, of_a_set, LOOK, 'parts'))
+      and [l['kind'] for l in MK.front_of(DC.holds(SET), u, P.FIRST_SCREW, of_a_set, LOOK, 'parts', words='code')['designs']['front']['layers']] == ['image', 'text'])
 spied = {}
 MK.front_of(DC.holds(dict(ROW, dims='all', show='ends')), u, P.FIRST_SCREW, lambda a, i, **k: (spied.update(k), part_grey(a, i, **{x: y for x, y in k.items() if x not in ('dims', 'show')}))[1], LOOK, 'parts')
 check('ONLY DRAWERS OF PARTS SHOW THEIR CONTENTS: a casual shelf is refused, by the row and by the front, and so is one whose use is not stated; what a row asks of the drawing (dims, show) is passed on',

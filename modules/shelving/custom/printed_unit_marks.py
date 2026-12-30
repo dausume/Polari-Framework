@@ -45,8 +45,8 @@ def front_of(holds, u, w, part_grey, look, use, words='name and code'):
     decides; view may be several ("side, cut" or a list), also: further parts beside it, same_scale, gap_mm: econ's collage). shelving.custom.drawer_contents.holds(row) gives it. part_grey: the catalogue's
     function (econ's ornament.custom.designs.part_grey), its manager given. look: dict(font, cell_mm, picture_mm [w, h], raise_mm, code_sink_mm,
     name_cap_mm (largest, smallest), code_cap_mm, legend_cap_mm (largest, smallest), line_mm, printing (surface_relief's)). The picture stands left, name over code on the right; the name is
-    as large as goes in. Between them stand the lines of `legend`, if the picture's answer has any ("d  M6 to M8": what the letters on the drawing mean when
-    the drawer holds a set). A blank name is taken from the answer. -> the configuration, checked: refused in words if anything does not fit or cannot be printed."""
+    as large as goes in. Between them stand the lines of `legend`, if the picture's answer has any ("Pitch: 1 mm": what the drawing itself does not say; the drawing names
+    its own figures, so where no words are wanted the legend is left out). A blank name is taken from the answer. -> the configuration, checked: refused in words if anything does not fit or cannot be printed."""
     from assembly_orchestrator.custom import ao_kit
     from mathshapes.custom import surface_relief as R
     if use not in USES:
@@ -69,8 +69,6 @@ def front_of(holds, u, w, part_grey, look, use, words='name and code'):
         return got
     picture = R.ornament(holds['analysis'], look['raise_mm'], [edge, strip + (fh - strip - ph) / 2.0], [pw, ph], look['cell_mm'], grey, line_mm=look['line_mm'])
     legend, name = [str(s) for s in got.get('legend') or []], str(holds['name'] or got.get('name') or '').strip()
-    if legend and words != 'name and code':
-        raise ValueError('front_of: the letters on the drawing need their %d lines of legend beside it: words must be name and code' % len(legend))
     if words == 'name and code' and not name:
         raise ValueError('front_of: the drawer has no name, and the picture\'s answer brings none')
     label = lambda x, y: dict(kind='text', text=ao_kit.label(holds['code']), font=look['font'], cap_mm=look['code_cap_mm'], depth_mm=-look['code_sink_mm'], at_mm=[x, y], align='centre')
