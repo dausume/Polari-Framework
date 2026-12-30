@@ -108,10 +108,17 @@ A step states its whole goal; nothing has a default. `ao_tools` carries such a p
 - **Runs kept**: `record` makes a run plain data (JSON), a stopped run exactly as a completed one; `tally` counts many
   records by step: done, stopped by kind, tried again, seconds.
 
+- **Random plans** (`ao_tools_random_selftest`): many random plans, most wrong on purpose, each screened, run, and run
+  again under a random disturbance (a jam, no screw, a late screw, a cut encoder line) and seen through. Six rules
+  must hold for every one: nothing raises; undisturbed, paper and world agree; every step is accounted for; heads
+  are conserved; a disturbed plan ends in a named result and safe; a round that passed on paper has nothing refused
+  in the world. A plan that breaks a rule is printed whole.
+
 Not done: several arms in ONE world, where they could collide (each arm's scene is its own here); a `move_to` does not
 put select steps before joints behind a shared drive unit; a faulted board is not restarted by a step.
 
     PYTHONPATH=.:.. python3 -m assembly_orchestrator.ao_tools_selftest
+    PYTHONPATH=.:.. python3 -m assembly_orchestrator.ao_tools_random_selftest      # AO_RANDOM_PLANS=600 for a long run
 
 ## Arm-alignment lasers (`custom/ao_lasers.py`)
 

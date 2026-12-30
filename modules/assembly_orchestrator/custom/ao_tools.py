@@ -159,10 +159,11 @@ class ToolStepper:
             return ('done', dict(did=r.get('done', [])))
         if k == 'work':
             r = ts.work(g['station'], g['torque_nm'], g['speed_rad_s'], g['let_go'])
-            if not r['ok']:
-                return ('stopped', 'refused', r['why'])
-            if r.get('spindle') != 'applied':
-                return ('stopped', 'refused', r.get('spindle'))
+            if not r['ok'] or r.get('spindle') != 'applied':
+                why = r['why'] if not r['ok'] else r.get('spindle')
+                # a start a board refuses because it has a fault is that fault, not a plan that asks the wrong thing
+                wrong = ts.faults() if hasattr(ts, 'faults') else []
+                return ('stopped', 'fault', '%s (the start was refused: %s)' % ('; '.join(wrong), why)) if wrong else ('stopped', 'refused', why)
             how, seconds = next(iter(g['until'].items()))
             if how == 'for_s':
                 yield from self._wait(seconds)

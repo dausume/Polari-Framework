@@ -463,5 +463,21 @@ check('RUNS ARE KEPT, the stopped ones exactly as the completed ones: six of the
       and TL['steps']['to driver pocket']['tried_again'] == 1 and RECS[5]['rounds'][0]['refused'] and RECS[3]['rounds'][0]['stop_kinds'] == ['not-seated'],
       (TL['results'], ds, TL['steps']['to driver pocket']))
 
+# ---- a board with a fault, before the plan starts (found by the random plans: seeds 27 and 29 of ao_tools_random_selftest)
+ts11, w11, db11 = C.cell(91, encoder=True)
+ts11.run(0.5)
+w11.screw = True
+db11.line_dead = True                                   # the encoder's line is dead before anything is asked
+S11a = screened(ts11, STEPS[:3])                        # the board has not noticed yet: it has not been asked to run
+R11, _s11 = carried_out(ts11, STEPS[:3])
+S11b = screened(ts11, AT.resume(STEPS[:3], R11['outcome']))                       # now it has: the same scene, on paper again
+check('a BOARD FAULT that is there before the plan starts (random plans 27 and 29 found this). An encoder line that is dead while the '
+      'spindle is idle is not known to anybody, so the plan passes on paper. In the world the work step stops as a FAULT, not as '
+      'a refusal: "%s". Screened again from the scene as it now stands, the plan is refused ON PAPER at the work step, naming the '
+      'board\'s fault, so a resume is not tried blind'
+      % R11['outcome']['stopped'].get('drive screw', '')[:110],
+      S11a['ok'] and R11['outcome']['stopped'].get('drive screw', '').startswith('fault:') and R11['outcome']['done'] == ['to dock']
+      and not S11b['ok'] and 'fault' in S11b['refused'].get('drive screw', ''), (S11a['refused'], R11['outcome'], S11b['refused']))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

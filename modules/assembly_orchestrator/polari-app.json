@@ -37,6 +37,7 @@
    "ao_bridge_selftest",
    "ao_loops_selftest",
    "ao_plan_selftest",
+   "ao_tools_random_selftest",
    "ao_tools_selftest",
    "assembly_orchestrator_selftest",
    "ao_shared_selftest",

@@ -285,10 +285,15 @@ def travel_of(loop):
 
 
 class _PaperLoop:
-    def __init__(self, travel):
-        self.travel, self.setpoint, self.output, self.on = travel, 0.0, 0.0, False
+    def __init__(self, travel, latched=''):
+        self.travel, self.setpoint, self.output, self.on, self.latched = travel, 0.0, 0.0, False, latched
+
+    def fault(self):
+        return self.latched
 
     def command(self, setpoint=None, enable=None):
+        if enable and self.latched:
+            return 'refused: its board reports a fault now, which is not cleared by asking again (%s)' % self.latched
         if setpoint is not None and self.travel is not None:
             lo, hi = self.travel
             if (lo is not None and setpoint < lo) or (hi is not None and setpoint > hi):
@@ -354,7 +359,7 @@ def paper(ts):
     arm's travel and stated speeds, each spindle's travel, and nothing that moves. A sequence tried on it is refused
     where the real scene would refuse it for a reason that can be known beforehand (the wrong head, a station that is
     full, a dock that does not hold the torque, a pose outside the travel, a move faster than a joint may turn, a
-    speed outside a spindle's travel). What only the world can say is NOT tried: whether the arm settles, whether a
+    speed outside a spindle's travel, a spindle whose board reports a fault NOW). What only the world can say is NOT tried: whether the arm settles, whether a
     fastener seats, what a board answers.
     -> (the paper ToolScene, [what could not be read and so is not checked])"""
     unknown = []
@@ -363,7 +368,8 @@ def paper(ts):
         tr = travel_of(sp['loop'])
         if tr is None:
             unknown.append("the travel of the spindle loop of head '%s'" % h)
-        spindles[h] = dict(loop=_PaperLoop(tr), read=lambda: 0.0, drive=lambda v: None, reaction=lambda by, nm: None)
+        f = getattr(sp['loop'], 'fault', None)
+        spindles[h] = dict(loop=_PaperLoop(tr, f() if f else ''), read=lambda: 0.0, drive=lambda v: None, reaction=lambda by, nm: None)
     arm = _PaperArm(ts.arm)
     if any(arm.q[j] is None for j in arm.joints):
         raise ValueError('paper: the arm has not been commanded yet (a joint\'s setpoint is not known)')
