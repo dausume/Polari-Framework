@@ -74,6 +74,7 @@
    "custom/sleeve_mechanism",
    "custom/tool_heads",
    "custom/tool_scene",
+   "custom/tool_scene_cases",
    "custom/tool_task",
    "custom/tool_spindle_board",
    "custom/wire_route"

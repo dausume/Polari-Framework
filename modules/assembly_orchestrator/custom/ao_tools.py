@@ -1,0 +1,291 @@
+"""
+@module assembly_orchestrator.custom.ao_tools
+
+ao-6c: the symbolic orchestrator's plan CARRIED OUT ON A TOOL SCENE: an arm with swappable heads, stations and docks
+(robot_mounts.custom.tool_scene.ToolScene; taken here by what it does, this module imports nothing of it).
+
+  ToolStepper   a device agent for the tool step kinds of ao_plan (move_to, path, take, put_down, top_on, top_off,
+                work, finish, wait): start(step), then poll() after every step of the world -> None while it runs,
+                ('done', info) or ('stopped', kind, why). It decides nothing: a step is done when its stated end is
+                reached and stopped, with the reason, when it is refused or its stated time runs out.
+  run_plan      an ao_plan.Orchestrator carried out by one stepper a device: what is ready is started, a stop is told
+                to the orchestrator and what it halts is halted, a step's stated further tries are made.
+  screen        the same plan ON PAPER first (ToolScene's paper()): what can be known beforehand is refused before
+                anything moves, and the plan's time is counted from its stated times.
+  resume        the steps of a plan that are not done, to be screened and run again from where the scene stands.
+  make_safe     the steps that bring a stopped scene back to a state it can stay in (a spindle stopped, a dock
+                released, the head back on the arm).
+
+A stop has a KIND, so that what follows it can be stated per kind and not guessed from its words:
+  refused       the scene would not start it (its reason is the scene's)
+  not-settled   the arm was not within the stated distance of its target after the stated time
+  not-seated    the spindle did not stall at the torque asked within the stated time
+  fault         the arm's own move ended early (its reason)
+  timeout       the whole plan ran past the stated time
+Only 'not-settled' is tried again (a step's `retry` further tries): the arm is told the same target once more.
+Every other kind needs the scene looked at first, which is make_safe and resume.
+
+Nothing has a default: the settle distance and time, the speed below which a spindle counts as stalled, the dwell of
+every lock, are stated by whoever builds the stepper; a dwell left out is NOT STATED, takes no time, and is named.
+"""
+
+STOP_KINDS = ('refused', 'not-settled', 'not-seated', 'fault', 'timeout')
+RETRIED = ('not-settled',)
+DWELLS = dict(take=('lock', 'unlock'), put_down=('seat', 'lock', 'unlock'), finish=('lock', 'unlock'), top_on=('lock',), top_off=('unlock',))
+
+
+class ToolStepper:
+    def __init__(self, ts, dwell, settle_s, settled_rad, stalled_rad_s):
+        """ts: the tool scene (or its paper()). dwell: {'seat' | 'lock' | 'unlock': seconds}, a missing one is not
+        stated. settle_s, settled_rad: a move is done when every joint is within settled_rad of its target, and
+        stopped ('not-settled') if that has not happened settle_s after the move's own time.
+        stalled_rad_s: the spindle speed below which, at the torque asked, a fastener counts as seated."""
+        for what, v in (('settle_s', settle_s), ('settled_rad', settled_rad), ('stalled_rad_s', stalled_rad_s)):
+            if v is None or not v > 0:
+                raise ValueError('ToolStepper: state %s (above 0)' % what)
+        if settled_rad > ts.tol:
+            raise ValueError('ToolStepper: settled_rad %g is wider than the scene\'s station tolerance %g: a move would count as done '
+                             'where a station does not yet count the arm as there' % (settled_rad, ts.tol))
+        self.ts, self.dwell, self.settle_s, self.settled_rad, self.stalled = ts, dict(dwell), settle_s, settled_rad, stalled_rad_s
+        self.paper = bool(getattr(ts, 'is_paper', False))
+        self.not_stated, self.gen, self.step, self.rows, self.no_speed_limit = [], None, None, [], set()
+
+    # ---- one step
+    def start(self, step):
+        if self.gen is not None:
+            raise ValueError("the device is on step '%s'" % self.step['name'])
+        self.step, self.t0 = step, self.ts.arm.now()
+        self.gen = self._run(step)
+
+    def poll(self):
+        """-> None (running), ('done', info) or ('stopped', kind, why)."""
+        if self.gen is None:
+            raise ValueError('no step is under way')
+        try:
+            next(self.gen)
+            return None
+        except StopIteration as end:
+            r = end.value
+            self.rows.append(dict(step=self.step['name'], kind=self.step['kind'], start_s=self.t0, seconds=self.ts.arm.now() - self.t0,
+                                  result=r[0], why='' if r[0] == 'done' else '%s: %s' % (r[1], r[2])))
+            self.gen = None
+            return r
+
+    def halt(self):
+        """The device brought to rest where it is: a running spindle stopped, a move ended (the arm holds its last
+        setpoints). The step under way is given up. -> what was done."""
+        did = []
+        if self.ts.changer.running is not None:
+            self.ts.stop()
+            did.append('spindle stopped')
+        arm = self.ts.arm
+        if arm.ramp:
+            arm.ramp = None
+            if hasattr(arm, 'route'):
+                arm.route = None
+            did.append('move ended; the arm holds where it was last told')
+        if self.gen is not None:
+            self.rows.append(dict(step=self.step['name'], kind=self.step['kind'], start_s=self.t0, seconds=arm.now() - self.t0,
+                                  result='halted', why=''))
+            self.gen = None
+        return did
+
+    def _wait(self, seconds):
+        if self.paper:
+            self.ts.arm.t += seconds
+            return
+        end = self.ts.arm.now() + seconds
+        while self.ts.arm.now() < end - 1e-12:
+            yield
+
+    def _dwell(self, kind):
+        for k in DWELLS[kind]:
+            if self.dwell.get(k) is None:
+                self.not_stated.append('%s: how long a %s takes' % (kind, k))
+            else:
+                yield from self._wait(self.dwell[k])
+
+    def _run(self, step):
+        ts, arm, k, g = self.ts, self.ts.arm, step['kind'], step['goal']
+        if k in ('move_to', 'path'):
+            target = g['pose'] if k == 'move_to' else g['poses'][-1]
+            r = ts.move(target, g['seconds'], g['profile']) if k == 'move_to' else ts.follow(g['poses'], g['seconds'], g['profile'])
+            if r != 'applied':
+                return ('stopped', 'refused', r)
+            self.no_speed_limit |= set(arm.speed_not_stated)
+            if self.paper:
+                return ('done', dict(speed_not_stated=list(arm.speed_not_stated)))
+            end = arm.now() + g['seconds']
+            while arm.now() < end - 1e-12:
+                yield
+                if arm.stopped:
+                    return ('stopped', 'fault', arm.stopped)
+            end, off = arm.now() + self.settle_s, None
+            while True:
+                q = arm.pose()
+                off = max(abs(q[j] - target[j]) for j in arm.joints)
+                if off <= self.settled_rad and not arm.ramp:
+                    return ('done', dict(off_rad=off, speed_not_stated=list(arm.speed_not_stated)))
+                if arm.now() >= end - 1e-12:
+                    return ('stopped', 'not-settled', '%.4g rad from its target %g s after the move\'s time (within %g rad asked)'
+                            % (off, self.settle_s, self.settled_rad))
+                yield
+        if k in DWELLS or k == 'work':
+            # the arm must be AT the station. It may still be coming to rest (what it carries changes when a dock locks
+            # or lets go), so it is given the stated settle time to be there before the scene is asked
+            end = arm.now() + self.settle_s
+            while not self.paper and ts.at(g['station']) and arm.now() < end - 1e-12:
+                yield
+            why = '' if self.paper else ts.at(g['station'])
+            if why:
+                return ('stopped', 'not-settled', '%s, %g s after the step was due' % (why, self.settle_s))
+        if k in DWELLS:
+            r = getattr(ts, k)(g['station'])
+            if not r['ok']:
+                return ('stopped', 'refused', r['why'])
+            yield from self._dwell(k)
+            return ('done', dict(did=r.get('done', [])))
+        if k == 'work':
+            r = ts.work(g['station'], g['torque_nm'], g['speed_rad_s'], g['let_go'])
+            if not r['ok']:
+                return ('stopped', 'refused', r['why'])
+            if r.get('spindle') != 'applied':
+                return ('stopped', 'refused', r.get('spindle'))
+            how, seconds = next(iter(g['until'].items()))
+            if how == 'for_s':
+                yield from self._wait(seconds)
+                return ('done', dict(ran_s=seconds))
+            if self.paper:
+                self.not_stated.append("work at '%s': how long the fastener takes to seat (at most %g s is allowed)" % (g['station'], seconds))
+                return ('done', {})
+            end = arm.now() + seconds
+            while arm.now() < end - 1e-12:
+                yield
+                sp = ts.spindle_now()
+                if sp and sp['at_limit'] and abs(sp['speed_rad_s']) < self.stalled:
+                    return ('done', dict(seated_after_s=arm.now() - (end - seconds), torque_nm=sp['torque_nm']))
+            sp = ts.spindle_now() or {}
+            return ('stopped', 'not-seated', 'after %g s the spindle turns at %.4g rad/s with %.4g N m of the %g asked'
+                    % (seconds, sp.get('speed_rad_s', float('nan')), sp.get('torque_nm', float('nan')), g['torque_nm']))
+        if k == 'wait':
+            yield from self._wait(g['seconds'])
+            return ('done', {})
+        return ('stopped', 'refused', "a tool scene does not carry out a '%s' step" % k)
+
+
+def run_plan(orch, steppers, advance, now, max_s):
+    """Carry `orch` (ao_plan.Orchestrator) out. steppers: {device: ToolStepper}; advance(): one step of the world
+    (None on paper: nothing waits there); now(): the world's time; max_s: the time after which whatever still runs is
+    stopped ('timeout').
+    -> dict(outcome (the orchestrator's), time_s, tries {step: how many times it was started}, halted_did {device:
+            what halting did}, steps [each stepper's rows, in time order], not_stated [..])"""
+    if max_s is None or not max_s > 0:
+        raise ValueError('run_plan: state max_s (above 0)')
+    for s in orch.steps:
+        if s['device'] not in steppers:
+            raise ValueError("step '%s' is on device '%s', which has no stepper" % (s['name'], s['device']))
+    t0, on, tries, halted = now(), {}, {}, {}
+
+    def stop(dev, name, kind, why):
+        did = steppers[dev].halt()
+        if did:
+            halted[dev] = did
+        on.pop(dev, None)
+        for h in orch.stopped(name, '%s: %s' % (kind, why)):
+            did = steppers[h['device']].halt()
+            if did:
+                halted[h['device']] = did
+            on.pop(h['device'], None)
+
+    while True:
+        for s in orch.ready():
+            orch.started(s['name'])
+            steppers[s['device']].start(s)
+            on[s['device']] = s
+            tries[s['name']] = 1
+        running = False
+        for dev, s in list(on.items()):
+            r = steppers[dev].poll()
+            if r is None:
+                running = True
+            elif r[0] == 'done':
+                orch.finished(s['name'])
+                del on[dev]
+            elif r[1] in RETRIED and tries[s['name']] <= s['retry']:
+                tries[s['name']] += 1
+                orch.log.append((s['name'], 'tried again', '%s: %s' % (r[1], r[2])))
+                steppers[dev].start(s)
+                running = True
+            else:
+                stop(dev, s['name'], r[1], r[2])
+        if not running:
+            if not orch.ready():
+                break
+            continue
+        if now() - t0 > max_s:
+            for dev, s in list(on.items()):
+                if dev in on:
+                    stop(dev, s['name'], 'timeout', 'the plan ran past %g s' % max_s)
+            break
+        if advance is None:
+            raise ValueError('run_plan: a step is waiting on the world and no advance() was given')
+        advance()
+    rows = sorted((r for st in steppers.values() for r in st.rows), key=lambda r: (r['start_s'], r['step']))
+    return dict(outcome=orch.outcome(), time_s=now() - t0, tries=tries, halted_did=halted, steps=rows,
+                not_stated=sorted({x for st in steppers.values() for x in st.not_stated}))
+
+
+def screen(make_orch, scenes, stepper_args):
+    """The plan on paper. make_orch(): a fresh ao_plan.Orchestrator of the plan; scenes: {device: (paper tool scene,
+    [what paper() could not read])}; stepper_args: ToolStepper's stated numbers (dwell, settle_s, settled_rad,
+    stalled_rad_s).
+    -> dict(ok: every step would be started and none refused; refused {step: why}; blocked {step: why};
+            time_s: the plan's time from its STATED times (moves, dwells, timed work), lower_bound: True when
+            something that takes time is not stated; not_stated [..]; end {device: dict(on_arm, seated, mated,
+            running)}: where everything is when the plan is over)"""
+    orch = make_orch()
+    steppers = {d: ToolStepper(ts, **stepper_args) for d, (ts, _u) in scenes.items()}
+    clock = lambda: max(ts.arm.now() for ts, _u in scenes.values())
+    r = run_plan(orch, steppers, None, clock, 1e12)
+    o = r['outcome']
+    slow = {j for row in r['steps'] for j in ()}
+    for st in steppers.values():
+        slow |= set(getattr(st, 'no_speed_limit', ()))
+    unknown = sorted(set(r['not_stated']) | {u for _ts, us in scenes.values() for u in us}
+                     | {"whether joint '%s' may turn as fast as the plan asks (it states no speed limit)" % j for j in slow})
+    return dict(ok=o['complete'], refused=o['stopped'], blocked=o['blocked'], time_s=r['time_s'], lower_bound=bool(r['not_stated']),
+                not_stated=unknown, steps=r['steps'],
+                end={d: dict(on_arm=ts.changer.on_arm, seated=dict(ts.changer.seated), mated=ts.changer.mated, running=ts.changer.running)
+                     for d, (ts, _u) in scenes.items()})
+
+
+def resume(steps, outcome):
+    """The steps of a plan that are not done, each coming after only what is itself not done -> a list for
+    ao_plan.plan (to be screened from where the scene stands before it is run)."""
+    done = set(outcome['done'])
+    return [dict(s, after=[a for a in s.get('after') or [] if a not in done]) for s in steps if s['name'] not in done]
+
+
+def make_safe(ts, device, back_seconds, back_profile):
+    """The steps that bring a stopped tool scene to a state it can stay in, from what its changer says now:
+    a head seated in a locked station while it is the arm's head, or running there, or left in a WORKING station (any
+    that is not a rack pocket) with the arm empty, is finished (spindle stopped, the head back on the arm, the station
+    released), the arm going back there first if it is away (in back_seconds, stated by the caller). A head in its rack
+    pocket is where it belongs and is left. -> a list of steps ([] when there is nothing to do)."""
+    c = ts.changer
+    head = c.running
+    dock = next((s for s, h in c.seated.items() if h is not None and c.station_locked.get(s)
+                 and (h == head or h == c.on_arm or (c.on_arm is None and c.stations[s]['kind'] != 'rack-pocket'))), None)
+    if dock is None:
+        return []
+    steps = []
+    if ts.at(dock):
+        if dock not in ts.station_pose:
+            raise ValueError("make_safe: no pose is stated for '%s'" % dock)
+        if not back_seconds or not back_seconds > 0 or back_profile not in ('line', 'smooth'):
+            raise ValueError("make_safe: the arm is away from '%s'; state back_seconds and back_profile for its way back" % dock)
+        steps.append(dict(name="safe: back to '%s'" % dock, device=device, kind='move_to',
+                          goal=dict(pose=dict(ts.station_pose[dock]), seconds=back_seconds, profile=back_profile)))
+    steps.append(dict(name="safe: finish at '%s'" % dock, device=device, kind='finish', goal=dict(station=dock),
+                      after=[x['name'] for x in steps]))
+    return steps

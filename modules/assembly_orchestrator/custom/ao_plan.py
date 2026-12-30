@@ -23,7 +23,17 @@ Pure bookkeeping: no clock, no devices. Whoever runs it calls ready() / started(
 
 ON_STOP = ('halt_all', 'continue_independent')
 STATES = ('waiting', 'running', 'done', 'stopped', 'blocked', 'halted')
-KINDS = ('move', 'select')
+KINDS = ('move', 'select', 'move_to', 'path', 'take', 'put_down', 'top_on', 'top_off', 'work', 'finish', 'wait')
+# The goal of each TOOL step kind (ao_tools carries them out on a tool scene), every key stated, none with a default:
+#   move_to   the arm to a pose in a stated time: pose {joint: rad}, seconds, profile ('line' or 'smooth')
+#   path      the arm through poses in order: poses [{joint: rad}, ...], seconds, profile
+#   take / put_down / top_on / top_off / finish   at a station: station
+#   work      the head on the arm seated in a dock and its spindle run: station, torque_nm, speed_rad_s, let_go,
+#             and how it ends: until = {'seated_within_s': s} (stalled at the torque asked; else a stop) or {'for_s': s}
+#   wait      seconds
+TOOL_GOALS = dict(move_to=('pose', 'seconds', 'profile'), path=('poses', 'seconds', 'profile'), take=('station',), put_down=('station',),
+                  top_on=('station',), top_off=('station',), finish=('station',), wait=('seconds',),
+                  work=('station', 'torque_nm', 'speed_rad_s', 'let_go', 'until'))
 
 
 def plan(steps):
@@ -41,8 +51,23 @@ def plan(steps):
             raise ValueError("step '%s': kind %r; it is one of %s" % (name, kind, ', '.join(KINDS)))
         if kind == 'select' and (set(s['goal']) != {'unit', 'loop'} or not s['goal']['unit'] or not s['goal']['loop']):
             raise ValueError("step '%s': a select's goal is dict(unit, loop)" % name)
+        if kind in TOOL_GOALS:
+            keys = TOOL_GOALS[kind]
+            if sorted(s['goal']) != sorted(keys) or any(s['goal'][k] is None for k in keys):
+                raise ValueError("step '%s': a %s states %s, each of them and nothing else" % (name, kind, ', '.join(keys)))
+            if kind == 'work' and (not isinstance(s['goal']['until'], dict) or len(s['goal']['until']) != 1
+                                   or next(iter(s['goal']['until'])) not in ('seated_within_s', 'for_s')
+                                   or not next(iter(s['goal']['until'].values())) > 0):
+                raise ValueError("step '%s': until is {'seated_within_s': s} or {'for_s': s}, s above 0" % name)
+            if kind in ('move_to', 'path') and s['goal']['profile'] not in ('line', 'smooth'):
+                raise ValueError("step '%s': profile 'line' or 'smooth'" % name)
+            if 'seconds' in keys and not s['goal']['seconds'] > 0:
+                raise ValueError("step '%s': seconds above 0" % name)
+        retry = s.get('retry', 0)
+        if not isinstance(retry, int) or isinstance(retry, bool) or retry < 0:
+            raise ValueError("step '%s': retry is a whole number of further tries, 0 or more" % name)
         names.add(name)
-        out.append(dict(name=name, device=s['device'], kind=kind, goal=dict(s['goal']), after=list(s.get('after') or [])))
+        out.append(dict(name=name, device=s['device'], kind=kind, goal=dict(s['goal']), after=list(s.get('after') or []), retry=retry))
     if not out:
         raise ValueError('a plan has at least one step')
     for s in out:

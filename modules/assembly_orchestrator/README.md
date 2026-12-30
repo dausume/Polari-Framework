@@ -56,6 +56,33 @@ they report (`controlspace.custom.control_actions`). `ao_loops` gives the compos
   `not_engaged(step, shared)` lets whoever runs a plan stop a move on a locked joint instead of waiting for ever.
   `ao_shared_selftest` runs all of it from mount rows to motion.
 
+## A plan carried out on a tool scene (ao-6c, `custom/ao_tools.py`)
+
+`ao_plan` knows the TOOL step kinds: `move_to` and `path` (the arm to a pose, or through poses, in a stated time and
+profile), `take`, `put_down`, `top_on`, `top_off`, `finish` (at a station), `work` (the head on the arm seated in a
+dock and its spindle run, ending when the fastener is seated within a stated time or after a stated time) and `wait`.
+A step states its whole goal; nothing has a default. `ao_tools` carries such a plan out on a tool scene
+(`robot_mounts` `ToolScene`: an arm with swappable heads, stations, docks):
+
+- **`screen`**: the plan ON PAPER first (`tool_scene.paper()`: a copy of the scene's state with nothing behind it).
+  What can be known beforehand is refused before anything moves, at its step and in the scene's own words: the wrong
+  head on the arm, a full station, a dock that does not hold the torque, a pose outside the travel, a move faster
+  than a joint is stated to turn, a speed outside a spindle's travel. It also gives the plan's time from its stated
+  times (a lower bound while a dwell or a seating time is not stated) and where everything is at the end.
+- **`ToolStepper`** / **`run_plan`**: the plan in the world. A step is done when its stated end is reached. A stop
+  has a KIND: `refused`, `not-settled`, `not-seated`, `fault`, `timeout`. Only `not-settled` is tried again, as many
+  further times as the step's `retry` states. A station step waits the stated settle time for the arm to be at the
+  station (what the arm carries changes when a dock locks, and it is briefly off its pose).
+- **`make_safe`**: after a stop, the steps that bring the scene to a state it can stay in, read from the changer: a
+  head running or left in a working station is finished (spindle stopped, head back on the arm, station released),
+  the arm going back first if it went away.
+- **`resume`**: the steps not done, to be screened from where the scene now stands and run again.
+
+Not done: one device a tool scene (several arms in one world are not stepped together yet); a `move_to` does not
+put select steps before joints behind a shared drive unit; a stop does not yet read a board's own fault report.
+
+    PYTHONPATH=.:.. python3 -m assembly_orchestrator.ao_tools_selftest
+
 ## Arm-alignment lasers (`custom/ao_lasers.py`)
 
 Fixed photo-sensors sit in corners of the orchestration space; a laser is mounted at a stated place on an arm. The

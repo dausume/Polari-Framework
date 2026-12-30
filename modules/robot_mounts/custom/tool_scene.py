@@ -17,6 +17,7 @@ What it adds to the two:
 It moves nothing itself: the world (MuJoCo, or a selftest's few lines) does, through the functions it is given.
 Not modelled: the approach into a seat (contact), the time a lock takes, a head's own inertia on the arm.
 """
+import copy
 import json
 from types import SimpleNamespace
 
@@ -251,3 +252,107 @@ class ToolScene:
             self.step()
             if each:
                 each(self)
+
+
+# ---------------------------------------------------------------- the same scene ON PAPER
+
+def travel_of(loop):
+    """The speeds a spindle's loop may be asked, (lo, hi) rad/s, read from what the loop is; None when it does not say."""
+    board = getattr(loop, 'board', None)
+    if board is not None and getattr(loop, 'head', None) in getattr(board, 'by_head', {}):       # a head's view of a dock board
+        p = board.by_head[loop.head]
+        return p['speed_lo_rad_s'], p['speed_hi_rad_s']
+    b = getattr(loop, 'b', None)
+    if isinstance(b, dict) and 'speed_lo_rad_s' in b:                                             # a head's own board
+        return b['speed_lo_rad_s'], b['speed_hi_rad_s']
+    if hasattr(loop, '_limits'):                                                                  # a TimedLoop
+        return tuple(loop._limits())
+    return None
+
+
+class _PaperLoop:
+    def __init__(self, travel):
+        self.travel, self.setpoint, self.output, self.on = travel, 0.0, 0.0, False
+
+    def command(self, setpoint=None, enable=None):
+        if setpoint is not None and self.travel is not None:
+            lo, hi = self.travel
+            if (lo is not None and setpoint < lo) or (hi is not None and setpoint > hi):
+                return 'setpoint %g is outside the travel %g to %g of the design it runs' % (setpoint, lo, hi)
+        if enable is not None:
+            self.on = bool(enable)
+        return 'applied'
+
+    def advance(self, t, measurement):
+        return 0.0
+
+
+class _PaperArm:
+    """An ArmScene's rules with nothing behind them: a move that would be taken is done at once and its time counted."""
+
+    def __init__(self, real):
+        self.real, self.joints, self.spec, self.set = real, real.joints, real.spec, real.set
+        self.q = {j: real.loops[j].setpoint for j in real.joints}
+        self.loops = {j: SimpleNamespace(setpoint=self.q[j], output=0.0) for j in real.joints}
+        self.t, self.ramp, self.stopped, self.speed_not_stated = real.now(), None, '', []
+
+    def now(self):
+        return self.t
+
+    def pose(self):
+        return dict(self.q)
+
+    def refusal(self, pose):
+        return self.real.refusal(pose)
+
+    def _go(self, poses, seconds, profile):
+        for i, p in enumerate(poses[1:]):
+            why = self.real.refusal(p)
+            if why:
+                return why if len(poses) == 2 else 'pose %d: %s' % (i + 1, why)
+        _ask, fast, unknown = self.real.speeds(poses, seconds, profile)
+        if fast:
+            return fast
+        self.speed_not_stated = unknown
+        self.q = dict(poses[-1])
+        for j in self.joints:
+            self.loops[j].setpoint = self.q[j]
+        self.t += seconds
+        return 'applied'
+
+    def move(self, pose, seconds, profile='line'):
+        if not seconds > 0:
+            raise ValueError('move: a positive time')
+        return self.real.refusal(pose) or self._go([dict(self.q), pose], seconds, profile)
+
+    def follow(self, poses, seconds, profile='line'):
+        off = max(abs(poses[0][j] - self.q[j]) for j in self.joints)
+        if off > 1e-6:
+            return 'the path starts %.4g rad from where the arm is commanded' % off
+        return self._go(poses, seconds, profile)
+
+    def step(self):
+        self.t += 1e-3
+
+
+def paper(ts):
+    """`ts` as it stands now, ON PAPER: the same changer state (a copy), the same station poses and tolerances, the
+    arm's travel and stated speeds, each spindle's travel, and nothing that moves. A sequence tried on it is refused
+    where the real scene would refuse it for a reason that can be known beforehand (the wrong head, a station that is
+    full, a dock that does not hold the torque, a pose outside the travel, a move faster than a joint may turn, a
+    speed outside a spindle's travel). What only the world can say is NOT tried: whether the arm settles, whether a
+    fastener seats, what a board answers.
+    -> (the paper ToolScene, [what could not be read and so is not checked])"""
+    unknown = []
+    spindles = {}
+    for h, sp in ts.spindles.items():
+        tr = travel_of(sp['loop'])
+        if tr is None:
+            unknown.append("the travel of the spindle loop of head '%s'" % h)
+        spindles[h] = dict(loop=_PaperLoop(tr), read=lambda: 0.0, drive=lambda v: None, reaction=lambda by, nm: None)
+    arm = _PaperArm(ts.arm)
+    if any(arm.q[j] is None for j in arm.joints):
+        raise ValueError('paper: the arm has not been commanded yet (a joint\'s setpoint is not known)')
+    pt = ToolScene(arm, copy.deepcopy(ts.changer), ts.units, ts.station_pose, ts.tol, lambda loads: None, spindles)
+    pt.is_paper = True
+    return pt, unknown

@@ -37,6 +37,7 @@
    "ao_bridge_selftest",
    "ao_loops_selftest",
    "ao_plan_selftest",
+   "ao_tools_selftest",
    "assembly_orchestrator_selftest",
    "ao_shared_selftest",
    "ao_lasers_selftest",
@@ -51,6 +52,7 @@
    "custom/ao_obsfield",
    "custom/ao_paired",
    "custom/ao_plan",
+   "custom/ao_tools",
    "custom/ao_regions",
    "custom/ao_simreal",
    "custom/ao_surfaces"

@@ -1,0 +1,197 @@
+"""Selftest of assembly_orchestrator.custom.ao_tools (ao-6c): a step plan carried out on a tool scene: screened on paper,
+run, stopped, made safe and resumed. The cell is robot_mounts' made-up selftest cell (a two-joint arm, a driver and a
+nut runner sharing one dock board); every number is a selftest choice.
+From modules/:  PYTHONPATH=.:.. python3 -m assembly_orchestrator.ao_tools_selftest
+"""
+import sys
+
+from assembly_orchestrator.custom import ao_plan as PL
+from assembly_orchestrator.custom import ao_tools as AT
+from robot_mounts.custom import tool_scene_cases as C
+from robot_mounts.custom import tool_scene as TS
+
+ok = []
+
+
+def check(label, cond, extra=''):
+    ok.append(bool(cond))
+    print('%s %s%s' % ('PASS' if cond else 'FAIL', label, '' if cond else '  -> %s' % (extra,)))
+
+
+def bad(fn):
+    try:
+        fn()
+    except ValueError as exc:
+        return str(exc)
+    return ''
+
+
+ARGS = dict(dwell={}, settle_s=1.5, settled_rad=0.002, stalled_rad_s=0.01)
+to = lambda name, where, after, s=2.0, **k: dict(name=name, device='arm', kind='move_to', goal=dict(pose=C.POSE[where], seconds=s, profile='smooth'), after=after, **k)
+at = lambda name, kind, station, after: dict(name=name, device='arm', kind=kind, goal=dict(station=station), after=after)
+work = lambda name, torque, speed, after, within=5.0: dict(name=name, device='arm', kind='work', after=after,
+                                                           goal=dict(station='dock', torque_nm=torque, speed_rad_s=speed, let_go=False, until=dict(seated_within_s=within)))
+# the driver (on the arm) drives a screw at the dock, is put away; the nut runner is fetched and runs a nut at the same dock
+STEPS = [to('to dock', 'dock', []), work('drive screw', 0.8, 20.0, ['to dock']), at('release', 'finish', 'dock', ['drive screw']),
+         to('to driver pocket', 'rack_d', ['release']), at('put driver', 'put_down', 'rack_d', ['to driver pocket']),
+         to('to nut pocket', 'rack_n', ['put driver']), at('take nut runner', 'take', 'rack_n', ['to nut pocket']),
+         to('to dock again', 'dock', ['take nut runner']), work('run nut', 0.4, 15.0, ['to dock again']), at('release again', 'finish', 'dock', ['run nut'])]
+
+
+def swap(steps, name, **change):
+    return [dict(s, **change) if s['name'] == name else s for s in steps]
+
+
+def goal(steps, name, **change):
+    return [dict(s, goal=dict(s['goal'], **change)) if s['name'] == name else s for s in steps]
+
+
+def screened(ts, steps):
+    return AT.screen(lambda: PL.Orchestrator(steps, 'continue_independent'), {'arm': TS.paper(ts)}, ARGS)
+
+
+def carried_out(ts, steps, on_stop='continue_independent', each=None, max_s=120.0):
+    orch = PL.Orchestrator(steps, on_stop)
+    st = AT.ToolStepper(ts, **ARGS)
+
+    def advance():
+        ts.step()
+        if each:
+            each()
+    return AT.run_plan(orch, {'arm': st}, advance, ts.arm.now, max_s), st
+
+
+check('a plan\'s TOOL steps state their whole goal and nothing has a default: a move its pose, seconds and profile; a work its '
+      'station, torque, speed, whether the arm lets go, and how it ends (seated within a time, or run for a time). Refused: a move '
+      'with no profile, a work with no end, an end that is neither, a take with something besides its station, a retry that is not '
+      'a whole number',
+      len(PL.plan(STEPS)) == 10 and PL.plan(STEPS)[1]['retry'] == 0
+      and 'states pose, seconds, profile' in bad(lambda: PL.plan([dict(STEPS[0], goal=dict(pose=C.POSE['dock'], seconds=2.0))]))
+      and 'states station, torque_nm' in bad(lambda: PL.plan(goal(STEPS, 'drive screw', until=None)))
+      and 'until is' in bad(lambda: PL.plan(goal(STEPS, 'drive screw', until=dict(when_done=1))))
+      and 'nothing else' in bad(lambda: PL.plan([dict(STEPS[2], after=[], goal=dict(station='dock', torque_nm=1.0))]))
+      and 'retry' in bad(lambda: PL.plan(swap(STEPS, 'to dock', retry=1.5))))
+
+ts, w, db = C.cell(21)
+ts.run(0.5)
+S = screened(ts, STEPS)
+check('ON PAPER first: the plan is tried on a copy of the scene\'s state with nothing moving. All 10 steps would be taken; its time '
+      'from its stated times is %.1f s, a LOWER BOUND, because %d things that take time are not stated (%s; ...); at its end the nut '
+      'runner is on the arm and the driver in its pocket. The real scene has not been touched: the driver is still on the arm and '
+      'the arm where it was' % (S['time_s'], len(S['not_stated']), S['not_stated'][0]),
+      S['ok'] and not S['refused'] and abs(S['time_s'] - 8.0) < 1e-9 and S['lower_bound'] and len(S['not_stated']) >= 3
+      and any('seat' in x for x in S['not_stated']) and S['end']['arm']['on_arm'] == 'nut' and S['end']['arm']['seated']['rack_d'] == 'drv'
+      and S['end']['arm']['running'] is None and ts.changer.on_arm == 'drv' and abs(w.q['a']) < 0.02 and not ts.arm.ramp, S)
+ts_v, _wv, _dv = C.cell(22, velocity=dict(a=1.0))
+ts_v.run(0.5)
+m_take = screened(ts, [s for s in swap(STEPS, 'to nut pocket', after=['release']) if s['name'] not in ('to driver pocket', 'put driver')])
+m_torq = screened(ts, goal(STEPS, 'drive screw', torque_nm=1.5))
+m_fast = screened(ts, goal(STEPS, 'run nut', speed_rad_s=50.0))
+m_far = screened(ts, goal(STEPS, 'to dock', pose=dict(a=2.5, b=0.0)))
+m_speed = screened(ts_v, goal(STEPS, 'to dock', seconds=1.0))
+check('mistakes are caught on paper, each at its step and in the scene\'s own words, with what comes after it blocked: taking the '
+      'nut runner with the driver still on the arm ("%s"); 1.5 N m at a dock that holds 1.0 ("%s"); the nut runner asked 50 rad/s '
+      '("%s"); a pose outside the travel; and, where joint a states 1 rad/s, a 1.2 rad move in 1 s ("%s")'
+      % (m_take['refused'].get('take nut runner', '')[:60], m_torq['refused'].get('drive screw', '')[:60],
+         m_fast['refused'].get('run nut', '')[-62:], m_speed['refused'].get('to dock', '')[:70]),
+      not m_take['ok'] and 'take nut runner' in m_take['refused'] and 'to dock again' in m_take['blocked']
+      and not m_torq['ok'] and 'drive screw' in m_torq['refused'] and len(m_torq['blocked']) == 8
+      and 'outside the travel' in m_fast['refused'].get('run nut', '') and m_fast['end']['arm']['on_arm'] == 'nut'
+      and 'travel' in m_far['refused'].get('to dock', '') and 'faster than' in m_speed['refused'].get('to dock', '')
+      and screened(ts_v, STEPS)['ok'], (m_take, m_torq['refused'], m_fast['refused'], m_far['refused'], m_speed['refused']))
+
+# ---- carried out
+w.screw = True
+R, st = carried_out(ts, STEPS)
+o = R['outcome']
+rows = {r['step']: r for r in R['steps']}
+check('CARRIED OUT in the world: all 10 steps done in %.1f s (%.1f s on paper: the rest is settling and the two fasteners seating, '
+      '%.2f s and %.2f s); the screw was driven to the 0.8 N m asked and the nut to 0.4 by the SAME dock board, switched when the '
+      'nut runner was turned on; the scene ends as the paper said (nut runner on the arm, driver in its pocket, the dock free), '
+      'every step started once' % (R['time_s'], S['time_s'], rows['drive screw']['seconds'], rows['run nut']['seconds']),
+      o['complete'] and o['over'] and R['time_s'] > S['time_s'] and set(R['tries'].values()) == {1}
+      and ts.changer.on_arm == S['end']['arm']['on_arm'] and dict(ts.changer.seated) == S['end']['arm']['seated'] and ts.changer.running is None
+      and db.docked == 'nut' and not ts.changer.station_locked['dock'] and all(r['result'] == 'done' for r in R['steps']) and len(R['steps']) == 10,
+      (o, R['tries'], R['steps']))
+
+# ---- a move that does not arrive: a jam that clears, and one that does not
+ts2, w2, _d2 = C.cell(23)
+ts2.run(0.5)
+w2.screw = True
+
+
+def jam_then_clear():
+    if 5.0 < w2.t < 9.2:
+        w2.stuck['a'] = True
+    else:
+        w2.stuck.pop('a', None)
+
+
+R2, _s2 = carried_out(ts2, swap(STEPS, 'to driver pocket', retry=2), each=jam_then_clear)
+ts3, w3, _d3 = C.cell(24)
+ts3.run(0.5)
+w3.screw = True
+R3, _s3 = carried_out(ts3, swap(STEPS, 'to driver pocket', retry=1), each=lambda: w3.stuck.__setitem__('a', w3.t > 5.0))
+o3 = R3['outcome']
+check('a move that does not arrive is a stop of the kind NOT-SETTLED, and that kind alone is tried again, as many further times as '
+      'the step states. A joint jammed for about four seconds: the move to the driver\'s pocket is started %d times and the plan '
+      'completes. A jam that stays: started %d times (one further try stated), then stopped ("%s"), the arm halted where it was '
+      'last told, and the %d steps after it blocked, each naming the step it waits on; the %d steps before it stay done'
+      % (R2['tries']['to driver pocket'], R3['tries']['to driver pocket'], o3['stopped'].get('to driver pocket', '')[:58],
+         len(o3['blocked']), len(o3['done'])),
+      R2['outcome']['complete'] and R2['tries']['to driver pocket'] >= 2 and not o3['complete'] and o3['over']
+      and R3['tries']['to driver pocket'] == 2 and o3['stopped'].get('to driver pocket', '').startswith('not-settled')
+      and len(o3['blocked']) == 6 and o3['done'] == ['to dock', 'drive screw', 'release'] and ts3.arm.ramp is None
+      and 'to driver pocket' in o3['blocked']['put driver'], (R2['tries'], R2['outcome'], R3['tries'], o3))
+
+# ---- a fastener that does not seat: stop, make safe, resume
+ts4, w4, _d4 = C.cell(25)
+ts4.run(0.5)
+R4, st4 = carried_out(ts4, goal(STEPS, 'drive screw', until=dict(seated_within_s=1.5)))      # no screw in the world: the bit spins free
+o4 = R4['outcome']
+left = (ts4.changer.running, ts4.changer.station_locked['dock'], w4.su)
+safe = AT.make_safe(ts4, 'arm', None, None)
+RS, _ss = carried_out(ts4, safe)
+after_safe = (ts4.changer.running, ts4.changer.station_locked['dock'], ts4.changer.on_arm, ts4.changer.mated)
+rest = AT.resume(STEPS, o4)
+S5 = screened(ts4, rest)
+w4.screw = True
+R5, _s5 = carried_out(ts4, rest)
+check('a fastener that does not seat: with no screw there the bit spins free, and after the 1.5 s stated the work is stopped as '
+      'NOT-SEATED ("%s"). Halting stops the spindle (%s) but the dock still holds the head. make_safe reads that from the changer and '
+      'gives %d step (%s); carried out, the dock is released and the driver back on the arm alone. resume gives the %d steps not '
+      'done; screened on paper from where the scene now stands they pass, and with a screw in place they complete: nut runner on '
+      'the arm at the end' % (o4['stopped'].get('drive screw', '')[:74], ', '.join(R4['halted_did'].get('arm', [])), len(safe), safe[0]['name'],
+                              len(rest)),
+      o4['stopped'].get('drive screw', '').startswith('not-seated') and o4['done'] == ['to dock'] and len(o4['blocked']) == 8
+      and left == (None, True, 0.0) and R4['halted_did'] == {'arm': ['spindle stopped']} and [s['kind'] for s in safe] == ['finish']
+      and RS['outcome']['complete'] and after_safe == (None, False, 'drv', None) and [s['name'] for s in rest] == [s['name'] for s in STEPS[1:]]
+      and rest[0]['after'] == [] and S5['ok'] and R5['outcome']['complete'] and ts4.changer.on_arm == 'nut' and AT.make_safe(ts4, 'arm', None, None) == [],
+      (o4, left, R4['halted_did'], safe, RS['outcome'], after_safe, S5['refused'], R5['outcome']))
+
+# ---- the arm let go and went away; and the plan's own time limit
+ts6, w6, _d6 = C.cell(26)
+ts6.run(0.5)
+w6.screw = True
+LET = [to('to dock', 'dock', []),
+       dict(name='spin', device='arm', kind='work', after=['to dock'], goal=dict(station='dock', torque_nm=0.8, speed_rad_s=20.0, let_go=True, until=dict(for_s=0.5))),
+       to('away', 'away', ['spin']), dict(name='long wait', device='arm', kind='wait', goal=dict(seconds=60.0), after=['away'])]
+R6, _s6 = carried_out(ts6, LET, max_s=8.0)
+o6 = R6['outcome']
+state6 = (ts6.changer.on_arm, ts6.changer.running, ts6.changer.station_locked['dock'])
+need = bad(lambda: AT.make_safe(ts6, 'arm', None, None))
+safe6 = AT.make_safe(ts6, 'arm', 2.0, 'smooth')
+R6s, _ = carried_out(ts6, safe6)
+check('the plan\'s own time limit is a stop of the kind TIMEOUT (a 60 s wait under an 8 s limit: "%s"). The arm had let go of the '
+      'running head and gone away, so halting stopped the spindle and left the head in the locked dock with the arm empty. make_safe '
+      'then needs the time of the arm\'s way back stated (refused without), and gives two steps (%s): carried out, the head is back '
+      'on the arm and the dock free' % (o6['stopped'].get('long wait', ''), '; '.join(s['name'] for s in safe6)),
+      o6['stopped'].get('long wait', '').startswith('timeout') and o6['done'] == ['to dock', 'spin', 'away'] and state6 == (None, None, True)
+      and 'back_seconds' in need and [s['kind'] for s in safe6] == ['move_to', 'finish'] and R6s['outcome']['complete']
+      and (ts6.changer.on_arm, ts6.changer.station_locked['dock'], ts6.changer.mated) == ('drv', False, None)
+      and 'max_s' in bad(lambda: AT.run_plan(PL.Orchestrator(LET, 'halt_all'), {'arm': AT.ToolStepper(ts6, **ARGS)}, ts6.step, ts6.arm.now, None))
+      and 'no stepper' in bad(lambda: AT.run_plan(PL.Orchestrator(LET, 'halt_all'), {}, ts6.step, ts6.arm.now, 5.0))
+      and 'settle_s' in bad(lambda: AT.ToolStepper(ts6, {}, None, 0.002, 0.01)) and 'wider than' in bad(lambda: AT.ToolStepper(ts6, {}, 1.5, 0.003, 0.01)), (o6, state6, need, safe6, R6s['outcome']))
+
+print('%d/%d checks passed' % (sum(ok), len(ok)))
+sys.exit(0 if all(ok) else 1)
