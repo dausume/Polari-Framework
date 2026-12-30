@@ -102,16 +102,19 @@ SEED_RULES = [dict(
         'nut_height_of_size': _knob(1.25, 'its height', 'KNOB: more than twice what equals the screw\'s core'),
         'peg_of_size': _knob(0.375, 'a locking peg\'s diameter as a multiple of the thread', 'KNOB: 3 mm for M8, about seven lines'),
         'peg_depth_of_head': _knob(0.8, 'how deep a peg sits along the head, as a share of its height', 'KNOB'),
-        'rim_slots': _knob({'6': 6, '8': 8, '10': 8}, 'slots round the head by thread size', 'KNOB: lands stay wider than the slots'),
-        'rim_holes': _knob(2, 'peg holes in the part beside the head, set half a slot apart', 'KNOB: two halve the step at which the '
-                              'screw can be stopped'),
+        'rim_slots': _knob(2, 'slots in the head\'s rim, evenly round it', 'Dustin 2026-12-30: "just have 2 slots so you ensure the axis you '
+                           'want is where you want it before it is secured". They lie in the plane of the screw\'s layers, so they mark its '
+                           'strong direction; half a turn round is the same grain'),
+        'peg_play_mm': _knob(0.15, 'play of a peg in its hole and slot together', 'KNOB: pins of eight brands went freely into holes 0.1 to '
+                             '0.3 mm wider; measure it on a print'),
         'height_error_mm': _knob(0.1, 'how far a printed seat, head and thread start may be off together along the axis', 'KNOB: half a '
                                       'layer of 0.2 mm; measure it on a print'),
         'tests_wanted': _knob([
-            dict(piece='M8 pair with rim slots and a 3 mm peg', test='tighten to the allowed torque, put the peg in, turn it loose until '
-                 'something gives', count=3, gives='what the peg holds', replaces='the peg\'s shear figure'),
-            dict(piece='the same ten screws, marked, in ten seats', test='tighten to the allowed torque, read the angle each stops at',
-                 count=10, gives='how well a screw stops where it was meant to', replaces='the 0.1 mm height error'),
+            dict(piece='M8 pair with two rim slots and two 3 mm pegs', test='set the screw, put both pegs in, tighten the nut until something '
+                 'gives', count=3, gives='what the pegs hold', replaces='the pegs\' figure'),
+            dict(piece='the same screw without a nut that can be turned: ten marked screws in ten threaded seats', test='tighten to the '
+                 'allowed torque, read the angle each stops at', count=10, gives='how far from its axis a turned screw stops', replaces='the '
+                 '0.1 mm height error'),
             dict(piece='flat bars as below, printed with the pull at 0, 45 and 90 degrees to the strands, and standing at 0, 45 and 90 '
                  'degrees to the bed', test='pull until they break', count=3, gives='the grain of this filament', replaces='the grain of '
                  'another product, lowered'),
@@ -172,11 +175,12 @@ ANALYSES = [
      'A printed nut or threaded hole, running through the layers or along them: does its thread shear or its wall split, at what pull, '
      'and is it stronger than the screw that goes in.'),
     ('mech-screw-clocking', 'screw_clock:screw_clocking', {
-        'd_mm': 'thread size', 'pitch_mm': 'blank = coarse', 'side_n': 'side push on the screw (optional)', 'pattern': 'along (default) | '
+        'd_mm': 'thread size', 'pitch_mm': 'blank = coarse', 'side_n': 'side push on the screw (optional)', 'slots': 'slots in the rim (blank = 2)', 'pattern': 'along (default) | '
         'crossed: the strands of the screw', 'steady': 'yes (default) | no', 'plastic': 'MechPrintedPlastic', 'file': 'yes | no (default): '
         'draw the slotted screw', 'detail': 'preview | fine | print', 'length_mm': '', 'rule': 'MechPrintedScrewRule'},
-     'Stopping a printed screw at a chosen turn with a peg in its rim: what the turn is worth against a pull and a side push, how near '
-     'the wanted turn it can be stopped, and whether the peg keeps it from working loose.'),
+     'Setting a printed screw\'s axis with two pegs in its rim before it is secured, then tightening its nut: what the axis is worth '
+     'against a pull and a side push, how exactly the pegs set it, what they hold, and what goes wrong when the screw itself must be '
+     'turned.'),
     ('mech-grain-stitch', 'screw_clock:grain_stitch', {
         'd_mm': 'thread size', 'pitch_mm': 'blank = coarse', 'area_mm2': 'area of the weak section between layers', 'count': 'screws or pegs '
         'through it', 'steady': 'yes (default) | no', 'plastic': 'MechPrintedPlastic', 'rule': 'MechPrintedScrewRule'},

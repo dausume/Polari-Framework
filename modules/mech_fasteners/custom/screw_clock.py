@@ -1,7 +1,7 @@
 """
 @module mech_fasteners.custom.screw_clock
 
-Stopping a printed screw at a chosen turn, and using lying screws across weak layers (Dustin 2026-12-30: "use key slots in the head
+Setting a printed screw's axis before it is secured, and using lying screws across weak layers (Dustin 2026-12-30: "use key slots in the head
 of the screws and small keyholes just nearby the screw for us to use peg inserts as a way of ensuring the anisotropic alignment of
 our screws being exactly where we want them to be, so we can use the anisotropic properties of our screws strategically and
 reliably").
@@ -9,8 +9,12 @@ reliably").
 A lying screw has its strands along its axis and its layers across one direction of its section. Turned about its axis:
   a pull, or a bend, runs along the strands at every turn: the turn is worth nothing there
   a side push is stronger in the plane of the layers than across them: there the turn is worth something
-The peg sits in a round hole half in the head's rim and half in the part, so it needs only half its width beside the head. It is
-sheared along its length when the screw tries to turn.
+Two slots in the head's rim, opposite each other in the plane of the layers, mark the strong direction. The screw is put in, its slots
+turned to two holes in the part, two pegs pushed in, and then the NUT is tightened: the screw does not turn while it is secured, so
+the pegs set its axis to within their play, whatever the thread does. Each peg sits half in the rim and half in the part, so it needs
+only half its width beside the head; it is sheared along its length by what the nut drags round.
+Where the nut cannot be turned (a threaded wall, a nut in a closed slot) the screw itself must stop at the slots, and its height
+decides: that case is worked out beside it.
 """
 import math
 
@@ -40,7 +44,7 @@ def _size(d_mm, pitch_mm):
     return d, p, None if p else 'no coarse pitch held for M%g: state pitch_mm' % d
 
 
-def screw_clocking(manager=None, d_mm='', pitch_mm='', side_n='', pattern='', steady='', plastic='', file='', detail='', length_mm='',
+def screw_clocking(manager=None, d_mm='', pitch_mm='', side_n='', slots='', pattern='', steady='', plastic='', file='', detail='', length_mm='',
                    rule='', **_):
     """analysis mech-screw-clocking"""
     K, why = _rule(manager, rule)
@@ -62,30 +66,37 @@ def screw_clocking(manager=None, d_mm='', pitch_mm='', side_n='', pattern='', st
         return dict(ok=False, refusal=str(e))
     rows = [dict(turn_deg=a, side_mpa=turned(T, a, pattern)[0], pull_mpa=turned(T, a, pattern)[1]) for a in range(0, 91, 15)]
     best, worst = max(r['side_mpa'] for r in rows), min(r['side_mpa'] for r in rows)
-    slots, holes = int(K['rim_slots'].get('%g' % d) or max(4, int(d))), int(K['rim_holes'])
-    step = 360.0 / slots / holes
+    slots = int(_f(slots) or K['rim_slots'])
+    if slots < 1:
+        return dict(ok=False, refusal='a head needs at least one slot')
+    play = math.degrees(math.asin(min(1.0, K['peg_play_mm'] / s['head_d'])))        # half the play each side, at the rim
+    kept = lambda a: turned(T, min(90.0, a), pattern)[0] / turned(T, 0.0, pattern)[0]  # noqa: E731
     off = K['height_error_mm'] / p * 360.0
-    miss = min(90.0, off + step / 2.0)
-    loose = [turned(T, min(90.0, a), pattern)[0] for a in (0.0, miss)]
+    step = 360.0 / slots
     A = math.pi / 4.0 * P.thread_dims(d, p, s['gap'])['root'] ** 2
     m = how['margin']
     pd, deep = K['peg_of_size'] * d, K['peg_depth_of_head'] * s['head_h']
     crush = next((float(_j(_g(r, 'strengths_json'))['crush_flat']) for r in _rows(manager, 'MechPrintedPlastic')
                   if _j(_g(r, 'strengths_json')).get('crush_flat')), None)
     R = s['head_d'] / 2.0
-    ways = {'the peg shears along its length': pd * deep * S['shear_between'] * R * 1e-3}
+    ways = {'the pegs shear along their length': slots * pd * deep * S['shear_between'] * R * 1e-3}
     if crush is not None:
-        ways['the slot\'s side crushes'] = pd / 2.0 * deep * crush * R * 1e-3
+        ways['the slots\' sides crush'] = slots * pd / 2.0 * deep * crush * R * 1e-3
     peg, gives = min((v, k) for k, v in ways.items())
     wall = R - pd / 2.0 - s['recess']['s'] / P.SQ3
     out = dict(ok=True, size='M%gx%g' % (d, p), pattern=pattern, load=how['load'], turns=rows,
                turn_is_worth=dict(side_push=best / worst - 1.0, pull=0.0, what='gain of the best turn over the worst'),
-               stops=dict(slots=slots, holes=holes, step_deg=step, off_by_height_deg=off, may_miss_by_deg=miss,
-                          keeps_of_side_strength=loose[1] / loose[0], turn_per_0_1_mm_deg=36.0 / p),
-               peg=dict(d_mm=pd, depth_mm=deep, holds_nm=peg, gives_way=gives, screw_breaks_at_nm=scr['breaking_torque_nm'],
-                        allowed_torque_nm=scr['allowed_torque_nm'], stronger_than_the_screw=scr['breaking_torque_nm'] is not None
-                        and peg > scr['breaking_torque_nm'], room_beside_the_head_mm=pd / 2.0, wall_to_recess_mm=wall,
-                        lay='lying: its strands along it, though it is sheared, not pulled'),
+               nut_tightened=dict(how='set the screw, push the pegs in, tighten the nut', axis_off_by_at_most_deg=play,
+                                  keeps_of_side_strength=kept(play), needs='a nut that can be reached and turned'),
+               screw_tightened=dict(how='the nut cannot turn: the screw must come to rest just where its slots meet the holes',
+                                    comes_round_every_deg=step, that_is_mm_of_height=step / 360.0 * p, height_error_is_deg=off,
+                                    what='start the thread so that it seats at the slots; it will still stop up to this far off, so the '
+                                         'pegs go in only after turning back that much (loose by up to %.2g mm) or on' % (off / 360.0 * p)),
+               pegs=dict(count=slots, d_mm=pd, depth_mm=deep, hold_nm=peg, give_way=gives, screw_breaks_at_nm=scr['breaking_torque_nm'],
+                         allowed_torque_nm=scr['allowed_torque_nm'], stronger_than_the_screw=scr['breaking_torque_nm'] is not None
+                         and peg > scr['breaking_torque_nm'], room_beside_the_head_mm=pd / 2.0, wall_to_recess_mm=wall,
+                         place='opposite each other, on the line the side push acts along; the slots lie in the plane of the layers',
+                         stay='the pegs stay in and keep the screw from turning back; the nut needs its own stop'),
                head_d_mm=s['head_d'], side_allowed_n=dict(best_turn=best * A / 1.33 / m, worst_turn=worst * A / 1.33 / m, basis='mean shear x '
                                                           '4 / 3 at the middle of the core, over the margin %g' % m), how=how, rule=K['name'],
                basis='MODEL: the Hill rule for the turn; the peg by shear and by crushing',

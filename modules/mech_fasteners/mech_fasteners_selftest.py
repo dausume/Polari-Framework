@@ -367,10 +367,14 @@ ck = SC.screw_clocking(M, d_mm=8, steady='no', file='yes')
 S_, _w, _y = PL.grain(M, '')
 check('the turn is worth nothing to a pull and shear in the layer over shear between them (25.5 / 22.1 = 1.154) to a side push',
       near(ck['turn_is_worth']['side_push'], 25.5 / 22.1 - 1, 1e-6) and len({round(r_['pull_mpa'], 9) for r_ in ck['turns']}) == 1)
-check('0.1 mm along an M8 is 28.8 degrees; eight slots and two holes stop it every 22.5; the worst miss keeps over 90 % of the side strength',
-      near(ck['stops']['turn_per_0_1_mm_deg'], 28.8) and ck['stops']['step_deg'] == 22.5 and ck['stops']['keeps_of_side_strength'] > 0.9)
-check('a 3 mm peg half in the rim at 8 mm: crushed over 1.5 x 7.04 mm at 26.87 MPa = 2.27 N m, more than breaks the screw; the slotted head '
-      'is drawn closed', near(ck['peg']['holds_nm'], 1.5 * 7.04 * 26.87 * 8e-3) and ck['peg']['stronger_than_the_screw'] and ck['file']['bytes'] > 1000)
+check('two slots, pegs in first, then the nut: 0.15 mm of play over a 16 mm head is 0.54 degrees and costs the side push nothing to '
+      'speak of; turning the screw instead, 0.1 mm of height is 28.8 degrees and the slots come round every 0.625 mm',
+      near(ck['nut_tightened']['axis_off_by_at_most_deg'], math.degrees(math.asin(0.15 / 16))) and ck['nut_tightened'][
+          'keeps_of_side_strength'] > 0.9999 and near(ck['screw_tightened']['height_error_is_deg'], 28.8)
+      and near(ck['screw_tightened']['that_is_mm_of_height'], 0.625), ck.get('nut_tightened'))
+check('two 3 mm pegs half in the rim at 8 mm: 2 x 1.5 x 7.04 mm at 26.87 MPa = 4.54 N m, more than breaks the screw; the slotted head is '
+      'drawn closed', near(ck['pegs']['hold_nm'], 2 * 1.5 * 7.04 * 26.87 * 8e-3) and ck['pegs']['stronger_than_the_screw']
+      and ck['pegs']['count'] == 2 and ck['file']['bytes'] > 1000)
 sc_ = PF.scalloped(16.0, 3.0, 8)
 lens = lambda R1, a_: 2 * a_ ** 2 * math.acos(a_ / 2 / R1) / 2 * 1 + R1 ** 2 * math.acos(1 - a_ ** 2 / 2 / R1 ** 2) - a_ / 2 * math.sqrt(4 * R1 ** 2 - a_ ** 2)  # noqa: E731
 check('eight slots take eight lenses (where a 3 mm circle on the rim overlaps the head) off a 16 mm head', near(

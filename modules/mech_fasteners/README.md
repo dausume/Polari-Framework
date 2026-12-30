@@ -48,8 +48,9 @@ In `mech_axis_specs`: `mas-coupling-seat` takes a condition for balls and pins a
   is never counted. `mech-printed-nut`: a printed nut or threaded wall, through the layers or along them.
 - `mech-print-lay`: from the stresses at a part's critical points, the best way to lay it and its strands (along, crossed as slicers
   do, following the outline), and what tilting would add. `mech-print-angle-curve`: strength against angle beside measured bars.
-- `mech-screw-clocking`: pegs in slots of the head's rim stop a screw at a chosen turn; what the turn is worth, how near it stops,
-  what the peg holds. `mech-grain-stitch`: lying screws across a part's weak layers.
+- `mech-screw-clocking`: two slots in the head's rim, in the plane of its layers, set the screw's axis: turn it to two holes in the
+  part, push two pegs in, then tighten the nut. What the axis is worth, how exactly it is set, what the pegs hold; and what happens
+  where only the screw can be turned. `mech-grain-stitch`: lying screws across a part's weak layers.
 
 The rule for the grain (Hill 1948) is 2.4 % off on average over 28 measured bars at seven angles (7 % too high at worst). The screw model
 stays under the one open test of printed bolts (M12) both ways. **Steady load is the weak point**: one source, one piece per stress,
