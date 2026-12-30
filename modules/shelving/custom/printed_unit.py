@@ -70,9 +70,10 @@ FIRST = dict(columns=2, inside_w=82.4, inside_d=69, inside_h=44, drawers=2, draw
 
 #: its screws and nuts, mm (econ 2026-12-30: nut 10 across flats x 7.5 high, slot 10.3 x 7.8, 4 mm of plate to the edge). Where the
 #: screws sit (x from the front face) is this layout's choice: three a side in the front sole, one in the rear sole, two in the top
-#: the nut is SQUARE, and two ribs a slot, one on each side wall, are squeezed flat as it goes in and keep it (econ, computed): how proud, how wide, how long, how
-#: far their middle lies behind the inner face
-FIRST_SCREW = dict(crush=(0.3, 0.6, 2.0, 2.5), d=6, length=18, tighten_nm=0.15, hole_d=6.6, sink_d=12.6, slot_af=10.3, slot_h=7.8, ledge=4, reach=14, sole_screws=[[-12, 'front'], [-50, 'front'], [-78, 'front'], [-97, 'rear']],
+#: the nut is SQUARE, and one rib in each slot is squeezed flat as it goes in and keeps it (econ, computed: 6 to 19 N in, 3 to 10 N hold it). It stands on the wall that
+#: faces the screw's head from beyond the nut, in the plane of the layers of a side printed standing: how proud, how wide, how long, how far its middle lies
+#: behind the inner face
+FIRST_SCREW = dict(crush=(0.6, 0.6, 2.0, 2.5), d=6, length=18, tighten_nm=0.15, hole_d=6.6, sink_d=12.6, slot_af=10.3, slot_h=7.8, ledge=4, reach=14, sole_screws=[[-12, 'front'], [-50, 'front'], [-78, 'front'], [-97, 'rear']],
                    top_screws=[-20, -85])
 
 #: a small old box of three by two drawers with framed fronts, after photographs (Dustin 2026-12-30: "just guess on measurements and/or adjust it to a size
