@@ -129,6 +129,12 @@ def unit(**u):
     return dict(u, stop=stop, side_print=side_print, sole_at=tuple(sole_at))
 
 
+def sag_limit(u):
+    """How far a drawer's floor may sag before it scrapes the drawer below it as either slides: the air between them, both resting on their grooves (mm)."""
+    s = sizes(u)
+    return s['pitch'] - s['box_h']
+
+
 def sizes(u):
     """Outer sizes that follow from the stated ones."""
     box_w = u['inside_w'] + 2 * u['drawer_wall']

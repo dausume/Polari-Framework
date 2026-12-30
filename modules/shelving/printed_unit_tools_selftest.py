@@ -72,7 +72,7 @@ check('SEVERAL WAYS TO MAKE ONE PART: within the stated ratios they are equivale
 PLAN = dict(along_mpa=1.4, across_mpa=0.7, shear_mpa=0.34, shear_in_mpa=0.50, screw_n=20.9, use=0.75, e_long_mpa=None, source='econ 2026-12-30, planning only, from Molina 2018 (CC BY)')
 SMALL = dict(P.FIRST)
 u = P.unit(**SMALL)
-s, k, m = P.sizes(u), P.checks(u, 1.0, PLAN), P.masses(u)
+s, k, m = P.sizes(u), P.checks(u, P.sag_limit(u), PLAN), P.masses(u)
 flat = P.against(P.unit(**dict(SMALL, side_print='lying', land_t=9)), both['room_mm'], 1.0, PLAN)
 all_kg = u['columns'] * (sum(m.values()) + m['drawer'] * (u['drawers'] - 1))
 check('ONE UNIT FOR BOTH PRINTERS: every part fits, %d drawers on %d layers, each of 82 x 69 x 44 mm inside, at most %.2f kg of steel each, %.0f x %.0f x %.0f mm and a %g mm foot, %.2f kg of PLA; '
@@ -80,8 +80,12 @@ check('ONE UNIT FOR BOTH PRINTERS: every part fits, %d drawers on %d layers, eac
                                                                                                      u['foot'], all_kg, flat),
       P.against(u, both['room_mm'], 1.0, PLAN) == [] and all(F.fits(both, size) for _, size in P.parts(u).values()) and k['stands']['value'] > 1.5 and k['stands, all out']['value'] > 1.2 and u['columns'] * u['drawers'] >= 4
       and k['floor sag']['verdict'] == 'open' and [x.split(':')[0] for x in flat] == ['groove stress', 'groove shear'] and set(P.parts(u)) < set(P.PRINT_AS), P.against(u, both['room_mm'], 1.0, PLAN))
+need = float(k['floor sag']['what'].split('must be ')[1].split(' MPa')[0])
+quick = P.checks(u, P.sag_limit(u), dict(PLAN, e_long_mpa=2300.0))['floor sag']
+check('A FULL FLOOR MAY SAG %.1f mm, the air to the drawer below; new, at the lowest modulus held (2300 MPa, Prusament), it sags %.2f; after long load the modulus must still be %.0f MPa, '
+      'which nobody has measured: open' % (P.sag_limit(u), quick['value'], need), abs(P.sag_limit(u) - 0.6) < 1e-9 and quick['verdict'] == 'ok' and k['floor sag']['verdict'] == 'open' and 400 < need < 600, (need, quick))
 old = P.unit(**P.FRAMED)
-oc, os_ = P.checks(old, 1.0, PLAN), P.sizes(old)
+oc, os_ = P.checks(old, P.sag_limit(old), PLAN), P.sizes(old)
 check('THE FRAMED SHELF, three by two with framed fronts, %.0f x %.0f x %.0f mm: every part of its body fits both printers, nothing held speaks against it, it stands with every drawer out (x %.1f)'
       % (3 * os_['width'], os_['depth'], os_['height'], oc['stands, all out']['value']), P.against(old, both['room_mm'], 1.0, PLAN) == [] and old['columns'] * old['drawers'] == 6 and old['stop'] == 'fixed'
       and F.fits(both, (os_['drawer_l'] + P.FRONT['rail_out'], os_['box_w'] + 10, os_['box_h'])) and F.fits(both, (os_['depth'] + P.FRONT['top_over'], os_['width'], old['top_t'])), P.against(old, both['room_mm'], 1.0, PLAN))
