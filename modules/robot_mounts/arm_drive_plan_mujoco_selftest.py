@@ -64,6 +64,7 @@ from materialsScience import arm_models
 from robot_mounts import robot_mounts_basis as B
 from robot_mounts.custom import tool_heads as TH
 from robot_mounts.custom import tool_scene as TS
+from assembly_orchestrator.custom import ao_envelope as EN
 from assembly_orchestrator.custom import ao_plan as PL
 from assembly_orchestrator.custom import ao_tools as AT
 
@@ -128,6 +129,28 @@ PLANS['A7'] = dict(what='PLAN A7 (all seven joints)', source=PLAN_A7_SOURCE, joi
                    riding_stated_kg=8.5)
 PLANS['A7']['riding'] = [dict(joint=n, mass_kg=r['unit_kg'], com_m=r['com_m'], source=PLAN_A7_SOURCE)
                          for n, r in PLANS['A7']['joints'].items() if r['mounting'] == 'on joint']
+PLANS['A7'].update(not_checked=A7_NOT_CHECKED, supply_w=400)
+
+# PLAN B7: all seven joints, SIZED FOR THIS TASK (source: econ's message of 2026-12-30 answering the A7 result; branch
+# econ/arm-hold, no tip named in the message). Same columns. econ confirms the reading of the mass centre: on the unit's
+# own joint axis, in the joint's frame at the joint ("sign along the axis is my layout choice of 'behind the joint'; the
+# room there is not checked").
+PLAN_B7_SOURCE = ('econ, 2026-12-30, framework branch econ/arm-hold (message answering the A7 result, no tip named): "B7 rows (task '
+                  'mat-openarm-driver-dock-1p5s-smooth, 1 kg part + driver head, 8 motors, 12.5 kg, 7.6 kg riding, supply at most 246 W '
+                  'continuous)"; SIMULATED motors, MODEL gears')
+B7_NOT_CHECKED = ('NOT CHECKED (econ, of A7; nothing said otherwise for B7): whether the maker\'s links and bearings carry 7.6 kg of '
+                  'drives, and room for the units at joints 3, 5, 7')
+_B7 = {1: ('on base', 1, 48.7, 73.1, 96.3, 0.62, 68.2, 0.947, 2.23, 'at the base'),
+       2: ('on joint', 1, 63.2, 102.2, 124.8, 0.64, 115.8, 0.942, 2.36, [-0.100, 0.0, 0.0]),
+       3: ('on joint', 2, 21.5, 36.1, 42.7, 2.59, 7.86, 0.940, 2.71, [0.0, 0.0, -0.119]),
+       4: ('by cord', 1, 17.5, 34.3, 34.5, 1.73, 8.76, 0.947, 1.34, 'at the base'),
+       5: ('on joint', 1, 7.7, 14.8, 15.2, 5.34, 1.68, 0.950, 1.29, [0.0, 0.0, -0.081]),
+       6: ('by cord', 1, 17.7, 34.6, 35.0, 2.31, 8.97, 0.948, 1.26, 'at the base'),
+       7: ('on joint', 1, 8.7, 17.1, 17.3, 4.67, 2.19, 0.948, 1.27, [0.080, 0.0, 0.0])}
+PLANS['B7'] = dict(what='PLAN B7 (all seven joints, sized for this task)', source=PLAN_B7_SOURCE,
+                   joints={n: dict(zip(COLS7, r)) for n, r in _B7.items()}, riding_stated_kg=7.6, not_checked=B7_NOT_CHECKED, supply_w=246)
+PLANS['B7']['riding'] = [dict(joint=n, mass_kg=r['unit_kg'], com_m=r['com_m'], source=PLAN_B7_SOURCE)
+                         for n, r in PLANS['B7']['joints'].items() if r['mounting'] == 'on joint']
 for _p in PLANS.values():
     _p['driven'] = tuple(sorted(_p['joints']))          # the joints the plan states (1-based); the others keep the maker's drives
 
@@ -479,7 +502,7 @@ def ideal(sim_, move_s=TASK_S):
 
 
 # ---- every configuration: the maker's model, plan A (as first run, and with joint 2's unit riding), plan B, plan A7
-CONFIGS = [('baseline', None), ('A', PLANS['A']), ('A2', PLANS['A2']), ('B', PLANS['B']), ('A7', PLANS['A7'])]
+CONFIGS = [('baseline', None), ('A', PLANS['A']), ('A2', PLANS['A2']), ('B', PLANS['B']), ('A7', PLANS['A7']), ('B7', PLANS['B7'])]
 R0 = probe.inertia_range()
 RES = {}
 fmt = lambda xs, f='%.2f': ' / '.join(f % v for v in xs)
@@ -541,8 +564,8 @@ for tag, plan in CONFIGS:
     rides = sim.rides
     arm_now = {j: float(sim.m.dof_armature[sim.arm.dadr[k]]) for k, j in enumerate(JOINTS)}
     extra = '' if plan is None else ' %s; %s.' % (kept_txt(dn).capitalize(), ride_txt(plan, sim))
-    if tag == 'A7':
-        extra += ' ' + A7_NOT_CHECKED + '.'
+    if plan is not None and plan.get('not_checked'):
+        extra += ' ' + plan['not_checked'] + '.'
     check('%s, 1. INERTIA AND LOOPS.%s %s present %s kg m2 over the %d sample poses (the maker\'s model: %s); the '
           'rule (poles at -%g rad/s for the largest inertia, the longest period with derivative ratio <= 1 on the smallest) '
           'gives kp %s N m/rad, ki %s N m/(rad s), kd %s N m s/rad, periods %s ms (ratios %s). %s'
@@ -584,6 +607,27 @@ for tag, plan in CONFIGS:
     over = SCR['stands_over']
     hold_bad = sorted({(s_, j) for s_, rows in over.items() for r_ in rows for j in JOINTS if "'%s'" % j in r_})
     rec.update(scr=SCR, least=least, over=over)
+    if plan is None:
+        # the row a drive plan should be sized for: the worst each joint is asked over the named tasks (the maker's arm, no
+        # drive units riding: a plan that puts units on the arm raises the holds of the joints before them)
+        sp0 = {j: ts.arm.loops[j].setpoint for j in JOINTS}
+        SCR3 = AT.screen(lambda: PL.Orchestrator(plan_steps(3.0), 'halt_all'), {'arm': TS.paper(ts)}, ARGS, standing=dict(hold_of=hold_of, limit={}))
+        NAMED = {'driver/dock, moves %.1f s %s' % (TASK_S, TASK_PROFILE): dict(steps=PLAN, start_pose={'arm': sp0}, stands=SCR['stands']),
+                 'driver/dock, moves 3.0 s %s (tool_scene_mujoco_selftest)' % TASK_PROFILE: dict(steps=plan_steps(3.0), start_pose={'arm': sp0}, stands=SCR3['stands'])}
+        ENV = EN.envelope(NAMED)
+        ej = ENV['joints']['arm']
+        rec['envelope'] = ENV
+        col = lambda k, f='%.3g': ' / '.join('not asked' if ej[j][k] is None else f % ej[j][k] for j in JOINTS)
+        check('THE ROW TO SIZE DRIVES FOR, the worst each joint is asked over the named tasks (%s), joints 1..7, read off the plans on '
+              'paper (ao_envelope): setpoint speed %s rad/s, reached from rest in %s s (mean %s rad/s2, at an instant %s rad/s2), '
+              'longest move %s rad, hold standing still %s N m (the twin, the maker\'s arm with what each step carries, NO drive units '
+              'riding). The speed and its time come from "%s". Not in the row: %s'
+              % ('; '.join(sorted(NAMED)), col('speed_rad_s'), col('reach_s'), col('mean_accel_rad_s2'), col('peak_accel_rad_s2'),
+                 col('travel_rad'), col('hold_nm'), ej[JOINTS[2]]['accel_from'][1], '; '.join(ENV['not_stated']) or 'nothing'),
+              all(ej[j]['speed_rad_s'] is not None and ej[j]['hold_nm'] is not None and ej[j]['reach_s'] == TASK_S / 2.0 for j in JOINTS)
+              and not ENV['steps_in_speed']
+              and all(abs(ej[j]['speed_rad_s'] - 1.5 * max(abs(POSE['rack'][j] - POSE['dock'][j]), abs(POSE['rack'][j] - sp0[j])) / TASK_S) < 1e-9 for j in JOINTS),
+              ENV)
     keep = [n for n in ALL if n not in dn]
     if plan is None:
         speed_txt = ('the maker\'s model states no speed limit: the 1.5 s move is not held to one (%d joints named)'
@@ -661,7 +705,7 @@ for tag, plan in CONFIGS:
              (' (stopped: %s)' % stopped) if stopped else '', jl, fmt(pk[ks]), fmt(rms[ks]), fmt(at_lim[ks], '%.3f'), vs, fmt(wpk[ks]), sp_txt,
              ('; seen over a speed limit in %s' % ', '.join(over_speed)) if over_speed else '',
              fmt(err.max(axis=0)[ks], '%.4f'), err.max(), fmt(share_at_pk[ks], '%+.2f'), fmt(arm_pk[ks]), id_txt, rec['pw'][0], rec['pw'][1],
-             ('; econ states a supply of at most 400 W continuous, electrical, which this is not. ' + A7_NOT_CHECKED) if tag == 'A7' else ''),
+             ('; econ states a supply of at most %g W continuous, electrical, which this is not. %s' % (plan['supply_w'], plan['not_checked'])) if plan is not None and plan.get('supply_w') else ''),
           len(tau) > 0 and blew is None and (plan is not None or RUN['outcome']['complete'])
           and all(pk[k] <= abs(sim.m.actuator_forcerange[sim.act[JOINTS[k]]][1]) + 1e-9 for k in range(len(JOINTS)))
           and np.abs(m_['act'] - tau).max() < 1e-9 and (not first_txt or move_s >= worst_move[1][0] - 1e-9),

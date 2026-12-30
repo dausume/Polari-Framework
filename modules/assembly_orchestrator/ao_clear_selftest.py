@@ -154,6 +154,43 @@ check('a device may be given as CAPSULES (a sphere drawn along a line) as well a
       'spheres and %.3f m INTO the capsule' % (over, short, hole_s, -hole_c),
       over == 0 and short < 0.05 and FC['ok'] and not AC['ok'] and hole_s > 0 and hole_c < 0, (over, short, FC, AC['may_meet'][:1], hole_s, hole_c))
 
+# ---- a lever per shape: a shape is moved only by the joints between it and the base
+# the planar arm's three spheres: elbow (moved by a only, lever L), mid second link (a: at most 1.5 L, b: 0.5 L), tool (a: 2 L, b: L)
+PER = dict(a=[L, 1.5 * L, 2 * L], b=[0.0, 0.5 * L, L])
+LEVER_S = dict(left=PER, right=PER)
+# two arms whose ELBOWS pass close while only the wrists move: both stand up (a = pi/2), bases 0.2 m apart here,
+# the second links already bent 1.0 rad outward
+CLOSE = dict(left=arm(0.0, 1), right=arm(0.2, -1))
+UPR = dict(a=math.pi / 2, b=1.0)
+OUT_L = dict(a=math.pi / 2, b=1.4)                           # the second link swings outward, away from the other arm (selftest choice)
+wr = [mv('left', 'bend', OUT_L), mv('right', 'bend', OUT_L)]
+st_b = dict(left=dict(a=0.0, b=0.2), right=dict(a=0.0, b=0.2))          # only the WRIST joint may stray (selftest choice)
+one = go(wr, start=dict(left=UPR, right=UPR), reach=CLOSE, stray=st_b)
+per = go(wr, start=dict(left=UPR, right=UPR), reach=CLOSE, stray=st_b, lever=LEVER_S)
+# the truth by brute force: every pose pair along both moves with each wrist anywhere within its stray
+true_least = min(CL._gap(CLOSE['left'](dict(a=math.pi / 2, b=1.0 + 0.4 * i / 30 + sa)), CLOSE['right'](dict(a=math.pi / 2, b=1.0 + 0.4 * k / 30 + sb)))
+                 for i in range(31) for k in range(31) for sa in (-0.2, 0.0, 0.2) for sb in (-0.2, 0.0, 0.2))
+# per-shape levers must stay sound: sampled truth of each sphere's motion per radian against the stated list
+worst = {j: [0.0, 0.0, 0.0] for j in 'ab'}
+for _ in range(400):
+    q = dict(a=rnd.uniform(-3, 3), b=rnd.uniform(-3, 3))
+    for j in 'ab':
+        q2 = dict(q)
+        q2[j] += 1e-6
+        for i_, (s1, s2) in enumerate(zip(REACH['left'](q), REACH['left'](q2))):
+            worst[j][i_] = max(worst[j][i_], math.dist(s1[0], s2[0]) / 1e-6)
+check('a lever may be stated PER SHAPE (a shape is moved only by the joints between it and the base). Two upright arms 0.2 m '
+      'apart bend only their wrists farther outward, and only the wrist may stray (0.2 rad): with one lever for the whole arm the ELBOWS, '
+      'which the wrist cannot move, are grown too and the plan is flagged (gap %.3f m); with the lever per shape it passes, and a '
+      'search over both moves and strays finds the true least gap %.3f m (clearance 0.05). The stated lists bound what each sphere '
+      'does (most seen per rad: a %s, b %s against %s and %s). Refused: a list of the wrong length, a figure below 0'
+      % (one['may_meet'][0]['gap_m'] if one['may_meet'] else float('nan'), true_least,
+         ['%.3f' % v for v in worst['a']], ['%.3f' % v for v in worst['b']], PER['a'], PER['b']),
+      not one['ok'] and per['ok'] and true_least >= 0.05
+      and all(worst[j][i_] <= PER[j][i_] + 1e-6 for j in 'ab' for i_ in range(3))
+      and 'one figure for each' in bad(lambda: go(wr, lever=dict(left=dict(a=[L, L], b=L), right=PER)))
+      and 'lever_m' in bad(lambda: go(wr, lever=dict(left=dict(a=[L, -1.0, L], b=L), right=PER))), (one, per, true_least, worst))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 if __name__ == '__main__':
     sys.exit(0 if all(ok) else 1)

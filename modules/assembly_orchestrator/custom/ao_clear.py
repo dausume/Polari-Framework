@@ -33,6 +33,11 @@ through a standing arm between two samples):
   - `stray_rad` {device: {joint: rad}}: how far each joint may be from the plan's line (lag, overshoot; the arm's
     following-error guard is what holds a joint to it). Every sphere of the device, moving or standing, is grown by
     the sum over the joints of lever x stray.
+  - A lever may be stated PER SHAPE: `lever_m[device][joint]` as a list, one figure a shape in the order the reach
+    gives them (the count of shapes must then not change with the pose), 0 for a shape that joint does not move: a
+    shape is moved only by the joints between it and the base, and an upper-arm shape charged with the wrist's and
+    the tool's reach is grown for nothing. On a real two-arm cell this is what decides whether the check is usable:
+    the two shoulders stand close and move least.
 What stays the caller's to make true: that the spheres cover the arm and what it carries, and that lever_m and
 stray_rad are no smaller than the arm's.
 """
@@ -52,7 +57,8 @@ def _seg(shape):
     c, r = shape
     if len(c) == 2 and hasattr(c[0], '__len__'):
         return tuple(c[0]), tuple(c[1]), r
-    return tuple(c), tuple(c), r
+    c = tuple(c)
+    return c, c, r
 
 
 def _seg_dist(p1, q1, p2, q2):
@@ -87,14 +93,24 @@ def _seg_dist(p1, q1, p2, q2):
 def _gap(sa, sb):
     """The least distance between the surfaces of two sets of shapes (spheres and capsules, see _seg)."""
     best = None
+    sb = [_seg(y) for y in sb]
     for x in sa:
         p1, q1, r1 = _seg(x)
-        for y in sb:
-            p2, q2, r2 = _seg(y)
-            d = _seg_dist(p1, q1, p2, q2) - r1 - r2
+        for p2, q2, r2 in sb:
+            if p1 is q1 and p2 is q2:                           # two spheres: the plain distance of the centres
+                d = ((p1[0] - p2[0]) ** 2 + (p1[1] - p2[1]) ** 2 + (p1[2] - p2[2]) ** 2) ** 0.5 - r1 - r2
+            else:
+                d = _seg_dist(p1, q1, p2, q2) - r1 - r2
             if best is None or d < best:
                 best = d
     return best
+
+
+def _lever_ok(v):
+    num = lambda x: x is not None and not isinstance(x, bool) and isinstance(x, (int, float)) and x == x and x < float('inf')
+    if isinstance(v, (list, tuple)):
+        return len(v) > 0 and all(num(x) and x >= 0 for x in v)
+    return num(v) and v > 0
 
 
 def may_meet(steps, reach, start_pose, clearance_m, samples, lever_m, stray_rad):
@@ -122,13 +138,26 @@ def may_meet(steps, reach, start_pose, clearance_m, samples, lever_m, stray_rad)
         if d not in start_pose:
             raise ValueError("may_meet: where device '%s' stands at the start is not stated" % d)
         if not isinstance(lever_m, dict) or not isinstance(lever_m.get(d), dict) or set(lever_m[d]) != set(start_pose[d]) \
-                or any(v is None or isinstance(v, bool) or not 0 < v < float('inf') for v in lever_m[d].values()):
-            raise ValueError("may_meet: state lever_m for every joint of device '%s' (above 0: the most a sphere centre moves per radian of that joint)" % d)
+                or any(not _lever_ok(v) for v in lever_m[d].values()):
+            raise ValueError("may_meet: state lever_m for every joint of device '%s' (above 0: the most a sphere centre moves per radian "
+                             "of that joint; or a list, one figure a shape in the reach's order, 0 for a shape that joint does not move)" % d)
         if not isinstance(stray_rad, dict) or not isinstance(stray_rad.get(d), dict) or set(stray_rad[d]) != set(start_pose[d]) \
                 or any(v is None or not v >= 0 for v in stray_rad[d].values()):
             raise ValueError("may_meet: state stray_rad for every joint of device '%s' (0 or more: how far it may be from the plan's line)" % d)
-        grow[d] = sum(lever_m[d][j] * stray_rad[d][j] for j in stray_rad[d])
-        fat = lambda spheres, more: [(p, r + more) for p, r in spheres]
+        n_shapes = len(list(reach[d](dict(start_pose[d]))))
+        if any(isinstance(v, (list, tuple)) and len(v) != n_shapes for v in lever_m[d].values()):
+            raise ValueError("may_meet: device '%s' has %d shapes; a lever_m list must have one figure for each" % (d, n_shapes))
+        lev = {j: (list(v) if isinstance(v, (list, tuple)) else [v] * n_shapes) for j, v in lever_m[d].items()}
+        # per shape: how far it may be off the plan's line, and how far it moves for a change dq of the joints
+        reach_of = lambda dq, lev=lev, n=n_shapes: [sum(lev[j][i] * abs(dq[j]) for j in dq) for i in range(n)]
+        grow[d] = reach_of(stray_rad[d])
+
+        def fat(spheres, more, d=d, n=n_shapes):
+            spheres = list(spheres)
+            if len(spheres) != n:
+                raise ValueError("may_meet: device '%s' gave %d shapes at the start and %d at another pose; the count must not change"
+                                 % (d, n, len(spheres)))
+            return [(p, r + m) for (p, r), m in zip(spheres, more)]
         mine = [s for s in steps if s['device'] == d]
         odd = [s for s in mine if s['kind'] not in MOVES + STANDS]
         if odd:
@@ -153,9 +182,10 @@ def may_meet(steps, reach, start_pose, clearance_m, samples, lever_m, stray_rad)
                 way = [pose] + ([s['goal']['pose']] if s['kind'] == 'move_to' else list(s['goal']['poses']))
                 swept = []
                 for a, b in zip(way, way[1:]):
-                    between = 0.5 * sum(lever_m[d][j] * abs(b[j] - a[j]) for j in a) / samples  # see the module's text
+                    between = reach_of({j: 0.5 * (b[j] - a[j]) / samples for j in a})      # see the module's text
+                    more = [g + m for g, m in zip(grow[d], between)]
                     for k in range(samples + 1):
-                        swept += fat(reach[d](_lerp(a, b, k / float(samples))), grow[d] + between)
+                        swept += fat(reach[d](_lerp(a, b, k / float(samples))), more)
                 occ.append(dict(device=d, step=s['name'], what='moving', spheres=swept, places=set(held), me=s['name'], nxt=None))
                 pose = dict(way[-1])
             held -= set(s['frees'])
