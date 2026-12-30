@@ -60,6 +60,7 @@
    "tool_heads_selftest",
    "tool_scene_selftest",
    "tool_scene_mujoco_selftest",
+   "arm_drive_plan_mujoco_selftest",
    "tool_spindle_board_selftest",
    "tool_dock_board_selftest",
    "wire_route_selftest",
