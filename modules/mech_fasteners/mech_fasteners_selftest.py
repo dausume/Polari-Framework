@@ -360,6 +360,16 @@ check('room: 0.92 of the allowance holds but leaves too little; the same load on
       'easier and has room', fw['z', 'along']['holds'] and not fw['z', 'along']['has_room'] and f1['has_room']
       and near(f1['used'], fw['z', 'along']['used'] / 24 ** (1 / 3.7746), 1e-3), f1)
 nu = PL.printed_nut(M, d_mm=8)
+nf = PL.printed_nut(M, d_mm=6, outer_mm=10, height_mm=7.5, file='yes', form='stl', detail='print')
+raw_ = base64.b64decode(nf['file']['contentBase64'])
+H6 = math.sqrt(3) / 2
+rm_, rn_ = 3.075, 3.075 - 5 * H6 / 8                                     # major and minor radius of the opened thread
+bore_ = math.pi * (rm_ ** 2 / 8 + rn_ ** 2 / 4 + 5 / 8.0 * (rm_ ** 2 + rm_ * rn_ + rn_ ** 2) / 3)
+check('a drawn M6 nut 10 x 7.5: closed, its volume the hexagon less the thread\'s mean bore, less up to 3 % for its chamfers, its STL in mm '
+      'with as many triangles as it says', 0.97 < nf['volume_mm3'] / (7.5 * (50 * math.sqrt(3) - bore_)) < 1.0
+      and len(raw_) == 84 + 50 * struct.unpack('<I', raw_[80:84])[0], (nf['volume_mm3'], 7.5 * (50 * math.sqrt(3) - bore_)))
+clear_ = min((n_['r'].min(), 0) for n_ in [dict(r=(3.075 - W.thread_cut(1.0, x_ / 24.0)) - (2.925 - W.thread_cut(1.0, x_ / 24.0))) for x_ in range(24)])[0]
+check('screw and nut at the same phase stand 0.15 mm apart all round (0.3 on the diameter)', near(clear_, 0.15))
 th_ = LA.threaded_hole(PS.thread_dims(8.0, 1.25, 0.0), 10.0, 16.0, TT, 'along')
 hoop_ = math.tan(math.pi / 6) / (math.pi * 7.1881 * 10) * (64 + 16) / (64 - 16)
 check('a wall round a thread as a thick ring: split at 25 MPa between layers over tan 30 / (pi d2 L) x (Ro2 + Ri2) / (Ro2 - Ri2); a '

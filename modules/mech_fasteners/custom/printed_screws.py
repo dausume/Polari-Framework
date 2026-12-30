@@ -114,7 +114,7 @@ WHY = dict(
                   'how well the thread is printed'])
 
 
-def printed_screw(manager=None, d_mm='', pitch_mm='', length_mm='', engaged_mm='', recess_mm='', pull_n='', file='', detail='',
+def printed_screw(manager=None, d_mm='', pitch_mm='', length_mm='', engaged_mm='', recess_mm='', pull_n='', file='', form='', detail='',
                   plastic='', way='', walls='', infill='', gap_mm='', years='', warmest_c='', rule='', **_):
     """analysis mech-printed-screw"""
     K, why = globals()['rule'](manager, rule)
@@ -127,6 +127,8 @@ def printed_screw(manager=None, d_mm='', pitch_mm='', length_mm='', engaged_mm='
     if p is None:
         return dict(ok=False, refusal='no coarse pitch held for M%g: state pitch_mm' % d)
     way, plastic = way or K['way'], plastic or K['plastic']
+    if form not in ('', None, 'glb', 'stl'):
+        return dict(ok=False, refusal='a file is glb or stl, not %r' % form)
     if way not in P.WAYS:
         return dict(ok=False, refusal='a screw is printed %s, not %r' % (' or '.join(P.WAYS), way))
     if plastic and row(manager, 'MechPrintedPlastic', plastic) is None:
@@ -152,7 +154,7 @@ def printed_screw(manager=None, d_mm='', pitch_mm='', length_mm='', engaged_mm='
                  drive=dict(kind='hex', across_flats_mm=s['recess']['s'], end_cone_deg=None), drive_depth=s['recess']['depth'])
         try:
             solid = _solid(W_.screw_rings(q, G['points_round'], G['rings_per_pitch']), 'printed-M%gx%g-%s' % (d, L, way), 'printed screw',
-                           manager, 'pla', '', G, [], True)
+                           manager, 'pla', '', G, [], True, form=form or 'glb')
         except ValueError as e:
             return dict(ok=False, refusal=str(e))
         if not solid.get('ok'):

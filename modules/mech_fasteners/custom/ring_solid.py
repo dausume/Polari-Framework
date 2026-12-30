@@ -54,6 +54,31 @@ def mesh(rings):
     return P, np.vstack(tri)
 
 
+def mesh_through(rings):
+    """a part with a hole right through (a nut): the rings go round the section, up the outside and down the inside, and the last
+    joins the first"""
+    n = len(rings[0]['th'])
+    P = np.vstack([np.column_stack([q['r'] * np.cos(q['th']), q['r'] * np.sin(q['th']), q['z']]) for q in rings])
+    j, tri = np.arange(n), []
+    k = (j + 1) % n
+    for i in range(len(rings)):
+        a, b = i * n, ((i + 1) % len(rings)) * n
+        tri += [np.column_stack([a + j, a + k, b + k]), np.column_stack([a + j, b + k, b + j])]
+    return P, np.vstack(tri)
+
+
+def stl_bytes(P, T, name):
+    """binary STL in mm"""
+    A, B, C = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]
+    N = np.cross(B - A, C - A)
+    ln = np.linalg.norm(N, axis=1)
+    keep = ln > 1e-12
+    rec = np.zeros(int(keep.sum()), dtype=[('n', '<f4', 3), ('v', '<f4', (3, 3)), ('a', '<u2')])
+    rec['n'] = N[keep] / ln[keep][:, None]
+    rec['v'] = np.stack([A[keep], B[keep], C[keep]], axis=1)
+    return ('mm; %s' % name).encode()[:80].ljust(80) + np.uint32(len(rec)).tobytes() + rec.tobytes()
+
+
 def _tetra(P, T):
     A, B, C = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]
     return A, B, C, np.einsum('ij,ij->i', A, np.cross(B, C)) / 6.0

@@ -147,7 +147,8 @@ def print_angle_curve(manager=None, plastic='', steady='', years='', warmest_c='
     return dict(ok=True, rows=rows, strengths_mpa=T, how=how, measured=tests, basis='MODEL: the Hill rule; before any margin')
 
 
-def printed_nut(manager=None, d_mm='', pitch_mm='', outer_mm='', height_mm='', gap_mm='', plastic='', rule='', **_):
+def printed_nut(manager=None, d_mm='', pitch_mm='', outer_mm='', height_mm='', gap_mm='', plastic='', file='', form='', detail='',
+                rule='', **_):
     """analysis mech-printed-nut: a printed nut, or a printed thread in a wall, both ways through the layers, against the screw that goes in"""
     from mech_fasteners.custom.printed_screws import judge
     K, why = _rule(manager, rule)
@@ -174,7 +175,19 @@ def printed_nut(manager=None, d_mm='', pitch_mm='', outer_mm='', height_mm='', g
     crush = next((float(_j(_g(r, 'strengths_json'))['crush_flat']) for r in _rows(manager, 'MechPrintedPlastic')
                   if _j(_g(r, 'strengths_json')).get('crush_flat')), None)
     turn = None if crush is None else crush * h * s * s / 4.0 * 1e-3 / m
-    return dict(ok=True, size='M%gx%g' % (d, p), across_flats_mm=s, across_corners_mm=s * 2 / P.SQ3, height_mm=h, hole_minor_mm=t['nut_minor'],
+    drawn = {}
+    if file and _yes(file):
+        from mech_fasteners.custom import screw_solid as W
+        from mech_fasteners.custom.fasteners import _solid, settings
+        G, why = settings(manager, '', detail)
+        if why or form not in ('', None, 'glb', 'stl'):
+            return dict(ok=False, refusal=why or 'a file is glb or stl, not %r' % form)
+        solid = _solid(W.nut_rings(d, p, gap, s, h, G['points_round'], G['rings_per_pitch']), 'printed-nut-M%g-%gx%g' % (d, s, h), 'printed nut',
+                       manager, 'pla', '', G, [], True, through=True, form=form or 'glb')
+        if not solid.get('ok'):
+            return solid
+        drawn = dict(file=solid['file'], mass_g=solid['mass_g'], volume_mm3=solid['volume_mm3'])
+    return dict(ok=True, **drawn, size='M%gx%g' % (d, p), across_flats_mm=s, across_corners_mm=s * 2 / P.SQ3, height_mm=h, hole_minor_mm=t['nut_minor'],
                 wall_mm=ways['through']['wall_mm'], ways=ways, screw_breaks_at_n=scr['breaking_pull_n'],
                 stronger_than_its_screw={r: w['breaking_pull_n'] > scr['breaking_pull_n'] for r, w in ways.items()},
                 slot_keeps_it_from_turning_nm=turn, lay='through', lay_why='flat on the bed: its outline strands run round the hole, and it '

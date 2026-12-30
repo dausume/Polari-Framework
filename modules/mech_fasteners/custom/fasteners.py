@@ -163,9 +163,9 @@ def screw_params(manager, name, K):
     return p, notes, None
 
 
-def _solid(rings, name, what, manager, material, condition, K, notes, want_file):
+def _solid(rings, name, what, manager, material, condition, K, notes, want_file, through=False, form='glb'):
     from mech_fasteners.custom import ring_solid as R
-    P, T = R.mesh(rings)
+    P, T = R.mesh_through(rings) if through else R.mesh(rings)
     bad = R.open_edges(T)
     vol = R.volume_mm3(P, T)
     if bad or vol <= 0:
@@ -183,14 +183,15 @@ def _solid(rings, name, what, manager, material, condition, K, notes, want_file)
                not_modelled=['tolerances: every dimension is the nominal one its row states', 'root radius of the '
                              'thread', 'fillets under the head and in the corners of a recess', 'coating thickness'])
     if want_file:
-        raw = R.glb_bytes(P, T, name, extras=dict(partRef=name, material=material, condition=condition,
+        raw = R.stl_bytes(P, T, name) if form == 'stl' else R.glb_bytes(P, T, name, extras=dict(partRef=name, material=material, condition=condition,
                                                   generator=K['name'], detail=K['detail']), crease_deg=K['crease_deg'])
         if len(raw) > K['file_limit_bytes']:
             return dict(ok=False, refusal='%s at detail %s is %.1f MB, over the %.1f MB one answer may carry: ask for a '
                         'coarser detail' % (name, K['detail'], len(raw) / 1e6, K['file_limit_bytes'] / 1e6))
-        out['file'] = dict(format='glb', filename='%s.glb' % name.replace(':', '-'), contentType='model/gltf-binary',
+        out['file'] = dict(format=form, filename='%s.%s' % (name.replace(':', '-'), form),
+                           contentType='model/stl' if form == 'stl' else 'model/gltf-binary',
                            bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
-                           contentBase64=base64.b64encode(raw).decode(), units='m', kept=False)
+                           contentBase64=base64.b64encode(raw).decode(), units='mm' if form == 'stl' else 'm', kept=False)
     return out
 
 

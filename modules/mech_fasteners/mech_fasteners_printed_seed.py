@@ -208,7 +208,7 @@ ANALYSES = [
     ('mech-printed-screw', 'printed_screws:printed_screw', dict({
         'd_mm': 'thread size, e.g. 8', 'pitch_mm': 'pitch (blank = coarse)', 'length_mm': 'length under the head', 'engaged_mm': 'thread '
         'engaged in the nut', 'recess_mm': 'hexagon recess across flats', 'pull_n': 'steady pull it must carry (optional)',
-        'file': 'yes | no (default): with a glTF file of the screw', 'detail': 'preview | fine | print'}, **_COMMON),
+        'file': 'yes | no (default): with a file of the screw', 'form': 'glb (default) | stl, in mm', 'detail': 'preview | fine | print'}, **_COMMON),
      'A screw printed in plastic: the torque it may be tightened to, the pull it takes for minutes and for years, how it gives way, '
      'the thread it must engage, the bit that turns it, and which figures were borrowed from another product. Clamp force is never '
      'counted on. MODEL, held against published breaking tests.'),
@@ -232,6 +232,7 @@ ANALYSES = [
     ('mech-printed-nut', 'print_layout:printed_nut', {
         'd_mm': 'thread size', 'pitch_mm': 'blank = coarse', 'outer_mm': 'across flats, or the wall\'s thickness a hole is in',
         'height_mm': 'height, or the thread\'s length in a wall', 'gap_mm': 'gap on the diameter', 'plastic': 'MechPrintedPlastic',
+        'file': 'yes | no (default): draw the nut', 'form': 'glb (default) | stl, in mm', 'detail': 'preview | fine | print',
         'rule': 'MechPrintedScrewRule'},
      'A printed nut or threaded hole, running through the layers or along them: does its thread shear or its wall split, at what pull, '
      'and is it stronger than the screw that goes in.'),
