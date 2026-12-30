@@ -322,6 +322,9 @@ class _PaperArm:
     def now(self):
         return self.t
 
+    def not_driven(self):
+        return {}
+
     def pose(self):
         return dict(self.q)
 

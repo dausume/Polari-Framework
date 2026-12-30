@@ -119,6 +119,12 @@ A step states its whole goal; nothing has a default. `ao_tools` carries such a p
 - **A joint that jams**: an arm with a following-error guard (`controlspace` `ArmScene.guard`) ends the step as a
   `fault` when a joint trips, moving or standing; without one the plan learns of a jam only when the move's time and
   the settle time are up, and the paper screen names the joints that have no guard.
+- **A board that restarts**: a joint that is not driven (`ArmScene.not_driven`) ends whatever step is under way as a
+  `fault`. `supervise` waits for a restarting board to be up again before it makes safe and resumes (it used to use up
+  its rounds in no time on a board that could not answer); a joint that stays undriven ends the plan `not made safe`,
+  named. `make_safe` goes back to a station the arm is no longer held at. Known and measured, not solved: nothing
+  drives the joint while its board is down (0.075 rad fall in the selftest's move; a brake or the drive unit's own
+  holding is econ's side), and a board comes up holding from rest, so the joint gives way until its loop has the load.
 - **Events**: `run_plan(..., events, on_event, whose)` takes the divergence monitor's events (`ao_composite.event`)
   while a plan runs. `on_event` states `stop` or `pass` for every event kind (found by experiment, so a table, not a
   rule built in). A stop ends that device's step as `event` and bars the device until somebody has looked.

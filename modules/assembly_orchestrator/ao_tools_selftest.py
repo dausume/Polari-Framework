@@ -675,5 +675,50 @@ check('THE TWIN AGAINST THE DRIVES (force_mismatch, the classical way: while an 
       and 'quiet_s' in bad(lambda: AT.ForceWatch(tw1, 'arm', hold_of, dict(a=0.5), None, 0.2))
       and 'joint' in bad(lambda: AT.ForceWatch(tw1, 'arm', hold_of, dict(z=0.5), 1.0, 0.2)), (W0['outcome'], W0['events'], fw0.worst, e1, e2, W1['outcome']))
 
+# ---- a joint's board RESTARTS in the middle of a plan (a brown-out, a watchdog): nothing drives the joint until it is up
+def restarted(seed, when, comes_up='hold', lock_holds=False, back=None):
+    ts_, w_, _d = C.cell(seed)
+    ts_.run(0.5)
+    w_.screw = True
+    if comes_up != 'hold':
+        ts_.arm.loops['a'].at_restart = comes_up        # this board is stated to come up off
+    seen = dict(at=None, q=None, fell=0.0)
+
+    def advance():
+        ts_.step()
+        if seen['at'] is None and w_.t >= when:
+            seen['at'], seen['q'] = w_.t, w_.q['a']
+            ts_.arm.restart('a')
+        if seen['at'] is not None:
+            # the cell's world does not hold an arm that is locked onto a docked head; where the check says the lock
+            # holds, the selftest holds the joint while its board is down
+            w_.stuck['a'] = bool(lock_holds and 'a' in ts_.arm.not_driven())
+            if w_.t <= seen['at'] + 0.5:             # how far it gave way: looked at for half a second (a selftest choice)
+                seen['fell'] = max(seen['fell'], abs(w_.q['a'] - seen['q']))
+    policy = dict({k: 'give_up' for k in AT.STOP_KINDS}, fault='resume')
+    return AT.supervise(STEPS[:5], 'halt_all', {'arm': ts_}, ARGS, advance, ts_.arm.now, 60.0, policy, 3, back or {}), seen, ts_, w_
+
+
+B1, sb1, tb1, wb1 = restarted(121, 1.3)
+B2, sb2, tb2, wb2 = restarted(122, 3.2, lock_holds=True)
+B3, sb3, tb3, wb3 = restarted(123, 1.3, comes_up='off')
+st1 = B1['rounds'][0]['run']['outcome']['stopped']
+st2 = B2['rounds'][0]['run']['outcome']['stopped']
+check('A JOINT\'S BOARD RESTARTS in the middle of a plan. In a move: the step ends at once as a fault ("%s"); the plan WAITS the '
+      '%.3f s until the board is up again instead of using up its rounds on a board that cannot answer, and goes on from where '
+      'the arm then stands: complete in %d rounds. Nothing drove the joint meanwhile and this arm has no brake: it fell %.3f rad. '
+      'While the screw is driven (the arm locked onto the docked head, which holds it while the board is down): the work ends as a '
+      'fault the same way though no command was being sent to the joint, the spindle is stopped, the scene made safe (%s) and '
+      'the plan completes in %d rounds; the board comes up holding from rest, knowing nothing of the load, and the joint gives '
+      'way %.3f rad before its loop has it. A board stated to come up OFF leaves its joint undriven: the plan ends "%s" and names it (%s)'
+      % (st1.get('to dock', '')[:46], B1['rounds'][0]['waited_s'], len(B1['rounds']), sb1['fell'], ', '.join(B2['rounds'][0]['safe']['arm']),
+         len(B2['rounds']), sb2['fell'], B3['result'], B3['rounds'][0].get('not_driven')),
+      B1['result'] == 'complete' and len(B1['rounds']) == 2 and st1.get('to dock', '').startswith("fault: joint 'a' is not driven")
+      and 0.05 < B1['rounds'][0]['waited_s'] < 0.5 and sb1['fell'] > 0.01
+      and B2['result'] == 'complete' and len(B2['rounds']) == 2 and st2.get('drive screw', '').startswith("fault: joint 'a' is not driven")
+      and B2['rounds'][0]['safe']['arm'] == ["safe: finish at 'dock'"] and sb2['fell'] < 0.5 * sb1['fell'] and tb2.changer.running is None
+      and B3['result'] == 'not made safe' and B3['rounds'][0]['not_driven'] == {'arm': {'a': 'its board is up with no controller running'}}
+      and len(B3['rounds']) == 1, (B1['result'], st1, B1['rounds'][0].get('waited_s'), sb1, B2['result'], st2, B2['rounds'][0].get('safe'), sb2, B3['result'], B3['rounds'][0].get('not_driven')))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

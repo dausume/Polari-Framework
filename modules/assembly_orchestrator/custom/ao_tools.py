@@ -80,6 +80,8 @@ class ToolStepper:
             wrong = [] if self.paper or self.step['kind'] != 'work' or not hasattr(self.ts, 'faults') else self.ts.faults()
             # a joint that tripped its following-error guard during this step, moving or standing, ends the step whatever it is
             wrong = [t['why'] for t in getattr(self.ts.arm, 'trips', ())[self.trips0:]] + wrong
+            # a joint that is not driven (its board restarted, or its loop is off) holds nothing: whatever the step is, it ends
+            wrong = ["joint '%s' is not driven (%s)" % (j, w) for j, w in sorted(self.ts.arm.not_driven().items())] + wrong
             if not wrong:
                 return None
             self.gen.close()
@@ -413,7 +415,11 @@ def make_safe(ts, device, back_seconds, back_profile):
     if dock is None:
         return []
     steps = []
-    if c.on_arm is None and c.mated != dock and ts.at(dock):      # the arm let go and is somewhere else
+    # the arm let go and is somewhere else; or it is at the station by its head but is not HELD at the station's pose
+    # (a board that restarted holds its joint where it came up, not where it was told: the arm gave way there)
+    p_ = ts.station_pose.get(dock)
+    held_off = p_ is not None and max(abs(ts.arm.loops[j].setpoint - p_[j]) for j in p_) > ts.tol
+    if (c.on_arm is None and c.mated != dock and ts.at(dock)) or held_off:
         if dock not in ts.station_pose:
             raise ValueError("make_safe: no pose is stated for '%s'" % dock)
         if not back_seconds or not back_seconds > 0 or back_profile not in ('line', 'smooth'):
@@ -438,8 +444,10 @@ def supervise(steps, on_stop, scenes, stepper_args, advance, now, max_s, policy,
         states none, and make_safe then refuses if it needs one.
     standing, clear: the paper screen's standstill and clearance checks (screen), applied to every round's screen.
     held: the shared places as an earlier run left them held (recover), for a plan taken up again.
+    After a stop, a joint whose board restarted is waited for until it is up again (waited_s); a joint that is then
+    still not driven (no controller, loop off) ends the plan as 'not made safe', named in the round's not_driven.
     -> dict(result: 'complete' | 'refused on paper' | 'gave up' | 'rounds used up' | 'not made safe',
-            rounds [dict(screen, run, safe {device: steps}, safe_run)]: every round kept whole, the failed ones too,
+            rounds [dict(screen, run, waited_s, safe {device: steps}, safe_run)]: every round kept whole, the failed ones too,
             left [the steps not done at the end], time_s)"""
     missing = [k for k in STOP_KINDS if policy.get(k) not in ('resume', 'give_up')]
     if missing:
@@ -464,6 +472,15 @@ def supervise(steps, on_stop, scenes, stepper_args, advance, now, max_s, policy,
             return dict(result='complete', rounds=rounds, left=[], time_s=now() - t0)
         kinds = sorted({w.split(':', 1)[0] for w in o['stopped'].values()})
         rnd['stop_kinds'] = kinds
+        # a board that restarted is waited for (it says when it is up); a joint that stays undriven is for a person
+        t_w = now()
+        while any(w.startswith('coming up') for ts in scenes.values() for w in ts.arm.not_driven().values()) and now() - t_w < max_s:
+            advance()
+        rnd['waited_s'] = now() - t_w
+        down = {d: ts.arm.not_driven() for d, ts in sorted(scenes.items()) if ts.arm.not_driven()}
+        if down:
+            rnd['not_driven'] = down
+            return dict(result='not made safe', rounds=rounds, left=resume(left, o), time_s=now() - t0)
         # made safe whatever follows: nothing is left running or half held
         safe = {}
         for d, ts in sorted(scenes.items()):

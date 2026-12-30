@@ -275,6 +275,20 @@ class ArmScene:
     def restart(self, joint):
         return self.loops[joint].restart(self.now())
 
+    def not_driven(self):
+        """-> {joint: why} for every joint whose loop is NOT holding it now: its board restarted and is not up yet (it
+        will be: 'coming up'), it came up with no controller, or its loop is off. {} when every joint is driven."""
+        out = {}
+        for j in self.joints:
+            lp = self.loops[j]
+            if lp.down_until is not None:
+                out[j] = 'coming up: its board restarted and is up at %.4g s' % lp.down_until
+            elif lp.source == 'none':
+                out[j] = 'its board is up with no controller running'
+            elif not lp.enable:
+                out[j] = 'its loop is off'
+        return out
+
     def schedule(self, joint, scheduler, via='select'):
         """Run this joint on a controller per region (control_regions.Scheduler): from now on, each step, the value is
         worked out from the pose the arm is COMMANDED to, and when it leaves the region whose controller is running
