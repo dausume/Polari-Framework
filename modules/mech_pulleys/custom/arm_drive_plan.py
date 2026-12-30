@@ -403,8 +403,11 @@ def arm_drive_plan(manager=None, arm='', task='', rule='', arrangement='', joint
                            drive_mass_kg=sum((p['mass_kg'] or 0.0) * p['units'] for p in done),
                            riding_on_the_arm_kg=sum((e.get('mass_kg') or 0.0) * (e.get('units') or 1) for e in riding),
                            supply_at_least_w=sum((p['electrical'].get('rated_shaft_w') or 0.0) * p['units'] for p in done),
-                           supply_at_most_continuous_w=sum((p['electrical'].get('most_continuous_input_w') or 0.0)
-                                                           * p['units'] for p in done)),
+                           supply_at_most_continuous_w=None if any(
+                               p['electrical'].get('most_continuous_input_w') is None for p in done) else sum(
+                               p['electrical']['most_continuous_input_w'] * p['units'] for p in done),
+                           supply_not_known_for=[p['joint'] for p in done
+                                                 if p['electrical'].get('most_continuous_input_w') is None]),
                not_driven=[j['name'] for j in A.chain(row)[0] if j['name'] not in {e['joint'] for e in E}],
                basis='MODEL: mech-arm-task-duty for each joint, motors-own-drive-unit-solve for each unit, the fewest '
                      'motors of %s that keep %.3g of what is asked at every duty point; SIMULATED motors'
