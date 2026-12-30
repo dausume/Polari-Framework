@@ -46,11 +46,11 @@ NOT_MODELLED = ('a person pulling hard, or leaning, on an open drawer', 'more th
 #: the first unit (2026-12-30): for the Prusa CORE One and the Voron 0.2, M6 screws printed lying. Proposed, nothing printed yet
 FIRST = dict(inside_w=82.4, inside_d=69, inside_h=44, drawers=2, drawer_wall=2.4, drawer_floor=4.4, drawer_front=4, tail=30, flange_out=5, flange_t=17,
              bearing=12, play_side=.4, play_up=.3, side_t=14, land_t=16, top_t=12, step=5, mouth=6, back_t=5, back_play=.4, back_rim=3, end_gap=1,
-             foot=40, foot_lap=60, sole_t=12, head_d=12, head_h=6.6, head_rim=1, head_under=5, side_print='standing')
+             foot=30, foot_lap=86, sole_at=(12, 50, 78), sole_t=12, head_d=12, head_h=6.6, head_rim=1, head_under=5, side_print='standing')
 
 #: its screws and nuts, mm (econ 2026-12-30: nut 10 across flats x 7.5 high, slot 10.3 x 7.8, 4 mm of plate to the edge). Where the
-#: screws sit (x from the front face) is this layout's choice: two a side in the front sole, one in the rear sole, two in the top
-FIRST_SCREW = dict(d=6, length=18, hole_d=6.6, sink_d=12.6, slot_af=10.3, slot_h=7.8, ledge=4, reach=14, sole_screws=[[-12, 'front'], [-50, 'front'], [-85, 'rear']],
+#: screws sit (x from the front face) is this layout's choice: three a side in the front sole, one in the rear sole, two in the top
+FIRST_SCREW = dict(d=6, length=18, hole_d=6.6, sink_d=12.6, slot_af=10.3, slot_h=7.8, ledge=4, reach=14, sole_screws=[[-12, 'front'], [-50, 'front'], [-78, 'front'], [-97, 'rear']],
                    top_screws=[-20, -85])
 
 
@@ -60,6 +60,9 @@ def unit(**u):
     side_print = u.pop('side_print', None)
     if side_print not in SIDE_PRINT:
         raise ValueError("unit: state side_print, 'standing' or 'lying'")
+    sole_at = u.pop('sole_at', None)                        # the front sole's screws on each side, mm behind the front face
+    if not isinstance(sole_at, (list, tuple)) or not sole_at or not all(isinstance(x, (int, float)) and 0 < x < u.get('foot_lap', 0) for x in sole_at):
+        raise ValueError('unit: state sole_at, how far behind the face the screws of the front sole sit, each within its lap')
     bad = sorted(set(KEYS) ^ set(u))
     if bad:
         raise ValueError('unit: state exactly these sizes: %s (wrong or missing: %s)' % (', '.join(KEYS), ', '.join(bad)))
@@ -76,7 +79,7 @@ def unit(**u):
         raise ValueError('unit: the mouth of the groove (%g mm) leaves the step of a %g mm tail no way to hold it down' % (u['mouth'], u['tail']))
     if u['bearing'] > u['tail']:
         raise ValueError('unit: the flange cannot bear over %g mm with a tail of %g mm' % (u['bearing'], u['tail']))
-    return dict(u, side_print=side_print)
+    return dict(u, side_print=side_print, sole_at=tuple(sole_at))
 
 
 def sizes(u):
@@ -194,10 +197,12 @@ def checks(u, sag_max_mm, plan):
     if u['foot'] > 0:
         # at worst the whole unit, one drawer full and out, is carried by the front edge of the foot
         on = l['contents_n'] + G * (sum(m.values()) + m['drawer'] * (u['drawers'] - 1))
-        pull = on * u['foot'] / u['foot_lap'] / 2.0
+        # the sole turns about the sides' front edge; its screws, alike, share the moment by their distance from it
+        far = max(u['sole_at'])
+        pull = on * u['foot'] * far / sum(x * x for x in u['sole_at']) / 2.0
         out['foot stress'] = _stress(6 * on * u['foot'] / (s['width'] * u['sole_t'] ** 2), 'along', 'front sole at the unit\'s face')
         out['sole screw pull'] = dict(verdict='over plan' if pull > plan['screw_n'] * use else 'within plan', value=pull, unit='N',
-                                      of_plan=pull / plan['screw_n'], what='each of two screws at the back of the front sole, screw printed LYING, '
+                                      of_plan=pull / plan['screw_n'], what='the rearmost screw on each side of the front sole, '
                                       'tightening NOT counted')
     out['room for the head'] = dict(verdict='ok' if u['side_t'] >= u['head_d'] + 2 * u['head_rim'] - 1e-9 else 'ruled out',
                                     value=(u['side_t'] - u['head_d']) / 2.0, unit='mm', what='plastic between a head under the middle of a side and the sole\'s edge')

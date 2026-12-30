@@ -20,9 +20,9 @@ def bad(fn):
 
 
 BED = (250, 220, 270)
-PLAN = dict(along_mpa=3.0, across_mpa=2.0, shear_mpa=1.0, shear_in_mpa=1.0, screw_n=30.0, use=1.0, e_long_mpa=1000.0, source='made up for this selftest')
+PLAN = dict(along_mpa=3.0, across_mpa=2.0, shear_mpa=1.0, shear_in_mpa=1.0, screw_n=35.0, use=1.0, e_long_mpa=1000.0, source='made up for this selftest')
 ONE = dict(inside_w=120, inside_d=120, inside_h=40, drawers=3, drawer_wall=4, drawer_floor=5, drawer_front=4, tail=60, flange_out=5, flange_t=8,
-           bearing=15, play_side=.4, play_up=.3, side_t=14, land_t=8, top_t=12, step=5, mouth=6, back_t=5, back_play=.4, back_rim=3, end_gap=1, foot=40, foot_lap=50, sole_t=12, head_d=12, head_h=6.6, head_rim=1, head_under=5, side_print='lying')
+           bearing=15, play_side=.4, play_up=.3, side_t=14, land_t=8, top_t=12, step=5, mouth=6, back_t=5, back_play=.4, back_rim=3, end_gap=1, foot=40, foot_lap=50, sole_at=(10, 45), sole_t=12, head_d=12, head_h=6.6, head_rim=1, head_under=5, side_print='lying')
 u = P.unit(**ONE)
 l, s, m, t, c = P.loads(u), P.sizes(u), P.masses(u), P.tipping(u), P.checks(u, 1.0, PLAN)
 
@@ -73,9 +73,9 @@ check('NOTHING HELD RULES THIS ONE OUT; a drawer too wide for the printer is nam
       P.against(u, BED, 1.0, PLAN) == [] and any('printer' in w for w in P.against(P.unit(**dict(ONE, inside_w=240)), BED, 9.0, PLAN))
       and any('room for the head' in w for w in P.against(P.unit(**dict(ONE, head_d=16)), BED, 1.0, PLAN))
       and any('sole under' in w for w in P.against(P.unit(**dict(ONE, sole_t=9)), BED, 1.0, PLAN)), P.against(u, BED, 1.0, PLAN))
-check('REFUSED: a size left out, a groove through the side plate, a flange shorter than its play, a tail with no lever',
-      all((bad(lambda: P.unit(**{k: v for k, v in ONE.items() if k != 'foot'})), bad(lambda: P.unit(**dict(ONE, side_t=5))),
-           bad(lambda: P.unit(**dict(ONE, flange_out=.3))), bad(lambda: P.loads(P.unit(**dict(ONE, tail=15)))))))
+check('REFUSED: a size left out, a groove through the side plate, a flange shorter than its play, a tail with no lever, a screw past the end of its sole',
+      all((bad(lambda: P.unit(**{k: v for k, v in ONE.items() if k != 'tail'})), bad(lambda: P.unit(**dict(ONE, side_t=5))),
+           bad(lambda: P.unit(**dict(ONE, flange_out=.3))), bad(lambda: P.loads(P.unit(**dict(ONE, tail=15)))), bad(lambda: P.unit(**dict(ONE, sole_at=(10, 60)))))))
 print(s, '| kg of PLA, solid: %.2f' % (sum(m.values()) + m['drawer'] * (u['drawers'] - 1)))
 for k, v in c.items():
     print('  %-19s %-11s %.3g %s' % (k, v['verdict'], v['value'], v['unit']))
