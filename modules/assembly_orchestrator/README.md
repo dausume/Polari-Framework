@@ -296,3 +296,20 @@ for a pattern symmetric about the grid's two directions, wrong otherwise (an L p
 in balance, and bolts on one slanted line read "ok" with no load under a moment they cannot carry). A pattern that
 cannot carry the moment is `cannot`; a force, moment, allowance or dimension that is not a finite number is refused
 or `unknown`, never `ok`; two surfaces or two mounts under one name are refused.
+
+## Several side gantries and the doorway (`custom/ao_gantries.py`)
+
+Rule (Dustin 2026-12-30): in ANY arrangement of gantries the robots can move out of the way and leave an opening a person
+can comfortably reach in through. `track()` is one rail on one side at a height (several per side: tiers, or end to end),
+`carriage()` one arm on it, `at_work()` the most arms that can each have a target at once, `doorway()` / `opens()` whether the
+opening can be cleared and what a person reaches through it, `may_open()` the state everything must be in to unlock it.
+
+- More rails do give more arms at once, and reach the far row. `at_work` is an upper bound: arms meeting in the middle
+  are `ao_clear`'s to judge.
+- A rail does not move out of the way: it passes below or above the opening, or stops short of it on both sides.
+- Arms per rail are limited by where they PARK. A rail run past the corners gives parking room; tiers need arms that fold low.
+- The person's reach is counted from outside the rail, so a rail standing further out costs depth: at most 635 mm in all,
+  up to 1120 mm above the floor (510 mm up to 1220 mm; 2010 ADA Standards 308.2.2). A deeper space needs a doorway on two sides.
+- The least opening is 500 x 125 mm (MIL-STD-1472F Figure 39, both arms to the shoulders, WITHOUT seeing in). That is a
+  minimum, not comfort: the opening to provide is stated by the caller.
+- `rails_apart()` names rails that cross each other at a corner; `opens()` does not include it.
