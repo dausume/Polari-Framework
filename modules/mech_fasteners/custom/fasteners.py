@@ -5,8 +5,10 @@ Screws and driver bits from rows (arc mfn, Dustin 2026-12-30): a row names a geo
 it on request and nothing drawn is kept (definitions are kept, geometry is made again when asked for).
 
   screw_render   a MechPartVariant or a MechScrewBuild -> the solid, its mass, a glTF file
-  bit_render     a MechDriverBit -> the same
+  bit_render     a MechToolBit, or one made on the spot at any size -> the same, with what it can do and what holds it
   bit_torque     the twist a bit's tip carries in its material, for every material asked
+  holder_check   a bit against the devices that hold bits (holding)
+  bit_size_for   from a torque and a side force to the size, the material and the holders
   drive_match    does this bit turn this screw: same drive and size, gap, depth, twist against the torque wanted,
                  which of the two is harder
 
@@ -242,64 +244,166 @@ class _Over:
         self.objectTables = dict(getattr(manager, 'objectTables', None) or {}, **{cls: t})
 
 
-def bit_params(manager, name, K):
-    b = row(manager, 'MechDriverBit', name)
-    if b is None:
-        return None, None, None, 'no MechDriverBit %r' % name
-    D, why = drive_dims(manager, _g(b, 'drive_ref'), 'driver')
+def bit_row(manager, bit='', **say):
+    """a MechToolBit row, or one made up on the spot from what is said (blank = the row's own, else the defaults)"""
+    b = row(manager, 'MechToolBit', bit) if bit else None
+    if bit and b is None:
+        return None, 'no MechToolBit %r' % bit
+    keys = ('drive_ref', 'cutter_ref', 'tip_gap_mm', 'tip_length_mm', 'neck_d_mm', 'neck_length_mm', 'shank_ref',
+            'shank_size_mm', 'shank_length_mm', 'material_ref', 'material_condition')
+    out = {k: _g(b, k) for k in keys} if b is not None else {}
+    said = {k: v for k, v in say.items() if v not in (None, '')}
+    if said.get('drive_ref'):
+        out.update(cutter_ref='', tip_gap_mm=None)
+    if said.get('cutter_ref'):
+        out['drive_ref'] = ''
+    if said.get('material_ref') and not said.get('material_condition'):
+        out['material_condition'] = ''
+    out.update({k: _f(v) if k.endswith('_mm') else v for k, v in said.items()}, name=bit or 'bit-as-asked')
+    return out, None
+
+
+def shank_dims(manager, b, K):
+    """the dimensions of a bit's shank from its row, at the size the bit wants -> (dims, notes, None) | (None, None, why)"""
+    from mech_fasteners.custom import holding as HD
+    ref = _g(b, 'shank_ref', '') or next((_g(r, 'name') for r in _rows(manager, 'MechBitShank') if _g(r, 'is_default')), '')
+    r = row(manager, 'MechBitShank', ref)
+    if r is None:
+        return None, None, 'no MechBitShank %r' % ref
+    s = dict(shape=_g(r, 'shape'), size_mm=_f(_g(r, 'size_mm')), chamfer_mm=_f(_g(r, 'chamfer_mm')) or 0.0, row=ref)
+    if s['size_mm'] is None:
+        return None, None, '%s states no size' % ref
+    notes = []
+    need = {'groove': ('d_mm', 'length_mm', 'from_end_mm'), 'flat': ('depth_mm', 'length_mm', 'from_end_mm'),
+            'keyway': ('width_mm', 'depth_mm', 'length_mm', 'from_end_mm')}
+    for k, dims in need.items():
+        q = _j(_g(r, k + '_json'))
+        if q and any(q.get(x) is None for x in dims):
+            notes.append('drawn without its %s: %s does not state %s' % (k, ref, [x for x in dims if q.get(x) is None]))
+        elif q:
+            s[k] = q
+    want = _f(_g(b, 'shank_size_mm'))
+    if want is not None and abs(want - s['size_mm']) > 1e-9:
+        notes.append('held size %.4g mm at will (%s is %.4g mm)%s' % (want, ref, s['size_mm'], '; its %s grown with it' % ' and '.join(
+            k for k in need if s.get(k)) if any(s.get(k) for k in need) else ''))
+        s = HD.scaled(s, want)
+    s['length_mm'] = _f(_g(b, 'shank_length_mm')) or _f(_g(r, 'usual_length_mm')) or max(
+        K['shank_length_mm'], K['shank_length_of_size'] * s['size_mm'])
+    return s, notes, None
+
+
+def _tip_length(D, K):
+    across = {'hex': D.get('across_flats_mm'), 'six-lobe': D.get('across_points_mm'), 'phillips': D.get('g_mm')}[D['kind']]
+    return max(K['tip_length_of_size'] * across, (D.get('depth_mm') or 0.0) * 1.5)
+
+
+def bit_params(manager, name, K, **say):
+    b, why = bit_row(manager, name, **say)
     if why:
         return None, None, None, why
-    s = row(manager, 'MechBitShank', _g(b, 'shank_ref'))
-    if s is None:
-        return None, None, None, '%s: no MechBitShank %r' % (name, _g(b, 'shank_ref'))
-    notes = []
-    sh = dict(across_flats_mm=_f(_g(s, 'across_flats_mm')), length_mm=_f(_g(b, 'shank_length_mm')),
-              groove_d_mm=_f(_g(s, 'groove_d_mm')), groove_width_mm=_f(_g(s, 'groove_width_mm')),
-              groove_from_end_mm=_f(_g(s, 'groove_from_end_mm')), chamfer_mm=_f(_g(s, 'chamfer_mm')))
-    if None in (sh['groove_d_mm'], sh['groove_width_mm'], sh['groove_from_end_mm']):
-        sh['groove_d_mm'] = None
-        notes.append('drawn without its detent groove: %s does not state it in full' % _g(s, 'name'))
-    tip = dict(D, length_mm=_f(_g(b, 'tip_length_mm')), end_cone_deg=D.get('tip_cone_deg'),
-               gap_mm=K['bit_gap_mm'] if _g(b, 'tip_gap_mm') is None else _f(_g(b, 'tip_gap_mm')))
-    miss = [k for k, x in (('tip_length_mm', tip['length_mm']), ('shank_length_mm', sh['length_mm']),
-                           ('across_flats_mm of the shank', sh['across_flats_mm'])) if x is None]
-    if miss:
-        return None, None, None, '%s does not state %s' % (name, miss)
-    return b, dict(tip=tip, neck_d_mm=_f(_g(b, 'neck_d_mm')), neck_length_mm=_f(_g(b, 'neck_length_mm')), shank=sh), \
-        notes, None
+    if bool(_g(b, 'drive_ref')) == bool(_g(b, 'cutter_ref')):
+        return None, None, None, '%s: name a drive_ref (it turns screws) or a cutter_ref (it cuts), one of them' % b['name']
+    if _g(b, 'drive_ref'):
+        D, why = drive_dims(manager, _g(b, 'drive_ref'), 'driver')
+        if why:
+            return None, None, None, why
+        gap = _f(_g(b, 'tip_gap_mm'))
+        tip = dict(D, end_cone_deg=D.get('tip_cone_deg'), gap_mm=gap if gap is not None else 0.0 if D['kind'] == 'hex' else
+                   K['bit_gap_mm'])
+        L = _f(_g(b, 'tip_length_mm'))
+        if L is None:                                        # deep enough for the recess, by the rule in the settings
+            L = _tip_length(D, K)
+        tip['length_mm'] = L
+    else:
+        c = row(manager, 'MechCutterGeometry', _g(b, 'cutter_ref'))
+        if c is None:
+            return None, None, None, 'no MechCutterGeometry %r' % _g(b, 'cutter_ref')
+        tip = dict(kind='cutter', length_mm=_f(_g(b, 'tip_length_mm')) or _f(_g(c, 'cut_length_mm')), point_deg=_f(_g(c, 'point_deg')),
+                   **{k: _f(_g(c, k)) for k in ('d_mm', 'core_mm', 'flutes', 'helix_deg', 'land_share', 'face_share')})
+        miss = [k for k in ('d_mm', 'core_mm', 'flutes', 'land_share', 'face_share', 'length_mm') if tip[k] is None]
+        if miss:
+            return None, None, None, '%s does not state %s' % (_g(c, 'name'), miss)
+    s, notes, why = shank_dims(manager, b, K)
+    if why:
+        return None, None, None, why
+    return b, dict(tip=tip, neck_d_mm=_f(_g(b, 'neck_d_mm')), neck_length_mm=_f(_g(b, 'neck_length_mm')), shank=s), notes, None
 
 
-def bit_render(manager=None, bit='', material='', condition='', detail='', file='', generator='', **_):
-    """analysis mech-bit-render"""
-    from mech_fasteners.custom import screw_solid as W
+def _material(manager, ref, condition):
+    return {k: prop(manager, ref, k, condition)[0] for k in ('yield_mpa', 'youngs_modulus_gpa', 'hardness_hrc')}
+
+
+def _prop1(manager):
+    return lambda ref, key, condition='': prop(manager, ref, key, condition)[0]
+
+
+def what_it_can_do(manager, b, p, K, torque_nm=None, side_force_n=None, least_margin=None, secs=None):
+    """a bit's own strength and every holder against it"""
+    from mech_fasteners.custom import holding as HD
+    mat = _material(manager, _g(b, 'material_ref', ''), _g(b, 'material_condition', ''))
+    secs = secs or HD.strength(p)
+    m = _f(least_margin) or K['least_margin']
+    bare = HD.capability(p, mat, 0.0, secs)
+    H = HD.held_by(p, _rows(manager, 'MechBitHolder'), _prop1(manager), mat, m, _f(torque_nm), _f(side_force_n), secs)
+    return dict(material=_g(b, 'material_ref', ''), material_condition=_g(b, 'material_condition', ''), **mat), dict(
+        torque_nm=bare['torque_nm'], torque_limited_by=bare['torque_limited_by'], parts=[{k: v for k, v in q.items() if k !=
+                                                                                           'side_force_at_end_n'} for q in bare['parts']],
+        why=bare['why'], basis='the weakest section, each judged as its judged_at says; side force depends on how far it sticks out of its holder: '
+                               'see held_by'), H, m
+
+
+_SAY = ('drive_ref', 'cutter_ref', 'tip_length_mm', 'neck_d_mm', 'neck_length_mm', 'shank_ref', 'shank_size_mm',
+        'shank_length_mm')
+
+
+def bit_render(manager=None, bit='', drive_ref='', cutter_ref='', tip_length_mm='', neck_d_mm='', neck_length_mm='', shank_ref='',
+               shank_size_mm='', shank_length_mm='', material='', condition='', save_as='', detail='', file='', generator='', **_):
+    """analysis mech-bit-render: a bit from its row, or made on the spot; with what it can do and what holds it"""
+    from mech_fasteners.custom import bit_solid as BS
     K, why = settings(manager, generator, detail)
     if why:
         return dict(ok=False, refusal=why)
-    b, p, notes, why = bit_params(manager, bit, K)
+    say = dict(drive_ref=drive_ref, cutter_ref=cutter_ref, tip_length_mm=tip_length_mm, neck_d_mm=neck_d_mm,
+               neck_length_mm=neck_length_mm, shank_ref=shank_ref, shank_size_mm=shank_size_mm, shank_length_mm=shank_length_mm,
+               material_ref=material, material_condition=condition)
+    b, p, notes, why = bit_params(manager, bit, K, **say)
     if why:
         return dict(ok=False, refusal=why)
+    name = save_as or b['name']
     try:
-        rings = W.bit_rings(p, K['points_round'])
+        rings = BS.bit_rings(p, K['points_round'])
     except ValueError as e:
-        return dict(ok=False, refusal='%s: %s' % (bit, e))
-    out = _solid(rings, bit, 'driver bit', manager, material or _g(b, 'material_ref', ''),
-                 condition or _g(b, 'material_condition', ''), K, notes, _yes(file))
-    return dict(out, parameters=p) if out.get('ok') else out
+        return dict(ok=False, refusal='%s: %s' % (name, e))
+    out = _solid(rings, name, 'bit', manager, _g(b, 'material_ref', ''), _g(b, 'material_condition', ''), K, notes, _yes(file))
+    if not out.get('ok'):
+        return out
+    made_of, can, held, m = what_it_can_do(manager, b, p, K)
+    out.update(parameters=p, made_of=made_of, can=can, held_by=held, least_margin=m,
+               holders_that_fit=[h['holder'] for h in held if h['fits']])
+    if save_as:
+        if manager is None or not hasattr(manager, 'objectTables'):
+            return dict(ok=False, refusal='nowhere to save %r: no manager' % save_as)
+        if row(manager, 'MechToolBit', save_as) is not None:
+            return dict(ok=False, refusal='a bit named %r is there already' % save_as)
+        from mech_fasteners.objects.fastener.MechToolBit import MechToolBit
+        MechToolBit(name=save_as, display_name=save_as, basis='made on the spot from %s' % (bit or 'the figures given'),
+                    is_prior=True, provenance_id='mfn-2', manager=manager,
+                    **{k: v for k, v in b.items() if k != 'name' and v is not None})
+        out['saved_as'] = save_as
+    return out
 
 
 def tip_twist(p, x=0.0):
     """what the tip's section carries. A phillips tip grows from its point: the section x mm behind the plane its wings
     start at (0 = the thinnest, the low side)"""
-    from mech_fasteners.custom import profiles as PF, screw_solid as W
-    t = p['tip']
-    return PF.twist(W.recess_section(t, -abs(t.get('gap_mm') or 0.0), x))
+    from mech_fasteners.custom import bit_solid as BS, profiles as PF
+    return PF.twist(BS.tip_section(p['tip'], x))
 
 
 def carries(manager, sec, material, condition):
     """the torque a section carries in a material: yield in shear = yield strength / sqrt 3 (von Mises)"""
     y, src = prop(manager, material, 'yield_mpa', condition)
-    hv, _s = prop(manager, material, 'hardness_hv', condition)
-    out = dict(material=material, material_condition=condition, yield_mpa=y, yield_source=src, hardness_hv=hv)
+    out = dict(material=material, material_condition=condition, yield_mpa=y, yield_source=src)
     if y is None:
         out.update(first_yield_nm=None, full_yield_nm=None,
                    why='nothing states a yield strength for %s%s' % (material or 'the part (no material named)',
@@ -322,10 +426,103 @@ def bit_torque(manager=None, bit='', materials='', generator='', **_):
     return dict(ok=True, bit=bit, section=sec, answers=[carries(manager, sec, *(list(m) + [''])[:2]) for m in M],
                 basis='MODEL: the tip\'s section in pure twist; first yield from the steepest stress (St Venant), full '
                       'yield with the whole section yielding; shear yield = yield strength / sqrt 3',
-                not_modelled=['bending from a bit held off the screw\'s axis', 'the wedge load a cross recess puts on its '
-                              'wings', 'brittle breaking before yield: a hard bit is judged by first yield', 'wear',
-                              'the push the recess corners take (see mech-drive-match for which side is softer)'],
+                not_modelled=['the wedge load a cross recess puts on its wings', 'brittle breaking before yield: a hard bit is '
+                              'judged by first yield', 'wear', 'the push the recess corners take (see mech-drive-match for '
+                              'which side is softer)'],
                 notes=notes)
+
+
+def holder_check(manager=None, bit='', holder='', torque_nm='', side_force_n='', least_margin='', generator='', **say):
+    """analysis mech-bit-holder-check: one bit against one holder, or all; what it is secure for"""
+    K, why = settings(manager, generator)
+    if why:
+        return dict(ok=False, refusal=why)
+    if holder and row(manager, 'MechBitHolder', holder) is None:
+        return dict(ok=False, refusal='no MechBitHolder %r' % holder)
+    b, p, notes, why = bit_params(manager, bit, K, **{k: say.get(k) for k in _SAY + ('material_ref', 'material_condition')})
+    if why:
+        return dict(ok=False, refusal=why)
+    made_of, can, held, m = what_it_can_do(manager, b, p, K, torque_nm, side_force_n, least_margin)
+    held = [h for h in held if not holder or h['holder'] == holder]
+    return dict(ok=True, bit=b['name'], made_of=made_of, can=can, least_margin=m, torque_nm=_f(torque_nm),
+                side_force_n=_f(side_force_n), holders=held, secure_in=[h['holder'] for h in held if h.get('secure')],
+                unknown_in=[h['holder'] for h in held if h['fits'] and h.get('good_for_nm') is None], notes=notes,
+                basis='MODEL: the smaller of what the bit takes and what the grip holds, over the margin; a grip whose holder '
+                      'states too little is unknown, not secure')
+
+
+def bit_size_for(manager=None, torque_nm='', side_force_n='', reach_mm='', drive_kind='', shank_shape='', materials='',
+                 least_margin='', generator='', **_):
+    """analysis mech-bit-size-for: from the load to the size, the material and the holders"""
+    from mech_fasteners.custom import bit_solid as BS, holding as HD, profiles as PF
+    K, why = settings(manager, generator)
+    if why:
+        return dict(ok=False, refusal=why)
+    T, F, reach = _f(torque_nm), _f(side_force_n) or 0.0, _f(reach_mm)
+    if T is None:
+        return dict(ok=False, refusal='torque_nm not stated: what must the bit turn with?')
+    if F and reach is None:
+        return dict(ok=False, refusal='reach_mm not stated: a side force bends the bit by how far it sticks out')
+    if drive_kind and drive_kind not in DRIVE_KINDS:
+        return dict(ok=False, refusal='no drive of kind %r (%s)' % (drive_kind, ', '.join(DRIVE_KINDS)))
+    m = _f(least_margin) or K['least_margin']
+    M = [tuple((list(x) + [''])[:2]) for x in (_j(materials) or K['bit_materials'])]
+    shanks = [r for r in _rows(manager, 'MechBitShank') if not shank_shape or _g(r, 'shape') == shank_shape]
+    holders = _rows(manager, 'MechBitHolder')
+    sect = {}                                                              # strength of every standard shank, once
+    for r in shanks:
+        s, _n, w = shank_dims(manager, dict(shank_ref=_g(r, 'name')), K)
+        if not w:
+            cuts = [''] + [c for c in BS.cuts_of(s) if c != 'groove']        # a groove sits behind the flats that turn it
+            sect[_g(r, 'name')] = (r, s, [(PF.twist(f, 100, 480), PF.bending(f)) for f in (BS.shank_section(s, c) for c in cuts)])
+    tips = {}
+    for r in _rows(manager, 'MechDriveGeometry') if drive_kind else []:
+        if _g(r, 'kind') != drive_kind:
+            continue
+        D, w = drive_dims(manager, _g(r, 'name'), 'driver')
+        if not w:
+            t = dict(D, gap_mm=0.0 if drive_kind == 'hex' else K['bit_gap_mm'], length_mm=_tip_length(D, K))
+            tips[_g(r, 'name')] = HD.strength(dict(tip=t, shank=dict(shape='round', size_mm=20.0, length_mm=1.0)))[0]
+    out = []
+    for ref, cond in M:
+        mat = _material(manager, ref, cond)
+        y = mat['yield_mpa']
+        if y is None:
+            out.append(dict(material=ref, material_condition=cond, ok=None, why='nothing states its yield strength in that condition'))
+            continue
+        fits = []
+        for n, (r, s, S) in sect.items():
+            share = max(math.hypot(T * 1e3 / (t['elastic_mm3'] * y * MISES), F * (reach or 0.0) / (q['z_mm3'] * y)) for t, q in S)
+            if share * m <= 1.0:
+                g = [(_g(h, 'name'), HD.grip(s, h, y, prop(manager, _g(h, 'material_ref', ''), 'yield_mpa',
+                                                           _g(h, 'material_condition', ''))[0])) for h in holders if HD.fit(s, h)[0]]
+                fits.append(dict(shank=n, shape=s['shape'], size_mm=s['size_mm'], margin=1.0 / share, is_default=bool(_g(r, 'is_default')),
+                                 uses=_j(_g(r, 'uses_json', '[]')) or [],
+                                 holders_secure=[h for h, q in g if q['torque_nm'] is not None and q['torque_nm'] >= m * T],
+                                 holders_too_weak=[h for h, q in g if q['torque_nm'] is not None and q['torque_nm'] < m * T],
+                                 holders_unknown=[h for h, q in g if q['torque_nm'] is None]))
+        fits.sort(key=lambda x: (x['size_mm'], -x['margin']))
+        usual = next((x for x in fits if x['is_default']), None)
+        held = next((x for x in fits if x['holders_secure']), None)
+        pick = usual or held or (fits[0] if fits else None)
+        why_pick = '' if not fits else 'the usual size is enough' if usual else (
+            'the usual size is not of that shape' if shank_shape and not any(_g(r, 'is_default') for r in shanks) else
+            'the usual size is too weak') + (': the smallest standard one that is enough and has a holder that keeps it' if held else
+                                             ': the smallest standard one that is enough, but no holder is known to keep it')
+        exact = {}
+        for shape in sorted({s['shape'] for _r, s, _S in sect.values()}):
+            exact[shape] = m ** (1 / 3.0) * HD.least_size(dict(shape=shape, size_mm=10.0), T, F, reach or 0.0, y, [])
+        ok_tips = sorted((q['judge_mm3'] * y * MISES * 1e-3 / T, n) for n, q in tips.items()
+                         if q['judge_mm3'] * y * MISES * 1e-3 >= m * T)
+        out.append(dict(material=ref, material_condition=cond, ok=bool(fits) and (bool(ok_tips) or not drive_kind), yield_mpa=y,
+                        least_plain_size_mm=exact, smallest_shank=fits[0]['shank'] if fits else None,
+                        take=pick and pick['shank'], take_in=pick['holders_secure'] if pick else [], take_why=why_pick, shanks=fits,
+                        smallest_tip=ok_tips[0][1] if ok_tips else None,
+                        tips={n: x for x, n in ok_tips}, why='' if fits else 'no standard shank is enough: see least_plain_size_mm'))
+    return dict(ok=True, torque_nm=T, side_force_n=F, reach_mm=reach, least_margin=m, by_material=out,
+                basis='MODEL: twist and bending together at first yield (von Mises) on every section of the shank; a drive tip in '
+                      'twist alone. least_plain_size_mm is the exact size of a shank with no groove, flat or keyway',
+                not_modelled=['how much load a job makes: state it', 'what a side force and shock do to a grip', 'chatter, wear, heat', 'a hard bit breaking before it yields'])
 
 
 def drive_match(manager=None, bit='', screw='', torque_nm='', least_margin='', generator='', **_):
@@ -342,6 +539,8 @@ def drive_match(manager=None, bit='', screw='', torque_nm='', least_margin='', g
     q, _n, why = screw_params(manager, screw, K)
     if why:
         return dict(ok=False, refusal=why)
+    if p['tip']['kind'] == 'cutter':
+        return dict(ok=False, refusal='%s cuts, it does not turn screws' % bit)
     D = q['drive']
     if D is None:
         return dict(ok=False, refusal='%s states no recess to put a bit in (%r)' % (
@@ -378,8 +577,9 @@ def drive_match(manager=None, bit='', screw='', torque_nm='', least_margin='', g
     m = _f(least_margin) or K['least_margin']
     T = _f(torque_nm)
     c = carries(manager, tip_twist(p, max(x, 0.0)), _g(b, 'material_ref', ''), _g(b, 'material_condition', ''))
-    add('the bit carries the torque', None if T is None or c['first_yield_nm'] is None else c['first_yield_nm'] >= m * T,
-        torque_nm=T, margin=None if not T or c['first_yield_nm'] is None else c['first_yield_nm'] / T, wanted=m, **c)
+    at = 'full_yield_nm' if t['kind'] == 'phillips' else 'first_yield_nm'       # sharp corners have no first yield of their own
+    add('the bit carries the torque', None if T is None or c[at] is None else c[at] >= m * T, judged_by=at,
+        torque_nm=T, margin=None if not T or c[at] is None else c[at] / T, wanted=m, **c)
     own = (_g(sb, 'material_ref', ''), _g(sb, 'material_condition', '')) if sb is not None else ('', '')
     held = [(key, prop(manager, _g(b, 'material_ref', ''), key, _g(b, 'material_condition', ''))[0],
              prop(manager, own[0], key, own[1])[0]) for key in ('hardness_hrc', 'hardness_hv', 'yield_mpa')]

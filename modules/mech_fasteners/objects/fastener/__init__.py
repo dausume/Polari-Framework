@@ -1,10 +1,12 @@
 """
 @module mech_fasteners.objects.fastener
 
-Screws, bits, the drives they share and the generator that draws them.
+Screws, bits, what they share, what holds them, and the generator that draws them.
 """
 from mech_fasteners.objects.fastener.MechDriveGeometry import MechDriveGeometry  # noqa: F401
+from mech_fasteners.objects.fastener.MechCutterGeometry import MechCutterGeometry  # noqa: F401
 from mech_fasteners.objects.fastener.MechScrewBuild import MechScrewBuild  # noqa: F401
-from mech_fasteners.objects.fastener.MechDriverBit import MechDriverBit  # noqa: F401
+from mech_fasteners.objects.fastener.MechToolBit import MechToolBit  # noqa: F401
 from mech_fasteners.objects.fastener.MechBitShank import MechBitShank  # noqa: F401
+from mech_fasteners.objects.fastener.MechBitHolder import MechBitHolder  # noqa: F401
 from mech_fasteners.objects.fastener.MechFastenerGenerator import MechFastenerGenerator  # noqa: F401

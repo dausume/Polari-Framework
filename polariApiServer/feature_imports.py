@@ -1060,7 +1060,8 @@ FEATURE_IMPORT_BLOCKS = (
     # mech_fasteners (arc mfn, Dustin 2026-12-30): screws and driver bits linked to a material and a geometry, drawn on request.
     ('mech_fasteners', (
         ('mech_fasteners.mech_fasteners_basis', (
-            'MechDriveGeometry', 'MechScrewBuild', 'MechDriverBit', 'MechBitShank', 'MechFastenerGenerator',
+            'MechDriveGeometry', 'MechCutterGeometry', 'MechScrewBuild', 'MechToolBit', 'MechBitShank', 'MechBitHolder',
+            'MechFastenerGenerator',
             'MECH_FASTENERS_CLASSES',
         )),
         ('mech_fasteners.mech_fasteners_seed', ('MECH_FASTENERS_SEED_PAIRS',)),

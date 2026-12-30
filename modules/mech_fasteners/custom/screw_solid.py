@@ -1,13 +1,11 @@
 """
 @module mech_fasteners.custom.screw_solid
 
-A screw or a driver bit as rings (ring_solid), from plain dimensions in mm.
+A screw as rings (ring_solid), from plain dimensions in mm; the drive of a screw is also the tip of a bit (bit_solid).
 
 Screw frame, the same as the CAD worker's (mech.custom.freecad.assembly_worker): the head's bearing face is z = 0 with the
 head above it at z < 0 and the shank along +z; a countersunk head has its flat top at z = 0 and its length includes the
 head; a headless (set) screw starts at z = 0. The driver comes from -z.
-Bit frame: the tip's end is z = 0 and the shank runs along -z, so a bit placed at a screw's drive face points the right way.
-
 Thread: the 60 degree basic metric profile (crest flat P/8, root flat P/4, depth 5H/8), as mech.custom.threads.metric_basic;
 no tolerance allowance and no root radius. The thread fades out over a stated number of pitches at the head end.
 """
@@ -189,52 +187,3 @@ def _mouth_radius(drive, n, depth):
 def depth_mouth(drive, depth):
     """radius of the wings at the mouth of a phillips recess of this whole depth, mm"""
     return drive['g_mm'] / 2.0 + (depth - point_depth(drive)) * math.tan(math.radians(drive['wing_deg']))
-
-
-def bit_rings(p, n):
-    """p: tip {drive..., gap_mm, length_mm}, neck_d_mm, neck_length_mm, shank {across_flats_mm, length_mm,
-    groove_d_mm, groove_width_mm, groove_from_end_mm, chamfer_mm}. z runs from 0 at the tip's end to -length"""
-    t, s = p['tip'], p['shank']
-    L_tip = t['length_mm']
-    fwd = drive_rings(t, L_tip, -L_tip, +1, n, gap=-abs(t.get('gap_mm') or 0.0))      # shoulder -> tip end
-    z = -L_tip
-    tip_r = fwd[0]['r'].max()
-    out = []
-    nd, nl = p.get('neck_d_mm'), p.get('neck_length_mm') or 0.0
-    _th, hexr = PF.hexagon(s['across_flats_mm'])(n)
-    if nd:
-        if nd / 2 < tip_r - 1e-9:
-            raise ValueError('a neck of %.4g mm is thinner than the tip (%.4g mm across its points)' % (nd, 2 * tip_r))
-        out += [ring(nd / 2, z, n), ring(nd / 2, z - nl, n)]
-        z -= nl
-        slope = (hexr.max() - nd / 2) * (1.0 if nd / 2 < hexr.max() else 0.0)
-    else:
-        slope = max(hexr.max() - tip_r, 0.0)
-        if tip_r > hexr.max():
-            slope = 0.0
-    if slope > 0:                                           # a 45 degree shoulder up to the shank's corners
-        r0 = (nd / 2) if nd else None
-        base = np.full(n, r0) if r0 else fwd[0]['r']
-        out.append(ring(np.minimum(hexr, base.max()), z, n) if not nd else ring(np.minimum(hexr, r0), z, n))
-        out.append(ring(np.minimum(hexr, base.max() + slope), z - slope, n))
-        z -= slope
-    z_end = z - s['length_mm']
-    gd, gw, ge = s.get('groove_d_mm'), s.get('groove_width_mm'), s.get('groove_from_end_mm')
-    out.append(ring(hexr, z - 1e-6, n))
-    if gd:
-        mid = z_end + ge
-        side = (hexr.max() - gd / 2)                        # 45 degree sides, so the groove is wider at the corners
-        if mid + gw / 2 + side > z or mid - gw / 2 - side < z_end:
-            raise ValueError('the detent groove does not fit in a shank of %.4g mm' % s['length_mm'])
-        out += [ring(hexr, mid + gw / 2 + side, n), ring(np.minimum(hexr, gd / 2), mid + gw / 2, n),
-                ring(np.minimum(hexr, gd / 2), mid - gw / 2, n), ring(hexr, mid - gw / 2 - side, n)]
-    c = s.get('chamfer_mm') or 0.0
-    if c:
-        out += [ring(hexr, z_end + c, n), ring(np.minimum(hexr, hexr.max() - c), z_end, n)]
-    else:
-        out.append(ring(hexr, z_end, n))
-    rings = out[::-1] + fwd                                 # from the shank's end (lowest z) to the tip
-    reach = max(q['z'].max() for q in rings)                # an end cone belongs to the tip: its point is z = 0
-    for q in rings:
-        q['z'] = q['z'] - reach
-    return rings

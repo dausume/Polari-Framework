@@ -1081,7 +1081,7 @@
     "mech"
    ],
    "wave": 5,
-   "description": "Screws and screwdriver bits as rows, each linked to a material (with its condition: hardened, as rolled) and to a geometry, drawn on request (arc mfn): the drive shapes (hexagon, six-lobe, cross) shared by a screw's recess and a bit's tip, a generator that turns a catalogue screw or a bit into a closed solid with its volume, mass and a glTF file, the twist a bit carries in any material, and whether a bit fits and drives a screw. Nothing drawn is kept. A figure no open source gives stays unknown",
+   "description": "Screws and tool bits as rows, each linked to a material (with its condition: hardened, as rolled) and to a geometry, drawn on request (arc mfn): the drive shapes shared by a screw's recess and a bit's tip, fluted cutters, shanks of any shape and size with the uses of the standard ones, and the devices that hold bits (sockets, keyed chuck, collets, set-screw and keyed holders). A bit answers with what it can take and which holders keep it securely; a load answers with the size, material and holder it needs. Nothing drawn is kept. A figure no open source gives stays unknown",
    "tier": "optional"
   },
   "mech_encoders": {

@@ -2,8 +2,8 @@
  "schema": "polari-app/1",
  "id": "mech_fasteners",
  "package": "mech_fasteners",
- "title": "Mechanical fasteners and driver bits",
- "description": "Screws and screwdriver bits as rows, each linked to a material (with its condition: hardened, as rolled) and to a geometry, drawn on request (arc mfn): the drive shapes (hexagon, six-lobe, cross) shared by a screw's recess and a bit's tip, a generator that turns a catalogue screw or a bit into a closed solid with its volume, mass and a glTF file, the twist a bit carries in any material, and whether a bit fits and drives a screw. Nothing drawn is kept. A figure no open source gives stays unknown",
+ "title": "Mechanical fasteners, tool bits and holders",
+ "description": "Screws and tool bits as rows, each linked to a material (with its condition: hardened, as rolled) and to a geometry, drawn on request (arc mfn): the drive shapes shared by a screw's recess and a bit's tip, fluted cutters, shanks of any shape and size with the uses of the standard ones, and the devices that hold bits (sockets, keyed chuck, collets, set-screw and keyed holders). A bit answers with what it can take and which holders keep it securely; a load answers with the size, material and holder it needs. Nothing drawn is kept. A figure no open source gives stays unknown",
  "version": "0.1.0",
  "kind": "official",
  "wave": 5,
@@ -21,7 +21,8 @@
   "tags": [
    "mechanical",
    "screw",
-   "driver bit",
+   "tool bit",
+   "bit holder",
    "fastener",
    "generator"
   ]
@@ -36,9 +37,11 @@
  "files": {
   "objects": [
    "objects/fastener/MechDriveGeometry",
+   "objects/fastener/MechCutterGeometry",
    "objects/fastener/MechScrewBuild",
-   "objects/fastener/MechDriverBit",
+   "objects/fastener/MechToolBit",
    "objects/fastener/MechBitShank",
+   "objects/fastener/MechBitHolder",
    "objects/fastener/MechFastenerGenerator"
   ],
   "basis": [
@@ -51,7 +54,10 @@
    "mech_fasteners_selftest"
   ],
   "custom": [
+   "custom/bit_solid",
    "custom/fasteners",
+   "custom/hard_materials",
+   "custom/holding",
    "custom/profiles",
    "custom/ring_solid",
    "custom/screw_solid"
@@ -59,9 +65,11 @@
  },
  "classes": [
   "MechDriveGeometry",
+  "MechCutterGeometry",
   "MechScrewBuild",
-  "MechDriverBit",
+  "MechToolBit",
   "MechBitShank",
+  "MechBitHolder",
   "MechFastenerGenerator"
  ],
  "imports": [
@@ -69,9 +77,11 @@
    "mech_fasteners.mech_fasteners_basis",
    [
     "MechDriveGeometry",
+    "MechCutterGeometry",
     "MechScrewBuild",
-    "MechDriverBit",
+    "MechToolBit",
     "MechBitShank",
+    "MechBitHolder",
     "MechFastenerGenerator",
     "MECH_FASTENERS_CLASSES"
    ]

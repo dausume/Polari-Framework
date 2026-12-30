@@ -6,9 +6,11 @@ The cross-sections a screw is driven by, as a radius at every angle, and what a 
   hexagon(s)                     across flats s
   six_lobe(A, B, tip_r)          across the lobe points A, across the valleys B, lobe point radius tip_r; the valley
                                  radius follows from the two arcs meeting tangentially (never chosen on its own)
+  square(s), round_flat(d, depth), round_keyway(d, width, depth), fluted(D, core, flutes, ...)   shanks and cutters
   phillips(q, x)                 the type I cross of NBS Handbook H28 at a distance x behind its point
   twist(ring_fn)                 what the section carries: elastic (St Venant, solved on a grid) and fully plastic
                                  (the sand heap), both per unit shear stress
+  bending(profile)               least second moment and section modulus
 
 A profile is a function n -> (angles [n], radii [n]); angles are placed so the corners of the section fall on points.
 """
@@ -112,6 +114,97 @@ def phillips(q, x):
     return f
 
 
+def square(s):
+    def f(n):
+        if n % 8:
+            raise ValueError('a square needs a number of points divisible by 8')
+        th = uniform(n)
+        return th, s / 2.0 / np.cos(np.mod(th + math.pi / 4, math.pi / 2) - math.pi / 4)
+    return f
+
+
+def _notched(n, a, b, near, d):
+    """a round section changed near angle zero: near(t) is the radius there up to angle b, with a corner at a"""
+    m = n // 2                                                           # points on half a turn
+    n1, n2 = (m // 6, m // 6) if a < b - 1e-9 else (m // 3, 0)
+    h = np.concatenate([np.linspace(0, a, n1, endpoint=False), np.linspace(a, b, n2, endpoint=False),
+                        np.linspace(b, math.pi, m - n1 - n2 + 1)])
+    r = np.where(h < b - 1e-12, near(h), d / 2.0)
+    return np.concatenate([h, 2 * math.pi - h[::-1][1:-1]]), np.concatenate([r, r[::-1][1:-1]])
+
+
+def round_flat(d, depth):
+    """a round shank with one flat cut `depth` into it, the flat facing angle zero"""
+    h = d / 2.0 - depth
+    if not 0 < h < d / 2.0:
+        raise ValueError('a flat %.4g mm deep does not fit a %.4g mm shank' % (depth, d))
+    e = math.acos(2 * h / d)
+    return lambda n: _notched(n, e, e, lambda t: h / np.cos(np.minimum(t, e)), d)
+
+
+def round_keyway(d, width, depth):
+    """a round shank with a keyway of parallel walls, its middle at angle zero. Seen from the axis the walls lean back over
+    the floor, so angles do not rise all the way round; `low` is the same section with that overhang cut away, one radius
+    per angle, for the twist figure (the safe side)"""
+    h, a = d / 2.0 - depth, width / 2.0
+    if not (h > 0 and 0 < a < d / 2.0 and math.hypot(h, a) < d / 2.0):
+        raise ValueError('a keyway %.4g wide and %.4g deep does not fit a %.4g mm shank' % (width, depth, d))
+    a1, a2 = math.atan2(a, h), math.asin(2 * a / d)
+
+    def f(n):
+        m = n // 2
+        n1 = n2 = m // 6
+        t = np.linspace(0, a1, n1, endpoint=False)
+        y = np.linspace(h, math.sqrt(d * d / 4 - a * a), n2, endpoint=False)          # up the wall
+        c = np.linspace(a2, math.pi, m - n1 - n2 + 1)
+        th = np.concatenate([t, np.arctan2(a, y), c])
+        r = np.concatenate([h / np.cos(t), np.hypot(a, y), np.full(len(c), d / 2.0)])
+        return np.concatenate([th, 2 * math.pi - th[::-1][1:-1]]), np.concatenate([r, r[::-1][1:-1]])
+    f.low = lambda n: _notched(n, a1, a1, lambda t: h / np.cos(np.minimum(t, a1)), d)
+    return f
+
+
+def fluted(D, core, flutes, land, rise):
+    """a cutter: `flutes` edges on the circle D, each followed by a land (share of the pitch), a gullet down to the core
+    circle and a face rising to the next edge over the share `rise` of the pitch. The outline of the body, for its strength
+    and look: no relief or rake angles"""
+    if not (0 < core < D and flutes >= 1 and 0 < land and 0 < rise and land + rise < 0.9):
+        raise ValueError('no cutter of %.4g mm with a core of %.4g mm' % (D, core))
+
+    def f(n):
+        if n % flutes:
+            raise ValueError('a cutter with %d edges needs a number of points divisible by it' % flutes)
+        th = uniform(n)
+        u = np.mod(th * flutes / (2 * math.pi), 1.0)
+        fall = 0.45 * (1 - land - rise)
+        r = np.where(u <= land, D / 2.0, np.where(
+            u <= land + fall, core / 2.0 + (D - core) / 4.0 * (1 + np.cos(math.pi * (u - land) / fall)), np.where(
+                u <= 1 - rise, core / 2.0, core / 2.0 + (D - core) / 2.0 * (u - 1 + rise) / rise)))
+        return th, r
+    return f
+
+
+def bending(profile, n=720):
+    """what a section carries bent about its weakest direction -> dict(i_mm4 least second moment, z_mm3 least section
+    modulus over all directions)"""
+    th, r = profile(n)
+    x, y = r * np.cos(th), r * np.sin(th)
+    x1, y1 = np.roll(x, -1), np.roll(y, -1)
+    c = x * y1 - x1 * y
+    A = c.sum() / 2
+    cx, cy = ((x + x1) * c).sum() / (6 * A), ((y + y1) * c).sum() / (6 * A)
+    ixx = ((y * y + y * y1 + y1 * y1) * c).sum() / 12 - A * cy * cy
+    iyy = ((x * x + x * x1 + x1 * x1) * c).sum() / 12 - A * cx * cx
+    ixy = ((x * y1 + 2 * x * y + 2 * x1 * y1 + x1 * y) * c).sum() / 24 - A * cx * cy
+    best_z, a = math.inf, np.linspace(0, math.pi, 181)[:-1]
+    for t in a:                                                          # bent about the axis at angle t
+        i = ixx * math.cos(t) ** 2 + iyy * math.sin(t) ** 2 - ixy * math.sin(2 * t)
+        far = np.abs((y - cy) * math.cos(t) - (x - cx) * math.sin(t)).max()
+        best_z = min(best_z, i / far)
+    least = (ixx + iyy) / 2 - math.hypot((ixx - iyy) / 2, ixy)
+    return dict(i_mm4=float(least), z_mm3=float(best_z), area_mm2=float(A))
+
+
 def _on_circle(u0, m, R):
     """angle at which the line u = u0 + m t meets the circle of radius R"""
     a, b, c = 1 + m * m, 2 * u0 * m, u0 * u0 - R * R
@@ -137,6 +230,7 @@ def twist(profile, cells=160, n=720):
     from scipy.sparse import coo_matrix
     from scipy.sparse.linalg import spsolve
     from scipy.spatial import cKDTree
+    profile = getattr(profile, 'low', profile)
     th, r = profile(n)
     R = float(r.max())
     h = 2 * R / cells

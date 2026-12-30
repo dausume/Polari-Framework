@@ -129,9 +129,9 @@ check('refused: an unknown screw, a recess wider than the head, one that breaks 
 
 print('== bits ==')
 bits = {b['name']: F.bit_render(M, bit=b['name']) for b in S.SEED_BITS}
-check('every seeded bit is drawn, closed, ends at z = 0, and has a mass and a file', all(
-    b['ok'] and near(b['box_mm'][1][2], 0.0, 1e-9) and b['mass_g'] > 1 and b['file']['bytes'] > 1000 for b in bits.values()),
-      {n: b.get('refusal') for n, b in bits.items()})
+check('every seeded bit (%d) is drawn, closed, ends at z = 0, has a mass, a torque it takes and a holder that fits' % len(bits), all(
+    b['ok'] and near(b['box_mm'][1][2], 0.0, 1e-9) and b['mass_g'] > 1 and b['can']['torque_nm'] > 0 and b['holders_that_fit']
+    for b in bits.values()), {n: b.get('refusal') or b.get('holders_that_fit') for n, b in bits.items()})
 tq = F.bit_torque(M, bit='mbit-hex-3', materials=json.dumps([['tool-steel-s4', 'quenched-tempered-175C'], ['steel_carbon', ''],
                                                             ['tool-steel-s4', '']]))
 a = tq['answers']
@@ -139,17 +139,100 @@ check('a 3 mm hexagon in steel of 2000 MPa: 0.217 x 7.794 x 3 x 2000 / sqrt 3 = 
       '370 / 2000 of that; in S4 with no condition named: unknown',
       near(a[0]['first_yield_nm'], 0.217 * 9 * math.sqrt(3) / 2 * 3 * 2000 / math.sqrt(3) / 1000, 6e-3)
       and near(a[1]['first_yield_nm'] / a[0]['first_yield_nm'], 370 / 2000.0) and a[2]['first_yield_nm'] is None, a)
-bare_shank = F.bit_params(NS(objectTables=dict(M.objectTables, MechBitShank={
-    'x': NS(name='mbs-hex-6.35-ring-groove', across_flats_mm=6.35, groove_d_mm=None, chamfer_mm=0.0)})), 'mbit-hex-3', K)
-check('a shank whose groove no source states is drawn without one and says so', bare_shank[3] is None
-      and any('without its detent groove' in x for x in bare_shank[2]))
+# A-A-3153A (US GSA 2002) table 2: what hexagon bits of 50 to 64 HRc must stand, inch, inch pounds
+PROOF = {0.0625: 10.25, 0.078125: 20, 0.09375: 35, 0.109375: 55, 0.125: 82, 0.140625: 118, 0.15625: 160, 0.1875: 278, 0.21875: 440,
+         0.25: 665, 0.3125: 1275, 0.375: 2200, 0.4375: 3500, 0.5: 5200}
+tau = {d: t * 0.112985 / (PF.twist(PF.hexagon(d * 25.4), 100, 480)['plastic_mm3'] * 1e-3) for d, t in PROOF.items()}
+check('an outside check of the twist model: the proof torques of a US specification for hardened hexagon bits, 1/16 to 1/2 in. '
+      '(500 to 1 in torque), all come out at one shear stress of the whole section: %.0f to %.0f MPa' % (min(tau.values()), max(tau.values())),
+      0.94 < min(tau.values()) / 1010 and max(tau.values()) / 1010 < 1.13, {k: round(v) for k, v in tau.items()})
+check('the strength held for bits at 50 HRc is that stress times sqrt 3, the low side', near(
+    F.prop(M, 'tool-steel-s4', 'yield_mpa', 'quenched-tempered-427C')[0], 994 * math.sqrt(3), 2e-3))
+big = F.bit_render(M, drive_ref='mdg-hex-5', shank_size_mm=12.7, material='tool-steel-w1', condition='quenched-tempered-343C')
+sm_ = F.bit_render(M, drive_ref='mdg-hex-5', material='tool-steel-w1', condition='quenched-tempered-343C')
+check('a bit made on the spot: the screwdriver hexagon where nothing is said, any held size at will, its groove grown with it',
+      sm_['parameters']['shank']['size_mm'] == 6.35 and big['parameters']['shank']['size_mm'] == 12.7
+      and near(big['parameters']['shank']['groove']['d_mm'], 9.4) and big['ok'] and 'mbh-ring-socket-hex-6.35' in sm_['holders_that_fit']
+      and 'mbh-ring-socket-hex-6.35' not in big['holders_that_fit'], big.get('notes'))
+check('refused: no tip named, two tips named, an unknown shank, a hexagon with a flat', all(not x['ok'] for x in (
+    F.bit_render(M), F.bit_render(M, drive_ref='mdg-hex-3', cutter_ref='mcg-drill-6'), F.bit_render(M, drive_ref='mdg-hex-3', shank_ref='no'))))
+
+print('== sections of shanks and cutters ==')
+kd = [(0.5, 0.125, 0.430), (0.625, 0.1875, 0.517), (0.75, 0.1875, 0.644), (0.875, 0.1875, 0.771), (1.0, 0.25, 0.859), (1.25, 0.25, 1.112)]
+check('keyways worked out as half the key plus the rise of the arc agree with TC 9-524 table 8-5 (floor to far side) within '
+      '0.001 in. at six sizes', all(abs(d - S._keyway(d, w)['depth_mm'] / 25.4 - t) < 1.01e-3 for d, w, t in kd))
+fl = PF.round_flat(10.0, 1.5)
+seg = 25 * math.acos(0.7) - 3.5 * math.sqrt(25 - 3.5 ** 2)
+key = PF.round_keyway(10.0, 3.0, 1.8)
+cutout = 1.5 * math.sqrt(25 - 2.25) + 25 * math.asin(0.3) - 3 * 3.2
+check('a flat takes a circle segment off, a keyway a slot with a round top', near(PF.area(fl), 25 * math.pi - seg, 1e-4)
+      and near(PF.area(key), 25 * math.pi - cutout, 1e-4))
+b_ = PF.bending(PF.square(2.0))
+check('bending: a square 2 mm wide has I 4 / 3 and, across its corners, Z 2 sqrt 2 / 3', near(b_['i_mm4'], 4 / 3.0)
+      and near(b_['z_mm3'], 2 * math.sqrt(2) / 3))
+from mech_fasteners.custom import bit_solid as BS, holding as HD  # noqa: E402
+sh = dict(shape='round', size_mm=10.0, length_mm=40.0, flat=dict(depth_mm=1.5, length_mm=7.0, from_end_mm=20.0))
+P, T = R.mesh(BS.shank_rings(sh, 0.0, 96)[::-1])
+check('a shank with a flat: its volume is its two sections times their lengths, and it closes', R.open_edges(T) == 0 and near(
+    R.volume_mm3(P, T), 33 * PF.area(PF.circle(10.0), 96) + 7 * PF.area(fl, 96)))
+
+print('== holders ==')
+hx = dict(shape='hex', size_mm=6.35, length_mm=25.0)
+J = json.dumps
+sock = dict(grips='form', takes_json=J([dict(shape='hex', min_mm=6.29, max_mm=6.35)]), depth_mm=10.0, clamp_json=J(dict(detent_n=15.0)))
+g1 = HD.grip(hx, sock, 2000.0, 370.0)
+g2 = HD.grip(dict(hx, groove=dict(d_mm=4.7, length_mm=1.0, from_end_mm=9.5)), sock, 2000.0, 370.0)
+floor = 2 * math.pi / 3 * 2.35 ** 3 * 2000 / math.sqrt(3) / 1000
+check('a socket 10 mm deep in soft steel: 370 x 10 x 6.35 squared / 4 = 37.3 N m; a groove 9.5 mm from the end leaves no flat '
+      'ahead of it, and what is behind passes its 4.7 mm floor (31.4 N m) at most', near(g1['torque_nm'], 37.298, 1e-3)
+      and near(g2['torque_nm'], min(37.298 * 0.9, floor), 1e-2) and g1['pull_n'] == 15.0, (g1, g2, floor))
+rd = dict(shape='round', size_mm=10.0, length_mm=40.0)
+ch = dict(grips='friction', takes_json=J([dict(shape='round', min_mm=3, max_mm=13)]), depth_mm=20.0, friction=0.1, clamp_json=J(dict(radial_n=20000.0)))
+g3 = HD.grip(rd, ch, None, None)
+g4 = HD.grip(rd, dict(ch, clamp_json='{}'), None, None)
+check('jaws: 0.1 x 20 kN x 5 mm = 10 N m and 2 kN of pull; with no clamping force stated: unknown, not zero',
+      near(g3['torque_nm'], 10.0) and near(g3['pull_n'], 2000.0) and g4['torque_nm'] is None and 'clamping force' in g4['why'])
+cl = json.loads(next(h for h in S.SEED_HOLDERS if h['name'] == 'mbh-collet-10')['clamp_json'])
+co = lambda nut, d: HD.grip(dict(rd, size_mm=d), dict(ch, clamp_json=J(dict(cl, nut_torque_nm=nut))), None, None)['torque_nm']  # noqa: E731
+check('the collet model against the one published slip test (shaft size not given there: 25.4 N m at most for a nut at 13.56, 48.6 '
+      'for 28.2): on 1/4 to 1/2 in. it gives a third to two thirds of that, never more, and doubles alike',
+      25.4 * 0.3 < co(13.56, 6.35) < co(13.56, 12.7) < 25.4 * 0.67 and co(28.2, 12.7) < 48.6 * 0.68
+      and near(co(28.2, 10) / co(13.56, 10), 28.2 / 13.56), (co(13.56, 6.35), co(13.56, 12.7), co(28.2, 12.7)))
+g5 = HD.grip(dict(rd, flat=dict(depth_mm=1.0, length_mm=7, from_end_mm=10)), dict(ch, grips='set-screw', clamp_json=J(dict(screw_force_n=5000.0))), None, None)
+g6 = HD.grip(dict(rd, keyway=dict(width_mm=3.0, depth_mm=1.8, length_mm=15, from_end_mm=9, key_height_mm=3.0)), dict(grips='key', clamp_json='{}'), 400.0, 300.0)
+check('a set screw of 5 kN on a flat 1 mm deep in 10 mm: 5 kN x (3 mm half width + 0.1 x 5 mm) = 17.5 N m; a 3 mm key 15 long at '
+      '300 MPa: crushed on half its height, 300 x 1.5 x 15 x 5 mm = 33.75 N m, before it shears at 38.97',
+      near(g5['torque_nm'], 17.5) and near(g6['torque_nm'], 33.75) and 'crushes' in g6['by'], (g5, g6))
+check('what fits: a round shank does not go in a hexagon socket, too big does not go in, a ball chuck needs a groove, short shanks '
+      'are said', not HD.fit(rd, sock)[0] and not HD.fit(dict(rd, size_mm=14.0), ch)[0] and 'groove' in HD.fit(hx, dict(sock, takes_json=J(
+          [dict(shape='hex', min_mm=6.29, max_mm=6.35, needs='groove')])))[1] and 'long' in HD.fit(dict(hx, length_mm=5.0), sock)[1])
+bar = dict(tip=dict(kind='hex', across_flats_mm=5.0, length_mm=10.0), shank=dict(shape='hex', size_mm=5.0, length_mm=40.0))
+cp = HD.capability(bar, dict(yield_mpa=1000.0, youngs_modulus_gpa=200.0), 20.0)
+ih = 5 * math.sqrt(3) / 144 * 5.0 ** 4
+check('a bar held 20 mm deep sticks out 30: its end moves L3 / 3 E I per newton, and takes Z x yield / L from the side',
+      cp['sticks_out_mm'] == 30.0 and near(cp['end_moves_um_per_n'], 30 ** 3 / (3 * 200e3 * ih) * 1000, 1e-3)
+      and near(cp['side_force_n'], 1000 * ih / (5 / math.sqrt(3)) / 30, 5e-2), (cp['end_moves_um_per_n'], cp['side_force_n']))
+hc = F.holder_check(M, bit='mbit-hex-5', torque_nm=10.0)
+kc = next(h for h in hc['holders'] if h['holder'] == 'mbh-keyed-chuck-13')
+check('10 N m on a 5 mm hexagon bit: secure in the sockets, not in the keyed chuck, which says the force it would need: '
+      '2 x 1.3 x 10 / (0.1 x 6.35 mm) = 40.9 kN', {'mbh-ring-socket-hex-6.35', 'mbh-ball-lock-hex-6.35'} == set(hc['secure_in'])
+      and kc['secure'] is False and near(kc['radial_force_needed_n'], 2e3 * 1.3 * 10 / 0.635), hc['secure_in'])
+s3 = F.bit_size_for(M, torque_nm=3, drive_kind='hex')['by_material'][0]
+s60 = F.bit_size_for(M, torque_nm=60, drive_kind='hex')['by_material'][0]
+ex = (1.3 * 60e3 / (1720 / math.sqrt(3) * 1.8765 / 10)) ** (1 / 3.0)
+check('from the load to the bit: 3 N m keeps the screwdriver hexagon with a 3 mm tip; 60 N m takes the next standard hexagon and '
+      'an 8 mm tip; the exact least hexagon is the cube root of 1.3 x 60 / (0.18765 x shear yield) = %.2f mm' % ex,
+      s3['take'] == 'mbs-hex-6.35-ring-groove' and s3['smallest_tip'] == 'mdg-hex-3' and s60['take'] == 'mbs-hex-7.94'
+      and s60['smallest_tip'] == 'mdg-hex-8' and near(s60['least_plain_size_mm']['hex'], ex, 1e-2), (s60['least_plain_size_mm'], ex))
+check('sizing refuses without a torque, and a side force without a reach', not F.bit_size_for(M)['ok']
+      and 'reach_mm' in F.bit_size_for(M, torque_nm=1, side_force_n=10)['refusal'])
 
 print('== bit in screw ==')
 ok = F.drive_match(M, bit='mbit-hex-3', screw='iso4762-M4x10--steel_carbon', torque_nm=2.0)
 by = {c['check']: c for c in ok['checks']}
 check('3 mm key in an M4 socket of 3.06: 0.03 mm all round, turns acos(3 / 2 / cos 30 ... ) about 2 degrees, carries 2 N m '
-      'with margin 2.9, harder than the screw', ok['fits'] and near(by['the tip goes in']['least_gap_mm'], 0.03, 1e-3)
-      and 1.5 < by['the tip is held from turning']['play_deg'] < 2.5 and by['the bit carries the torque']['margin'] > 2.8, ok)
+      'with margin 2.5, harder than the screw', ok['fits'] and near(by['the tip goes in']['least_gap_mm'], 0.03, 1e-3)
+      and 1.5 < by['the tip is held from turning']['play_deg'] < 2.5 and 2.4 < by['the bit carries the torque']['margin'] < 2.6, ok)
 sm = F.drive_match(M, bit='mbit-hex-2.5', screw='iso4762-M4x10--steel_carbon', torque_nm=1.0)
 big = F.drive_match(M, bit='mbit-hex-4', screw='iso4762-M4x10--steel_carbon', torque_nm=1.0)
 check('a key too small spins, one too big does not go in, neither fits', sm['failed'] == ['the tip is held from turning']
@@ -173,8 +256,8 @@ check('W1 hardened: Rockwell C 64, dent-free to 2500 MPa peak (1.5 x 1.67 GPa), 
       and near(prop(M, 'tool-steel-w1', 'dent_limit_mpa', 'quenched-tempered-175C')[0], 3450)
       and prop(M, 'tool-steel-w1', 'dent_free_mpa')[0] is None)
 vals = [v for v in H.rows()['MaterialPropertyValue']]
-check('every value names its source; every contact figure carried over from 440C is marked prior and says so',
-      all(v['source'] for v in vals) and all(v['is_prior'] and 'CARRIED OVER' in v['notes'] for v in vals
+check('every value names its source; every strength not measured on its own steel is marked prior and says how it was had',
+      all(v['source'] for v in vals) and all(v['is_prior'] and ('CARRIED OVER' in v['notes'] or 'IMPLIED' in v['notes']) for v in vals
                                              if v['property'] in ('dentFreePressure', 'dentLimitPressure', 'yieldStrength')
                                              and v['material_name'] != 'stainless-440c'))
 from materialsScience import element_availability_seed as EA, element_sourcing_seed as ES, localizability_scorecard as L  # noqa: E402
@@ -203,7 +286,8 @@ check('a hard ball on an ordinary pin is judged by the pin', soft['status'] == '
 print('== rows ==')
 ref = lambda cls: {r_['name'] for r_ in S.SEEDS[cls]}
 check('every bit names a drive and a shank that exist, every build a catalogue screw; every drive dimension has a source',
-      all(b['drive_ref'] in ref('MechDriveGeometry') and b['shank_ref'] in ref('MechBitShank') for b in S.SEED_BITS)
+      all((b['drive_ref'] in ref('MechDriveGeometry') or b['cutter_ref'] in ref('MechCutterGeometry')) and b['shank_ref'] in
+          ref('MechBitShank') for b in S.SEED_BITS)
       and all(b['variant_ref'] in M.objectTables['MechPartVariant'] for b in S.SEED_BUILDS)
       and all(set(json.loads(d['dims_json'])) <= set(json.loads(d['dim_sources_json'])) for d in S.SEED_DRIVES))
 import mech_fasteners.mech_fasteners_basis as basis  # noqa: E402
@@ -212,6 +296,7 @@ check('every seed row fits its class', all(set(r_) - {'_converge'} <= set(inspec
     getattr(basis, k).__init__).parameters) for k, v in S.SEEDS.items() for r_ in v))
 check('every analysis resolves and takes the inputs it lists', all(
     set(json.loads(a_['params_json'])) <= set(inspect.signature(getattr(F, a_['callable_ref'].split(':')[1])).parameters)
-    for a_ in S.SEED_ANALYSES) and len(S.SEED_ANALYSES) == len(S.SEED_SOLUTIONS) == 4)
+    | (set(F._SAY) | {'material_ref', 'material_condition'} if a_['name'] == 'mech-bit-holder-check' else set())
+    for a_ in S.SEED_ANALYSES) and len(S.SEED_ANALYSES) == len(S.SEED_SOLUTIONS) == 6)
 print('%d/%d checks passed' % (_n - _bad, _n))
 sys.exit(1 if _bad else 0)

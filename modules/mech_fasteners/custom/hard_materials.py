@@ -47,6 +47,18 @@ def _hard_contact(prior):
            'to 2 GPa', prior=prior, basis=b, note='read off the plot: the last point on the straight line.' + n)]
 
 
+A3153 = ('A-A-3153A, Bit, Screwdriver, Male Shank, Hexagonal Tip (US General Services Administration 2002), US government work: '
+         'section 3.6 (50 to 64 HRc) and table 2 (torsional loads)')
+
+
+def _tempered_bit():
+    """what a hardened bit must stand: the proof torques of hexagons from 5/32 to 1/2 in. are 994 to 1016 MPa of shear over the
+    whole section yielding (T = 0.2887 s^3 x shear yield), so 994 x sqrt 3 in tension"""
+    return [_v('yieldStrength', 1720e6, source=A3153, prior=True, basis='derived', note='IMPLIED by the proof torque of the '
+               'specification for bits of this hardness (50 HRc is its lower limit), not measured on this steel: the low side, '
+               'as a bit passes the proof with something to spare')]
+
+
 def _iron(comp):
     """composition windows, mass %, with the balance as iron"""
     rest_hi, rest_lo = 100 - sum(c[1] for c in comp), 100 - sum(c[2] for c in comp)
@@ -81,6 +93,7 @@ MATERIALS = [
              ('tribology', 'quenched-tempered-175C', '', [_hrc(64.0, 'table 7, W1: tempered 350/650 F, Rockwell C 64/50',
                                                                'the hard end of the range, tempered at 350 F (177 C)')]),
              ('strength', 'quenched-tempered-175C', '', _hard_contact(True)),
+             ('strength', 'quenched-tempered-343C', '', _tempered_bit()),
              ('tribology', 'quenched-tempered-343C', '', [_hrc(50.0, 'table 7, W1: tempered 350/650 F, Rockwell C 64/50',
                                                                'the soft end of the range, tempered at 650 F (343 C)')])]),
     dict(name='carburizing-steel-p1', display_name='Low-carbon steel, charcoal carburized (AISI P1)', aliases=['p1', 'case-hardening-steel'],
@@ -108,6 +121,7 @@ MATERIALS = [
              ('tribology', 'quenched-tempered-175C', '', [_hrc(60.0, 'table 7, S4: tempered 350/800 F, Rockwell C 60/50',
                                                                'the hard end of the range, tempered at 350 F (177 C)')]),
              ('strength', 'quenched-tempered-175C', '', _hard_contact(True)),
+             ('strength', 'quenched-tempered-427C', '', _tempered_bit()),
              ('tribology', 'quenched-tempered-427C', '', [_hrc(50.0, 'table 7, S4: tempered 350/800 F, Rockwell C 60/50',
                                                                'the soft end of the range, tempered at 800 F (427 C)')])]),
     dict(name='silicon-nitride', display_name='Silicon nitride, sintered (bearing grade)', aliases=['si3n4'],
