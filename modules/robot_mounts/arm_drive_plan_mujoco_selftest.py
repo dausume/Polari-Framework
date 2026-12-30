@@ -1,6 +1,8 @@
 """Selftest: a STATED DRIVE PLAN put on the OpenArm v2 model in MuJoCo, and the driver/dock task run on it. The model as
-the maker built it has light drives (armature 0.002 to 0.03 kg m2); the drive units econ sized for joints 1, 2, 4 and 6
-reflect 2 to 68 kg m2 to the joint. This selftest sets each plan's figures on those four joints, designs the position
+the maker built it has light drives (armature 0.002 to 0.03 kg m2); the drive units econ sized (plans A and B for joints
+1, 2, 4 and 6, plan A7 for all seven) reflect 2 to 68 kg m2 to the joint. This selftest sets each plan's figures on the
+joints it states (the set of driven joints is each plan's own), puts the units that ride on the arm into the model's
+bodies (A7; and A once more with its joint-2 unit), designs the position
 loops again by the SAME rule as tool_scene_mujoco_selftest (designs(): gains for the largest inertia about the joint,
 poles at -OMEGA, the longest period whose derivative ratio is at most 1 on the smallest), runs the same 7-step driver/
 dock plan with 1.5 s smooth moves, and reports what the task asks of each joint against the plan's own columns. A
@@ -15,8 +17,11 @@ THE FIGURES (the only source; nothing else here is typed as a fact):
   Torques at the joint, N m. 'peak' = the most the unit gives WITHOUT END at its best speed. Efficiency is one figure
   both ways. Joints 3, 5, 7: not driven, not stated (the maker's drives are kept in the model for them).
   PLAN A (general moves) and PLAN B (sized for this very driver/dock task at 1.5 s smooth; efficiency not given).
+  econ's correction (tip a5d24eda): joint 4's speed limit 1.73 rad/s in A and B. PLAN A7 (all seven joints) from econ's
+  message of 2026-12-30, branch econ/arm-hold, tip a5d24eda; the masses riding on the arm in A from econ's FINAL table
+  (tip 76bba991), its mass column (see the comments by PLANS).
 
-How a plan is put on the model (joints 1, 2, 4, 6 only):
+How a plan is put on the model (on the joints it states only):
   m.dof_armature            = the plan's inertia at the joint (it REPLACES the maker's armature, which stands for the
                               maker's drive; the links' own inertia is the model's)
   actuator ctrlrange AND forcerange, and the JOINT's actuatorfrcrange = +- the plan's PEAK (the model limits a drive
@@ -30,7 +35,11 @@ How a plan is put on the model (joints 1, 2, 4, 6 only):
   efficiency                = NOT APPLIED in the dynamics: one figure both ways does not say where the loss goes
                               (friction against speed, against load, or both), so it is reported beside the torques only
   damping and dry friction  = the maker's, unchanged: what the plan's gears and motors add is not stated
-Joints 3, 5, 7 keep the maker's armature, effort and (unstated) speed limit in every run.
+  a unit 'on joint'         = RIDES ON THE ARM: a point mass put into the joint's child body (mass, centre and inertia
+                              by the parallel-axis rule, then mj_setConst), at jnt_pos + the stated mass centre in that
+                              body's axes (this selftest's reading of "the joint's frame"; econ's is not confirmed). Units
+                              'on base' or 'by cord' add no mass to the arm. B's riding mass is not stated per unit: not put on.
+A joint a plan does not state keeps the maker's armature, effort and (unstated) speed limit (joints 3, 5, 7 in A and B).
 
 COPIED from tool_scene_mujoco_selftest.py (that file runs its checks at import, so it is not imported): check(), the
 constants above its Sim, Sim (its wall and about_axis left out, a plan and the maker's limits added: see the class),
@@ -89,7 +98,38 @@ PLANS = {
         4: dict(zip(COLS, (17.5, 34.3, 34.6, 1.73, 8.76, 'not stated'))),
         6: dict(zip(COLS, (17.5, 34.1, 34.6, 2.34, 8.76, 'not stated')))}),
 }
-DRIVEN = (1, 2, 4, 6)                       # the joints the plans state (joint numbers, 1-based)
+# What RIDES ON THE ARM in plans A and B (econ's FINAL table of 2026-12-30, branch econ/arm-hold, tip 76bba991, its mass
+# column and header): plan A's joint-2 unit, 2.87 kg, mass centre [-0.121, 0, 0] in joint 2's frame, rides on joint 2; 2.9 kg
+# rides on the arm in A and 1.8 kg in B. B's riding mass is NOT stated per unit (no unit, mass or mass centre), so B is
+# run without it. A is run twice: as first run (no unit mass on the arm) and with joint 2's unit riding.
+RIDE_A_SOURCE = 'econ, 2026-12-30 (FINAL table, branch econ/arm-hold, tip 76bba991, mass column): plan A joint-2 unit 2.87 kg at [-0.121, 0, 0] in joint 2\'s frame'
+PLANS['A']['riding'], PLANS['A']['riding_stated_kg'] = [], 2.9         # A as first run: the unit's mass NOT put on the arm
+PLANS['B']['riding'], PLANS['B']['riding_stated_kg'] = 'not stated per unit', 1.8
+PLANS['A2'] = dict(PLANS['A'], what='PLAN A with joint 2\'s unit riding', riding=[dict(joint=2, mass_kg=2.87, com_m=[-0.121, 0.0, 0.0], source=RIDE_A_SOURCE)])
+
+# PLAN A7: a drive for ALL SEVEN joints (source: econ's message of 2026-12-30, framework branch econ/arm-hold, tip a5d24eda).
+# Columns: mounting | motors | hold / rated / peak N m | speed limit rad/s | inertia at joint kg m2 | efficiency | unit mass kg
+# | mass centre in the joint's frame, m ('at the base': the unit does not ride on the arm). Joint 3's rated (22.5) is BELOW
+# its hold (22.9) in econ's table: kept as sent. A7 was sized for econ's task mat-assembly-move, not for this driver/dock
+# task; it is run here on this task.
+PLAN_A7_SOURCE = ('econ, 2026-12-30, framework branch econ/arm-hold, tip a5d24eda: "PLAN A7, task mat-assembly-move (every joint '
+                  'to 1.3 rad/s in 1.5 s), 1 kg part + driver head, 10 motors, drives 14.2 kg of which 8.5 kg rides on the arm, supply '
+                  'at most 400 W continuous"; SIMULATED motors, MODEL gears')
+A7_NOT_CHECKED = 'NOT CHECKED: whether the maker\'s links and bearings carry 8.5 kg of drives, and room for the units at joints 3, 5, 7'
+COLS7 = ('mounting', 'motors') + COLS + ('unit_kg', 'com_m')
+_A7 = {1: ('on base', 2, 43.0, 44.6, 85.6, 1.29, 31.4, 0.943, 3.08, 'at the base'),
+       2: ('on joint', 3, 56.4, 69.0, 112.0, 1.96, 37.5, 0.951, 4.42, [-0.151, 0.0, 0.0]),
+       3: ('on joint', 1, 22.9, 22.5, 45.3, 1.31, 15.3, 0.941, 1.51, [0.0, 0.0, -0.092]),       # rated below hold: as sent
+       4: ('by cord', 1, 17.6, 24.8, 34.8, 1.73, 8.76, 0.956, 1.37, 'at the base'),
+       5: ('on joint', 1, 8.8, 16.2, 17.4, 4.67, 2.19, 0.953, 1.29, [0.0, 0.0, -0.081]),
+       6: ('by cord', 1, 10.5, 18.0, 20.7, 3.93, 3.11, 0.954, 1.26, 'at the base'),
+       7: ('on joint', 1, 8.8, 16.2, 17.4, 4.67, 2.19, 0.953, 1.29, [0.081, 0.0, 0.0])}
+PLANS['A7'] = dict(what='PLAN A7 (all seven joints)', source=PLAN_A7_SOURCE, joints={n: dict(zip(COLS7, r)) for n, r in _A7.items()},
+                   riding_stated_kg=8.5)
+PLANS['A7']['riding'] = [dict(joint=n, mass_kg=r['unit_kg'], com_m=r['com_m'], source=PLAN_A7_SOURCE)
+                         for n, r in PLANS['A7']['joints'].items() if r['mounting'] == 'on joint']
+for _p in PLANS.values():
+    _p['driven'] = tuple(sorted(_p['joints']))          # the joints the plan states (1-based); the others keep the maker's drives
 
 # ---- copied from tool_scene_mujoco_selftest.py (the constants above its Sim)
 CSDIR = os.path.dirname(os.path.abspath(controlspace.__file__))
@@ -126,9 +166,38 @@ def set_for(plan):
     return s
 
 
+def ride(m, joint, kg, com):
+    """A drive unit that RIDES ON THE ARM, put INTO the model as a point mass on the body the joint moves (the joint's
+    child body), so gravity AND inertia about every joint upstream are the model's own (inertia_range, the loop design,
+    hold_of, the paper's standing check and the run all see it). THE JOINT'S FRAME is taken as the child body's frame
+    moved to the joint's anchor: the point is jnt_pos + com in body coordinates (this selftest's convention; econ's frame
+    convention is NOT confirmed). The body's mass, centre of mass and inertia are combined with the point mass by the
+    parallel-axis rule and diagonalised again; the caller runs mj_setConst. -> what was done."""
+    jid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, joint)
+    b = int(m.jnt_bodyid[jid])
+    p = np.asarray(m.jnt_pos[jid], dtype=float) + np.asarray(com, dtype=float)
+    m0, c0 = float(m.body_mass[b]), np.array(m.body_ipos[b], dtype=float)
+    Rq = np.zeros(9)
+    mujoco.mju_quat2Mat(Rq, m.body_iquat[b])
+    Rq = Rq.reshape(3, 3)
+    I0 = Rq @ np.diag(m.body_inertia[b]) @ Rq.T                     # the body's inertia about its own centre, body axes
+    mt = m0 + kg
+    c = (m0 * c0 + kg * p) / mt
+    shift = lambda mm, r: mm * (float(r @ r) * np.eye(3) - np.outer(r, r))
+    I = I0 + shift(m0, c0 - c) + shift(kg, p - c)
+    ev, V = np.linalg.eigh(I)
+    if np.linalg.det(V) < 0:
+        V[:, 0] = -V[:, 0]
+    q = np.zeros(4)
+    mujoco.mju_mat2Quat(q, V.flatten())
+    m.body_mass[b], m.body_ipos[b], m.body_inertia[b], m.body_iquat[b] = mt, c, ev, q
+    return dict(joint=joint, body=mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_BODY, b), at_m=[float(v) for v in p], kg=kg, body_kg=(m0, mt))
+
+
 class Sim:
     """Copied from tool_scene_mujoco_selftest.py (the model with torque motors; loads as forces), without the wall
-    (not used here). New: `plan` puts a drive plan on joints 1, 2, 4, 6 (armature, control and force range)."""
+    (not used here). New: `plan` puts a drive plan on its joints (armature, control, force and joint torque range) and
+    the units that ride on the arm into the model's bodies (ride())."""
 
     def __init__(self, plan=None):
         self.arm = arm_models.load(KEY, ROOT, path=EFFORT_XML)
@@ -151,6 +220,12 @@ class Sim:
                 m.actuator_ctrlrange[self.act[j]] = [-r['peak_nm'], r['peak_nm']]
                 m.actuator_forcerange[self.act[j]] = [-r['peak_nm'], r['peak_nm']]
                 m.jnt_actfrcrange[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, j)] = [-r['peak_nm'], r['peak_nm']]
+        self.mass0 = float(mujoco.mj_getTotalmass(m))
+        self.rides = []
+        if plan is not None and isinstance(plan.get('riding'), list):
+            for u in plan['riding']:
+                self.rides.append(ride(m, JOINTS[u['joint'] - 1], u['mass_kg'], u['com_m']))
+            mujoco.mj_setConst(m, self.d)
         self.damping = {j: float(m.dof_damping[self.arm.dadr[k]]) for k, j in enumerate(JOINTS)}
         self.loads, self.axis_link, self.react = [], None, 0.0
         self.payload_kg = 0.0
@@ -302,13 +377,18 @@ def prepared(seed, plan):
 
 
 # the plan: copied from tool_scene_mujoco_selftest.PLAN, the moves at TASK_S / TASK_PROFILE instead of 3 s smooth
-_to = lambda n, where, after: dict(name=n, device='arm', kind='move_to', goal=dict(pose=POSE[where], seconds=TASK_S, profile=TASK_PROFILE), after=after, retry=1)
-_at = lambda n, kind, st, after: dict(name=n, device='arm', kind=kind, goal=dict(station=st), after=after)
-PLAN = [_to('to the rack', 'rack', []), _at('take the driver', 'take', 'rack', ['to the rack']), _to('to the dock', 'dock', ['take the driver']),
-        dict(name='drive the screw', device='arm', kind='work', after=['to the dock'],
-             goal=dict(station='dock', torque_nm=BIT_NM, speed_rad_s=SP['speed'], let_go=True, until=dict(seated_within_s=5.0))),
-        _at('release', 'finish', 'dock', ['drive the screw']), _to('back to the rack', 'rack', ['release']),
-        _at('put the driver back', 'put_down', 'rack', ['back to the rack'])]
+def plan_steps(move_s):
+    _to = lambda n, where, after: dict(name=n, device='arm', kind='move_to', goal=dict(pose=POSE[where], seconds=move_s, profile=TASK_PROFILE), after=after, retry=1)
+    _at = lambda n, kind, st, after: dict(name=n, device='arm', kind=kind, goal=dict(station=st), after=after)
+    return [_to('to the rack', 'rack', []), _at('take the driver', 'take', 'rack', ['to the rack']), _to('to the dock', 'dock', ['take the driver']),
+            dict(name='drive the screw', device='arm', kind='work', after=['to the dock'],
+                 goal=dict(station='dock', torque_nm=BIT_NM, speed_rad_s=SP['speed'], let_go=True, until=dict(seated_within_s=5.0))),
+            _at('release', 'finish', 'dock', ['drive the screw']), _to('back to the rack', 'rack', ['release']),
+            _at('put the driver back', 'put_down', 'rack', ['back to the rack'])]
+
+
+PLAN = plan_steps(TASK_S)
+SLOWER_STEP_S = 0.05        # selftest choice: a plan whose speeds refuse the task's moves is run again at its shortest allowed time, rounded up to this
 ARGS = dict(dwell={}, settle_s=3.0, settled_rad=0.003, rest_s=0.05, stalled_rad_s=0.01)     # copied (settled_rad = min(0.003, ts.tol))
 
 
@@ -329,7 +409,7 @@ def hold_of_for(sim_):
     return hold_of
 
 
-def plan_run(ts_, sim_):
+def plan_run(ts_, sim_, plan=PLAN):
     """The plan carried out (as tool_scene_mujoco_selftest.plan_run), every world step measured: per joint the actuator
     force, speed, acceleration, setpoint error."""
     rec = dict(tau=[], act=[], w=[], a=[], err=[])
@@ -345,7 +425,7 @@ def plan_run(ts_, sim_):
         rec['w'].append([float(d.qvel[sim_.arm.dadr[k]]) for k in range(len(JOINTS))])
         rec['a'].append([float(d.qacc[sim_.arm.dadr[k]]) for k in range(len(JOINTS))])
         rec['err'].append([abs(ts_.arm.loops[j].setpoint - sim_.read(j)) for j in JOINTS])
-    R = AT.run_plan(PL.Orchestrator(PLAN, 'halt_all'), {'arm': AT.ToolStepper(ts_, **ARGS)}, adv, ts_.arm.now, 120.0)
+    R = AT.run_plan(PL.Orchestrator(plan, 'halt_all'), {'arm': AT.ToolStepper(ts_, **ARGS)}, adv, ts_.arm.now, 120.0)
     return R, {k: np.asarray(v) for k, v in rec.items()}, blew[0]
 
 
@@ -370,7 +450,7 @@ MOVES = [('dock', 'rack', 0.0), ('rack', 'dock', HEAD_KG), ('dock', 'rack', HEAD
 IDEAL_N = 300                               # selftest choice: points along each move for the inverse dynamics
 
 
-def ideal(sim_):
+def ideal(sim_, move_s=TASK_S):
     """What the task's moves ask if the setpoint were followed EXACTLY: MuJoCo's inverse dynamics along each 1.5 s smooth
     move (q, its speed and acceleration from s = 3 f^2 - 2 f^3), with the 1 kg part and the head where it is carried, at
     the tool point (as hold_of). The model's damping is in it; its dry friction is left out (set to 0 for this only, then
@@ -386,8 +466,8 @@ def ideal(sim_):
             d.qpos[:], d.qvel[:], d.qacc[:] = m.qpos0, 0.0, 0.0
             for k, j in enumerate(JOINTS):
                 d.qpos[sim_.qadr[j]] = qa[k] + (3 * f * f - 2 * f ** 3) * (qb[k] - qa[k])
-                d.qvel[sim_.arm.dadr[k]] = (6 * f - 6 * f * f) * (qb[k] - qa[k]) / TASK_S
-                d.qacc[sim_.arm.dadr[k]] = (6 - 12 * f) * (qb[k] - qa[k]) / TASK_S ** 2
+                d.qvel[sim_.arm.dadr[k]] = (6 * f - 6 * f * f) * (qb[k] - qa[k]) / move_s
+                d.qacc[sim_.arm.dadr[k]] = (6 - 12 * f) * (qb[k] - qa[k]) / move_s ** 2
             mujoco.mj_inverse(m, d)
             g = np.zeros(m.nv)
             mujoco.mj_applyFT(m, d, (1.0 + head) * np.asarray(m.opt.gravity), np.zeros(3), d.site_xpos[sim_.arm.site], sim_.body, g)
@@ -396,50 +476,94 @@ def ideal(sim_):
     return pk
 
 
-# ---- every configuration: the maker's model, plan A, plan B
-CONFIGS = [('baseline', None), ('A', PLANS['A']), ('B', PLANS['B'])]
-DJ = [JOINTS[n - 1] for n in DRIVEN]
+
+
+# ---- every configuration: the maker's model, plan A (as first run, and with joint 2's unit riding), plan B, plan A7
+CONFIGS = [('baseline', None), ('A', PLANS['A']), ('A2', PLANS['A2']), ('B', PLANS['B']), ('A7', PLANS['A7'])]
 R0 = probe.inertia_range()
 RES = {}
 fmt = lambda xs, f='%.2f': ' / '.join(f % v for v in xs)
 nm = lambda j: 'joint %s' % j[-1]
+ALL = tuple(range(1, len(JOINTS) + 1))
 
-check('THE PLANS AS STATED (%s), put on joints 1, 2, 4, 6; joints 3, 5, 7 keep the maker\'s drives in every run (not driven, not '
-      'stated by the plans). The maker\'s armature on joints 1..7 is %s kg m2, its motors are limited to %s N m and its joints '
-      'to %s N m; plan A '
-      'sets %s kg m2 and +-%s N m on joints 1/2/4/6, plan B %s kg m2 and +-%s N m. The board\'s restart is %.3f ms by the '
-      'timing profile (restart-drive)'
-      % (PLAN_SOURCE, fmt(probe.maker_armature.values(), '%.3f'), fmt([r[1] for r in probe.maker_range.values()], '%g'), fmt([r[1] for r in probe.maker_joint_range.values()], '%g'),
-         fmt([PLANS['A']['joints'][n]['inertia_kg_m2'] for n in DRIVEN], '%g'), fmt([PLANS['A']['joints'][n]['peak_nm'] for n in DRIVEN], '%g'),
-         fmt([PLANS['B']['joints'][n]['inertia_kg_m2'] for n in DRIVEN], '%g'), fmt([PLANS['B']['joints'][n]['peak_nm'] for n in DRIVEN], '%g'),
-         RESTART_S * 1e3),
-      max(probe.maker_armature.values()) <= 0.03 and RESTART_S > 0
-      and all(set(p['joints']) == set(DRIVEN) for p in PLANS.values()), (probe.maker_armature, RESTART_S))
+
+def kept_txt(dn):
+    keep = [n for n in ALL if n not in dn]
+    return ('joints %s keep the maker\'s drives (not driven, not stated by the plan)' % ', '.join(map(str, keep))) if keep else \
+        'no joint keeps the maker\'s drive'
+
+
+def ride_txt(plan, sim_):
+    r = plan.get('riding')
+    if r == 'not stated per unit':
+        return ('its riding mass (%g kg on the arm, stated) is NOT STATED PER UNIT and is not on the model' % plan['riding_stated_kg'])
+    if not r:
+        return ('the unit mass that rides on the arm (%g kg, stated) is NOT on the model: as first run' % plan['riding_stated_kg'])
+    return ('the units that ride on the arm are IN the model (point masses at the joint\'s anchor + their mass centre in the child '
+            'body\'s axes, this selftest\'s reading of "the joint\'s frame", econ\'s convention not confirmed): %s; %.2f kg in all '
+            '(%g kg stated on the arm); the model\'s total mass %.3f -> %.3f kg (+%.4f)'
+            % ('; '.join('joint %s %.2f kg at [%s] m on %s' % (u['joint'][-1], u['kg'], fmt(u['at_m'], '%.3f').replace(' / ', ', '), u['body'])
+                         for u in sim_.rides), sum(u['kg'] for u in sim_.rides), plan['riding_stated_kg'], sim_.mass0,
+               mujoco.mj_getTotalmass(sim_.m), mujoco.mj_getTotalmass(sim_.m) - sim_.mass0))
+
+
+def stated(plan, dn, col):
+    return np.array([plan['joints'][n][col] for n in dn], dtype=float)
+
+
+check('THE PLANS AS STATED. A and B (%s) on joints 1, 2, 4, 6, joints 3, 5, 7 keeping the maker\'s drives; A7 (%s) on all seven '
+      'joints (joint 3\'s rated %g N m is below its hold %g in econ\'s table: kept as sent). The maker\'s armature on joints 1..7 '
+      'is %s kg m2, its motors are limited to %s N m and its joints to %s N m; plan A sets %s kg m2 and +-%s N m on joints 1/2/4/6, '
+      'plan B %s kg m2 and +-%s N m, plan A7 %s kg m2 and +-%s N m on joints 1..7. The board\'s restart is %.3f ms by the timing '
+      'profile (restart-drive)'
+      % (PLAN_SOURCE, PLAN_A7_SOURCE, PLANS['A7']['joints'][3]['rated_nm'], PLANS['A7']['joints'][3]['hold_nm'],
+         fmt(probe.maker_armature.values(), '%.3f'), fmt([r[1] for r in probe.maker_range.values()], '%g'),
+         fmt([r[1] for r in probe.maker_joint_range.values()], '%g'),
+         fmt(stated(PLANS['A'], PLANS['A']['driven'], 'inertia_kg_m2'), '%g'), fmt(stated(PLANS['A'], PLANS['A']['driven'], 'peak_nm'), '%g'),
+         fmt(stated(PLANS['B'], PLANS['B']['driven'], 'inertia_kg_m2'), '%g'), fmt(stated(PLANS['B'], PLANS['B']['driven'], 'peak_nm'), '%g'),
+         fmt(stated(PLANS['A7'], ALL, 'inertia_kg_m2'), '%g'), fmt(stated(PLANS['A7'], ALL, 'peak_nm'), '%g'), RESTART_S * 1e3),
+      max(probe.maker_armature.values()) <= 0.03 and RESTART_S > 0 and PLANS['A']['driven'] == PLANS['B']['driven'] == (1, 2, 4, 6)
+      and PLANS['A7']['driven'] == ALL and [u['joint'] for u in PLANS['A7']['riding']] == [2, 3, 5, 7],
+      (probe.maker_armature, RESTART_S))
 
 for tag, plan in CONFIGS:
     who = 'BASELINE (the maker\'s model)' if plan is None else plan['what']
-    rec = RES.setdefault(tag, {})
+    dn = ALL if plan is None else plan['driven']
+    DJ, ks = [JOINTS[n - 1] for n in dn], [n - 1 for n in dn]
+    jl = 'Joints %s' % '/'.join(map(str, dn))
+    rec = RES.setdefault(tag, dict(dn=dn))
     # 1. inertia and the loops the rule then gives
     ts, sim, info = scene(1, plan)
     R = sim.inertia_range()
     rec['R'], rec['info'] = R, info
     rec['ideal'] = ideal(sim)
     no_loop = [j for j in JOINTS if info[j]['period_s'] is None]
-    check('%s, 1. INERTIA AND LOOPS. Joints 1/2/4/6 present %s kg m2 over the %d sample poses (the maker\'s model: %s); the '
+    rides = sim.rides
+    arm_now = {j: float(sim.m.dof_armature[sim.arm.dadr[k]]) for k, j in enumerate(JOINTS)}
+    extra = '' if plan is None else ' %s; %s.' % (kept_txt(dn).capitalize(), ride_txt(plan, sim))
+    if tag == 'A7':
+        extra += ' ' + A7_NOT_CHECKED + '.'
+    check('%s, 1. INERTIA AND LOOPS.%s %s present %s kg m2 over the %d sample poses (the maker\'s model: %s); the '
           'rule (poles at -%g rad/s for the largest inertia, the longest period with derivative ratio <= 1 on the smallest) '
           'gives kp %s N m/rad, ki %s N m/(rad s), kd %s N m s/rad, periods %s ms (ratios %s). %s'
-          % (who, fmt(['%.3f..%.3f' % R[j] for j in DJ], '%s'), len(SET['poses']) + 1, fmt(['%.3f..%.3f' % R0[j] for j in DJ], '%s'), OMEGA,
+          % (who, extra, jl, fmt(['%.3f..%.3f' % R[j] for j in DJ], '%s'), len(SET['poses']) + 1, fmt(['%.3f..%.3f' % R0[j] for j in DJ], '%s'), OMEGA,
              fmt([info[j]['kp'] for j in DJ], '%.4g'), fmt([info[j]['ki'] for j in DJ], '%.4g'), fmt([info[j]['kd'] for j in DJ], '%.4g'),
              fmt([info[j]['period_s'] * 1e3 if info[j]['period_s'] else float('nan') for j in DJ], '%g'),
              fmt([info[j]['ratio'] if info[j]['ratio'] is not None else float('nan') for j in DJ], '%.3f'),
              ('THE RULE GIVES NO LOOP for %s: no period passes; this plan stops here' % ', '.join(nm(j) for j in no_loop)) if no_loop else
              'Every joint gets a loop'),
-          all(R[j][0] <= R[j][1] for j in JOINTS) and (plan is None or all(
-              abs((R[j][0] - R0[j][0]) - (plan['joints'][n]['inertia_kg_m2'] - probe.maker_armature[j])) < 1e-6
-              for n, j in zip(DRIVEN, DJ)) and all(
+          all(R[j][0] <= R[j][1] for j in JOINTS)
+          # the units' mass: the model's total rose by exactly their sum, and each child body by its unit
+          and abs(mujoco.mj_getTotalmass(sim.m) - sim.mass0 - sum(u['kg'] for u in rides)) < 1e-9
+          and all(abs(u['body_kg'][1] - u['body_kg'][0] - u['kg']) < 1e-12 for u in rides)
+          # the armature: with nothing riding the inertia rises by exactly the armature's change; with a unit riding, by at least that
+          and all(((R[j][0] - R0[j][0]) - (arm_now[j] - probe.maker_armature[j])) > -1e-9 and
+                  (rides or abs((R[j][0] - R0[j][0]) - (arm_now[j] - probe.maker_armature[j])) < 1e-6) for j in JOINTS)
+          and (plan is None or all(
               abs(sim.m.actuator_ctrlrange[sim.act[j]][1] - p_) + abs(sim.m.actuator_forcerange[sim.act[j]][1] - p_)
               + abs(sim.m.jnt_actfrcrange[mujoco.mj_name2id(sim.m, mujoco.mjtObj.mjOBJ_JOINT, j)][1] - p_) < 1e-12
-              for j, p_ in ((JOINTS[n - 1], plan['joints'][n]['peak_nm']) for n in DRIVEN))), (R, R0))
+              and abs(arm_now[j] - plan['joints'][n]['inertia_kg_m2']) < 1e-12
+              for n, j, p_ in ((n, JOINTS[n - 1], plan['joints'][n]['peak_nm']) for n in dn))), (R, R0, rides))
     if no_loop:
         rec['stopped'] = 'no loop'
         continue
@@ -460,18 +584,20 @@ for tag, plan in CONFIGS:
     over = SCR['stands_over']
     hold_bad = sorted({(s_, j) for s_, rows in over.items() for r_ in rows for j in JOINTS if "'%s'" % j in r_})
     rec.update(scr=SCR, least=least, over=over)
+    keep = [n for n in ALL if n not in dn]
     if plan is None:
         speed_txt = ('the maker\'s model states no speed limit: the 1.5 s move is not held to one (%d joints named)'
                      % len({j for v in least.values() for j in v[2]}))
         hold_txt = 'it states no hold at rest: all %d joints named, nothing passed by default' % len([x for x in SCR['not_stated'] if 'at rest' in x])
     else:
-        speed_txt = ('the %.1f s %s moves are %s by the stated speeds (the shortest they allow: %s; joints 3, 5, 7 state none and are named)'
+        speed_txt = ('the %.1f s %s moves are %s by the stated speeds (the shortest they allow: %s%s)'
                      % (TASK_S, TASK_PROFILE, 'ALLOWED' if worst_move[1][0] <= TASK_S + 1e-9 else 'NOT MET: REFUSED',
-                        '; '.join('%s %.3f s, bound by %s' % (k, v[0], nm(v[1])) for k, v in least.items())))
+                        '; '.join('%s %.3f s, bound by %s' % (k, v[0], nm(v[1])) for k, v in least.items()),
+                        ('; joints %s state none and are named' % ', '.join(map(str, keep))) if keep else ''))
         hold_txt = (('NOT MET: %s' % '; '.join('after "%s" %s' % (s_, nm(j)) for s_, j in hold_bad)) if hold_bad else
-                    'every step ends within the HOLD column') + ' (the most each of joints 1/2/4/6 stands at over the steps: %s N m against %s)' % (
-            fmt([max(abs(v['arm'][j]) for v in SCR['stands'].values() if v.get('arm')) for j in DJ]),
-            fmt([plan['joints'][n]['hold_nm'] for n in DRIVEN], '%g'))
+                    'every step ends within the HOLD column') + ' (the most each of %s stands at over the steps: %s N m against %s)' % (
+            jl.lower(), fmt([max(abs(v['arm'][j]) for v in SCR['stands'].values() if v.get('arm')) for j in DJ]),
+            fmt(stated(plan, dn, 'hold_nm'), '%g'))
     refused_speed = [s_ for s_, why in SCR['refused'].items() if 'faster than' in why]
     check('%s, 2. ON PAPER: %s; standing, %s. The screen %s (%d steps refused%s)'
           % (who, speed_txt, hold_txt, 'passes' if SCR['ok'] else 'DOES NOT PASS', len(SCR['refused']),
@@ -479,11 +605,22 @@ for tag, plan in CONFIGS:
           bool(SCR['stands']) and (plan is None or (bool(refused_speed) == (worst_move[1][0] > TASK_S + 1e-9))) and (bool(over) == bool(hold_bad))
           and (SCR['ok'] or bool(SCR['refused']) or bool(over)), (SCR['refused'], over, least))
 
-    # 3. the run
+    # 3. the run: the task as it is; if the plan's speeds refuse its moves, the same task again at the shortest time they allow
     RUN, m_, blew = plan_run(ts, sim)
-    rec['run'] = RUN
+    first_txt, move_s = '', TASK_S
+    rec['run15'] = RUN
+    if plan is not None and worst_move[1][0] > TASK_S + 1e-9:
+        stopped0 = '; '.join('"%s" %s' % (k, v[:100]) for k, v in RUN['outcome'].get('stopped', {}).items())
+        move_s = float(np.ceil(worst_move[1][0] / SLOWER_STEP_S - 1e-9) * SLOWER_STEP_S)
+        first_txt = ('AT %.1f s: NOT MET: %s (stopped: %s). The figures below are of the same task with moves of %.2f s, the '
+                     'shortest the stated speeds allow (%.3f s) rounded up to %.2f s (selftest choice): '
+                     % (TASK_S, 'DOES NOT COMPLETE' if not RUN['outcome']['complete'] else 'completes', stopped0 or 'none', move_s,
+                        worst_move[1][0], SLOWER_STEP_S))
+        ts, sim, _i = prepared(5, plan)
+        RUN, m_, blew = plan_run(ts, sim, plan_steps(move_s))
+        rec['ideal'] = ideal(sim, move_s)
+    rec['run'], rec['move_s'] = RUN, move_s
     tau, w, acc, err = m_['tau'], m_['w'], m_['a'], m_['err']
-    ks = [n - 1 for n in DRIVEN]
     pk = np.abs(tau).max(axis=0)
     rms = np.sqrt((tau ** 2).mean(axis=0))
     wpk = np.abs(w).max(axis=0)
@@ -493,38 +630,41 @@ for tag, plan in CONFIGS:
     arm_pk = (np.abs(acc) * arm_).max(axis=0)
     lim_ = np.array([abs(float(sim.m.actuator_forcerange[sim.act[j]][1])) for j in JOINTS])
     at_lim = (np.abs(tau) >= lim_ * (1 - 1e-6)).sum(axis=0) * sim.m.opt.timestep        # seconds each joint's torque stood at its limit
-    cols = None if plan is None else {c: np.array([plan['joints'][n][c] for n in DRIVEN]) for c in ('peak_nm', 'rated_nm', 'speed_rad_s')}
-    rec.update(at_lim=at_lim, pk=pk, rms=rms, wpk=wpk, err=err.max(axis=0), share=share_at_pk, arm_pk=arm_pk, complete=RUN['outcome']['complete'], blew=blew)
+    pw = np.clip(tau * w, 0.0, None).sum(axis=1)       # mechanical power the drives deliver at the joints (W), each step
+    rec.update(at_lim=at_lim, pk=pk, rms=rms, wpk=wpk, err=err.max(axis=0), share=share_at_pk, arm_pk=arm_pk, complete=RUN['outcome']['complete'],
+               blew=blew, pw=(float(pw.max()), float(pw.mean())))
     over_speed = {r_['step']: r_['over_speed'] for r_ in RUN['steps'] if r_.get('over_speed')}
     if plan is None:
         vs = 'the maker\'s limits %s N m (peak %s of them)' % (fmt(EFFORT[ks], '%g'), fmt(pk[ks] / EFFORT[ks]))
         id_txt = '%s N m (%s of the maker\'s limits)' % (fmt(rec['ideal'][ks]), fmt(rec['ideal'][ks] / EFFORT[ks]))
         sp_txt = 'no speed limit stated'
     else:
-        f_pk, f_rms, f_w = pk[ks] / cols['peak_nm'], rms[ks] / cols['rated_nm'], wpk[ks] / cols['speed_rad_s']
-        bad = ['%s asks %.2f times its peak' % (nm(DJ[i]), f_pk[i]) for i in range(4) if f_pk[i] >= 1 - 1e-6] + \
-              ['%s RMS %.2f times its rated' % (nm(DJ[i]), f_rms[i]) for i in range(4) if f_rms[i] > 1] + \
-              ['%s turns %.2f times its speed limit' % (nm(DJ[i]), f_w[i]) for i in range(4) if f_w[i] > 1]
+        f_pk, f_rms, f_w = pk[ks] / stated(plan, dn, 'peak_nm'), rms[ks] / stated(plan, dn, 'rated_nm'), wpk[ks] / stated(plan, dn, 'speed_rad_s')
+        bad = ['%s asks %.2f times its peak' % (nm(DJ[i]), f_pk[i]) for i in range(len(dn)) if f_pk[i] >= 1 - 1e-6] + \
+              ['%s RMS %.2f times its rated' % (nm(DJ[i]), f_rms[i]) for i in range(len(dn)) if f_rms[i] > 1] + \
+              ['%s turns %.2f times its speed limit' % (nm(DJ[i]), f_w[i]) for i in range(len(dn)) if f_w[i] > 1]
         vs = ('PEAK %s of the peak column, RMS %s of the rated column (efficiency %s: not applied)%s'
-              % (fmt(f_pk), fmt(f_rms), fmt([plan['joints'][n]['efficiency'] for n in DRIVEN], '%s'),
+              % (fmt(f_pk), fmt(f_rms), fmt([plan['joints'][n]['efficiency'] for n in dn], '%s'),
                  ('; NOT MET: ' + '; '.join(bad)) if bad else ''))
         sp_txt = 'peak speed %s of the speed limit' % fmt(f_w)
-        f_id = rec['ideal'][ks] / cols['peak_nm']
+        f_id = rec['ideal'][ks] / stated(plan, dn, 'peak_nm')
         id_txt = '%s N m (%s of the peak column%s)' % (fmt(rec['ideal'][ks]), fmt(f_id), ('; NOT MET: ' + '; '.join(
-            '%s %.2f times its peak' % (nm(DJ[i]), f_id[i]) for i in range(4) if f_id[i] > 1)) if np.any(f_id > 1) else '')
+            '%s %.2f times its peak' % (nm(DJ[i]), f_id[i]) for i in range(len(dn)) if f_id[i] > 1)) if np.any(f_id > 1) else '')
     stopped = '; '.join('"%s" %s' % (k, v[:80]) for k, v in RUN['outcome'].get('stopped', {}).items())
-    check('%s, 3. THE RUN (7 steps, moves %.1f s %s, from the dock with the 1 kg part): %s in %.2f s%s. Joints 1/2/4/6 ask '
+    check('%s, 3. THE RUN (7 steps, moves %.1f s %s, from the dock with the 1 kg part): %s%s in %.2f s%s. %s ask '
           'peak %s N m, RMS %s N m, at the torque limit for %s s: %s. Peak speed %s rad/s (%s)%s; worst following error %s rad (all 7 joints: %.4f). '
           'ESTIMATE (armature x measured joint acceleration) of the torque spent on the drive\'s own inertia: at each '
           'joint\'s peak-torque moment %s of it; its largest anywhere %s N m. The moves FOLLOWED EXACTLY (inverse dynamics of the '
-          'setpoint, dry friction left out) would ask at most %s: what the run asks beyond that is the loops\' doing'
-          % (who, TASK_S, TASK_PROFILE, 'COMPLETES' if RUN['outcome']['complete'] else 'NOT MET: DOES NOT COMPLETE', RUN['time_s'],
-             (' (stopped: %s)' % stopped) if stopped else '', fmt(pk[ks]), fmt(rms[ks]), fmt(at_lim[ks], '%.3f'), vs, fmt(wpk[ks]), sp_txt,
+          'setpoint, dry friction left out) would ask at most %s: what the run asks beyond that is the loops\' doing. Mechanical '
+          'power the drives deliver at the joints (no losses: efficiency not applied), all seven summed: peak %.0f W, mean %.0f W%s'
+          % (who, TASK_S, TASK_PROFILE, first_txt, 'COMPLETES' if RUN['outcome']['complete'] else 'NOT MET: DOES NOT COMPLETE', RUN['time_s'],
+             (' (stopped: %s)' % stopped) if stopped else '', jl, fmt(pk[ks]), fmt(rms[ks]), fmt(at_lim[ks], '%.3f'), vs, fmt(wpk[ks]), sp_txt,
              ('; seen over a speed limit in %s' % ', '.join(over_speed)) if over_speed else '',
-             fmt(err.max(axis=0)[ks], '%.4f'), err.max(), fmt(share_at_pk[ks], '%+.2f'), fmt(arm_pk[ks]), id_txt),
+             fmt(err.max(axis=0)[ks], '%.4f'), err.max(), fmt(share_at_pk[ks], '%+.2f'), fmt(arm_pk[ks]), id_txt, rec['pw'][0], rec['pw'][1],
+             ('; econ states a supply of at most 400 W continuous, electrical, which this is not. ' + A7_NOT_CHECKED) if tag == 'A7' else ''),
           len(tau) > 0 and blew is None and (plan is not None or RUN['outcome']['complete'])
           and all(pk[k] <= abs(sim.m.actuator_forcerange[sim.act[JOINTS[k]]][1]) + 1e-9 for k in range(len(JOINTS)))
-          and np.abs(m_['act'] - tau).max() < 1e-9,
+          and np.abs(m_['act'] - tau).max() < 1e-9 and (not first_txt or move_s >= worst_move[1][0] - 1e-9),
           (RUN['outcome'], blew))
 
     # 4. standing at the dock with the 1 kg part
@@ -539,13 +679,13 @@ for tag, plan in CONFIGS:
     if plan is None:
         st_txt = 'the maker\'s model states no hold at rest (its effort limits %s N m are for turning)' % fmt(EFFORT[ks], '%g')
     else:
-        hc = np.array([plan['joints'][n]['hold_nm'] for n in DRIVEN])
-        f_h = cmd[ks] / hc
+        f_h = cmd[ks] / stated(plan, dn, 'hold_nm')
+        rec['f_hold'] = f_h
         st_txt = '%s of the HOLD column%s' % (fmt(f_h), ('; NOT MET: ' + '; '.join('%s stands at %.2f times its hold' % (nm(DJ[i]), f_h[i])
-                                                                                 for i in range(4) if f_h[i] > 1)) if np.any(f_h > 1) else '')
-    check('%s, 4. STANDING at the dock with the 1 kg part (no head: it is in the rack; %.1f s, the mean of the last %.1f s; selftest choices): joints 1/2/4/6 '
-          'are commanded %s N m (moving %s N m from least to most meanwhile; the twin says %s N m), %s'
-          % (who, STAND_S, STAND_LOOK_S, fmt(cmd[ks]), fmt(swing[ks]), fmt([abs(tw[j]) for j in DJ]), st_txt),
+                                                                                 for i in range(len(dn)) if f_h[i] > 1)) if np.any(f_h > 1) else '')
+    check('%s, 4. STANDING at the dock with the 1 kg part (no head: it is in the rack; %.1f s, the mean of the last %.1f s; selftest choices): %s '
+          'are commanded %s N m (moving %s N m from least to most meanwhile; the twin, on the same model, says %s N m), %s'
+          % (who, STAND_S, STAND_LOOK_S, jl.lower(), fmt(cmd[ks]), fmt(swing[ks]), fmt([abs(tw[j]) for j in DJ]), st_txt),
           len(look) > 0 and np.all(np.abs(cmd[ks] - np.abs([tw[j] for j in DJ])) < 0.5 + 0.05 * np.abs([tw[j] for j in DJ])),
           (cmd, tw))
 
@@ -556,27 +696,29 @@ for tag, plan in CONFIGS:
     check('%s, 5. JOINT 2\'S BOARD RESTARTS standing at the dock with the 1 kg part (undriven %.3f ms): the joint gives way '
           '%.5f rad and the tool point drops %.3f mm in 2 s (%.3f mm by the time the board is up)%s'
           % (who, RS['up'] * 1e3, RS['fell'], RS['drop'] * 1e3, RS['down_drop'] * 1e3,
-             '' if plan is None else '; the maker\'s model: %.3f mm (%.3f mm by then), so %.2f times it. Only the plan\'s inertia '
-             'and peak are on the model: what its gear and motor add in friction, or hold while undriven, is not stated; the '
-             'maker\'s damping and dry friction are kept'
+             '' if plan is None else '; the maker\'s model: %.3f mm (%.3f mm by then), so %.2f times it. Only the plan\'s inertia, '
+             'peak and riding masses are on the model: what its gear and motor add in friction, or hold while undriven, is not '
+             'stated; the maker\'s damping and dry friction are kept'
              % (base['drop'] * 1e3, base['down_drop'] * 1e3, RS['drop'] / base['drop'] if base['drop'] else float('nan'))),
           abs(RS['up'] - RESTART_S) < 1e-9 and RS['down_drop'] is not None and 0 <= RS['down_drop'] <= RS['drop'] + 1e-12,
           RS)
 
-# ---- the table (not a check)
-print('     table: joint 1 / 2 / 4 / 6 (baseline = the maker\'s model, same task)')
-for tag, _p in CONFIGS:
+# ---- the table (not a check): every joint 1..7 in every configuration; '-' where the plan states nothing for the joint
+print('     table: joints 1 / 2 / 3 / 4 / 5 / 6 / 7 (baseline = the maker\'s model, same task; A2 = A with joint 2\'s unit riding)')
+for tag, plan in CONFIGS:
     r = RES[tag]
     if 'pk' not in r:
         print('       %-8s %s' % (tag, r.get('stopped', '')))
         continue
-    ks = [n - 1 for n in DRIVEN]
-    print('       %-8s inertia max %s kg m2 | kp %s | period %s ms | complete %s %.2f s | exact-follow peak %s N m | peak %s N m | rms %s N m | speed %s rad/s | '
-          'at limit %s s | err %s rad | armature share at peak %s | stand %s N m (swing %s) | restart drop %.3f mm'
-          % (tag, fmt([r['R'][j][1] for j in DJ], '%.3f'), fmt([r['info'][j]['kp'] for j in DJ], '%.4g'),
-             fmt([r['info'][j]['period_s'] * 1e3 for j in DJ], '%g'), r['complete'], r['run']['time_s'], fmt(r['ideal'][ks]), fmt(r['pk'][ks]), fmt(r['rms'][ks]),
-             fmt(r['wpk'][ks]), fmt(r['at_lim'][ks], '%.3f'), fmt(r['err'][ks], '%.4f'), fmt(r['share'][ks], '%+.2f'), fmt(r['stand'][ks]),
-             fmt(r['swing'][ks]), r['restart']['drop'] * 1e3))
+    frac = lambda vals, col: '-' if plan is None else ' / '.join(('%.2f' % (vals[n - 1] / plan['joints'][n][col])) if n in plan['joints'] else '-' for n in ALL)
+    print('       %-8s inertia max %s kg m2 | kp %s | period %s ms | moves %.2f s: complete %s %.2f s | exact-follow peak %s N m | peak %s N m '
+          '(of peak col %s) | rms %s N m (of rated col %s) | speed %s rad/s (of limit %s) | at limit %s s | err %s rad | armature share at peak %s | '
+          'stand %s N m (of hold %s) | power peak %.0f W mean %.0f W | restart drop %.3f mm'
+          % (tag, fmt([r['R'][j][1] for j in JOINTS], '%.3f'), fmt([r['info'][j]['kp'] for j in JOINTS], '%.4g'),
+             fmt([r['info'][j]['period_s'] * 1e3 for j in JOINTS], '%g'), r['move_s'], r['complete'], r['run']['time_s'], fmt(r['ideal']),
+             fmt(r['pk']), frac(r['pk'], 'peak_nm'), fmt(r['rms']), frac(r['rms'], 'rated_nm'), fmt(r['wpk']), frac(r['wpk'], 'speed_rad_s'),
+             fmt(r['at_lim'], '%.3f'), fmt(r['err'], '%.4f'), fmt(r['share'], '%+.2f'), fmt(r['stand']), frac(r['stand'], 'hold_nm'),
+             r['pw'][0], r['pw'][1], r['restart']['drop'] * 1e3))
 print('     run time %.0f s' % (time.time() - T_START))
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
