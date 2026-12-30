@@ -627,12 +627,14 @@ SEED_DRIVE_PLAN_RULES = [dict(
         'own_inertia_rounds': _knob(3, 'how many times a unit is solved again with the torque to speed up its own '
                                     'rotors and gears added to the peak', 'KNOB: the two agree within 2 % in two '
                                     'or three rounds; 0 leaves the unit\'s own inertia out'),
-        'loop_peak_factor': _knob(1.22, 'what the peak torque of a move is multiplied by for the position loop, '
-                                        'which asks more than the move followed exactly does',
-                                  'MEASURED ON THE MODEL, PROVISIONAL: isle 2026-12-30 (isle/work 16507dc3, MuJoCo, '
-                                  'the dock task at 1.5 s on plan B7, loop poles at 12 rad/s): peak asked over the '
-                                  'move followed exactly 1.22 / 1.16 / 1.22 on joints 1 to 3, the largest taken; '
-                                  'one task and one loop tuning, so it moves with the loop. 1 leaves it out'),
+        'loop_peak_factor': _knob(1.3, 'what the peak torque of a move is multiplied by for the position loop, '
+                                       'which asks more than the move followed exactly does',
+                                  'MEASURED ON THE MODEL, PROVISIONAL: isle 2026-12-30 (isle/work e513a4cf, MuJoCo, '
+                                  'the dock task at 1.5 s smooth): run peak over the peak of the move followed '
+                                  'exactly, 1.06 to 1.30 over the joints of plans A, B, A7 and B7; the most seen on a '
+                                  'planned drive taken. A property of the loop (one rule for every joint, poles at '
+                                  '12 rad/s, 10 ms period, the move\'s acceleration not fed ahead), not of the '
+                                  'drive: the movement side lowers it when the loop changes. 1 leaves it out'),
         'own_inertia_ratio_steps': _knob(25, 'how many reductions, from the rule\'s own down to a twenty-fifth of '
                                          'it, are weighed for the most margin with the unit\'s own inertia counted',
                                          'KNOB: steps of about 14 %, finer than the gear sets found differ'),
