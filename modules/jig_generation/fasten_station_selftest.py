@@ -89,6 +89,16 @@ check('steel and 6063 will do as well; a material whose stiffness is not held is
 dv = AT.driver_head(M, torque_nm=0.15)
 check('driver head: a motor that turns 0.15 N m and even at full current cannot break a printed M6; its current is the clutch', dv['ok'] and dv['clutch']['safe_even_then'] and dv['motor']['holding_nm'] < dv['clutch'][
     'screw_breaks_at_nm'] and dv['motor']['current_a'] < dv['motor']['rated_a'] and dv['size_mm']['whole'] > 100 and not AT.driver_head(M)['ok'] and not AT.driver_head(M, torque_nm=0.38)['ok'], dv)
+from jig_generation.custom import nut_loader as NL
+from mech_fasteners.custom.print_layout import printed_nut as PN
+PL = [[x, 7.9] for x in (12, 50, 78, 97)] + [[x, 106.1] for x in (20, 85)]
+nl = NL.nut_loader(M, places=PL, long_mm=115, wide_mm=114, count=24)
+sq, hx = PN(M, d_mm=6, outer_mm=10, height_mm=7.5, shape='square'), PN(M, d_mm=6, outer_mm=10, height_mm=7.5)
+check('a square nut fits 5.15 deep where a hexagon one of the same flats stands 0.62 proud', sq['ok'] and sq['across_flats_mm'] / 2 < 5.15 and near(hx['across_corners_mm'] / 2 - 5.15, 0.6235, 1e-3) and not PN(M, d_mm=6, shape='round')['ok'])
+mid = nl['slot']['over_the_printing_error'][1]
+check('two ribs 0.3 proud leave 9.7: a 10 mm nut squeezes each by 0.15, flat over 0.3 x 2 mm, at 26.87 MPa and friction 0.3', near(mid['squeezed_mm'], 0.15) and near(mid['push_n'], 2 * 0.3 * 26.87 * 0.3 * 2), mid)
+check('over the printing error it still goes in by 20 N and stays; the shelf side\'s six slots get a chute each, 24 nuts stand in the tray', nl['verdict'] == 'passes' and nl['guide']['chutes'] == 6 and len(nl['tray']['nuts_at_mm']) == 24, nl['checks'])
+check('refused: no places, a place off the face, two slots too near', not any(r['ok'] for r in (NL.nut_loader(M), NL.nut_loader(M, places=[[200, 5]], long_mm=115, wide_mm=114), NL.nut_loader(M, places=[[12, 8], [22, 8]], long_mm=115, wide_mm=114))))
 from mech.custom.assembly_geometry import Worker, freecad_available  # noqa: E402
 ok, why = freecad_available()
 if not ok:
@@ -98,7 +108,7 @@ else:
     w = Worker()
     try:
         specs = {'jig': j['jigs'][0]['spec'], 'twin': tw['jigs'][1]['spec'], 'own': own['jigs'][0]['spec'], 'rail': rw['jigs'][0]['spec'], 'bush': s6['parts']['bush']['spec'], 'dock': s6['parts']['dock']['spec'],
-                 'peg': s6['parts']['lock-peg']['spec'], 'dockpeg': s6['parts']['dock-peg']['spec'], 'sleeve': dr['parts']['sleeve']['spec'], 'gauge': dr['parts']['gauge']['spec'], 'fingertip': gt['parts']['tip']['spec'], 'sleeve2': gt['parts']['sleeve']['spec'],
+                 'peg': s6['parts']['lock-peg']['spec'], 'dockpeg': s6['parts']['dock-peg']['spec'], 'sleeve': dr['parts']['sleeve']['spec'], 'gauge': dr['parts']['gauge']['spec'], 'fingertip': gt['parts']['tip']['spec'], 'sleeve2': gt['parts']['sleeve']['spec'], **{'nl-' + n: v['spec'] for n, v in nl['parts'].items()},
                  **{'%s-%s' % (n, a): v['spec'] for n, p in P.items() for a, v in p['parts'].items()}}
         for d in (8, 12):
             specs.update({'%s%d' % (n, d): Z.fasten_station(M, size_mm=d)['parts'][n]['spec'] for n in ('bush', 'dock')})

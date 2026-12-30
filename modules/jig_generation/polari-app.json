@@ -74,7 +74,8 @@
    "custom/toggle_press",
    "custom/seam_roll",
    "custom/fasten_station",
-   "custom/arm_tools"
+   "custom/arm_tools",
+   "custom/nut_loader"
   ]
  },
  "classes": [

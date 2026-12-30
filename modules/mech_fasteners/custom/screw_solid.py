@@ -97,11 +97,11 @@ def thread_rings(d, P, z0, z1, per_pitch, n, fade0=0.0, chamfer1=True, chamfer0=
     return out
 
 
-def nut_rings(d, P, gap, flats, height, n, per_pitch):
-    """a hexagon nut standing on z = 0 with the same thread as the screw, opened by gap / 2 on the diameter; both mouths and the outer
+def nut_rings(d, P, gap, flats, height, n, per_pitch, shape='hex'):
+    """a hexagon or square nut standing on z = 0 with the same thread as the screw, opened by gap / 2 on the diameter; both mouths and the outer
     corners chamfered"""
     th = uniform(n)
-    _t, rh = PF.hexagon(flats)(n)
+    _t, rh = (PF.square if shape == 'square' else PF.hexagon)(flats)(n)
     c = min(0.1 * height, (rh.max() - flats / 2.0))
     out = [ring(np.minimum(rh, rh.max() - c), 0, n), ring(rh, c, n), ring(rh, height - c, n), ring(np.minimum(rh, rh.max() - c), height, n)]
     count = max(2, int(math.ceil(height / P * per_pitch)))

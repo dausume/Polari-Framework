@@ -16,6 +16,7 @@ import json
 from polariNoCode import graph_builder as gb
 
 from jig_generation.custom.arm_tools import ARM_TOOL, VERSION as ARM_TOOL_VERSION
+from jig_generation.custom.nut_loader import LOADER, VERSION as LOADER_VERSION
 from jig_generation.custom.fasten_station import STATION, VERSION as STATION_VERSION
 from jig_generation.objects.jig._shared import PROV
 
@@ -220,6 +221,8 @@ SEED_OWN_KNOB_SETS = [
     dict(name='knobs:ARM-TOOL@' + ARM_TOOL_VERSION, set_name='ARM-TOOL', version=ARM_TOOL_VERSION, knobs_json=_j(ARM_TOOL),
          basis='the jaw: openarm_description of Enactic (Apache-2.0), its pinch gripper; reach, thickness and width: isle, 2026-12-30; the rest knobs (stated)',
          supersedes_ref='', is_prior=True, provenance_id=PROV, notes='finger tips and driver head for an arm'),
+    dict(name='knobs:NUT-LOADER@' + LOADER_VERSION, set_name='NUT-LOADER', version=LOADER_VERSION, knobs_json=_j(LOADER), basis='slot: isle\'s panel shelf, 2026-12-30; ribs, chute and tray: knobs (stated)',
+         supersedes_ref='', is_prior=True, provenance_id=PROV, notes='tray, guide and stick for nuts in side slots'),
     dict(name='knobs:ARBOR@' + ARBOR_VERSION, set_name='ARBOR', version=ARBOR_VERSION, knobs_json=_j(ARBOR),
          basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True, provenance_id=PROV,
          notes='ball-nut loading arbor (D-msr-4)')]
@@ -405,6 +408,10 @@ SEED_STATION_STRATEGIES = [
              'an arm uses its own driver head in the same dock', _OWN + '; letting go by depth is how plasterboard screwdrivers work',
              generator='jig_generation.custom.fasten_station:drill_adapter', status='designed', knob='knobs:STATION@' + STATION_VERSION,
              physics=dict(covers=['reach of the bit, where it lets go'], not_covered=['the drill\'s torque on a screw that binds'])),
+    _planned('nut-loader', 'nut-load', 9, 'load', 'a guide plate with a chute over every side slot, a stick with a shoulder, and a tray of square nuts; ribs in the slot keep them', 'two edges of the part',
+             'nuts that go into slots from the side before parts are joined', 'drop the nuts into the chutes, push them home with the stick', 'the same guide and stick, taken by the arm\'s finger tips', _OWN,
+             generator='jig_generation.custom.nut_loader:nut_loader', status='designed', knob='knobs:NUT-LOADER@' + LOADER_VERSION, physics=dict(covers=['push past the ribs and hold after it, over the printing error', 'what the chute catches'],
+             not_covered=['ribs used twice'])),
     _planned('pin-inserter', 'screw-station', 1, 'fasten', 'a barrel with the same two lugs carries two pegs or one pin; a screw pushes them out to a '
              'fixed depth', 'the socket: its stop sets the angle', 'pegs in a screw\'s rim, locating pins', 'turned by a hand screwdriver',
              'the same barrel on the arm\'s coupling, turned by its driver', _OWN, generator='jig_generation.custom.fasten_station:pin_inserter',
@@ -530,6 +537,10 @@ _A = (
     ('jgn-driver-head', 'driver_head',
      {'torque_nm': 'tightening torque', 'screw_breaks_at_nm': 'blank = a printed M6', 'motor': 'MotorCatalogEntry (blank = the lightest that will do)', 'slim_mm': 'across the front part', 'slim_long_mm': 'its length'},
      'A screwdriver head for an arm: a small stepper whose current is its clutch, chosen so that even its full torque breaks no screw; its size and mass.'),
+    ('jgn-nut-loader', 'nut_loader',
+     {'places': 'JSON list of [x, y] of the slots on the face, mm from its two fenced edges', 'long_mm': 'of the face, along x', 'wide_mm': 'of the face, along y', 'count': 'nuts in the tray (blank = one for each slot)',
+      'nut_g': 'mass of a nut (0.9)', 'push_n': 'push at hand (20)', 'mirror': 'yes: the twin for the other face'},
+     'Square nuts into side slots, by hand or by an arm alike: a tray that holds them ready, a guide with a chute over each slot, a stick that seats them all at one depth, and the ribs that keep them in.'),
     ('jgn-pin-inserter', 'pin_inserter',
      {'size_mm': 'screw size of the station', 'kind': 'pegs (default) | pin', 'pin_d_mm': 'pin', 'pin_long_mm': 'pin', 'push_n': 'wanted push (blank = the knob)',
       'dock_on': 'yes: longer snout, through a dock', 'head_d_mm': 'head', 'bore_d_mm': 'free hole'},
@@ -552,7 +563,7 @@ SEED_JGN_ANALYSES = [dict(name=n, domain='jig_generation', callable_ref={'fold_c
                                                                     'toggle_press': 'jig_generation.custom.toggle_press:toggle_press',
                                                                     'unit_placement': 'jig_generation.custom.unit_placement:unit_placement',
                                                                     **{f: 'jig_generation.custom.fasten_station:' + f for f in ('fasten_station', 'fasten_jig', 'pin_inserter', 'drill_adapter')},
-                                                                    **{f: 'jig_generation.custom.arm_tools:' + f for f in ('grip_tips', 'driver_head')}}
+                                                                    **{f: 'jig_generation.custom.arm_tools:' + f for f in ('grip_tips', 'driver_head')}, 'nut_loader': 'jig_generation.custom.nut_loader:nut_loader'}
                           .get(fn, 'jig_generation.custom.jig_checks:' + fn),
                           description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV,
                           notes='arc jgn') for n, fn, p, d in _A]

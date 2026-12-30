@@ -246,7 +246,7 @@ ANALYSES = [
         'plastic': 'MechPrintedPlastic', 'steady': 'yes | no (default)', 'years': '', 'warmest_c': '', 'rule': 'MechPrintedScrewRule'},
      'Strength against the angle between pull and grain, across the layers and within them, beside the bars somebody pulled at angles.'),
     ('mech-printed-nut', 'print_layout:printed_nut', {
-        'd_mm': 'thread size', 'pitch_mm': 'blank = coarse', 'outer_mm': 'across flats, or the wall\'s thickness a hole is in',
+        'd_mm': 'thread size', 'pitch_mm': 'blank = coarse', 'shape': 'hex (default) | square: goes straight into a slot and cannot be put in turned', 'outer_mm': 'across flats, or the wall\'s thickness a hole is in',
         'height_mm': 'height, or the thread\'s length in a wall', 'gap_mm': 'gap on the diameter', 'plastic': 'MechPrintedPlastic',
         'file': 'yes | no (default): draw the nut', 'form': 'glb (default) | stl, in mm', 'detail': 'preview | fine | print',
         'rule': 'MechPrintedScrewRule'},

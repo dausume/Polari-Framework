@@ -3,6 +3,7 @@
 
 Which way to lay a printed part, its strands and its threaded holes, from rows (layer_angle does the mechanics).
 """
+import math
 import json
 
 from mech_fasteners.custom import layer_angle as L, printed_screw as P
@@ -148,7 +149,7 @@ def print_angle_curve(manager=None, plastic='', steady='', years='', warmest_c='
 
 
 def printed_nut(manager=None, d_mm='', pitch_mm='', outer_mm='', height_mm='', gap_mm='', plastic='', file='', form='', detail='',
-                rule='', **_):
+                shape='', rule='', **_):
     """analysis mech-printed-nut: a printed nut, or a printed thread in a wall, both ways through the layers, against the screw that goes in"""
     from mech_fasteners.custom.printed_screws import judge
     K, why = _rule(manager, rule)
@@ -165,6 +166,9 @@ def printed_nut(manager=None, d_mm='', pitch_mm='', outer_mm='', height_mm='', g
         return dict(ok=False, refusal=why)
     s, h = _f(outer_mm) or K['nut_flats_of_size'] * d, _f(height_mm) or K['nut_height_of_size'] * d
     gap = _f(gap_mm) if gap_mm not in (None, '') else K['gap_mm']
+    shape = shape or 'hex'
+    if shape not in ('hex', 'square'):
+        return dict(ok=False, refusal='a nut is hex or square, not %r' % shape)
     try:
         t = P.thread_dims(d, p, gap)
         ways = {r: L.threaded_hole(t, h, s, T, r) for r in ('through', 'along')}
@@ -182,12 +186,12 @@ def printed_nut(manager=None, d_mm='', pitch_mm='', outer_mm='', height_mm='', g
         G, why = settings(manager, '', detail)
         if why or form not in ('', None, 'glb', 'stl'):
             return dict(ok=False, refusal=why or 'a file is glb or stl, not %r' % form)
-        solid = _solid(W.nut_rings(d, p, gap, s, h, G['points_round'], G['rings_per_pitch']), 'printed-nut-M%g-%gx%g' % (d, s, h), 'printed nut',
+        solid = _solid(W.nut_rings(d, p, gap, s, h, G['points_round'], G['rings_per_pitch'], shape), 'printed-nut-M%g-%gx%g%s' % (d, s, h, '-square' if shape == 'square' else ''), 'printed nut',
                        manager, 'pla', '', G, [], True, through=True, form=form or 'glb')
         if not solid.get('ok'):
             return solid
         drawn = dict(file=solid['file'], mass_g=solid['mass_g'], volume_mm3=solid['volume_mm3'])
-    return dict(ok=True, **drawn, size='M%gx%g' % (d, p), across_flats_mm=s, across_corners_mm=s * 2 / P.SQ3, height_mm=h, hole_minor_mm=t['nut_minor'],
+    return dict(ok=True, **drawn, size='M%gx%g' % (d, p), across_flats_mm=s, shape=shape, across_corners_mm=s * (math.sqrt(2.0) if shape == 'square' else 2 / P.SQ3), height_mm=h, hole_minor_mm=t['nut_minor'],
                 wall_mm=ways['through']['wall_mm'], ways=ways, screw_breaks_at_n=scr['breaking_pull_n'],
                 stronger_than_its_screw={r: w['breaking_pull_n'] > scr['breaking_pull_n'] for r, w in ways.items()},
                 slot_keeps_it_from_turning_nm=turn, lay='through', lay_why='flat on the bed: its outline strands run round the hole, and it '
