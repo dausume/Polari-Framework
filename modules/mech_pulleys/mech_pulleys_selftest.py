@@ -423,11 +423,13 @@ _o0, _t0 = DP.one_joint(None, _fake_solve, dict(_Kp, gear_spaces=['some-gears'])
                         None, {})
 _o1, _t1 = DP.one_joint(None, _fake_solve, dict(_Kp, gear_spaces=['some-gears']), dict(joint='j', units=1), 'r', _dj,
                         None, {}, speed_up_rad_s2=50.0)
-_asked = []
+_asked, _gap = [], dict(first=False)
 
 
 def _gappy_solve(manager, reduction='', **kw):
     """a gear space with no set at the first reduction asked for: it makes one only at 0.85 of it or less"""
+    if not reduction and _gap['first']:
+        return dict(ok=False, refusal='no gearbox in some-gears makes 100 : 1', reduction=dict(reduction_asked=100.0))
     if reduction:
         _asked.append(float(reduction))
         if float(reduction) > 0.85 * _asked[0]:
@@ -440,6 +442,12 @@ _o2, _t2 = DP.one_joint(None, _gappy_solve, _Kg, dict(joint='j', units=1), 'r', 
 _first = len(_asked) and _asked[0]
 _o3, _t3 = DP.one_joint(None, _gappy_solve, dict(_Kg, own_ratio_steps_down=0), dict(joint='j', units=1), 'r', _dj,
                         None, {}, speed_up_rad_s2=50.0)
+_n3 = len(_asked)
+_gap['first'] = True
+_o4, _t4 = DP.one_joint(None, _gappy_solve, _Kg, dict(joint='j', units=1), 'r', _dj, None, {})
+_gap['first'] = False
+check('the same when it is the rule\'s own reduction the gear space has no set at: asked again from 0.9 of it down',
+      _o4['met'] and _asked[_n3] == 90.0 and not any(t_.get('refusal') for t_ in _t4), (_o4, _t4, _asked[_n3:]))
 check('a gear space with no set at the reduction chosen with the unit\'s own inertia counted is asked again a '
       'step lower until it makes one (0.9 twice is under 0.85), never taken as "this many motors cannot"; with no '
       'steps allowed the refusal stands in what was tried',

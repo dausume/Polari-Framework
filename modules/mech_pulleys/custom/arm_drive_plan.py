@@ -133,8 +133,16 @@ def one_joint(manager, solve, K, E, request, duty, kept, extra, speed_up_rad_s2=
                 if p['point'] == 'peak' and p.get('output_torque_nm') is not None else p for p in duty]
     for n in K['motor_counts']:
         for space in K['gear_spaces']:
-            d, own, res = duty, None, run(with_own(0.0, 0.0) if loop != 1.0 and speed_up_rad_s2 is not None
-                                          else duty)
+            d0 = with_own(0.0, 0.0) if loop != 1.0 and speed_up_rad_s2 is not None else duty
+            d, own, res = duty, None, run(d0)
+            asked = (res.get('reduction') or {}).get('reduction_asked')
+            for _down in range(int(K.get('own_ratio_steps_down') or 0)):
+                # the rule's own reduction may be one this gear space makes no set at (teeth, face widths) while it
+                # makes one a little lower: that is not "this many motors cannot"
+                if res.get('ok') or not asked or 'no gearbox' not in str(res.get('refusal')):
+                    break
+                asked *= K['own_ratio_step_down']
+                res = run(d0, reduction=asked)
             capped = str(((res.get('reduction') or {}).get('chosen_by')) or '').startswith('the most')
             rounds = int(K.get('own_inertia_rounds') or 0)
             if res.get('ok') and speed_up_rad_s2 is not None and rounds and own_inertia(res, units, drum) is not None:
