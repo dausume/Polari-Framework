@@ -28,22 +28,23 @@ def surfaces(u, w):
             'top': dict(origin_mm=[0, 0, u['top_t']], u=[1, 0, 0], v=[0, 1, 0], size_mm=[depth, width], raise_max_mm=1.0, sink_max_mm=u['top_t'] / 4.0, faces='up', keep_out_mm=heads)}
 
 
-HOLDS = ('name', 'code', 'analysis', 'inputs', 'view', 'roll_deg')
+HOLDS = ('name', 'code', 'analysis', 'inputs')          # and, only if a certain view is wanted, view and roll_deg
 
 
 def front_of(holds, u, w, part_grey, look):
     """holds: dict(name: words to read, e.g. 'M6 x 18'; code: the label code the cameras read (ao_kit.label adds its check character); analysis, inputs: the
-    generator that makes the part and what it is asked, e.g. mech-printed-screw; view, roll_deg: how the part is seen). part_grey: the catalogue's
+    generator that makes the part and what it is asked, e.g. mech-printed-screw; view, roll_deg: only if a certain view is wanted, else the part's shape
+    decides). shelving.custom.drawer_contents.holds(row) gives it. part_grey: the catalogue's
     function (econ's ornament.custom.designs.part_grey), its manager given. look: dict(font, cell_mm, picture_mm [w, h], raise_mm, code_sink_mm,
     name_cap_mm (largest, smallest), code_cap_mm, line_mm, printing (surface_relief's)). The picture stands left, name over code on the right; the name is
     as large as goes in. -> the configuration, checked: refused in words if anything does not fit or cannot be printed."""
     from assembly_orchestrator.custom import ao_kit
     from mathshapes.custom import surface_relief as R
-    if set(holds) != set(HOLDS) or not str(holds['name']).strip():
+    if not set(HOLDS) <= set(holds) <= set(HOLDS) | {'view', 'roll_deg'} or not str(holds['name']).strip():
         raise ValueError('front_of: a drawer says what it holds by %s' % ', '.join(HOLDS))
     front = surfaces(u, w)['drawer front']
     (fw, fh), (pw, ph), edge = front['size_mm'], look['picture_mm'], 2.0
-    grey = lambda analysis, width, height, cell, **asked: part_grey(analysis, holds['inputs'], view=holds['view'], roll_deg=holds['roll_deg'], width_mm=width, height_mm=height, cell_mm=cell, **asked)
+    grey = lambda analysis, width, height, cell, **asked: part_grey(analysis, holds['inputs'], **{k: holds[k] for k in ('view', 'roll_deg') if k in holds}, width_mm=width, height_mm=height, cell_mm=cell, **asked)
     picture = R.ornament(holds['analysis'], look['raise_mm'], [edge, (fh - ph) / 2.0], [pw, ph], look['cell_mm'], grey, line_mm=look['line_mm'])
     left = 2 * edge + pw
     mid, room = (left + fw - edge) / 2.0, fw - edge - left

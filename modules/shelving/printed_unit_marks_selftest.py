@@ -29,7 +29,7 @@ def bad(fn):
 OWN = dict(title='a view of our own part', by='made by Polari', licence='own work', proof='drawn from the generator', needs_credit=False, share_alike=False)
 
 
-def part_grey(analysis, inputs, view, roll_deg, width_mm, height_mm, cell_mm, line_mm):
+def part_grey(analysis, inputs, width_mm, height_mm, cell_mm, line_mm, view='', roll_deg=0):
     """The shape of the part from the side, filled: what econ's function answers, in its keys."""
     if analysis not in ('mech-printed-screw', 'mech-printed-nut'):
         return dict(ok=False, refusal='no such generator')
@@ -80,5 +80,21 @@ def block(x0, x1, y0, y1, z0, z1):
 box = block(0, s['drawer_l'], u['flange_out'], u['flange_out'] + s['box_w'], 0, s['box_h'])      # the drawer over its runners: no wider than this
 sewn = R.put(box, a, 0.1)
 check('IT GOES ONTO THE DRAWER: sewn into a face as wide as the box alone (%.1f mm), closed' % s['box_w'], S.open_edges(np.round(sewn, 4)) == 0 and abs(sewn[..., 0].max() - s['drawer_l'] - 0.6) < 1e-6)
+from assembly_orchestrator.custom import ao_kit  # noqa: E402
+from shelving import shelving_seed  # noqa: E402
+from shelving.custom import drawer_contents as DC  # noqa: E402
+
+ROW = dict(name='shelf 1:column 1, layer 2', unit_ref='shelf 1', place='column 1, layer 2', part_name='M6 x 18', label_code='SHF1-D2', part_analysis='mech-printed-screw',
+           part_inputs_json='{"size": "M6", "length": 18}', view='', roll_deg='', need=24)
+cls = next(p[1] for p in shelving_seed.shelving_seed_pairs() if p[0] == 'ShelvingDrawerContents')
+row = cls(**ROW)
+front = make(DC.holds(row))
+printed = [l['text'] for l in front['designs']['front']['layers'] if l['kind'] == 'text']
+slot = DC.slots([row])['column 1, layer 2']
+second = dict(ROW, name='b', place='column 2, layer 2')
+check('ONE ROW, TWO READERS: the code printed on the front (%s) is the one the kit check looks for (%s, %d of %s); the view is left to the part\'s shape' % (printed[1], slot['code'], slot['need'], slot['part']),
+      ao_kit.read_label(printed[1])[0] == slot['code'] and printed[0] == slot['part'] and slot['need'] == 24 and 'view' not in DC.holds(row) and DC.holds(dict(ROW, view='cut', roll_deg='90'))['roll_deg'] == 90.0)
+check('REFUSED: two drawers with one code, a drawer that does not say how its part is made', 'share a place or a code' in bad(lambda: DC.slots([ROW, second])) and 'analysis' in bad(lambda: DC.holds(dict(ROW, part_analysis='')))
+      and 'JSON' in bad(lambda: DC.holds(dict(ROW, part_inputs_json='M6'))))
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

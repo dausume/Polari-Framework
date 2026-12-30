@@ -12,3 +12,4 @@ from shelving.objects.shelving.ShelvingStowageResult import ShelvingStowageResul
 from shelving.objects.shelving.ShelvingCostResult import ShelvingCostResult
 from shelving.objects.shelving.ShelvingScenario import ShelvingScenario
 from shelving.objects.shelving.ShelvingEmulation import ShelvingEmulation
+from shelving.objects.shelving.ShelvingDrawerContents import ShelvingDrawerContents

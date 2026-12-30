@@ -52,5 +52,7 @@ SEED_SHELVING_EMULATIONS = [
 
 
 def shelving_emulation_seed_pairs():
+    from shelving.objects.shelving.ShelvingDrawerContents import ShelvingDrawerContents
     from shelving.objects.shelving.ShelvingEmulation import ShelvingEmulation
-    return [('ShelvingEmulation', ShelvingEmulation, SEED_SHELVING_EMULATIONS)]
+    return [('ShelvingEmulation', ShelvingEmulation, SEED_SHELVING_EMULATIONS),
+            ('ShelvingDrawerContents', ShelvingDrawerContents, [])]

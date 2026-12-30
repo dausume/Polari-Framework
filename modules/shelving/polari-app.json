@@ -46,7 +46,8 @@
    "objects/shelving/ShelvingGridLayout",
    "objects/shelving/ShelvingBinPlacement",
    "objects/shelving/ShelvingScenario",
-   "objects/shelving/ShelvingEmulation"
+   "objects/shelving/ShelvingEmulation",
+   "objects/shelving/ShelvingDrawerContents"
   ],
   "basis": [
    "shelving_basis"
@@ -76,6 +77,7 @@
   "custom": [
    "custom/agent_curriculum",
    "custom/agent_transit",
+   "custom/drawer_contents",
    "custom/emulations",
    "custom/microfactory_action",
    "custom/microfactory_hoist",
@@ -103,7 +105,8 @@
   "ShelvingGridLayout",
   "ShelvingBinPlacement",
   "ShelvingScenario",
-  "ShelvingEmulation"
+  "ShelvingEmulation",
+  "ShelvingDrawerContents"
  ],
  "imports": [
   [
@@ -162,6 +165,12 @@
    "shelving.objects.shelving.ShelvingEmulation",
    [
     "ShelvingEmulation"
+   ]
+  ],
+  [
+   "shelving.objects.shelving.ShelvingDrawerContents",
+   [
+    "ShelvingDrawerContents"
    ]
   ],
   [

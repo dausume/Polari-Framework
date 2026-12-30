@@ -1132,6 +1132,7 @@ FEATURE_IMPORT_BLOCKS = (
         ('shelving.shelving_scenario_seed', ('SEED_SHELVING_SCENARIO_ANALYSES', 'SEED_SHELVING_SCENARIO_SOLUTIONS')),
         # printed stand-ins for plywood, extrusion and formed steel, and the real partners they owe
         ('shelving.objects.shelving.ShelvingEmulation', ('ShelvingEmulation',)),
+        ('shelving.objects.shelving.ShelvingDrawerContents', ('ShelvingDrawerContents',)),
         ('shelving.shelving_emulation_seed', ('SEED_SHELVING_EMULATIONS',)),
     )),
     ('climate', (
