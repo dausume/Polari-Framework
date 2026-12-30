@@ -30,7 +30,7 @@ VERSION = 'jgn-station-1'
 #: mm and degrees unless said; the live JigKnobSet row knobs:STATION@... goes before it
 STATION = dict(fit_gap_mm=0.15, head_gap_mm=0.3, tube_wall_mm=1.6, lug_out_mm=2.4, lug_high_mm=3.0, ledge_mm=3.0, pilot_mm=6.0, wall_mm=2.0,
                lug_deg=60.0, turn_deg=90.0, enter_play_deg=6.0, rim_mm=4.0, shank_across_flats_mm=6.35, guide_gap_mm=0.2, guide_high_mm=26.0,
-               paddle_mm=[56.0, 12.0], arm_miss_mm=3.0, arm_tilt_deg=3.0, catch_extra_mm=1.0, cone_from_axis_deg=35.0, plate_mm=4.0,
+               paddle_mm=[56.0, 12.0], arm_miss_mm=3.0, arm_tilt_deg=3.0, catch_extra_mm=1.0, cone_from_axis_deg=25.0, turn_catch_deg=4.0, cone_share_seen=0.82, plate_mm=4.0,
                fence_mm=5.0, lug_out_of_size=0.4, lug_high_of_size=0.35, wall_of_size=0.3, lock_peg_of_size=0.5, fence_down_mm=20.0, fence_play_mm=0.2, edge_mm=3.0, left_proud_mm=1.0, tip_gap_mm=0.3, peg_tip_of_size=0.3, peg_gap_mm=0.1,
                peg_push_n=20.0, snout_wall_mm=1.2, drive_screw_mm=12.0, drive_nut_flats_mm=20.4, drive_nut_high_mm=10.8, cap_mm=5.0, follower_mm=4.0,
                friction=0.3, reaction_factor=1.25, material='pla')
@@ -179,8 +179,8 @@ def holds(k, i, s):
     return dict(torque_nm=T[a], torque_gives=a, pull_n=F[b], pull_gives=b)
 
 
-def catches(k, i, docked, miss, tilt, turn):
-    """what a nose still finds its way into"""
+def catches(k, i, docked, miss, tilt, turn, push=None, stiff=None):
+    """what a nose still finds its way into; with the arm's push (N) and sideways stiffness (N/mm), whether the cone can shove it over"""
     c = i['gap']
     cone = k['arm_miss_mm'] + k['catch_extra_mm'] if docked else 0.0
     side = cone + c
@@ -189,11 +189,16 @@ def catches(k, i, docked, miss, tilt, turn):
     # two-point contact in the hole: no wedging once the nose is deeper than mu x D; before that its tilt must stay under 2 c / D / mu
     wedge = math.degrees(2 * c / D / mu)
     free = math.degrees(math.atan(2 * c / i['nose_long']))
-    out = dict(miss_mm=side, turn_deg=k['enter_play_deg'], tilt_before_it_can_wedge_deg=wedge, tilt_left_when_home_deg=free, slides_down_the_cone=slide,
+    out = dict(miss_mm=side, turn_deg=k['turn_catch_deg'], tilt_before_it_can_wedge_deg=wedge, tilt_left_when_home_deg=free, slides_down_the_cone=slide,
                cone_deep_mm=cone / math.tan(math.radians(k['cone_from_axis_deg'])))
     out['tilt_across_the_cone_mm'] = math.sin(math.radians(tilt)) * i['nose_long']
-    out['ok'] = miss + out['tilt_across_the_cone_mm'] <= side and turn <= k['enter_play_deg'] and slide
+    out['ok'] = miss + out['tilt_across_the_cone_mm'] <= side and turn <= k['turn_catch_deg'] and slide
     out['tilt_ok'] = tilt <= wedge
+    if docked:
+        out['sideways_per_push'] = k['cone_share_seen'] * math.tan(math.radians(90.0 - k['cone_from_axis_deg']) - math.atan(mu)) if slide else 0.0
+        if push is not None and stiff is not None:
+            out.update(push_needed_n=stiff * miss / out['sideways_per_push'] if slide else None)
+            out['ok'] = bool(out['ok'] and slide and push >= out['push_needed_n'])
     return out
 
 
@@ -321,7 +326,8 @@ def _five(q, share):
 
 
 @read_only
-def fasten_station(manager=None, size_mm='', head_d_mm='', bore_d_mm='', pegs='', torque_nm='', arm_miss_mm='', arm_tilt_deg='', arm_turn_deg=''):
+def fasten_station(manager=None, size_mm='', head_d_mm='', bore_d_mm='', pegs='', torque_nm='', arm_miss_mm='', arm_tilt_deg='', arm_turn_deg='', arm_push_n='',
+                   arm_stiffness_n_mm=''):
     """analysis jgn-fasten-station"""
     q, why = _setup(manager, size_mm, head_d_mm, bore_d_mm, _yes(pegs))
     if why:
@@ -348,7 +354,7 @@ def fasten_station(manager=None, size_mm='', head_d_mm='', bore_d_mm='', pegs=''
         point = tip[who]['bit_off_axis_mm'] + tip[who]['head_off_axis_mm']
         tip[who].update(bit_point_needed_mm=point, torque_left_with_that_point_nm=scr['allowed_torque_nm'] if point < 0 else min(
             scr['allowed_torque_nm'], _five(q, 1.0 - point / scr['recess']['depth'])))
-    caught = {w: catches(k, i, w == 'dock', miss, tilt, turn) for w in ('dock', 'bare socket')}
+    caught = {w: catches(k, i, w == 'dock', miss, tilt, turn, _num(arm_push_n), _num(arm_stiffness_n_mm)) for w in ('dock', 'bare socket')}
     checks['arm_entry'] = dict(verdict='passes' if caught['dock']['ok'] and caught['dock']['tilt_ok'] else 'fails', asked=dict(miss_mm=miss, tilt_deg=tilt, turn_deg=turn), **caught['dock'])
     return dict(ok=True, design=_name(q, 'station'), knob_source=q['src'], version=VERSION, size_mm=q['d'], pegs=bool(q['peg']), head_d_mm=q['head_d'],
                 interface={a: (round(b, 4) if isinstance(b, float) else b) for a, b in i.items()}, holds=h, checks=checks,
@@ -363,7 +369,7 @@ def fasten_station(manager=None, size_mm='', head_d_mm='', bore_d_mm='', pegs=''
 
 
 @read_only
-def fasten_jig(manager=None, size_mm='', stations='', width_mm='', edge_in_mm='', sole_mm='', head_d_mm='', bore_d_mm='', pegs='', torque_nm='', mirror=''):
+def fasten_jig(manager=None, size_mm='', stations='', width_mm='', edge_in_mm='', sole_mm='', head_d_mm='', bore_d_mm='', pegs='', torque_nm='', mirror='', fence='', deck=''):
     """analysis jgn-fasten-jig: jigs with a socket at every screw of a flat part with two rows of screws, one along each side edge"""
     q, why = _setup(manager, size_mm, head_d_mm, bore_d_mm, _yes(pegs))
     if why:
@@ -375,6 +381,9 @@ def fasten_jig(manager=None, size_mm='', stations='', width_mm='', edge_in_mm=''
     W, e, t = _num(width_mm), _num(edge_in_mm), _num(sole_mm)
     if not X or not W or not e or not t or 2 * e >= W:
         return dict(ok=False, error='state stations (JSON list, mm from the front edge), width_mm, edge_in_mm (row to side edge) and sole_mm (part thickness)')
+    fence = fence or 'both'
+    if fence not in ('both', 'own-edge'):
+        return dict(ok=False, error='a fence reaches down over the part below (both) or stays on the part\'s own edge (own-edge), not %r' % fence)
     k, i = q['k'], q['i']
     pitch = 2 * i['socket_r'] - i['wall']
     if W - 2 * e < pitch:
@@ -399,7 +408,7 @@ def fasten_jig(manager=None, size_mm='', stations='', width_mm='', edge_in_mm=''
         zb, zt = i['high'], i['high'] - k['plate_mm']
         reach = max(i['socket_r'] - e, 0.0)
         solids = [_box(-g - f, x1, -g - f, W + reach, zt, zb), _box(-g - f, -g, -g - f, W + reach, zt, zb + t * 0.7),
-                  _box(-g - f, x1, -g - f, -g, zt, zb + t + k['fence_down_mm'])] + [_cyl(i['socket_r'], 0.0, i['high'], p) for p in spots]
+                  _box(-g - f, x1, -g - f, -g, zt, zb + (t + k['fence_down_mm'] if fence == 'both' else t - 1.0))] + [_cyl(i['socket_r'], 0.0, i['high'], p) for p in spots]
         sg = -1.0 if _yes(mirror) else 1.0
         spots = [(x, sg * y) for x, y in spots]
         for b_ in solids[:3]:                                           # the twin for the other hand: plate and fences only, never the lock's sense
@@ -409,24 +418,27 @@ def fasten_jig(manager=None, size_mm='', stations='', width_mm='', edge_in_mm=''
         lh = lock_hole(k, i, False)
         cuts = [c for p in spots for c in socket_cuts(k, i, 0.0, p)] + [_cyl(i['peg'] / 2 + 0.1, -1.0, i['high'] + 2.0, (p[0] + lh[0], p[1] + lh[1])) for p in spots]
         window = (min(xs) + i['socket_r'], e + i['socket_r'] + 4)
-        if W - 2 * window[1] > 20 and x1 - 12 > 12:
+        if not _yes(deck) and W - 2 * window[1] > 20 and x1 - 12 > 12:
             ya, yb = sorted((sg * window[1], sg * (W - window[1])))
             cuts.append(_box(12.0, x1 - 12.0, ya, yb, zt - 1, zb + 1))
         span = max(xs) - min(xs) if len(xs) > 1 else x1
         jigs.append(dict(name=_name(q, 'plate%d' % (n + 1)), stations_mm=xs, sockets=len(spots), spec=_cut(_fuse(solids), cuts),
-                         box_mm=[round(x1 + g + f, 1), round(W + reach + g + f, 1), round(i['high'] + t + k['fence_down_mm'], 1)],
+                         box_mm=[round(x1 + g + f, 1), round(W + reach + g + f, 1), round(i['high'] + (t + k['fence_down_mm'] if fence == 'both' else t - 1.0), 1)],
                          sockets_at_mm=[[round(a, 3), round(b, 3)] for a, b in spots],
                          fence_push_n=need / (span * 1e-3), density=rho, density_from=rho_from))
     scr = q['scr']
+    lift = k['peg_push_n'] * k['reaction_factor']
     free = (scr['hole_d_mm'] - (q['d'] - q['K']['gap_mm'] / 2)) / 2.0
     return dict(ok=True, version=VERSION, knob_source=q['src'], size_mm=q['d'], jigs=jigs, least_pitch_mm=pitch,
                 split_why='' if len(sets) == 1 else 'screws nearer than %.3g mm cannot have a socket each in one jig' % pitch,
-                locates=['the outer side face: a long fence that also reaches the part below, so both stand flush', 'the front edge: a short fence'],
+                fence=fence, locates=['the outer side face: a long fence that also reaches the part below, so both stand flush' if fence == 'both' else
+                         'the part\'s own side edge, clear of what it stands on: something else must set the part below', 'the front edge: a short fence'],
                 mirrored=_yes(mirror), other_edge='a part whose free side is on the other hand takes the mirrored twin (mirror=yes); screw each part on '
-                                                  'while its outer side is still free',
+                                                  'while one of its sides is still free: a middle part first, never last. No jig locates in a screw\'s hole',
                 axis_error_mm=dict(jig=k['fence_play_mm'], screw_can_take=free, verdict='passes' if k['fence_play_mm'] <= free else 'fails'),
                 held='by the flat of the hand on the plate, or a clamp on its land; nothing to pinch and nothing screwed on',
-                hold_down='only the inserter lifts it: by its push (jgn-pin-inserter)', not_modelled=NOT_MODELLED)
+                hold_down=dict(what='only the inserter lifts it, through the lugs into the plate', lift_n=lift, weight_kg=lift * (W - e) / (W / 2.0) / 9.81, where='on the '
+                               'closed deck between the sockets (deck=yes)', why='the lift at the far row tips the plate over its fence side, the weight in the middle'), not_modelled=NOT_MODELLED)
 
 
 @read_only

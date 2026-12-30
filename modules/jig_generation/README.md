@@ -53,7 +53,9 @@ Each runs as a solution named `jgn-run-*`.
 - `jgn-fasten-station`, `jgn-fasten-jig`, `jgn-pin-inserter` (`custom/fasten_station.py`): one two-lug socket at every screw of a jig, for hand and
   robot alike. A guide bush goes in by hand; a dock with a catching cone is added to the same socket for a robot; an inserter for two
   pegs or one pin fits either. Tightening turns the lock further shut; the stop fixes the angle; a peg with a loop locks it for undoing.
-  - The dock catches a miss of 4.15 mm and 3 degrees of tilt (targets, not measurements); the bare socket only 0.15 mm.
+  - The dock catches a miss of 4.15 mm (3 mm with 3 degrees of tilt) and 4 degrees of turn; the bare socket only 0.15 mm. The arm must give: its
+    sideways stiffness x miss may not pass what the cone makes of its push (isle's MuJoCo runs; `arm_push_n`, `arm_stiffness_n_mm`).
+  - `fence=own-edge` keeps clear of a wider part below; a middle part goes on first, while a side is free. No jig locates in a screw's hole.
   - `jgn-drill-sleeve`: the same nose riding on the bit of any hand drill. The bit slides out of the screw 1 mm before it is home, so the
     drill never tightens a printed screw; the last turn is by hand. With a test plan: does the dock help a hand?
   - Screws closer than 22.9 mm (M6) go to a second plate. Every part is checked on real solids in `fasten_station_selftest`.

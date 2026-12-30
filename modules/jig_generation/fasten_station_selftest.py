@@ -37,7 +37,15 @@ check('a nose leaning as far as the arm may cannot wedge: 2 x gap / diameter / f
 c = s6['catches']
 check('the dock catches a miss of 4.15 mm, the bare socket 0.15: only a taught arm may do without', near(c['dock']['miss_mm'], 4.15) and near(c['bare socket']['miss_mm'], 0.15)
       and c['dock']['ok'] and not c['bare socket']['ok'], c)
-check('asked for more than it catches, it says so', Z.fasten_station(M, size_mm=6, arm_miss_mm=5)['verdict'] == 'fails' and Z.fasten_station(M, size_mm=6, arm_turn_deg=8)['verdict'] == 'fails')
+check('asked for more than it catches, it says so', Z.fasten_station(M, size_mm=6, arm_miss_mm=5)['verdict'] == 'fails' and Z.fasten_station(M, size_mm=6, arm_turn_deg=5)['verdict'] == 'fails')
+soft, hard = (Z.fasten_station(M, size_mm=6, arm_push_n=20, arm_stiffness_n_mm=x)['checks']['arm_entry'] for x in (2, 10))
+sl = 0.82 * math.tan(math.radians(65) - math.atan(0.3))
+check('the cone turns a push into %.2f of it sideways: 20 N moves an arm of 2 N/mm by 3 mm, not one of 10' % sl, near(soft['sideways_per_push'], sl) and near(soft['push_needed_n'], 6 / sl)
+      and soft['verdict'] == 'passes' and hard['verdict'] == 'fails', (soft, hard))
+own, both = Z.fasten_jig(M, size_mm=6, bore_d_mm=12.6, stations=[12, 50, 78], width_mm=116, edge_in_mm=8.85, sole_mm=12, fence='own-edge', deck='yes'), Z.fasten_jig(
+    M, size_mm=6, bore_d_mm=12.6, stations=[12, 50, 78], width_mm=116, edge_in_mm=8.85, sole_mm=12)
+check('an own-edge fence ends 1 mm above the underside of the 12 mm part: 12.3 + 11 = 23.3 high against 44.3', own['jigs'][0]['box_mm'][2] == 23.3 and both['jigs'][0]['box_mm'][2] == 44.3)
+check('a 25 N lift at the far row needs 4.7 kg in the middle', near(own['hold_down']['weight_kg'], 25 * 107.15 / 58 / 9.81))
 A = dict(size_mm=6, bore_d_mm=12.6, stations=[12, 50, 78, 97], width_mm=116, edge_in_mm=8.85, sole_mm=12)
 j = Z.fasten_jig(M, **A)
 tw = Z.fasten_jig(M, mirror='yes', **A)
@@ -48,7 +56,7 @@ P = {n: Z.pin_inserter(M, **k) for n, k in dict(pegs=dict(size_mm=6), docked=dic
 check('two pegs, two pegs through a dock, one 6 mm pin: all find their holes and are pushed home', all(p['ok'] and p['verdict'] == 'passes' for p in P.values()), P)
 check('refused: no size, a pin too thick for the station, a pin without its length, rows too close, no stations', not any(r['ok'] for r in (
     Z.fasten_station(M), Z.pin_inserter(M, size_mm=6, kind='pin', pin_d_mm=12, pin_long_mm=10), Z.pin_inserter(M, size_mm=6, kind='pin', pin_d_mm=5),
-    Z.fasten_jig(M, **dict(A, width_mm=35)), Z.fasten_jig(M, **dict(A, stations='')))))
+    Z.fasten_jig(M, fence='hole', **A), Z.fasten_jig(M, **dict(A, width_mm=35)), Z.fasten_jig(M, **dict(A, stations='')))))
 check('design named by hash, the same every time', s6['design'] == Z.fasten_station(M, size_mm=6, bore_d_mm=12.6)['design'] != Z.fasten_station(M, size_mm=8)['design'])
 
 dr = Z.drill_adapter(M, size_mm=6, bore_d_mm=12.6, hand_miss_mm=3, hand_tilt_deg=2)
@@ -63,7 +71,7 @@ else:
     import tempfile
     w = Worker()
     try:
-        specs = {'jig': j['jigs'][0]['spec'], 'twin': tw['jigs'][1]['spec'], 'bush': s6['parts']['bush']['spec'], 'dock': s6['parts']['dock']['spec'],
+        specs = {'jig': j['jigs'][0]['spec'], 'twin': tw['jigs'][1]['spec'], 'own': own['jigs'][0]['spec'], 'bush': s6['parts']['bush']['spec'], 'dock': s6['parts']['dock']['spec'],
                  'peg': s6['parts']['lock-peg']['spec'], 'dockpeg': s6['parts']['dock-peg']['spec'], 'sleeve': dr['parts']['sleeve']['spec'], 'gauge': dr['parts']['gauge']['spec'],
                  **{'%s-%s' % (n, a): v['spec'] for n, p in P.items() for a, v in p['parts'].items()}}
         for d in (8, 12):
