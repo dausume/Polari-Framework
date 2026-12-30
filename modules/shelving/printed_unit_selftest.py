@@ -22,7 +22,7 @@ def bad(fn):
 BED = (250, 220, 270)
 PLAN = dict(along_mpa=3.0, across_mpa=2.0, shear_mpa=1.0, shear_in_mpa=1.0, screw_n=35.0, use=1.0, e_long_mpa=1000.0, source='made up for this selftest')
 ONE = dict(columns=1, inside_w=120, inside_d=120, inside_h=40, drawers=3, drawer_wall=4, drawer_floor=5, drawer_front=4, tail=60, flange_out=5, flange_t=8,
-           bearing=15, play_side=.4, play_up=.3, side_t=14, land_t=8, top_t=12, step=5, mouth=6, back_t=5, back_play=.4, back_rim=3, end_gap=1, foot=40, foot_lap=50, sole_at=(10, 45), sole_t=12, head_d=12, head_h=6.6, head_rim=1, head_under=5, side_print='lying', stop='fixed')
+           bearing=15, play_side=.4, play_up=.3, side_t=14, land_t=8, top_t=12, step=5, mouth=6, back_t=5, back_play=.4, back_rim=3, end_gap=1, foot=40, foot_lap=50, sole_at=(10, 45), sole_t=12, head_d=12, head_h=6.6, head_rim=1, head_under=5, side_print='lying', stop='fixed', grip_long=0, grip_high=0, grip_strap=0)
 u = P.unit(**ONE)
 l, s, m, t, c = P.loads(u), P.sizes(u), P.masses(u), P.tipping(u, 1), P.checks(u, 1.0, PLAN)
 
@@ -81,6 +81,11 @@ loose = P.checks(P.unit(**dict(ONE, stop='none')), 1.0, PLAN)
 check('THE STOP IS A CHOICE: with it a drawer is held when right out; without, the check says it is not and how much would fall ("%s"), and nothing else changes'
       % loose['held when right out']['what'], c['held when right out']['verdict'] == 'ok' and loose['held when right out']['verdict'] == 'not held'
       and {k: v for k, v in loose.items() if k != 'held when right out'} == {k: v for k, v in c.items() if k != 'held when right out'}, loose)
+tall = P.unit(**dict(ONE, inside_h=60, grip_long=65, grip_high=32, grip_strap=8))
+gc, gs = P.checks(tall, 1.0, PLAN), P.sizes(tall)
+check('SIDE GRIPS COST DEPTH: slots of 65 x 32 mm in a drawer 60 mm deep leave %.0f mm that can be filled, and the load is counted so; the straps take %.1f MPa while it is hoisted; a slot that '
+      'does not go in over the runner is refused' % (gs['grip_fill_mm'], gc['grip strap stress']['value']), abs(gs['grip_fill_mm'] - 20) < 1e-9 and abs(P.loads(tall)['contents_kg'] - 120 * 120 * 20 * 7850e-9) < 1e-9
+      and gc['grip strap stress']['verdict'] == 'short load' and 'does not go' in bad(lambda: P.unit(**dict(ONE, grip_long=65, grip_high=32, grip_strap=8))), gc['grip strap stress'])
 print(s, '| kg of PLA, solid: %.2f' % (sum(m.values()) + m['drawer'] * (u['drawers'] - 1)))
 for k, v in c.items():
     print('  %-19s %-11s %.3g %s' % (k, v['verdict'], v['value'], v['unit']))

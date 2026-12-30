@@ -49,8 +49,32 @@ def build(u, w):
     return parts, screws, at
 
 
+def dovetail(f, y0, y1, zc, grow):
+    """The rail on a drawer's front (grow 0) or the groove for it in the plate (grow = play): narrow at the drawer, wide in front, 45 degrees."""
+    a, b, x = f['rail_mouth'] / 2.0 + grow, f['rail_wide'] / 2.0 + grow, f['rail_out'] + grow
+    wire = Part.makePolygon([V(-0.01, y0, zc - a), V(x, y0, zc - b), V(x, y0, zc + b), V(-0.01, y0, zc + a), V(-0.01, y0, zc - a)])
+    return Part.Face(wire).extrude(V(0, y1 - y0, 0))
+
+
+def front_plate(f, zc):
+    """A framed front with a sunk middle and a bar pull, its back at x = 0."""
+    w, h, t = f['plate_w'] / 2.0, f['plate_h'] / 2.0, f['plate_t']
+    p = box(0, t, -w, w, zc - h, zc + h).cut(box(t - f['sunk'], t + 1, -w + f['frame'], w - f['frame'], zc - h + f['frame'], zc + h - f['frame']))
+    for sy in (1, -1):                                      # the mitre lines of the frame, corner to corner
+        for sz in (1, -1):
+            m = box(t - f['mitre'], t + 1, -1, f['frame'] * math.sqrt(2) + 1, -f['mitre'] / 2, f['mitre'] / 2)
+            m.rotate(V(0, 0, 0), V(1, 0, 0), {(1, 1): 225, (1, -1): 135, (-1, 1): -45, (-1, -1): 45}[(sy, sz)])
+            m.translate(V(0, sy * w, zc + sz * h))
+            p = p.cut(m)
+    inner, outer, bh = f['bar_long'] / 2.0, f['bar_long'] / 2.0 + f['post'], f['bar_h'] / 2.0
+    out = t + f['clear']
+    pull = box(t - f['sunk'], out + f['bar_t'], -outer, outer, zc - bh, zc + bh).cut(box(0, out, -inner, inner, zc - bh - 1, zc + bh + 1))
+    return p.fuse(pull).cut(dovetail(f, -w - 1, w + 1, zc, f['rail_play'])).removeSplitter()
+
+
 def column(u, w):
     """-> (parts {name: solid in place, everything shut}, screws [solids], places). w: the screw and nut as stated."""
+    f = u.get('front')
     box_w = u['inside_w'] + 2 * u['drawer_wall']
     box_l = u['inside_d'] + u['drawer_front'] + u['drawer_wall']
     box_h = u['inside_h'] + u['drawer_floor']
@@ -84,7 +108,7 @@ def column(u, w):
     parts['side left'], parts['side right'] = side, mirror(side)
     # ---- soles and top
     front, rear = box(-u['foot_lap'], u['foot'], -yo, yo, 0, zs), box(-depth, -u['foot_lap'], -yo, yo, 0, zs)
-    top = box(-depth, 0, -yo, yo, zt, zt + u['top_t'])
+    top = box(-depth, f['top_over'] if f else 0, -yo, yo, zt, zt + u['top_t'])
     screws = []
     for x, end in holes:
         for sy in (1, -1):
@@ -105,6 +129,9 @@ def column(u, w):
         z0 = z + u['play_up']
         d = box(-box_l, 0, -hb, hb, z0, z0 + box_h)
         d = d.cut(box(-box_l + u['drawer_wall'], -u['drawer_front'], -hb + u['drawer_wall'], hb - u['drawer_wall'], z0 + u['drawer_floor'], z0 + box_h + 1))
+        if u['grip_long']:
+            mid, top_z = -u['drawer_front'] - u['inside_d'] / 2.0, z0 + box_h - u['grip_strap']
+            d = d.cut(box(mid - u['grip_long'] / 2.0, mid + u['grip_long'] / 2.0, -hb - 1, hb + 1, top_z - u['grip_high'], top_z))
         for sy in (1, -1):
             a, b = sorted((sy * hb, sy * (hb - u['drawer_wall'])))
             d = d.fuse(box(-length, -box_l + 1, a, b, z0, z0 + box_h))
@@ -112,6 +139,10 @@ def column(u, w):
             d = d.fuse(box(-length, 0, a, b, z0, z0 + u['flange_t']))
             if held:
                 d = d.fuse(box(-length, -box_l - u['mouth'], a, b, z0, z0 + u['flange_t'] + u['step']))
+        if f:
+            zc = z0 + box_h - f['plate_h'] / 2.0
+            d = d.fuse(dovetail(f, -hb, hb, zc, 0.0))
+            parts['front %d' % (i + 1)] = front_plate(f, zc)
         parts['drawer %d' % (i + 1)] = d.removeSplitter()
     return parts, screws, dict(box_l=box_l, length=length, depth=depth, height=zt + u['top_t'], lows=lows, box_h=box_h)
 
@@ -127,6 +158,8 @@ def lay(name, s):
         s.rotate(V(0, 0, 0), V(0, 1, 0), 90)                # front edge down, the drawer's way up
     elif name.startswith('back'):
         s.rotate(V(0, 0, 0), V(0, 1, 0), 90)
+    elif name.startswith('front ') and 'sole' not in name:
+        s.rotate(V(0, 0, 0), V(0, 1, 0), -90)               # on its back, the bar on top
     b = s.BoundBox
     s.translate(V(-b.XMin, -b.YMin, -b.ZMin))
     return s
@@ -150,16 +183,18 @@ def main(sizes, out):
     c = rep['checks']
     c['shut: parts overlap'] = {'%s | %s' % (a, b): overlap(parts[a], parts[b]) for i, a in enumerate(names) for b in names[i + 1:] if overlap(parts[a], parts[b]) > 1e-6}
     c['screws overlap plates'] = {n: sum(overlap(parts[n], s) for s in screws) for n in names if sum(overlap(parts[n], s) for s in screws) > 1e-6}
-    still = Part.makeCompound([parts[n] for n in names if not n.startswith('drawer')])
-    nob = Part.makeCompound([parts[n] for n in names if not n.startswith('drawer') and not n.startswith(('back', 'top'))])
+    fronts = [n for n in names if n.startswith('front ') and 'sole' not in n]
+    still = Part.makeCompound([parts[n] for n in names if not n.startswith('drawer') and n not in fronts])
+    nob = Part.makeCompound([parts[n] for n in names if not n.startswith('drawer') and not n.startswith(('back', 'top')) and n not in fronts])
     for n in [n for n in names if n.startswith('drawer')]:
-        def moved(dx, dz=0.0, dy=0.0):
-            s = parts[n].copy()
+        mate = n.replace('drawer', 'front')
+        def moved(dx, dz=0.0, dy=0.0, whole=False):
+            s = Part.makeCompound([parts[n], parts[mate]]) if whole and mate in parts else parts[n].copy()
             s.translate(V(dx, dy, dz))
             return s
         go = at['box_l']
         c[n] = {
-            'slides out freely, worst overlap': max(overlap(moved(go * k / 20.0), still) for k in range(21)),
+            'slides out freely, worst overlap': max(overlap(moved(go * k / 20.0, whole=True), still) for k in range(21)),
             'overlap 1 mm past the stop': overlap(moved(go + 1.0), still),
             'overlap lifted 1 mm when out': overlap(moved(go, 1.0), still), 'overlap dropped 1 mm when out': overlap(moved(go, -1.0), still),
             'overlap pushed 1 mm sideways when out': overlap(moved(go, 0, 1.0), still),
@@ -183,6 +218,11 @@ def main(sizes, out):
         s = parts[n].copy()
         s.translate(V(at['box_l'] * share, 0, 0))
         shown[n] = s
+        mate = n.replace('drawer', 'front')
+        if mate in parts:
+            q = parts[mate].copy()
+            q.translate(V(at['box_l'] * share, 0, 0))
+            shown[mate] = q
     for n, s in shown.items():
         MeshPart.meshFromShape(Shape=s, LinearDeflection=0.1, AngularDeflection=0.3).write('%s/shown_%s.stl' % (out, n.replace(',', '').replace(' ', '_')))
     with open(out + '/report.json', 'w') as f:

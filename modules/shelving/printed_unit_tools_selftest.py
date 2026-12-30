@@ -80,6 +80,11 @@ check('ONE UNIT FOR BOTH PRINTERS: every part fits, %d drawers on %d layers, eac
                                                                                                      u['foot'], all_kg, flat),
       P.against(u, both['room_mm'], 1.0, PLAN) == [] and all(F.fits(both, size) for _, size in P.parts(u).values()) and k['stands']['value'] > 1.5 and k['stands, all out']['value'] > 1.2 and u['columns'] * u['drawers'] >= 4
       and k['floor sag']['verdict'] == 'open' and [x.split(':')[0] for x in flat] == ['groove stress', 'groove shear'] and set(P.parts(u)) < set(P.PRINT_AS), P.against(u, both['room_mm'], 1.0, PLAN))
+old = P.unit(**P.ANTIQUE)
+oc, os_ = P.checks(old, 1.0, PLAN), P.sizes(old)
+check('THE OLD BOX, three by two with framed fronts, %.0f x %.0f x %.0f mm: every part of its body fits both printers, nothing held speaks against it, it stands with every drawer out (x %.1f)'
+      % (3 * os_['width'], os_['depth'], os_['height'], oc['stands, all out']['value']), P.against(old, both['room_mm'], 1.0, PLAN) == [] and old['columns'] * old['drawers'] == 6 and old['stop'] == 'fixed'
+      and F.fits(both, (os_['drawer_l'] + P.FRONT['rail_out'], os_['box_w'] + 10, os_['box_h'])) and F.fits(both, (os_['depth'] + P.FRONT['top_over'], os_['width'], old['top_t'])), P.against(old, both['room_mm'], 1.0, PLAN))
 for name, (n, size) in P.parts(u).items():
     print('  %d x %-7s %.0f x %.0f x %.0f mm' % (n, name, *size))
 for name, v in k.items():

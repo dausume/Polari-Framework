@@ -17,6 +17,10 @@ COLUMNS stand side by side (Dustin 2026-12-30: at least four drawers, on two lay
 alike, and two neighbours share one MIDDLE side as thick as two, with grooves on both faces. So every figure here is of ONE column and
 holds for each: columns do not lean on one another. `drawers` is the number of layers.
 
+GRIPS (Dustin 2026-12-30: drawers that come right out, with places on their sides to grasp and hoist them by): a slot through each side wall over
+the runner, in line with the middle of the contents, under a strap that carries the lift. grip_long, grip_high, grip_strap; all 0 = none. What
+lies higher than the slot's lower edge can fall out of it: grip_fill_mm in sizes() is how deep the drawer may be filled.
+
   loads(u)          what one full drawer weighs at most, and the forces on the unit when it is fully out
   tipping(u)        does the unit stand with that drawer out, whatever the fill, heaped to the front?
   checks(u, ...)    every stress, sag and fit, each with its verdict and figure
@@ -42,7 +46,9 @@ BREAKS_MPA = 15.0         # Waseem et al. 2020 (10.3390/polym12122962) Table 3: 
 KEYS = ('columns', 'inside_w', 'inside_d', 'inside_h', 'drawers', 'drawer_wall', 'drawer_floor', 'drawer_front', 'tail', 'flange_out',
         'flange_t', 'bearing', 'play_side', 'play_up', 'side_t', 'land_t', 'top_t', 'step', 'mouth',
         'back_t', 'back_play', 'back_rim', 'end_gap', 'foot', 'foot_lap', 'sole_t',
-        'head_d', 'head_h', 'head_rim', 'head_under')
+        'grip_long', 'grip_high', 'grip_strap', 'head_d', 'head_h', 'head_rim', 'head_under')
+GRIP_EDGE = 2.0                         # mm of wall left between a grip and the runner, and at each end
+LIFT_FACTOR = 1.25                      # static test factor for lifting gear, EU 2006/42 Annex I 4.1.2.3 (as D-mfc-1)
 STOPS = ('fixed', 'none')               # what holds a drawer when it is right out
 SIDE_PRINT = ('standing', 'lying')   # standing: the drawer's way is up on the printer, so a groove's land is loaded along the layers
 NOT_MODELLED = ('a person pulling hard, or leaning, on an open drawer', 'the steady stress with more than one drawer of a column left out for years', 'the shock when a drawer '
@@ -52,6 +58,7 @@ NOT_MODELLED = ('a person pulling hard, or leaning, on an open drawer', 'the ste
 #: the first unit (2026-12-30): for the Prusa CORE One and the Voron 0.2, M6 screws printed lying. Proposed, nothing printed yet
 FIRST = dict(columns=2, inside_w=82.4, inside_d=69, inside_h=44, drawers=2, drawer_wall=2.4, drawer_floor=4.4, drawer_front=4, tail=30, flange_out=5, flange_t=17,
              bearing=12, play_side=.4, play_up=.3, side_t=14, land_t=16, top_t=12, step=5, mouth=6, back_t=5, back_play=.4, back_rim=3, end_gap=1,
+             grip_long=0, grip_high=0, grip_strap=0,
              foot=30, foot_lap=86, sole_at=(12, 50, 78), sole_t=12, head_d=12, head_h=6.6, head_rim=1, head_under=5, side_print='standing',
              stop='fixed')
 
@@ -59,6 +66,14 @@ FIRST = dict(columns=2, inside_w=82.4, inside_d=69, inside_h=44, drawers=2, draw
 #: screws sit (x from the front face) is this layout's choice: three a side in the front sole, one in the rear sole, two in the top
 FIRST_SCREW = dict(d=6, length=18, hole_d=6.6, sink_d=12.6, slot_af=10.3, slot_h=7.8, ledge=4, reach=14, sole_screws=[[-12, 'front'], [-50, 'front'], [-78, 'front'], [-97, 'rear']],
                    top_screws=[-20, -85])
+
+#: a small old box of three by two drawers with framed fronts, after photographs (Dustin 2026-12-30: "just guess on measurements and/or adjust it to a size
+#: just large enough to where it is realistic for the printers"). Same construction as FIRST; shallower, so that the top may stand out over the fronts
+ANTIQUE = dict(FIRST, columns=3, inside_d=60)
+#: its fronts: separate plates that slide sideways onto a dovetail rail on the drawer, so that handle, label and looks can be changed (mm). The bar has the
+#: room behind it and the length that maker_kits.custom.handles asks for people, and the height a jaw closes on (20)
+FRONT = dict(plate_w=112, plate_h=46, plate_t=10, frame=13, sunk=3, mitre=0.8, rail_out=5, rail_mouth=12, rail_wide=20, rail_play=0.3, clear=32, bar_long=65, post=8, bar_t=8, bar_h=20,
+             top_over=10)
 
 
 def unit(**u):
@@ -77,7 +92,7 @@ def unit(**u):
     if bad:
         raise ValueError('unit: state exactly these sizes: %s (wrong or missing: %s)' % (', '.join(KEYS), ', '.join(bad)))
     for k, v in u.items():
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0 or (v == 0 and k != 'foot'):
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0 or (v == 0 and k not in ('foot', 'grip_long', 'grip_high', 'grip_strap')):
             raise ValueError('unit: %s must be a number above 0 (foot may be 0), got %r' % (k, v))
     if any(u[k] != int(u[k]) for k in ('drawers', 'columns')):
         raise ValueError('unit: drawers and columns are whole numbers')
@@ -85,6 +100,11 @@ def unit(**u):
         raise ValueError('unit: the flange (%g mm) does not reach past its side play (%g mm)' % (u['flange_out'], u['play_side']))
     if u['side_t'] <= u['flange_out']:
         raise ValueError('unit: the groove for a %g mm flange cuts through a %g mm side' % (u['flange_out'], u['side_t']))
+    grip = [u[k] for k in ('grip_long', 'grip_high', 'grip_strap')]
+    if any(grip) and not all(grip):
+        raise ValueError('unit: a grip has a length, a height and a strap over it, or none of them')
+    if any(grip) and (u['grip_long'] + 2 * GRIP_EDGE > u['inside_d'] or u['flange_t'] + GRIP_EDGE + u['grip_high'] + u['grip_strap'] > u['inside_h'] + u['drawer_floor'] + 1e-9):
+        raise ValueError('unit: a grip of %g x %g mm under a %g mm strap does not go into the drawer\'s side over its runner' % tuple(grip))
     if u['mouth'] >= u['tail'] - u['bearing']:
         raise ValueError('unit: the mouth of the groove (%g mm) leaves the step of a %g mm tail no way to hold it down' % (u['mouth'], u['tail']))
     if u['bearing'] > u['tail']:
@@ -102,7 +122,8 @@ def sizes(u):
     return dict(box_w=box_w, box_l=box_l, box_h=box_h, pitch=pitch, width=box_w + 2 * u['play_side'] + 2 * u['side_t'],
                 depth=box_l + u['tail'] + u['end_gap'] + u['back_t'] + u['back_play'] + u['back_rim'],
                 side_h=u['land_t'] + u['drawers'] * pitch, height=u['land_t'] + u['drawers'] * pitch + u['top_t'] + u['sole_t'],
-                drawer_l=box_l + u['tail'])
+                drawer_l=box_l + u['tail'],
+                grip_fill_mm=u['inside_h'] if u['grip_long'] == 0 else box_h - u['grip_strap'] - u['grip_high'] - u['drawer_floor'])
 
 
 def masses(u):
@@ -120,7 +141,7 @@ def masses(u):
 def loads(u):
     """One full drawer, fully out: its contents as solid steel, and what the grooves carry."""
     s = sizes(u)
-    kg = STEEL_KG_M3 * 1e-9 * u['inside_w'] * u['inside_d'] * u['inside_h']
+    kg = STEEL_KG_M3 * 1e-9 * u['inside_w'] * u['inside_d'] * s['grip_fill_mm']        # what lies higher than a side grip falls out of it
     c = u['drawer_wall'] + u['inside_d'] / 2.0                   # the middle of the contents, in front of the unit's face
     own = masses(u)['drawer']
     w, wo = kg * G, own * G
@@ -227,6 +248,12 @@ def checks(u, sag_max_mm, plan):
     held = u['stop'] == 'fixed'
     out['held when right out'] = dict(verdict='ok' if held else 'not held', value=1.0 if held else 0.0, unit='', what='a stop in the side meets the drawer\'s tail' if held
                                       else 'no stop: a drawer pulled past its tail falls, with up to %.1f kg in it' % l['contents_kg'])
+    if u['grip_long'] > 0:
+        # each strap carries half the full drawer as a beam between the slot's ends, held at neither (both on the safe side)
+        half = LIFT_FACTOR * (l['contents_n'] + l['drawer_n']) / 2.0
+        out['grip strap stress'] = dict(verdict='ruled out' if 6 * half * u['grip_long'] / 4.0 / (u['drawer_wall'] * u['grip_strap'] ** 2) >= BREAKS_MPA else 'short load',
+                                        value=6 * half * u['grip_long'] / 4.0 / (u['drawer_wall'] * u['grip_strap'] ** 2), unit='MPa',
+                                        what='strap over a side grip, the full drawer hoisted by both, %.0f N on each: minutes, not years' % half)
     if u['drawers'] > 1:
         every = tipping(u, int(u['drawers']))
         out['stands, all out'] = dict(verdict='ok' if every['stands'] else 'ruled out', value=every['margin'], unit='x', what='every drawer full and right out at once')
