@@ -41,14 +41,15 @@ def sound(sheets, bed):
 check('ALL OF IT IN %d PLATES on the Prusa CORE One, %d on the Voron 0.2, %g mm left between any two things for a robot\'s finger tips; a plain packing rule, fewer may be possible' % (len(pl), len(vo), GAP),
       sound(pl, CORE) and sound(vo, VORON) and len(pl) < len(vo), (len(pl), len(vo)))
 check('a thing too large for the printer is refused', 'does not fit' in bad(lambda: K.plates([('x', (300, 10, 10))], CORE, GAP)))
-b = K.bins(u, w, 10.0)
-for q in b:
-    print('  %-15s inside %.0f x %.0f x %.0f mm  %s' % (q['name'], *q['inside_mm'], ', '.join('%d %s' % (k, p) for p, k in q['holds'])))
-held = {}
-for q in b:
-    for p, k in q['holds']:
-        held[p] = held.get(p, 0) + k
-large = [q['name'] for q in b if not (max(q['inside_mm'][:2]) + 6 <= CORE[0] and min(q['inside_mm'][:2]) + 6 <= CORE[1])]
-check('EVERYTHING HAS ITS PLACE IN %d BINS; too long for one print on the CORE One: %s' % (len(b), ', '.join(large) or 'none'), held == {q['part']: q['count'] for q in c}, held)
+for title, unit_, screw_ in (('two by two', u, w), ('framed six-drawer', P.unit(**P.FRAMED), P.FRAMED_SCREW)):
+    b, want = K.bins(unit_, screw_, 10.0, VORON, 2.4), {q['part']: q['count'] for q in K.contents(unit_, screw_)}
+    held = {}
+    for q in b:
+        for p, k in q['holds']:
+            held[p] = held.get(p, 0) + k
+        if unit_ is u:
+            print('  %-10s %-5s %.0f x %.0f x %.0f mm  %s' % (q['name'], q['kind'], *q['outer_mm'], ', '.join('%d %s' % (k, p) for p, k in q['holds'])))
+    check('EVERYTHING HAS ITS PLACE, %s: %d bins, each one print on the CORE One and on the Voron 0.2 alike' % (title, len(b)), held == want and all(max(q['outer_mm'][:2]) <= 116 and q['outer_mm'][2] <= 115 for q in b), held)
+check('a printer too small for a bin is said', 'does not fit' in bad(lambda: K.bins(u, w, 10.0, (116, 80, 115), 2.4)))
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
