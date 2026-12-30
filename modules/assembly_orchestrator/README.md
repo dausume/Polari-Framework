@@ -67,6 +67,42 @@ record says so.
 
     PYTHONPATH=.:.. python3 -m assembly_orchestrator.ao_job_selftest
 
+## What can go wrong, and what catches it
+
+Each row is carried by a selftest (the one named); "paper" is the screen before anything moves.
+
+| What goes wrong | What notices | What follows | Selftest |
+|---|---|---|---|
+| a step the scene's rules do not allow (wrong head, station taken, arm locked) | paper; the scene again in the run | `refused on paper`; in a run the step is `refused` and what hangs on it is blocked | `ao_tools` |
+| a move faster than a joint is stated to turn | paper | refused, the shortest allowed time given | `control_arm_scene`, `ao_tools` |
+| standing with more than a joint is stated to hold at rest | paper (`standing`) | `stands_over`, by step and joint | `ao_tools`, `tool_scene_mujoco` |
+| two arms that could meet, whatever the timing | paper (`clear`, `ao_clear.may_meet`) | `may_meet`, the pair of steps named | `ao_clear` |
+| two arms after one place | shared places (`takes` / `frees`) | one waits; a ring of waits is `stuck` on paper | `ao_plan`, `ao_tools`, `ao_job` |
+| steps whose order the plan leaves open and the world decides | `races()` | named on paper | `ao_plan`, `ao_tools_random` |
+| a plan that ends with a spindle running or a place held | paper | `ends_open` | `ao_tools` |
+| the arm does not arrive | the step's own time and settle time | `not-settled`; retried if the step says so | `ao_tools` |
+| a joint jams | the arm's following-error guard | `fault` within the guard's time; the push taken off | `control_arm_scene`, `ao_tools`, `tool_scene_mujoco` |
+| the screw does not seat | the work step's stated end | `not-seated`; made safe, resumed by policy | `ao_tools`, `tool_scene_mujoco` |
+| a board reports a fault (encoder line cut), or refuses a start | the board's own words | `fault` at once | `ao_tools`, `tool_dock_board` |
+| a joint's board restarts | `not_driven` | `fault`; the plan waits for the board, makes safe, resumes by policy | `ao_tools`, `tool_scene_mujoco` |
+| a board comes up with nothing running | `not_driven` after the wait | `not made safe`, the joint named: for a person | `ao_tools` |
+| the arm carries something else than stated | `ForceWatch` while it stands | `force_mismatch` event; stop or pass by the stated policy | `ao_tools`, `tool_scene_mujoco` |
+| the twin sees something (new object, laser off its sensor) | the twin's events | stop or pass by kind, only the device it concerns | `ao_tools` |
+| the orchestrator dies | the board (host silence, cs-19); the checkpoint | the spindle stops by itself; the next orchestrator halts, makes safe and takes the job up | `ao_job`, `ao_job_random`, `control_vm_firmware` |
+| the plan was changed between two runs of a job | the checkpoint's fingerprint | refused | `ao_job` |
+| a checkpoint or a record line that does not read | `run_job`, `records` | refused / reported as torn; never guessed at | `ao_job` |
+
+Known and NOT caught (each is a decision or a piece of work, none is hidden):
+
+- **Power loss.** The paper says what falls (`falls`); nothing holds a joint whose drive unit is unpowered unless the
+  drive unit does (a brake, a gear that does not back-drive). That is econ's side and Dustin's decision.
+- **A joint drive whose host goes silent.** The spindle board stops by itself; for a joint, stopping the drive drops
+  the arm unless something holds it, so nothing is built until that is decided.
+- **The guard is on the host**, not beside the loop on the board: a host that is slow sees a jam late.
+- **A sensor that freezes while the arm stands** reads as an arm that stands. One sensor a joint cannot tell.
+- **Two orchestrators at once on one job** (the first not dead, only slow).
+- **Something in the way that the twin has not seen.** Contact is felt only as a jam (guard) or a load (ForceWatch).
+
 ## A plan carried out on a tool scene (ao-6c, `custom/ao_tools.py`)
 
 `ao_plan` knows the TOOL step kinds: `move_to` and `path` (the arm to a pose, or through poses, in a stated time and
