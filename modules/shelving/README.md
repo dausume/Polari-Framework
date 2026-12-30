@@ -84,3 +84,6 @@ holds and the front changes. The view comes from the module `ornament` (part_gre
 
 `printed_unit_kit.py`: the kit between making and assembling (Dustin 2026-12-30, two orchestrators): what it holds, how each part stands in it, the print plates and the
 bins, drawn by `custom/freecad/printed_unit_bins.py` from `solids()`; the containment they slide into is not drawn yet. `python3 -m shelving.printed_unit_kit_selftest`
+
+`plywood_drawer.py`: the same drawer folded from one flat piece of thin plywood with glued V-folds, printed runners glued on (Dustin 2026-12-30). No strength of a V-fold is held;
+`demands()` says what a test has to reach. `python3 -m shelving.plywood_drawer_selftest`
