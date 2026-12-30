@@ -439,6 +439,37 @@ check('a joint\'s least time over an angle: (30 - 10) N m on 8 + 2 kg m2 is 2 ra
       near(_mt['seconds'], 2 * (1 / 2.0) ** 0.5) and not _mt['reaches_speed_limit']
       and near(_mc['seconds'], 2.25) and _mc['reaches_speed_limit']
       and DP.move_time(30.0, None, 8.0, 1.0, 31.0, 2.0).get('refusal'), (_mt, _mc))
+
+
+def _kr(patch):
+    return dict(design='srx6-srm-axial-torque-s1', topology='t', model='m', detail='drive', status='ok',
+                conditions=dict(bus_v=36.0), dims=dict(outer_d_mm=80.0, length_over_end_turns_mm=41.0),
+                masses=dict(active_kg=1.0), rotor_inertia_kg_m2=1e-4, materials={}, winding={}, limits={}, gaps=[],
+                basis='made up for the selftest', patch=patch,
+                curve=[dict(speed_rad_s=100.0, continuous_torque_nm=0.14, current_a_peak=2.0, heat_w=10.0),
+                       dict(speed_rad_s=400.0, continuous_torque_nm=0.05, current_a_peak=2.0, heat_w=5.0)],
+                hold=dict(ok=True, hold_torque_worst_nm=0.07, hold_torque_mean_nm=0.12, current_a=2.1,
+                          copper_loss_w=12.0, hot_spot_c=100.0, limited_by='made up',
+                          basis='made up', not_modelled=[]))
+
+
+_kept = dict(alone=_kr({}), end=_kr({'gang': {'faces': 1, 'gap_mm': 8.0}}),
+             middle=_kr({'gang': {'faces': 2, 'gap_mm': 8.0}}))
+_env = DP.drive_envelope(None, hold_torque_nm=10.0, load_inertia_kg_m2=0.5, speeds_rad_s='[0.5, 2.0, 50.0]',
+                         motor_runs=_kept, gear_efficiency=1.0, knobs=json.dumps(dict(motor_counts=[1, 4])))
+_e1, _e4 = (_env.get('counts') or [{}, {}])[:2]
+check('what a joint\'s unit can do before gears are looked for: one motor holding 0.07 N m needs 1.3 x 10 / 0.07 '
+      '= 186 to 1 to hold 10 N m: at 2 rad/s (372 rad/s at the motor) its torque no longer carries the joint, and '
+      '50 rad/s is beyond its speeds; '
+      'four motors need a quarter of that reduction and speed up faster; the speeding-up is (most torque x '
+      'reduction / margin - hold) / (load + rotors x reduction squared)',
+      _env.get('ok') and near(_e1['least_reduction_to_hold'], 1.3 * 10 / 0.07)
+      and near(_e4['least_reduction_to_hold'], 1.3 * 10 / 0.28) and _e1['by_speed'][2]['reduction'] is None
+      and _e1['by_speed'][1]['reduction'] is None and _e4['by_speed'][1]['reduction'] is not None
+      and _e4['by_speed'][0]['speeding_up_rad_s2'] > _e1['by_speed'][0]['speeding_up_rad_s2'] > 0
+      and near(_e1['by_speed'][0]['speeding_up_rad_s2'],
+               (0.14 * _e1['by_speed'][0]['reduction'] / 1.3 - 10.0) / (0.5 + 1e-4 * _e1['by_speed'][0]['reduction'] ** 2))
+      and not DP.drive_envelope(None, hold_torque_nm=10.0)['ok'], str(_env)[:600])
 check('a reduction as two whole numbers: (10 + 90) / 10 twice is 100 to 1; a cord drum adds its own turns',
       DP.whole_ratio([dict(sun_teeth=10, ring_teeth=90)] * 2) == [100, 1]
       and DP.whole_ratio([dict(sun_teeth=22, ring_teeth=114), dict(sun_teeth=16, ring_teeth=56)]) == [306, 11])

@@ -472,3 +472,77 @@ def joint_move_time(manager=None, drive='', angle_rad='', load_torque_nm='', loa
                       'torque less the load; the load opposing all the way. SIMULATED motors behind the row',
                 not_modelled=['torque above the continuous figure for a short time', 'the other joints\' moves '
                               'changing the load on the way', 'jerk limits and the controller\'s lag'])
+
+
+def drive_envelope(manager=None, rule='', hold_torque_nm='', load_inertia_kg_m2='', speeds_rad_s='', motor_runs='',
+                   gear_efficiency='', knobs='', **_):
+    """analysis mech-arm-drive-envelope: what one joint's unit CAN do, before any gear set is looked for. For each
+    motor count of the rule and each top speed asked: the reduction that leaves the most speeding-up, and that
+    speeding-up, with the rule's margin kept at rest (hold_torque_nm), at the top speed (the same torque, turning)
+    and while speeding up (the unit's own rotors counted, the gears' inertia not). The quick way to see whether a
+    task's speeds and times are within reach of a motor at all, and where more motors stop helping.
+    gear_efficiency: stated by the caller (a planned unit's, or a guess named as one)."""
+    from motors.custom import motor_engine as ME
+    from motors.custom.motor_engine_card import own_conditions, _interp
+    Rl = A.row(manager, 'MechArmDrivePlanRule', rule) if rule else next(
+        (x for x in A.rows(manager, 'MechArmDrivePlanRule') if x.get('is_default')), None)
+    if Rl is None:
+        return dict(ok=False, refusal='no MechArmDrivePlanRule %r' % rule)
+    K = {k: v['default'] for k, v in A._j(Rl['parameters_json']).items()}
+    extra = A._j(knobs) if knobs else {}
+    if sorted(set(extra) - set(K)):
+        return dict(ok=False, refusal='unknown knobs %s' % sorted(set(extra) - set(K)))
+    K.update(extra)
+    need = dict(hold_torque_nm=hold_torque_nm, load_inertia_kg_m2=load_inertia_kg_m2, speeds_rad_s=speeds_rad_s,
+                gear_efficiency=gear_efficiency)
+    missing = sorted(k for k, v in need.items() if v in ('', None))
+    if missing:
+        return dict(ok=False, refusal='not stated: %s' % missing)
+    T, Jl, eff = float(hold_torque_nm), float(load_inertia_kg_m2), float(gear_efficiency)
+    speeds = [float(x) for x in A._j(speeds_rad_s)] if isinstance(speeds_rad_s, str) else list(speeds_rad_s)
+    kept = (A._j(motor_runs) if isinstance(motor_runs, str) else motor_runs) or K.get('motor_runs') or None
+    m = K['least_margin']
+    out = []
+    for n in K['motor_counts']:
+        motor, _ask, why = ME.open_gang(manager, K['motor_design'], own_conditions(K['supply_v']), n,
+                                        K['gang_cooling'], None, detail='drive', kept=kept,
+                                        stagger=K.get('gang_rotor_stagger') or 'alike')
+        if why:
+            return dict(ok=False, refusal=why)
+        hold, jr = (motor.get('hold') or {}).get('hold_torque_worst_nm'), motor.get('rotor_inertia_kg_m2')
+        if hold is None or jr is None:
+            return dict(ok=False, refusal='the motor run holds no %s' % ('answer at rest' if hold is None else
+                                                                          'rotor inertia'))
+        curve = [(p['speed_rad_s'], p['continuous_torque_nm'] or 0.0) for p in motor['curve']]
+        most = max(t for _w, t in curve)
+        r_hold = m * T / (hold * eff)                 # the least reduction that holds the joint at rest
+        row = []
+        for w in speeds:
+            best = None
+            r_top = curve[-1][0] / w                  # the most reduction the top speed allows
+            for k in range(200):
+                R = r_hold * (r_top / r_hold) ** (k / 199.0) if r_top > r_hold else None
+                if R is None:
+                    break
+                wm = w * R
+                t_w = _interp(curve, wm) if wm >= curve[0][0] else min(hold, curve[0][1])
+                if t_w * R * eff < m * T:
+                    continue
+                a = (most * R * eff / m - T) / (Jl + jr * R * R)      # speeding up from rest at the margin
+                if best is None or a > best[1]:
+                    best = (R, a)
+            row.append(dict(top_speed_rad_s=w, reduction=None if best is None else best[0],
+                            speeding_up_rad_s2=None if best is None else best[1],
+                            seconds_to_top_speed=None if best is None or best[1] <= 0 else w / best[1],
+                            why=None if best is not None else
+                            'no reduction both holds the joint at rest and reaches this speed'))
+        out.append(dict(motors=n, hold_at_rest_per_gang_nm=hold, rotor_inertia_kg_m2=jr,
+                        least_reduction_to_hold=r_hold, by_speed=row))
+    return dict(ok=True, rule=Rl['name'], motor_design=K['motor_design'], supply_v=K['supply_v'],
+                least_margin=m, hold_torque_nm=T, load_inertia_kg_m2=Jl, gear_efficiency=eff, counts=out,
+                basis='MODEL, SIMULATED motors: the gang\'s continuous curve and hold at rest through an ideal '
+                      'reduction of the stated efficiency; speeding up at the gang\'s most continuous torque from '
+                      'rest against the hold torque, with the rule\'s margin on every torque',
+                not_modelled=['the gear sets that exist near a reduction and their own inertia',
+                              'torque above the continuous figure for a short time', 'the fall of torque with '
+                              'speed while speeding up (the most continuous torque is used: the high side)'])

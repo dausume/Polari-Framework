@@ -724,6 +724,15 @@ _A = [
      'The duty of every joint from a task: rated = the most weight puts on it at any pose, at the task\'s joint '
      'speed; peak = that plus bringing the inertia it turns to that speed in the reach time. duty_for_solve[joint] '
      'goes to motors-own-drive-unit-solve as duty. STATICS + a point-mass inertia floor.'),
+    ('mech-arm-drive-envelope', 'mech_pulleys.custom.arm_drive_plan:drive_envelope',
+     {'rule': 'MechArmDrivePlanRule (default the default row)',
+      'hold_torque_nm': 'what the joint must hold at rest and carry turning',
+      'load_inertia_kg_m2': 'what the joint turns beyond its own drive',
+      'speeds_rad_s': 'JSON list of top speeds to answer for', 'gear_efficiency': 'stated by the caller',
+      'motor_runs': 'JSON {place: kept motor run}', 'knobs': 'JSON of rule knobs to change'},
+     'What one joint\'s unit can do before any gear set is looked for: per motor count and top speed, the '
+     'reduction that leaves the most speeding-up and that speeding-up, the rule\'s margin kept at rest, turning and '
+     'speeding up, the unit\'s own rotors counted. Shows where more motors stop helping.'),
     ('mech-arm-joint-move-time', 'mech_pulleys.custom.arm_drive_plan:joint_move_time',
      {'drive': 'MechArmJointDrive row', 'angle_rad': 'how far the joint turns',
       'load_torque_nm': 'the most the load puts on the joint during the move',
