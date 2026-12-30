@@ -368,6 +368,10 @@ check('a screw printed at an angle: 0 and 90 degrees are lying and standing; fro
       and yr_[45] <= yr_[90] * 1.0001 and yr_[45] < 0.2 * yr_[0], yr_)
 bf_ = PQ.printed_screw(M, d_mm=6, bed_flat='yes', file='yes', length_mm=18)
 fr_ = 2.925 - 0.6 * (2.925 - 2.3835)
+b8_ = PQ.printed_screw(M, d_mm=8, bed_flat='yes')
+check('the thin wall beside a bed flat is not counted on: an M8 recess of 5 x 6.16 on five sides breaks at 26.87 x 25 x 6.16 / 4 x 5 / 6 = '
+      '0.862 N m, so 0.43 is allowed', near(b8_['bed_flat']['recess_breaks_at_nm'], 26.87 * 25 * 6.16 / 4 * 5 / 6e3, 1e-6)
+      and near(b8_['allowed_torque_nm'], 26.87 * 25 * 6.16 / 4 * 5 / 6e3 / 2, 1e-6), b8_['allowed_torque_nm'])
 check('a bed flat on an M6 takes 0.6 of the thread depth: 2.60 mm from the axis, 2.68 wide, the core (2.38) whole; the recess takes the '
       'largest bit that leaves a wall; it is drawn closed', near(bf_['bed_flat']['from_axis_mm'], fr_, 1e-3)
       and near(bf_['bed_flat']['width_mm'], 2 * math.sqrt(2.925 ** 2 - fr_ ** 2), 1e-3) and not bf_['bed_flat']['core_cut']

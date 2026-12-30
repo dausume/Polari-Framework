@@ -193,10 +193,12 @@ def printed_screw(manager=None, d_mm='', pitch_mm='', length_mm='', engaged_mm='
         s['recess']['s'] = max(fits)
         s['recess']['depth'] = 0.7 * s['head_h']
         crush = out['figures']['crush']['mpa']
-        rec = None if crush is None else crush * s['recess']['s'] ** 2 * s['recess']['depth'] / 4.0 * 1e-3
+        # the wall between the recess and the flat is a line or two thick and would bend first: only five sides are counted
+        rec = None if crush is None else 5.0 / 6.0 * crush * s['recess']['s'] ** 2 * s['recess']['depth'] / 4.0 * 1e-3
         core = out['breaking_torque_nm']
         T_ = None if rec is None or core is None else min(rec, core) / K['margin_short']
         out.update(bed_flat=dict(from_axis_mm=far, width_mm=2 * math.sqrt(r_ ** 2 - far ** 2), core_cut=far < t_['root'] / 2.0,
+                                 wall_to_recess_mm=far - s['recess']['s'] / 2.0, sides_counted=5, recess_breaks_at_nm=rec,
                                  thread_lost_share=lost, what='one flat along head and thread: the screw lies on the bed by itself, no '
                                  'supports; its core is whole, only thread crests on that side go. The flat also shows where the layers lie'),
                    allowed_torque_nm=T_, recess=dict(s['recess'], bit='mdg-hex-%g' % s['recess']['s']))
