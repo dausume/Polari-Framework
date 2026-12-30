@@ -45,10 +45,10 @@ def judge(res, least):
     return not short and bool(margins), (min(margins) if margins else None), short
 
 
-def speed_limit(res, hold_nm, units):
+def speed_limit(res, hold_nm, units, drum=1.0):
     """the fastest the joint turns while the unit still carries the joint's hold torque without end: the motor
     curve through the reduction and the gear loss -> rad/s at the joint | None"""
-    ratio, eff = res['gearbox']['ratio'], res['gearbox'].get('efficiency') or 1.0
+    ratio, eff = res['gearbox']['ratio'] * drum, res['gearbox'].get('efficiency') or 1.0   # a cord drum's turns too
     need = hold_nm / units / ratio / eff
     fast = [p['speed_rad_s'] for p in res['motor']['curve'] if (p['continuous_torque_nm'] or 0.0) >= need]
     return max(fast) / ratio if fast else None
@@ -184,7 +184,7 @@ def one_joint(manager, solve, K, E, request, duty, kept, extra, speed_up_rad_s2=
                 mass_kg=next((x['given'] / 1000.0 for i in res['couplings']['interconnects']
                               for x in i['items'] if x['quantity'] == 'mass_g'), None),
                 electrical={k: v for k, v in (res.get('electrical') or {}).items() if k != 'basis'},
-                speed_limit_rad_s=None if hold is None else speed_limit(res, hold, E.get('units') or 1),
+                speed_limit_rad_s=None if hold is None else speed_limit(res, hold, E.get('units') or 1, drum),
                 open=[dict(interconnect=i['kind'], status=i['status'], why=i.get('why'))
                       for i in res['couplings']['interconnects']
                       if i['kind'] not in (HEAT, GEARS, DRIVER) and i['status'] != 'ok'],
@@ -276,7 +276,7 @@ def joint_drive(p, K, entry, joint, plan_name, arm):
         motors_per_unit=p['motors'], reduction_num=num // g, reduction_den=den // g, direction=None,
         hold_torque_nm=T.get('hold'), rated_torque_nm=T.get('rated'), rated_speed_rad_s=rated.get('output_speed_rad_s'),
         peak_torque_nm=T.get('peak'), peak_seconds=None,
-        speed_limit_rad_s=None if p['speed_limit_rad_s'] is None else p['speed_limit_rad_s'] / float(rho),
+        speed_limit_rad_s=p['speed_limit_rad_s'],
         reflected_inertia_kg_m2=inertia, viscous_nm_s_per_rad=None, coulomb_nm=None, backlash_rad=None,
         stiffness_nm_per_rad=None,
         command_json=json.dumps(dict(command_kind=None, command_full_scale=None, output_nm_at_full_scale=None,
