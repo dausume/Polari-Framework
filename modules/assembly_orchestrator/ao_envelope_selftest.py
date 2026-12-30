@@ -255,5 +255,17 @@ check('HOW FAR A JOINT RUNS ON AFTER A HALT at its fastest, at the least (run_on
       and 'peak above 0' in bad(lambda: EN.run_on(row, {'a': dict(speed_rad_s=1.0, hold_nm=1.0, peak_nm=0.0, inertia_kg_m2=1.0)}))
       and 'finite' in bad(lambda: EN.run_on(row, {'a': dict(speed_rad_s=1.0, hold_nm=1.0, peak_nm=float('nan'), inertia_kg_m2=1.0)})), (ro, want_a, q_))
 
+# ---- a clearance check's stray against the run-on
+ss = EN.stray_short({'a': want_a / 2.0, 'b': 0.04}, ro['run_on_rad'])                # selftest figures: half the run-on; the guard's 0.04
+ss_ok = EN.stray_short({'a': want_a, 'b': 0.04}, ro['run_on_rad'])
+check('A STRAY SMALLER THAN THE RUN-ON IS REFUTED (stray_short): joint a allowed %.4f rad of stray runs on %.4f rad after a halt, so '
+      'it is named short; allowed exactly the run-on it is not refuted (never "approved": the run-on is a lower bound); joint b, with '
+      'no run-on figure, is named not stated (%s), never passed. Refused: a stray that is not a number or below 0'
+      % (want_a / 2.0, ss['short']['a']['run_on_rad'], ss['not_stated']),
+      list(ss['short']) == ['a'] and ss['not_refuted'] == [] and ss['not_stated'] == ['b'] and not ss_ok['short'] and ss_ok['not_refuted'] == ['a']
+      and 'finite' in bad(lambda: EN.stray_short({'a': float('nan')}, ro['run_on_rad']))
+      and 'finite' in bad(lambda: EN.stray_short({'a': -0.1}, ro['run_on_rad']))
+      and 'finite' in bad(lambda: EN.stray_short({'a': None}, ro['run_on_rad'])), (ss, ss_ok))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

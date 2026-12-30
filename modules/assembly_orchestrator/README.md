@@ -261,6 +261,10 @@ ran on 0.065 / 0.024 / 0.179 / 0.005 / 0.070 / 0.004 / 0.008 rad, every drive at
 is not where it was asked: the clearance check's `stray_rad` beside a moving arm must be at least this, and nothing
 sets it from this yet (the caller states it).
 
+`stray_short(stray_rad, run_on_rad)` sets the two side by side: a joint a clearance check allows less stray than its
+run-on is named short. It can only refute a stray (the run-on is a lower bound, and the stray also has lag and the
+guard's limit to cover); a joint with no run-on figure is named, never passed. Nothing sets the stray by itself.
+
 ## Arm-alignment lasers (`custom/ao_lasers.py`)
 
 Fixed photo-sensors sit in corners of the orchestration space; a laser is mounted at a stated place on an arm. The

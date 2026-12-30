@@ -242,3 +242,27 @@ def run_on(joints, drives):
             raise ValueError("run_on: joint '%s': speed %r, inertia %r, peak %r are not finite numbers with a peak above 0" % (j, v, J, pk))
         out[j] = v * v * J / (2.0 * pk)
     return dict(run_on_rad=out, not_stated=unknown)
+
+
+def stray_short(stray_rad, run_on_rad):
+    """Is the stray a clearance check allows each joint at least what the joint runs on after a halt? stray_rad: one
+    device's {joint: rad} as ao_clear.may_meet takes it; run_on_rad: run_on(...)['run_on_rad'] for the same device.
+    The run-on is a lower bound and the stray has more to cover (lag, the guard's limit), so this can only REFUTE a
+    stray, never approve one. -> dict(short {joint: dict(stray_rad, run_on_rad)}, not_refuted [joints], not_stated
+    [joints of the stray with no run-on figure: nothing is known of them])"""
+    short, fine, unknown = {}, [], []
+    for j in sorted(stray_rad):
+        s = stray_rad[j]
+        if not _num(s) or s < 0:
+            raise ValueError("stray_short: joint '%s': a stray of %r is not a finite number, 0 or more" % (j, s))
+        r = run_on_rad.get(j)
+        if r is None:
+            unknown.append(j)
+            continue
+        if not _num(r) or r < 0:
+            raise ValueError("stray_short: joint '%s': a run-on of %r is not a finite number, 0 or more" % (j, r))
+        if s < r:
+            short[j] = dict(stray_rad=s, run_on_rad=r)
+        else:
+            fine.append(j)
+    return dict(short=short, not_refuted=fine, not_stated=unknown)
