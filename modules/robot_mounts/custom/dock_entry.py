@@ -19,6 +19,12 @@ NOSE = dict(r=7.9, tip_r=7.9, tip_h=0.0, long=11.8, lug_r=10.3, lug_deg=60.0, lu
 DOCK = dict(bore_r=8.05, mouth_r=14.45, cone_in_r=10.45, cone_deep=8.58, open_deg=72.0, open_r=10.45, ledge=3.0, outer_r=15.65, pocket=5.0)
 #: the same socket under a cone of 30 degrees that runs on to the bore, with no ledge for the nose's end to land on: isle's proposal, 2026-12-30
 STEEP = dict(mouth_r=14.05, cone_in_r=8.05, cone_deep=10.4)
+#: econ's head for that cone: above the shoulder it widens with the cone's own slope up to the lugs' circle, so that it seats in the cone. In the dock
+#: `edge_mm` is the length over which the corner from cone to bore is broken at half the cone's slope (a rounding of R mm: about 0.54 R in all)
+HEAD = dict(seat_deg=30.0, seat_r=10.3)
+#: what goes in with room to spare by the runs of 2026-12-30: the corner broken over 2.1 mm (R 4), the lugs 1 mm lower on the nose, the socket's pocket deep
+#: enough for that. 3 mm and 2 degrees at 10 N or more on an arm of 2 N/mm; 3 degrees or less push is hit and miss
+ROUNDED, LOWER = dict(STEEP, pocket=9.0, edge_mm=2.1), dict(HEAD, lug_from=4.15)
 SECTORS = 60
 
 
@@ -47,13 +53,22 @@ def _xml(NOSE, DOCK, tilt_deg, tilt_toward_deg, turn_deg, err, lateral_n_mm, til
     for i in range(SECTORS):
         a0, a1 = 2 * math.pi * i / SECTORS, 2 * math.pi * (i + 1) / SECTORS
         mid = math.degrees((a0 + a1) / 2) % 180.0
+        e = d.get('edge_mm', 0.0)
         opening = min(mid, 180.0 - mid) < d['open_deg'] / 2.0
         if opening:
             piece(a0, a1, mouth, max(d['cone_in_r'], d['open_r']), 0.0, -d['cone_deep'], d['outer_r'])
             piece(a0, a1, d['open_r'], d['open_r'], -d['cone_deep'], -low, d['outer_r'])
         else:
-            piece(a0, a1, mouth, d['cone_in_r'], 0.0, -d['cone_deep'], d['outer_r'])
-            piece(a0, a1, d['bore_r'], d['bore_r'], -d['cone_deep'], -low, d['outer_r'])
+            slope = (mouth - d['cone_in_r']) / d['cone_deep']
+            if e > 0:                                                   # three stretches: cone, broken corner, bore
+                up, down = e / 2.0, e / 2.0
+                r_up = d['cone_in_r'] + up * slope
+                piece(a0, a1, mouth, r_up, 0.0, -d['cone_deep'] + up, d['outer_r'])
+                piece(a0, a1, r_up, d['bore_r'], -d['cone_deep'] + up, -d['cone_deep'] - down, d['outer_r'])
+                piece(a0, a1, d['bore_r'], d['bore_r'], -d['cone_deep'] - down, -low, d['outer_r'])
+            else:
+                piece(a0, a1, mouth, d['cone_in_r'], 0.0, -d['cone_deep'], d['outer_r'])
+                piece(a0, a1, d['bore_r'], d['bore_r'], -d['cone_deep'], -low, d['outer_r'])
         piece(a0, a1, d['open_r'], d['open_r'], -low, -low - d['pocket'], d['outer_r'])
     lugs, tip = [], ''
     if n['tip_h'] > 0:                                                  # a cone on the nose's end
@@ -62,7 +77,16 @@ def _xml(NOSE, DOCK, tilt_deg, tilt_toward_deg, turn_deg, err, lateral_n_mm, til
             a = 2 * math.pi * j / 24
             pts += [n['tip_r'] * math.cos(a) / 1000, n['tip_r'] * math.sin(a) / 1000, 0.0, n['r'] * math.cos(a) / 1000, n['r'] * math.sin(a) / 1000, n['tip_h'] / 1000]
         mesh.append('<mesh name="tip" vertex="%s"/>' % ' '.join('%.7f' % v for v in pts))
-        tip = '<geom type="mesh" mesh="tip" class="head"/>'
+        tip += '<geom type="mesh" mesh="tip" class="head"/>'
+    if n.get('seat_deg'):                                               # the head over the shoulder
+        h = (n['seat_r'] - 8.05) / math.tan(math.radians(n['seat_deg']))
+        pts = []
+        for j in range(48):
+            a = 2 * math.pi * j / 48
+            for rad, z in ((8.05, n['long']), (n['seat_r'], n['long'] + h), (n['seat_r'], n['long'] + h + 8.0)):
+                pts += [rad * math.cos(a) / 1000, rad * math.sin(a) / 1000, z / 1000]
+        mesh.append('<mesh name="seat" vertex="%s"/>' % ' '.join('%.7f' % v for v in pts))
+        tip += '<geom type="mesh" mesh="seat" class="head"/>'
     for side in (0.0, math.pi):
         for j in range(10):                                             # each lug as thin wedges
             a0 = side + math.radians(-n['lug_deg'] / 2 + n['lug_deg'] * j / 10)
@@ -97,7 +121,7 @@ def enter(err_mm, toward_deg, tilt_deg, tilt_toward_deg, turn_deg, lateral_n_mm,
     m = mujoco.MjModel.from_xml_string(('%s' % _xml(NOSE, DOCK, tilt_deg, tilt_toward_deg, turn_deg, (err_mm * math.cos(math.radians(toward_deg)), err_mm * math.sin(math.radians(toward_deg))),
                                                     lateral_n_mm, tilt_nm_rad, push_n, friction)).replace('<mujoco>', '<mujoco><compiler angle="radian"/>'))
     d = mujoco.MjData(m)
-    needed = DOCK['cone_deep'] + DOCK['ledge'] + NOSE['long'] - NOSE['lug_from'] + 0.1      # the lugs' tops clear under the ledge
+    needed = DOCK['cone_deep'] + DOCK['ledge'] + NOSE['long'] - NOSE['lug_from'] + (0.1 if not NOSE.get('seat_deg') else -0.1)      # the lugs' tops clear under the ledge
     goal, side = needed + 0.6, 0.0
     steps = int(seconds / m.opt.timestep)
     for i in range(steps):

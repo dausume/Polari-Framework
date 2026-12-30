@@ -29,5 +29,9 @@ lean = [go(3, 3, td, k=1.0, push=5.0, dock=S)['went_in'] for td in (0, 180)]
 check('LEAN IS THE HARD PART: 3 degrees with 3 mm does not go in on a 5 N push, one way or the other', not all(lean), lean)
 turned = {t: go(0, turn=t, dock=S)['went_in'] for t in (4, 8)}
 check('TURNED on its axis 4 degrees goes in, 8 does not', turned == {4: True, 8: False}, turned)
+every = [(d, D.enter(3, d, 2, d + td, 0, 2.0, 5.0, 10.0, 0.3, dock=D.ROUNDED, nose=D.LOWER)['went_in']) for d in (0, 45, 90) for td in (0, 90, 180)]
+check('ECON\'S HEAD, corner rounded and lugs 1 mm lower: 3 mm off and leaning 2 degrees, any of nine ways, goes in on a 10 N push', all(w for _, w in every), every)
+short = D.enter(3, 0, 3, 0, 0, 2.0, 5.0, 20.0, 0.3, dock=dict(D.STEEP, pocket=9.0), nose=D.HEAD)
+check('with the lugs where they were it stops %.1f mm short of locking when it leans 3 degrees' % (short['needed_mm'] - short['depth_mm']), not short['went_in'] and short['needed_mm'] - short['depth_mm'] < 0.6, short)
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
