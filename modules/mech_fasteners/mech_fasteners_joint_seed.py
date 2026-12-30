@@ -55,8 +55,8 @@ SEED_CASES += [
            dict(hole_d=8.6), [], 'M8, a nut at either end; nuts at least 8 high (6.5 carries 21 N).', turn='yes'),
     _tslot('foot', 'front sole into the foot bars', 12, [49, 72], 8.0, 10.0, [dict(part='sole', thickness_mm=5.4, grain=_PLA)], dict(head_hole_d=12.6, head_sunk=6.6, hole_d=6.6, nut_slot=[10.3, 7.8]), [],
            'Takes the foot\'s push off the front stud. 49, not 50: two sockets of a jig need 22.9 between them.'),
-    _tslot('rail', 'rail to post, by a bar nut', 16, [15, 100], None, 10.0, [dict(part='rail above its groove', thickness_mm=7.4, grain=_PLA)], dict(head_hole_d=12.6, head_sunk=6.6, hole_d=6.6),
-           ['the sideways push of a drawer on its rail'], 'Only places the rail; the weight stands on rail and foot bar. One bar 70 long for the two screws 49 apart.', stand=90.0)]
+    _tslot('rail', 'rail to post, by a bar nut', 16, [15, 100], 1.8, 10.0, [dict(part='rail above its groove', thickness_mm=7.4, grain=_PLA)], dict(head_hole_d=12.6, head_sunk=6.6, hole_d=6.6),
+           ['nothing measured: 1.8 N is a unit 5 degrees out of level, by geometry; for a moment 70 N on one screw, isle\'s guess for a hand that pulls askew (149 held)'], 'Only places the rail; the weight stands on rail and foot bar. One bar 70 long for the two screws 49 apart.', stand=90.0)]
 
 def _slot(name, display, system, lead, **k):
     return dict(name='mslot-' + name, display_name=display, system_ref=system, lead_in_deg=lead, lies='standing', is_prior=True, provenance_id='mfn-7', source='extrusion_lattice.SYSTEMS %s, where its sources stand' % system,
@@ -64,7 +64,9 @@ def _slot(name, display, system, lead, **k):
 
 
 _P30 = dict(size_mm=30.0, opening_mm=8.0, lip_mm=2.0, depth_mm=9.0, undercut_mm=16.5, bore_mm=6.8, core_d_mm=10.0)
-SEED_SLOTS = [_slot('p30-s8', 'T-slot post 30 x 30, slot 8', 'p30-s8', 0.0, **_P30), _slot('p30-s8-v', 'V-slot post 30 x 30, slot 8', 'p30-s8', 45.0, **_P30)]
+SEED_SLOTS = [_slot('p30-s8', 'T-slot post 30 x 30, slot 8', 'p30-s8', 0.0, **_P30), _slot('p30-s8-v', 'V-slot post 30 x 30, slot 8', 'p30-s8', 45.0, **_P30),
+              dict(name='mslot-strut-41', display_name='Printed strut 41 x 41, lips 5', system_ref='', size_mm=41.0, opening_mm=22.0, lip_mm=5.0, depth_mm=36.0, undercut_mm=31.0, lead_in_deg=0.0, bore_mm=None, core_d_mm=None,
+                   lies='standing', source='isle\'s starting figures, 2026-12-30: 41 x 41, wall 5; opening 22: own choice', is_prior=True, provenance_id='mfn-7', notes='Plain lips, not turned in as on a steel strut.')]
 
 SEEDS = {'MechSlotProfile': SEED_SLOTS, 'MechThreadKind': SEED_THREAD_KINDS, 'MechJointCase': SEED_CASES}
 ANALYSES = [('mech-joint-fasteners', 'joint_choice:joint_fasteners', {

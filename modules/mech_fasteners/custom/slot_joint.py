@@ -33,8 +33,8 @@ def nut_section(p, tall):
     low = min(w, w - (tall + turn))
     if turn > 0 or tall + lip > dep - 0.2 or low < n * 0.5:
         raise ValueError('a nut %.3g mm high does not go into this slot' % tall)
-    neck = lip - 0.3
-    half = [(n, neck), (n, 0.0), (w, 0.0), (w, turn), (low, -tall)]
+    neck = min(lip - 0.3, 3.0)
+    half = [(n, neck), (n, 0.0), (w, 0.0)] + ([(w, turn), (low, -tall)] if turn > -tall else [(w, -tall)])   # a deep slot leaves the nut square
     return half + [(-x, y) for x, y in half[::-1]], w, neck
 
 
@@ -78,7 +78,11 @@ def slot_joint(manager=None, profile='', at='', size_mm='', screws='', pitch_mm=
     core = math.pi / 4.0 * t['root'] ** 2
     F = {'the screw breaks': room / (S['m'] * used(S['T'], S['W'], S['notch'], core, t['root'], 1.0, 0.0, 0.0, 0, 0, S['printed']))}
     out = dict(profile=_g(p, 'name'), at=at, size='M%gx%g' % (d, pt), materials=names, years=Y)
-    if at == 'through':
+    if at in ('through', 'end') and _f(_g(p, 'bore_mm')) is None:
+        if at == 'end':
+            return dict(ok=False, refusal='this post has no bore: a stud stands beside or inside it (at=through)')
+        out.update(fits_as_it_is=True, make='mech-stud standing free inside the post, a nut at each end, the post pressed between the parts')
+    elif at == 'through':
         need = d + 0.6
         out.update(bore_needed_mm=need, core_needed_mm=need + 4.0, fits_as_it_is=_f(_g(p, 'bore_mm')) >= need, make='mech-stud with a nut at each end; the post\'s bore opened to %.3g mm with 2 mm of wall round it' % need)
     elif at == 'end':
@@ -96,7 +100,7 @@ def slot_joint(manager=None, profile='', at='', size_mm='', screws='', pitch_mm=
     else:
         n = int(_f(screws) or 2)
         op, lip, dep, und = (float(_g(p, k)) for k in ('opening_mm', 'lip_mm', 'depth_mm', 'undercut_mm'))
-        tall = dep - lip - 0.4
+        tall = min(dep - lip - 0.4, 1.5 * d)
         pitch = _f(pitch_mm) or 6.0 * d
         long = (n - 1) * pitch + 3.5 * d
         try:
@@ -113,7 +117,8 @@ def slot_joint(manager=None, profile='', at='', size_mm='', screws='', pitch_mm=
         h = L.threaded_hole(t, tall + neck, min(each, 2.0 * w), TN, 'through')
         F.update({k: v * room / N['m'] for k, v in h['forces'].items()})
         out.update(nut=dict(long_mm=long, high_mm=tall, neck_mm=neck, across_mm=2 * w, screws=n, pitch_mm=pitch, thread_mm=tall + neck), parts=dict(nut=dict(spec=spec, quantity=1)),
-                   make='printed flat on its wide face; slid in from the post\'s end before the ends are covered')
+                   make='printed flat on its wide face; ' + ('one screw\'s nut (%.3g long) drops through the opening and is turned a quarter' % (op - 2 * SLIDE) if op - 2 * SLIDE >= 2.2 * d else 'slid in from the post\'s end before the '
+                                                                     'ends are covered'))
     F = {k: float(v) for k, v in F.items()}
     least = min(F, key=F.get)
     load = _f(load_n)
