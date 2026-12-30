@@ -38,7 +38,7 @@ SEED_CASES = [
     _case('shelf-2x2-sole-rear', 'Two by two shelf: rear sole to sides', 'printed panel shelf 2 x 2', 2, [97], 0.5, 10.0, 'no', [_SIDE]),
     _case('shelf-2x2-top', 'Two by two shelf: top to sides, lifted by the top', 'printed panel shelf 2 x 2', 4, [20, 85], 99.1, 0.0, 'yes',
           ['isle worked out no load', _SIDE], source=_LIFT, prior=True),
-    _case('shelf-old-sole-front', 'Old drawer box: front sole to sides', 'printed drawer box', 6, [12, 50, 78], 3.7, 10.0, 'no', [_SIDE],
+    _case('shelf-framed-sole-front', 'Framed six-drawer shelf: front sole to sides', 'framed six-drawer shelf', 6, [12, 50, 76], 3.7, 10.0, 'no', [_SIDE],
           notes='0.6, 2.4 and 3.7 N.')]
 
 _TS = 'isle (T-slot frame), 2026-12-30: one drawer of a column full of solid steel and left fully out, on one side only; two out for years is not allowed'
