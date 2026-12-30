@@ -37,19 +37,25 @@
       "objects/item/EngineeredItemFacetTemplate",
       "objects/item/EngineeredItemLinkRule",
       "objects/item/EngineeredItemAlias",
+      "objects/item/EngineeredItemMetric",
+      "objects/item/EngineeredItemTest",
+      "objects/item/EngineeredItemTestReading",
       "objects/item/_shared"
     ],
     "basis": [
       "engineered_items_basis"
     ],
     "seed": [
-      "engineered_items_seed"
+      "engineered_items_seed",
+      "product_tests_seed"
     ],
     "selftests": [
-      "engineered_items_selftest"
+      "engineered_items_selftest",
+      "product_tests_selftest"
     ],
     "custom": [
-      "custom/item_view"
+      "custom/item_view",
+      "custom/product_tests"
     ]
   },
   "classes": [
@@ -58,7 +64,10 @@
     "EngineeredItemDiscipline",
     "EngineeredItemFacetTemplate",
     "EngineeredItemLinkRule",
-    "EngineeredItemAlias"
+    "EngineeredItemAlias",
+    "EngineeredItemMetric",
+    "EngineeredItemTest",
+    "EngineeredItemTestReading"
   ],
   "imports": [
     [
@@ -70,6 +79,9 @@
         "EngineeredItemFacetTemplate",
         "EngineeredItemLinkRule",
         "EngineeredItemAlias",
+        "EngineeredItemMetric",
+        "EngineeredItemTest",
+        "EngineeredItemTestReading",
         "ENGINEERED_ITEMS_CLASSES"
       ]
     ],
@@ -85,7 +97,8 @@
   "derivedSeeds": false,
   "initialData": false,
   "selftests": [
-    "engineered_items_selftest"
+    "engineered_items_selftest",
+    "product_tests_selftest"
   ],
   "security": {
     "profile": "web-app",

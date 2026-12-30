@@ -884,7 +884,8 @@ FEATURE_IMPORT_BLOCKS = (
     ('engineered_items', (
         ('engineered_items.engineered_items_basis', (
             'EngineeredItem', 'EngineeredItemFacet', 'EngineeredItemDiscipline', 'EngineeredItemFacetTemplate',
-            'EngineeredItemLinkRule', 'EngineeredItemAlias', 'ENGINEERED_ITEMS_CLASSES',
+            'EngineeredItemLinkRule', 'EngineeredItemAlias', 'EngineeredItemMetric', 'EngineeredItemTest',
+            'EngineeredItemTestReading', 'ENGINEERED_ITEMS_CLASSES',
         )),
         ('engineered_items.engineered_items_seed', ('ENGINEERED_ITEMS_SEED_PAIRS',)),
     )),
