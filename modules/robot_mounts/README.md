@@ -157,6 +157,22 @@ poses, each solved from the one before so the arm goes along it as one motion or
 the driver task at three move times, long reaches of the first two joints, and a wire laid round a made-up test
 assembly.
 
+### One board at a dock, a program per head (rm-head-10)
+
+A station's engine serves several heads, so its board cannot have ONE spindle design compiled in.
+`tool_spindle_board.build_dock(dock, rest, heads, ...)` builds one firmware project for the dock: the `rest` design is
+compiled in (what the board runs with no head docked, and off after a restart), and each head's spindle design is a
+program kept in a stated slot of the board's kept library. The sensor (or encoder), the drive and the pins are the
+board's, so every head's design is held to them. `DockBoard`: `prepare()` keeps each program in its slot (sent only
+where the slot does not already hold it at that revision), `dock(head)` runs that head's program from its slot
+(nothing is written; the loop must be off), `undock()` goes back to the rest design. With no head docked a command
+is refused. After a power cut the programs are still in their slots and the board comes back off.
+
+    cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.tool_dock_board_selftest
+
+Not done: the dock's board is not yet a loop of a `ToolScene` (one board behind several heads' spindles), and the
+dock project was not built for the chip (its C is the spindle board's; only the compiled-in design differs).
+
 ### Wire routes (rm-wire-1)
 
 Dustin 2026-12-29: the wire is usually laid round the ASSEMBLY, "since the wire is usually something that is a part of

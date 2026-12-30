@@ -26,9 +26,11 @@ import math
 
 from controlspace.custom import control_device as DV  # noqa: F401  (the frames the host sends)
 from controlspace.custom import control_encoder as EN
+from controlspace.custom import control_fixed as FX
 from controlspace.custom import control_state as ST
 from controlspace.custom import control_vm_firmware as FW
 from controlspace.custom import control_vm_link as LK
+from controlspace.custom import control_vm as VM
 
 OWED = ('encoders that only give edges (A/B tracks, hall pulses): no HAL operation counts edges or captures their times yet; '
         'absolute angle encoders read as frames are built',)
@@ -46,13 +48,9 @@ def _out_limits(design):
     return float(p['out_min']), float(p['out_max'])
 
 
-def build(head, design, soc, pins, knobs, caps, sensor, drive, link, baud_op, store, encoder=None):
-    """head: tool_heads.read_head(...). design: the spindle's no-code design (tool_scene.spindle_design or a row design:
-    setpoint and measurement in rad/s, output in N m at the bit). The rest is control_vm_firmware.project's, stated by
-    the caller: sensor {value_at_zero_code, value_at_full_scale, source} in rad/s (or None with `encoder`:
-    control_vm_firmware.project's encoder binding, measure 'speed'), drive {value_at_full_duty, source} in N m at the bit.
-    -> dict(project, head, design, knobs, caps, sensor, drive, speed_lo/hi_rad_s, torque_lo/hi_nm,
-            rad_s_per_code, nm_per_duty_step, count (one count of the fixed point), not_stated [..], owed [..])."""
+def _checked(head, design, pins, sensor, drive, encoder):
+    """What build() asks of one head and its design against the board's sensor, drive and pins.
+    -> (lo, hi, t_lo, t_hi, s_lo, s_hi, full, not_stated)"""
     if head['engine_place'] == 'none':
         raise ValueError("head '%s' has no engine: there is no spindle to control" % head['name'])
     lo, hi = ST.setpoint_limits(design)
@@ -86,6 +84,25 @@ def build(head, design, soc, pins, knobs, caps, sensor, drive, link, baud_op, st
                 raise ValueError("head '%s' asks %g %s for its work; the design allows %g" % (head['name'], need, 'N m' if what == 'torque' else 'rad/s', have))
         else:
             not_stated.append("the %s head '%s' needs for its work" % (what, head['name']))
+    return lo, hi, t_lo, t_hi, s_lo, s_hi, full, not_stated
+
+
+def _too_fast(P, knobs, design_name, ticks, lo, hi):
+    e = P['encoder']
+    if max(abs(lo), abs(hi)) >= e['max_speed_rad_s'](ticks):
+        raise ValueError("encoder '%s' read every %g ms tells speeds up to %g rad/s here (half an encoder turn a period); design "
+                         "'%s' may be asked %g: a shorter period or an encoder that turns less per turn of the bit"
+                         % (e['enc']['name'], ticks * 1e3 / knobs['tick_hz'], e['max_speed_rad_s'](ticks), design_name, max(abs(lo), abs(hi))))
+
+
+def build(head, design, soc, pins, knobs, caps, sensor, drive, link, baud_op, store, encoder=None):
+    """head: tool_heads.read_head(...). design: the spindle's no-code design (tool_scene.spindle_design or a row design:
+    setpoint and measurement in rad/s, output in N m at the bit). The rest is control_vm_firmware.project's, stated by
+    the caller: sensor {value_at_zero_code, value_at_full_scale, source} in rad/s (or None with `encoder`:
+    control_vm_firmware.project's encoder binding, measure 'speed'), drive {value_at_full_duty, source} in N m at the bit.
+    -> dict(project, head, design, knobs, caps, sensor, drive, speed_lo/hi_rad_s, torque_lo/hi_nm,
+            rad_s_per_code, nm_per_duty_step, count (one count of the fixed point), not_stated [..], owed [..])."""
+    lo, hi, t_lo, t_hi, s_lo, s_hi, full, not_stated = _checked(head, design, pins, sensor, drive, encoder)
     P = FW.project(soc, pins, knobs, caps, sensor, drive, link=link, baud_op=baud_op, store=store, core=dict(design=design, at_restart='off'),
                    encoder=encoder)
     if encoder is None:
@@ -93,10 +110,7 @@ def build(head, design, soc, pins, knobs, caps, sensor, drive, link, baud_op, st
     else:
         e, ticks = P['encoder'], P['core']['ticks']
         step = e['speed_step_rad_s'](ticks)
-        if max(abs(lo), abs(hi)) >= e['max_speed_rad_s'](ticks):
-            raise ValueError("encoder '%s' read every %g ms tells speeds up to %g rad/s here (half an encoder turn a period); the "
-                             "design may be asked %g: a shorter period or an encoder that turns less per turn of the bit"
-                             % (e['enc']['name'], ticks * 1e3 / knobs['tick_hz'], e['max_speed_rad_s'](ticks), max(abs(lo), abs(hi))))
+        _too_fast(P, knobs, design['name'], ticks, lo, hi)
     return dict(project=P, head=head['name'], design=design, knobs=dict(knobs), caps=dict(caps), sensor=None if sensor is None else dict(sensor),
                 encoder=None if encoder is None else dict(encoder), drive=dict(drive),
                 speed_lo_rad_s=lo, speed_hi_rad_s=hi, torque_lo_nm=t_lo, torque_hi_nm=t_hi,
@@ -131,17 +145,18 @@ class BoardSpindle:
     `answers` keeps the board's own result by command number, as reports showed it: a report carries the LAST command's
     answer, so of two commands sent one after the other only the later is answered by number."""
 
-    def __init__(self, built, angle=None):
-        """angle: fn() -> the bit's angle now, rad; needed when the board reads an encoder (a speed says nothing to it)."""
+    def __init__(self, built, angle=None, mem=None):
+        """angle: fn() -> the bit's angle now, rad; needed when the board reads an encoder (a speed says nothing to it).
+        mem: the board's kept storage as an earlier board left it (`.dev.store.mem`): the same board after a restart."""
         P, k = built['project'], built['knobs']
         self.b, self.k = built, k
         if (built['encoder'] is not None) != (angle is not None):
             raise ValueError('BoardSpindle: give `angle` exactly when the board reads an encoder')
         self.angle = angle
-        self.dev = LK.DeviceModel(k, built['caps'], P['scale'], P['link'], store=P['store'], core=P['core'], encoder=P['encoder'])
+        self.dev = LK.DeviceModel(k, built['caps'], P['scale'], P['link'], store=P['store'], core=P['core'], encoder=P['encoder'], mem=mem)
         ln = P['link']
         self.host = LK.BoardLoop(ln['loop_name'], ln['device_id'], k['frac_bits'], built['caps'], k['tick_hz'], self._exchange,
-                                 store=P['store'], core=built['design'], name_max=ln['name_max'])
+                                 store=P['store'], core=built['design'] if built.get('rest') is None else built['rest'], name_max=ln['name_max'])
         self.bytes_per_tick = max(1, k['baud'] // 10 // k['tick_hz'])        # 8 data bits, a start and a stop bit
         self.code, self.pending, self.queue, self.ticks, self.setup_ticks = self._reads(0.0), bytearray(), False, None, 0
         self.sent, self.answers, self.codes = [], {}, []
@@ -210,3 +225,135 @@ class BoardSpindle:
     def report(self):
         """The board's latest report (None until one came)."""
         return self.host.state
+
+
+# ---------------------------------------------------------------- rm-head-10: one board at a dock, a program per head
+
+def build_dock(dock, rest, heads, soc, pins, knobs, caps, sensor, drive, link, baud_op, store, encoder=None):
+    """ONE board at a dock whose engine serves several heads (engine_place 'at-station'): every head's spindle design
+    kept in a slot of the board's kept library and run when that head docks.
+
+    dock: the dock's name. rest: the design COMPILED IN, which the board runs with no head docked and after a restart
+    (off): the caller states it, a spindle design like the others (one that holds still, say).
+    heads: [dict(head=tool_heads.read_head(...), design=its spindle design, slot=the slot it is kept in)], each slot
+    and each design name once. The sensor (or encoder), the drive and the pins are the BOARD's and so the same for
+    every head: each design is held to them as build() holds one.
+    -> dict(project, dock, rest, programs [{head, design, slot, speed_lo/hi_rad_s, torque_lo/hi_nm, rad_s_per_code,
+            bytes, stored_bytes}], knobs, caps, sensor, encoder, drive, nm_per_duty_step, count, not_stated, owed)"""
+    if not dock:
+        raise ValueError('build_dock: name the dock')
+    if not heads:
+        raise ValueError('build_dock: at least one head')
+    store = FW.store_checked(store, caps, link['name_max'])
+    names, slots = [rest['name']], []
+    for h in heads:
+        if h['head']['engine_place'] != 'at-station':
+            raise ValueError("head '%s' has its engine %s: a dock's board runs the spindle of a head whose engine is at the station"
+                             % (h['head']['name'], 'nowhere' if h['head']['engine_place'] == 'none' else h['head']['engine_place']))
+        if not isinstance(h.get('slot'), int) or isinstance(h.get('slot'), bool) or not 0 <= h['slot'] < store['slots']:
+            raise ValueError("head '%s': state its slot, 0 to %d (the board keeps %d programs; %d heads were given)"
+                             % (h['head']['name'], store['slots'] - 1, store['slots'], len(heads)))
+        if h['slot'] in slots:
+            raise ValueError("slot %d is given to two heads: a slot keeps one program" % h['slot'])
+        if h['design']['name'] in names:
+            raise ValueError("design name '%s' is used twice: the board tells its programs apart by name" % h['design']['name'])
+        if [x['head']['name'] for x in heads].count(h['head']['name']) != 1:
+            raise ValueError("head '%s' is given twice" % h['head']['name'])
+        slots.append(h['slot'])
+        names.append(h['design']['name'])
+    rest_head = dict(name="dock '%s' at rest" % dock, engine_place='at-station', need_torque_nm=0.0, need_speed_rad_s=0.0)
+    _checked(rest_head, rest, pins, sensor, drive, encoder)
+    P = FW.project(soc, pins, knobs, caps, sensor, drive, link=link, baud_op=baud_op, store=store, core=dict(design=rest, at_restart='off'),
+                   encoder=encoder)
+    programs, not_stated = [], []
+    for h in heads:
+        d = h['design']
+        lo, hi, t_lo, t_hi, s_lo, s_hi, _full, ns = _checked(h['head'], d, pins, sensor, drive, encoder)
+        not_stated += ns
+        prog = FX.compile_design(d, knobs['frac_bits'])
+        img = VM.image(prog, d['revision'] % 65536)
+        no = FW.slot_fits(store, d['name'], img)
+        if no:
+            raise ValueError("design '%s' of head '%s' cannot be kept on this board: %s" % (d['name'], h['head']['name'], no))
+        ticks = prog['period_s'] * knobs['tick_hz']
+        if abs(ticks - round(ticks)) > 1e-9 or round(ticks) < 1:
+            raise ValueError("design '%s': its period %g s is not a whole number of the board's ticks (%d Hz)" % (d['name'], prog['period_s'], knobs['tick_hz']))
+        if encoder is None:
+            step = (s_hi - s_lo) / knobs['adc_codes']
+        else:
+            step = P['encoder']['speed_step_rad_s'](int(round(ticks)))
+            _too_fast(P, knobs, d['name'], int(round(ticks)), lo, hi)
+        programs.append(dict(head=h['head']['name'], design=d, slot=h['slot'], speed_lo_rad_s=lo, speed_hi_rad_s=hi, torque_lo_nm=t_lo,
+                             torque_hi_nm=t_hi, rad_s_per_code=step, bytes=len(img)))
+    return dict(project=P, dock=dock, rest=rest, design=None, programs=programs, knobs=dict(knobs), caps=dict(caps),
+                sensor=None if sensor is None else dict(sensor), encoder=None if encoder is None else dict(encoder), drive=dict(drive),
+                nm_per_duty_step=float(drive['value_at_full_duty']) / knobs['pwm_top'], count=2.0 ** -knobs['frac_bits'],
+                not_stated=sorted(set(not_stated)), owed=list(OWED))
+
+
+class DockBoard(BoardSpindle):
+    """build_dock()'s board in a world: `advance` and `command` as BoardSpindle's, and
+
+      prepare()     the board on its rest design, off; every head's program kept in its slot (sent and stored only
+                    where the slot does not already hold it at that revision)
+      dock(head)    that head's program run from its slot: the loop must be off (a bit is not turning while a head
+                    is changed). Nothing is written on the board.
+      undock()      back onto the rest design; the loop must be off
+
+    With no head docked a command is refused here: the rest design is not a head's to command."""
+
+    def __init__(self, built, angle=None, mem=None):
+        if built.get('rest') is None:
+            raise ValueError('DockBoard: a board built by build_dock')
+        BoardSpindle.__init__(self, built, angle=angle, mem=mem)
+        self.by_head = {p['head']: p for p in built['programs']}
+        self.docked = None
+
+    def _off(self, what):
+        st = self.host.state
+        if st is not None and st.get('enable'):
+            raise ValueError("dock '%s': the spindle's loop is on; %s with the loop off" % (self.b['dock'], what))
+
+    def prepare(self):
+        """-> dict(kept: the heads whose program had to be sent and stored now, ticks: board ticks used)"""
+        self.host.use_core()
+        sent = []
+        for p in self.b['programs']:
+            k = self.host.kept(p['slot'])
+            if k['state'] != 'kept' or (k['design'], k['design_rev']) != (p['design']['name'], p['design']['revision'] % 65536):
+                self.host.keep(p['design'], p['slot'])
+                sent.append(p['head'])
+        return dict(kept=sent, ticks=self.setup_ticks)
+
+    def dock(self, head):
+        if head not in self.by_head:
+            raise ValueError("dock '%s' keeps no program for head '%s' (it has: %s)" % (self.b['dock'], head, ', '.join(sorted(self.by_head))))
+        if self.docked is not None:
+            raise ValueError("dock '%s' holds head '%s': undock it first" % (self.b['dock'], self.docked))
+        self._off('a head is docked')
+        p = self.by_head[head]
+        self.host.use_core()
+        self.host.select(p['slot'], p['design'])
+        self.host.use_program(p['design'])
+        self.docked = head
+        return dict(head=head, slot=p['slot'], design=p['design']['name'])
+
+    def undock(self):
+        if self.docked is None:
+            raise ValueError("dock '%s' holds no head" % self.b['dock'])
+        self._off('a head is taken off')
+        self.host.use_core()
+        head, self.docked = self.docked, None
+        return dict(head=head)
+
+    def command(self, setpoint=None, enable=None):
+        if self.docked is None:
+            return "no head is docked at '%s': there is no spindle to command" % self.b['dock']
+        self.queue = True
+        try:
+            self.sent.append(self.host.command(setpoint=setpoint, enable=enable))
+        except ValueError as exc:
+            return str(exc)
+        finally:
+            self.queue = False
+        return 'applied'
