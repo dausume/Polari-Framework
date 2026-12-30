@@ -149,16 +149,22 @@ def sizes(u):
                 grip_fill_mm=u['inside_h'] if u['grip_long'] == 0 else box_h - u['grip_strap'] - u['grip_high'] - u['drawer_floor'])
 
 
-def masses(u):
-    """kg of plastic, plates taken solid and grooves not subtracted from the sides (flange volume is about what they lose)."""
+def masses(u, share=None):
+    """share: {part: what is left of its solid weight when it is printed with a hollow fill}, by the slicer; a part not named is solid. The unit's own weight is what keeps it
+    from tipping (tipping()), so a hollow fill is never only a question of strength. kg of plastic, plates taken solid and grooves not subtracted from the sides (flange volume is about what they lose)."""
     s, k = sizes(u), PLA_KG_M3 * 1e-9
     drawer = k * (s['box_w'] * s['box_l'] * u['drawer_floor'] + 2 * u['drawer_wall'] * u['inside_h'] * s['drawer_l']
                   + s['box_w'] * u['inside_h'] * (u['drawer_front'] + u['drawer_wall']) + u['fin_t'] * u['fin_h'] * u['tail'])
     side_h = s['side_h']
-    return dict(drawer=drawer, sides=2 * k * u['side_t'] * side_h * s['depth'], top=k * s['width'] * s['depth'] * u['top_t'],
+    out = dict(drawer=drawer, sides=2 * k * u['side_t'] * side_h * s['depth'], top=k * s['width'] * s['depth'] * u['top_t'],
                 front_sole=k * s['width'] * (u['foot'] + u['foot_lap']) * u['sole_t'],
                 rear_sole=k * s['width'] * (s['depth'] - u['foot_lap']) * u['sole_t'],
                 back=k * u['back_t'] * (s['box_w'] + 2 * u['flange_out']) * side_h)
+    for part, left in (share or {}).items():
+        if part not in out or not 0 < left <= 1:
+            raise ValueError("masses: share names a part of %s and a number above 0, up to 1; got %s: %s" % (', '.join(out), part, left))
+        out[part] *= left
+    return out
 
 
 def loads(u):
@@ -179,13 +185,13 @@ def loads(u):
     return dict(contents_kg=kg, contents_n=w, drawer_n=wo, centre_mm=c, moment_nmm=moment, rear_n=rear, front_n=rear + w + wo)
 
 
-def tipping(u, out_at_once):
+def tipping(u, out_at_once, share=None):
     """About the front edge of the foot, `out_at_once` drawers of a column full and right out, its others empty and shut. The contents may lie heaped to the front: with a
     share f of the drawer filled from the front, the pull forward is f * (reach - f*d/2 - foot), worst at f = (reach - foot)/d.
     -> dict(need_kg_mm, have_kg_mm, stands, margin, worst_fill, foot_for_any_weight: a foot this long stands with no help)"""
     if out_at_once not in range(1, int(u['drawers']) + 1):
         raise ValueError('tipping: out_at_once is 1 to %d drawers of a column' % u['drawers'])
-    s, m, l = sizes(u), masses(u), loads(u)
+    s, m, l = sizes(u), masses(u, share), loads(u)
     d, foot = u['inside_d'], u['foot']
     reach = u['drawer_wall'] + d                                  # the far end of the contents
     f = min(1.0, max(0.0, (reach - foot) / d))

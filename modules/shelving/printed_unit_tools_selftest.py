@@ -84,6 +84,11 @@ need = float(k['floor sag']['what'].split('must be ')[1].split(' MPa')[0])
 quick = P.checks(u, P.sag_limit(u), dict(PLAN, e_long_mpa=2300.0))['floor sag']
 check('A FULL FLOOR MAY SAG %.1f mm, the air to the drawer below; new, at the lowest modulus held (2300 MPa, Prusament), it sags %.2f; after long load the modulus must still be %.0f MPa, '
       'which nobody has measured: open' % (P.sag_limit(u), quick['value'], need), abs(P.sag_limit(u) - 0.6) < 1e-9 and quick['verdict'] == 'ok' and k['floor sag']['verdict'] == 'open' and 400 < need < 600, (need, quick))
+solid4 = u['columns'] * (m['sides'] + m['top'] + m['front_sole'])
+left = 1.0 - 1.2 / solid4                                       # econ 2026-12-30: sides, middle, tops and front soles sliced at 20 % fill come out about 1.2 kg lighter in all
+light = {n: P.tipping(u, 2, dict.fromkeys(parts, left))['margin'] for n, parts in (('all four', ('sides', 'top', 'front_sole')), ('sides and tops', ('sides', 'top')), ('tops', ('top',)))}
+check('A HOLLOW FILL MAKES IT TIP: at 20 %% fill in sides, middle, tops and front soles it no longer stands with both full drawers of a column out (%.2f, solid %.2f); sides and tops %.2f; tops alone %.2f'
+      % (light['all four'], P.tipping(u, 2)['margin'], light['sides and tops'], light['tops']), light['all four'] < 1 and light['sides and tops'] < 1 < light['tops'] < P.tipping(u, 2)['margin'] and P.tipping(u, 2, {}) == P.tipping(u, 2), light)
 old = P.unit(**P.FRAMED)
 oc, os_ = P.checks(old, P.sag_limit(old), PLAN), P.sizes(old)
 check('THE FRAMED SHELF, three by two with framed fronts, %.0f x %.0f x %.0f mm: every part of its body fits both printers, nothing held speaks against it, it stands with every drawer out (x %.1f)'
