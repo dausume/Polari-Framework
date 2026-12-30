@@ -84,7 +84,8 @@
    "controlspace_rows_selftest",
    "controlspace_selftest",
    "control_regions_selftest",
-   "control_regions_mujoco_selftest"
+   "control_regions_mujoco_selftest",
+   "control_encoder_selftest"
   ],
   "custom": [
    "custom/control_actions",
@@ -100,6 +101,7 @@
    "custom/control_gateway",
    "custom/control_linearize",
    "custom/control_regions",
+   "custom/control_encoder",
    "custom/control_shared",
    "custom/control_sim",
    "custom/control_srm",
