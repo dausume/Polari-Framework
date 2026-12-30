@@ -48,5 +48,27 @@ check('IT FITS THE UNIT: the head is the one planned; the end stands %.1f mm pas
       'flats and %.2f mm in height' % (top - nut_top, u['sole_t'] + w['reach'] - top, w['slot_af'] - f['nut_af'], w['slot_h'] - f['nut_h']),
       (f['head_d'], f['head_h']) == (u['head_d'], u['head_h']) and top - nut_top > 0.5 and u['sole_t'] + w['reach'] > top + 0.5 and w['slot_af'] > f['nut_af']
       and w['slot_h'] > f['nut_h'] and w['hole_d'] > f['screw_major'], (top, nut_top))
+shapes = {}
+for name, g in S.SIZES.items():
+    a_, b_ = S.mesh(S.screw(g, 3 * g['d'], 120, 0.1), False), S.mesh(S.nut(g, 120, 0.1), True)
+    shapes[name] = (S.open_edges(a_), S.open_edges(b_), S.volume(a_), S.volume(b_), a_[..., 2].min(), a_[..., 2].max())
+check('EVERY SIZE HELD (%s) gives a closed screw and nut; the M6 is econ\'s to the hundredth (major 5.85 and 6.15, minor 4.767 and 5.067, mouth 6.55, corners 11.55)' % ', '.join(S.SIZES),
+      all(v[0] == v[1] == 0 and v[2] > 0 and v[3] > 0 and abs(v[4] + S.SIZES[k]['head_h']) < 1e-9 and abs(v[5] - 3 * S.SIZES[k]['d']) < 1e-9 for k, v in shapes.items())
+      and [round(x, 3) for x in (f['screw_major'], f['nut_major'], f['screw_major'] - 2 * f['depth'], f['nut_major'] - 2 * f['depth'], f['nut_mouth_d'], f['nut_corner_d'])]
+      == [5.85, 6.15, 4.767, 5.067, 6.55, 11.55], shapes)
+# econ's table of 2026-12-30: steady pull for 10 years at 30 C, planning figures with a margin of 2
+N = {('M6', 'lying'): 21.0, ('M6', 'standing'): 6.0, ('M8', 'lying'): 39.0, ('M8', 'standing'): 11.0}
+small = S.choose(dict(pull_n=4.1, print='standing', nut_room_mm=14, wall_mm=3.5, head_room_mm=15, sink_mm=7), N, 0.75)
+large = dict(pull_n=7.0, print='standing', nut_room_mm=30, wall_mm=4, head_room_mm=30, sink_mm=20)
+big, more = S.choose(large, N, 0.75), S.choose(dict(large, pull_n=25.0, print='lying'), N, 0.75)
+words = {k: {n: v['verdict'] for n, v in d.items()} for k, d in (('small shelf', small), ('thick plates, 7 N', big), ('thick plates, 25 N lying', more))}
+try:
+    S.size(10, 1.5, 0.3, 11, 12, 20, 11)
+    thin = False
+except ValueError:
+    thin = True
+check('WHICH SIZE FOR WHICH JOINT: %s. M10 and M12 fit thick plates but stay not known: no strength figure is held for them. A nut without a wall is refused' % words,
+      words == {'small shelf': dict(M6='serves', M8='does not', M10='does not', M12='does not'), 'thick plates, 7 N': dict(M6='does not', M8='serves', M10='not known', M12='not known'),
+                'thick plates, 25 N lying': dict(M6='does not', M8='serves', M10='not known', M12='not known')} and thin, (small, big, more))
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

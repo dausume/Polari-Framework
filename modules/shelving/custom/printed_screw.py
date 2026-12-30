@@ -1,10 +1,12 @@
 """
 @module shelving.custom.printed_screw
 
-The printed screw and its nut as closed surfaces, from stated figures (econ's M6 x 1 for printed PLA, 2026-12-30: M6). Every
+The printed screw and its nut as closed surfaces, in any size (M6 to M12 held; Dustin 2026-12-30: M8 and
+larger too, "if they could prove to be useful per scenario"). Every
 cross-section of both is star-shaped about the axis, so each surface is one grid of rings (the same angles in every ring) and is closed
 by construction; no solid modeller is needed.
 
+  size(...)   the figures of one size    choose(...)   which sizes serve a joint: do they fit, and do they carry its steady pull?
   screw(f, length, n, dz) / nut(f, n, dz)   -> [rings]    mesh(rings, hollow) -> triangles (m, 3, 3)
   volume(tri), open_edges(tri), write_stl(tri, path)
 
@@ -16,9 +18,50 @@ import struct
 
 import numpy as np
 
-#: M6 x 1 printed: screw major 5.85, nut major 6.15 (0.3 mm on the diameter); depth 0.541; crest flat 0.125, root flat 0.25
-M6 = dict(pitch=1.0, screw_major=5.85, nut_major=6.15, depth=0.5415, crest=0.125, head_d=12.0, head_h=6.6, head_chamfer=0.6, recess_af=6.0,
-          recess_h=3.0, fade=1.0, nut_af=10.0, nut_h=7.5, nut_mouth_d=6.55, nut_corner_d=11.55, nut_chamfer=0.75)
+#: ISO 261 coarse pitches
+COARSE = {6: 1.0, 8: 1.25, 10: 1.5, 12: 1.75, 16: 2.0, 20: 2.5}
+
+
+def size(d, pitch, gap, nut_af, nut_h, head_d, head_h):
+    """The figures of one printed size. gap: the play on the diameter between screw and nut, half on each. The rest follows econ's
+    M6 by proportion: the ISO 60 degree profile (crest flat P/8, root flat P/4, depth 0.5413 P), a hexagon recess d across and d/2 deep."""
+    v = dict(d=d, pitch=pitch, gap=gap, nut_af=nut_af, nut_h=nut_h, head_d=head_d, head_h=head_h)
+    if any(isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) or x <= 0 for x in v.values()):
+        raise ValueError('size: every figure is a number above 0 (%s)' % v)
+    if nut_af <= d + gap + 0.4 * pitch + 1 or head_d <= d * 2 / math.sqrt(3) + 1 or head_h <= d / 2.0:
+        raise ValueError('size: M%g leaves no wall in a %g mm nut or a %g x %g mm head' % (d, nut_af, head_d, head_h))
+    return dict(d=float(d), pitch=pitch, screw_major=d - gap / 2.0, nut_major=d + gap / 2.0, depth=0.5413 * pitch, crest=pitch / 8.0, head_d=head_d, head_h=head_h,
+                head_chamfer=0.1 * d, recess_af=float(d), recess_h=d / 2.0, fade=pitch, nut_af=nut_af, nut_h=nut_h, nut_mouth_d=d + gap / 2.0 + 0.4 * pitch,
+                nut_corner_d=1.155 * nut_af, nut_chamfer=d / 8.0)
+
+
+#: econ's figures, 2026-12-30: head 2 d x 1.1 d, 0.3 mm of play, nut 10 x 7.5 for M6 and 16 x 10 for M8
+M6, M8 = size(6, 1.0, 0.3, 10.0, 7.5, 12.0, 6.6), size(8, 1.25, 0.3, 16.0, 10.0, 16.0, 8.8)
+#: the same rules carried on; the nuts' widths are ISO 4032's, their height 1.25 d as econ's two. PROPOSED: no strength figure is held for them
+M10, M12 = size(10, 1.5, 0.3, 16.0, 12.5, 20.0, 11.0), size(12, 1.75, 0.3, 18.0, 15.0, 24.0, 13.2)
+SIZES = {'M6': M6, 'M8': M8, 'M10': M10, 'M12': M12}
+
+
+def choose(joint, steady_n, use):
+    """Which sizes serve ONE joint? joint: dict(pull_n: steady pull on one screw; print: how the screw is printed; nut_room_mm: thickness the
+    nut lies in; wall_mm: plastic to leave on its thin side, the other side open; head_room_mm: widest head; sink_mm: deepest head).
+    steady_n: {(size, print): steady pull one screw may carry}. use: the share of it that may be taken.
+    -> {size: dict(verdict 'serves' | 'does not' | 'not known', why [words], used)}; the smallest that serves is the first to take."""
+    if set(joint) != {'pull_n', 'print', 'nut_room_mm', 'wall_mm', 'head_room_mm', 'sink_mm'} or not joint['pull_n'] >= 0 or not 0 < use <= 1:
+        raise ValueError('choose: state pull_n, print, nut_room_mm, wall_mm, head_room_mm and sink_mm, and a use above 0 up to 1')
+    out = {}
+    for name, f in SIZES.items():
+        why = []
+        if f['nut_af'] + joint['wall_mm'] > joint['nut_room_mm'] + 1e-9:
+            why.append('a %g mm nut and %g mm of wall need more than %g mm' % (f['nut_af'], joint['wall_mm'], joint['nut_room_mm']))
+        if f['head_d'] > joint['head_room_mm'] + 1e-9 or f['head_h'] > joint['sink_mm'] + 1e-9:
+            why.append('a %g x %g mm head does not go into %g x %g mm' % (f['head_d'], f['head_h'], joint['head_room_mm'], joint['sink_mm']))
+        n = steady_n.get((name, joint['print']))
+        if n is not None and joint['pull_n'] > n * use * (1 + 1e-9):
+            why.append('%.1f N on a screw allowed %.1f N' % (joint['pull_n'], n * use))
+        out[name] = dict(verdict='does not' if why else 'not known' if n is None else 'serves', used=None if n is None else joint['pull_n'] / n,
+                         why=why or (['no steady pull is held for %s printed %s' % (name, joint['print'])] if n is None else []))
+    return out
 
 
 def _angles(n):
