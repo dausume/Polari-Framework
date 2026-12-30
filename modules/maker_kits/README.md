@@ -45,3 +45,8 @@ The boxes, grids and bins are shelving's own rows (`ShelvingDesign`, `ShelvingGr
 ## Selftest
 
     PYTHONPATH=.:modules python3 -m maker_kits.maker_kits_selftest
+
+## Handles: people, robots or both (`custom/handles.py`)
+
+Dustin 2026-12-30. `who(handle, pull_n)` judges a handle for a person's fingers (MIL-STD-1472F), for accessible use (2010 ADA 309.4: no pinching) and for each
+arm in `kit_handlers.HANDLERS`; what a maker does not state is `unknown`, never yes. `python3 -m maker_kits.handles_selftest`

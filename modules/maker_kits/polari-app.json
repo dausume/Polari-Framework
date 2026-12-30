@@ -50,10 +50,12 @@
    "maker_kits_seed"
   ],
   "selftests": [
+   "handles_selftest",
    "maker_kits_selftest"
   ],
   "custom": [
    "custom/kit_derive",
+   "custom/handles",
    "custom/kit_handlers"
   ],
   "page": [
