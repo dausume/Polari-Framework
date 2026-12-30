@@ -86,5 +86,8 @@ ANALYSES = [('mech-joint-fasteners', 'joint_choice:joint_fasteners', {
     ('mech-slot-joint', 'slot_joint:slot_joint', {'profile': 'MechSlotProfile', 'at': 'slot (default): a bar nut in the slot | end: a screw into the post\'s bore | through: a stud right through it, a nut at either end', 'size_mm': 'screw size', 'screws': 'screws in one bar nut (2)',
      'pitch_mm': 'between them', 'engaged_mm': 'end: how deep the screw goes in', 'post': 'MechMaterialGrain of the post', 'nut': 'of the nut (blank = printed PLA)', 'screw': 'of the screw (blank = the nut\'s)', 'load_n': 'pull on one '
      'screw (optional)', 'years': 'how long', 'rule': 'MechPrintedScrewRule'}, 'What a screw holds in a slotted post: the lips, the nut, its thread, the screw; or the thread cut in the post\'s end. With the nut as a solid.'),
+    ('mech-nut-block', 'slot_joint:nut_block', {'size_mm': 'screw size', 'nut_flats_mm': 'of the nut (blank = the printed one\'s)', 'nut_high_mm': 'of the nut', 'floor_mm': 'under the nut', 'wide_mm': 'of the block', 'long_mm': 'of the block',
+     'nut_grain': 'MechMaterialGrain of the block (blank = printed PLA)', 'load_n': 'pull (optional)', 'years': 'how long', 'rule': 'MechPrintedScrewRule'}, 'A block that holds a nut behind a thin wall, such as a slotted angle\'s leg: '
+     'drawn, and what it holds.'),
     ('mech-holder', 'holder_solid:holder', {'holder': 'MechBitHolder', 'shank': 'MechBitShank it is drawn for (blank = the first that goes in)'}, 'The device that holds a bit, drawn as solids for the CAD worker after its row: '
      'sockets, ball lock, collet with its nut and seat, set-screw holder, keyed hub.')]

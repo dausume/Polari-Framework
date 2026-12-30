@@ -129,3 +129,30 @@ def slot_joint(manager=None, profile='', at='', size_mm='', screws='', pitch_mm=
                basis='MODEL: lips as cantilevers, the nut as a beam, thread shear and a thick ring; margin %g and room %g taken off' % (S['m'], room),
                not_modelled=['the nut turning in the slot', 'the screw as a lever', 'a chain of screws sharing unevenly'])
     return out
+
+
+def nut_block(manager=None, size_mm='', nut_flats_mm='', nut_high_mm='', floor_mm='', wide_mm='', long_mm='', nut_grain='', load_n='', years='', rule='', **_):
+    """analysis mech-nut-block: a block that holds a nut behind a thin wall (a slotted angle's leg), so that nobody has to hold it. The nut lies in from the back
+    and presses on the block's floor, the floor on the wall. mm; the wall side is z = 0"""
+    K, why = _rule(manager, rule)
+    d, Y = _f(size_mm), _f(years) or 0.0
+    if why or d not in COARSE:
+        return dict(ok=False, refusal=why or 'size_mm one of %s' % ', '.join('%g' % x for x in COARSE))
+    G, why = ready(manager, row(manager, 'MechMaterialGrain', nut_grain or 'mgr-pla-printed'), K, Y) if row(manager, 'MechMaterialGrain', nut_grain or 'mgr-pla-printed') is not None else (None, 'no MechMaterialGrain %r' % nut_grain)
+    if why:
+        return dict(ok=False, refusal=why)
+    s, h = _f(nut_flats_mm) or K['nut_flats_of_size'] * d, _f(nut_high_mm) or K['nut_height_of_size'] * d
+    fl, play = _f(floor_mm) or max(2.0, 0.42 * d), 0.3
+    w, L_ = _f(wide_mm) or s + play + 5.4, _f(long_mm) or 3.0 * s
+    corner = (s + play) / math.sqrt(3.0)
+    if w - s - play < 2.4 or L_ - 2 * corner < 2.4:
+        return dict(ok=False, refusal='less than 1.2 mm of wall round the nut: a block of %.3g x %.3g is too small for a nut %.3g across' % (w, L_, s))
+    hexa = dict(kind='prism', points=[[round(corner * math.cos(math.radians(30 + 60 * i)), 5), round(corner * math.sin(math.radians(30 + 60 * i)), 5)] for i in range(6)], z0=round(fl, 5), h=round(h + 1.0, 5))
+    spec = dict(kind='cut', base=dict(kind='box', origin=[-w / 2.0, -L_ / 2.0, 0.0], size=[w, L_, fl + h]), tool=dict(kind='fuse', base=hexa, tool=dict(kind='cylinder', r=(d + 0.6) / 2.0, h=fl + 2.0, origin=[0, 0, -1.0])))
+    room, T = K['use_at_most'], G['T']
+    F = {'the nut punches through the floor': T['shear_between'] * math.pi * s * fl * room / G['m'],
+         'the floor is pressed flat': T['layers'] * (0.866 * s * s - math.pi / 4.0 * (d + 0.6) ** 2) * room / G['m']}
+    F = {k: float(v) for k, v in F.items()}
+    least, load = min(F, key=F.get), _f(load_n)
+    return dict(ok=True, size='M%g' % d, box_mm=[w, L_, fl + h], floor_mm=fl, nut=dict(flats_mm=s, high_mm=h, play_mm=play), parts=dict(block=dict(spec=spec, quantity=1)), holds_n=F[least], gives_way_first=least, ways=F, load_n=load,
+                enough=None if load is None else load <= F[least], years=Y, make='printed on its wall side, no supports', basis='MODEL: punching round the nut and pressing under it; the lowest pull strength stands for pressing')

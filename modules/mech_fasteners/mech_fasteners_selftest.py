@@ -453,7 +453,7 @@ def _call(ref_):
 check('every analysis (%d) resolves and takes the inputs it lists' % len(S.SEED_ANALYSES), all(
     set(json.loads(a_['params_json'])) <= set(inspect.signature(_call(a_['callable_ref'])).parameters)
     | (set(F._SAY) | {'material_ref', 'material_condition'} if a_['name'] == 'mech-bit-holder-check' else set())
-    for a_ in S.SEED_ANALYSES) and len(S.SEED_ANALYSES) == len(S.SEED_SOLUTIONS) == 20)
+    for a_ in S.SEED_ANALYSES) and len(S.SEED_ANALYSES) == len(S.SEED_SOLUTIONS) == 21)
 pr_ = PL.print_strategies(M)
 ps_ = pr_['strategies']
 check('strategies: the ones to use come first, every one with its source; what a patent may stand on is never offered, only named',
@@ -528,6 +528,9 @@ check('an M8 screwed into the end of a printed post pulls it layer from layer, s
 su_ = sj_(profile='mslot-strut-41', size_mm=8, screws=1, years=10)
 check('a printed strut\'s 5 mm lips hold several times the slot\'s 2 mm, its nut drops in; it has no bore, so a stud stands free inside', su_['ok'] and su_['ways']['the lips bend'] > 4 * yr_['ways']['the lips bend'] and 'drops' in su_[
     'make'] and not sj_(profile='mslot-strut-41', at='end', size_mm=8)['ok'] and sj_(profile='mslot-strut-41', at='through', size_mm=8, years=10, load_n=24)['enough'], su_)
+nb1_ = SJ.nut_block(M, size_mm=6, nut_flats_mm=10, nut_high_mm=7.5, floor_mm=2.5, wide_mm=16, long_mm=30, years=10, load_n=15)
+check('the angle\'s nut block, 16 x 30 x 10, holds a rail screw\'s nut for ten years; one too small for its nut is refused', nb1_['ok'] and nb1_['box_mm'] == [16, 30, 10.0] and nb1_['enough'] and not SJ.nut_block(M, size_mm=6, nut_flats_mm=10,
+      wide_mm=11)['ok'], nb1_)
 check('refused: M6 in a bore for M8, no such profile, a wooden slotted post, PETG for years', not any(r_['ok'] for r_ in (sj_(at='end', size_mm=6), sj_(profile='x'), sj_(post='mgr-yellow-birch'), sj_(post='mgr-petg-printed', years=5))))
 from mech_fasteners.custom import holder_solid as HD, stud_pin as SD
 sd_ = SD.stud(M, d_mm=8, length_mm=60, file='yes', bed_flat='no')
@@ -568,6 +571,8 @@ else:
         z0_ = nb_['post']['bbox_mm'][2]
         w_('place', bodies={'post': dict(key='post', pos=[0, 0, 0], rot=[[1, 0, 0], [0, 1, 0], [0, 0, 1]]), **{k_: dict(key='nutbar', pos=[0, 13 + y_, z0_ + 57], rot=[[1, 0, 0], [0, 1, 0], [0, 0, 1]]) for k_, y_ in (
             ('nin', -0.05), ('nup', 0.3))}})
+        nk_ = w_('build', specs=dict(nk=nb1_['parts']['block']['spec']), cache_dir=tempfile.mkdtemp())['nk']
+        check('that block is one valid solid with its pocket', nk_['valid'] and nk_['solids'] == 1 and nk_['volume_mm3'] < 16 * 30 * 10 - 600, nk_)
         in_, up_ = (w_('pairs', pairs=[['post', k_]])[0]['common_mm3'] for k_ in ('nin', 'nup'))
         check('the bar nut lies free in the real slot and is stopped by its lips', nb_['nutbar']['valid'] and nb_['nutbar']['solids'] == 1 and in_ < 0.01 and up_ > 50, (nb_['post']['bbox_mm'], in_, up_))
         sp_ = {'%s--%s' % (n_, k_): v_['spec'] for n_, r_ in hd_.items() if r_['ok'] for k_, v_ in r_['parts'].items()}
