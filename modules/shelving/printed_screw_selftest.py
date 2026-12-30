@@ -82,5 +82,22 @@ check('WHICH SIZE FOR WHICH JOINT: %s. Tilted 45 degrees no size serves the smal
       {k: [n for n, v in d.items() if v == 'serves'] for k, d in words.items()} == {'small shelf': ['M6'], 'small shelf, tilted 45': [], 'thick plates, 5 N standing': ['M8', 'M10', 'M12'],
                                                                                     'thick plates, 25 N lying': ['M8', 'M10', 'M12']} and thin
       and S.choose(dict(large, pull_n=1.0, print='on its head'), N, 0.75)['M8']['verdict'] == 'not known', words)
+r = {k: S.as_printed('M6', 'lying', k) for k in (True, False, 2.7)}
+wide = S.as_printed('M6', 'lying', True, gap=0.4)
+
+
+def refused(*a, **k):
+    try:
+        S.as_printed(*a, **k)
+    except ValueError:
+        return True
+    return False
+
+
+check('THE FLAT IS A CHOICE: on (%.2f mm from the axis), off, or at a plane of one\'s own (2.70); the settled planes are 0.6 of the thread\'s depth in; refused on a standing or tilted screw, in the '
+      'core and past the crests. The gap is one too: 0.4 changes the nut alone' % r[True]['flat_at'], r[True]['flat_at'] == 2.6 and 'flat_at' not in r[False] and r[2.7]['flat_at'] == 2.7
+      and all(abs(S.FLAT[k][0] - (g['screw_major'] / 2 - 0.6 * g['depth'])) < 0.006 for k, g in S.SIZES.items()) and all(S.open_edges(S.mesh(S.screw(v, 18, 120, 0.1), False)) == 0 for v in r.values())
+      and refused('M6', 'standing', True) and refused('M6', 'tilted 30', 2.6) and refused('M6', 'lying', 2.3) and refused('M6', 'lying', 3.0) and refused('M6', 'lying', True, gap=0)
+      and abs(wide['nut_major'] - wide['screw_major'] - 0.4) < 1e-9 and wide['screw_major'] == S.M6['screw_major'] and S.open_edges(S.mesh(S.nut(wide, 120, 0.1), True)) == 0, r)
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

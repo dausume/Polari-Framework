@@ -85,6 +85,31 @@ def choose(joint, steady_n, use):
     return out
 
 
+def as_printed(name, how, flat, gap=None):
+    """One size as it is to be printed, every choice open (Dustin 2026-12-30: use the flat-sided screw, "make sure that option is configurable in the
+    generator"). how: 'lying' | 'tilted 30' | 'tilted 45' | 'standing'. flat: True = the settled flat, a number = the plane's distance from the axis in
+    mm, False = none (lying, the shank then needs supports). Only a lying screw takes a flat. gap: play on the diameter between screw and nut in mm,
+    all of it given to the nut (None = the size's own), so that one screw can be tried in several nuts."""
+    if how not in ('lying', 'tilted 30', 'tilted 45', 'standing'):
+        raise ValueError("as_printed: how is 'lying', 'tilted 30', 'tilted 45' or 'standing' (got %r)" % (how,))
+    if flat is not False and how != 'lying':
+        raise ValueError('as_printed: a flat is for a screw printed lying, not %s' % how)
+    f = dict(SIZES[name])
+    if flat is not False:
+        f = flatted(name)
+        if flat is not True:
+            if isinstance(flat, bool) or not isinstance(flat, (int, float)) or not max(f['screw_major'] / 2.0 - f['depth'], f['recess_af'] / 2.0) < flat < f['screw_major'] / 2.0:
+                raise ValueError('as_printed: a flat of %s lies between %.2f mm (the core, the recess) and %.2f mm (the crests) from the axis, got %r' % (
+                    name, max(f['screw_major'] / 2.0 - f['depth'], f['recess_af'] / 2.0), f['screw_major'] / 2.0, flat))
+            f['flat_at'] = float(flat)
+    if gap is not None:
+        if isinstance(gap, bool) or not isinstance(gap, (int, float)) or not 0 < gap < 2 * f['depth']:
+            raise ValueError('as_printed: the gap is above 0 and less than the thread is deep')
+        f['nut_mouth_d'] += f['screw_major'] + gap - f['nut_major']
+        f['nut_major'] = f['screw_major'] + gap
+    return f
+
+
 def _angles(n):
     if n % 6 or n < 24:
         raise ValueError('n: a multiple of 6, 24 or more, so that a hexagon keeps its corners')
