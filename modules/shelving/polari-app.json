@@ -66,6 +66,7 @@
    "microfactory_rating_selftest",
    "microfactory_tool_press_selftest",
    "printed_screw_selftest",
+   "printed_unit_marks_selftest",
    "printed_unit_selftest",
    "printed_unit_tools_selftest",
    "shelving_emulation_selftest",

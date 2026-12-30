@@ -75,3 +75,6 @@ material. Each row therefore owes a partner designed, simulated AND built in the
 pull that slide sideways onto a rail on each drawer. Side grips for hoisting (`grip_long`, `grip_high`, `grip_strap`) cost the depth above their lower edge.
 
 `FRONTS` holds the two handles tried on those plates, 'full bar' and 'slim bar'. A drawer that shall come out has `stop='none'`: it leaves by the front.
+
+`printed_unit_marks.front_of(holds, ...)` makes a drawer front from what the drawer holds: a view of the real part, its name and its label code. Change what it
+holds and the front changes. The view comes from the module `ornament` (part_grey). `python3 -m shelving.printed_unit_marks_selftest`
