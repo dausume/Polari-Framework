@@ -470,7 +470,8 @@ check('what a joint\'s unit can do before gears are looked for: one motor holdin
       and near(_e1['by_speed'][0]['speeding_up_rad_s2'],
                (0.14 * _e1['by_speed'][0]['reduction'] / 1.3 - 10.0) / (0.5 + 1e-4 * _e1['by_speed'][0]['reduction'] ** 2))
       and not DP.drive_envelope(None, hold_torque_nm=10.0)['ok'], str(_env)[:600])
-_dr = {'joint1': dict(hold_torque_nm=39.0, reflected_inertia_kg_m2=25.0, speed_limit_rad_s=2.0),
+_dr = {'joint1': dict(hold_torque_nm=39.0, reflected_inertia_kg_m2=25.0, speed_limit_rad_s=2.0,
+                     rest_rule_json=json.dumps(dict(heat_holding_at_the_limit_w=26.0))),
        'joint2': dict(hold_torque_nm=39.0, reflected_inertia_kg_m2=None, speed_limit_rad_s=2.0)}
 _sc = DP.step_check(_dr, [
     dict(step='reach', seconds=3.0, joints={'joint1': dict(angle_rad=1.0, load_torque_nm=10.0, load_inertia_kg_m2=0.5,
@@ -490,6 +491,8 @@ check('plan steps against planned drives: 39 N m of hold over a margin of 1.3 le
       and _sc[1]['joints']['joint1']['status'] == 'too-slow' and _sc[2]['joints']['joint1']['status'] == 'cannot-hold'
       and _sc[2]['joints']['joint2']['status'] == 'not-stated' and _sc[2]['joints']['joint3']['status'] == 'not-driven'
       and _sc[3]['joints']['joint1']['status'] == 'not-stated'
+      and near(_sc[0]['joints']['joint1']['standing_heat_w'], 26.0 * 18.0 / 39.0)
+      and near(_sc[0]['standing_heat_w'], 12.0) and _sc[2]['standing_heat_w'] is None
       and not DP.plan_step_check(None, plan='no-such-plan', steps='[]')['ok'], _sc)
 check('a reduction as two whole numbers: (10 + 90) / 10 twice is 100 to 1; a cord drum adds its own turns',
       DP.whole_ratio([dict(sun_teeth=10, ring_teeth=90)] * 2) == [100, 1]

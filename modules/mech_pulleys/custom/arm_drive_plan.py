@@ -570,6 +570,10 @@ def step_check(drives, steps, margin):
             eh = q.get('end_hold_torque_nm')
             if eh is not None:
                 r['hold_margin'] = float(d['hold_torque_nm']) / abs(eh) if eh else None
+                lim_w = (A._j(d.get('rest_rule_json')) or {}).get('heat_holding_at_the_limit_w')
+                # a reluctance motor below saturation: torque and copper loss both go with current squared, so
+                # the heat of holding goes with the torque held
+                r['standing_heat_w'] = None if lim_w is None else lim_w * abs(eh) / float(d['hold_torque_nm'])
                 if abs(eh) * margin > float(d['hold_torque_nm']):
                     r.update(status='cannot-hold', why='holds %.4g N m at rest; %.4g x %.3g asked'
                                                        % (float(d['hold_torque_nm']), abs(eh), margin))
@@ -593,7 +597,11 @@ def step_check(drives, steps, margin):
                                                             % (m['seconds'], st['seconds']))
             res[jn] = r
         worst = [j for j, r in res.items() if r['status'] != 'ok']
+        heats = [r.get('standing_heat_w') for r in res.values() if 'standing_heat_w' in r]
         out.append(dict(step=st.get('step'), seconds=st.get('seconds'), ok=not worst, not_ok=worst, joints=res,
+                        standing_heat_w=None if not heats or any(h is None for h in heats) or len(heats) < sum(
+                            1 for q in (st.get('joints') or {}).values() if q.get('end_hold_torque_nm') is not None)
+                        else sum(heats),
                         least_seconds=max([r['least_seconds'] for r in res.values() if r.get('least_seconds')]
                                           or [None], key=lambda x: x or 0.0)))
     return out
@@ -625,6 +633,8 @@ def plan_step_check(manager=None, plan='', steps='', least_margin='', rule='', *
                 seconds_least_in_all=sum(s['least_seconds'] or 0.0 for s in res),
                 basis='MODEL: each joint alone, at its drive row\'s hold torque over the margin less the load, its '
                       'own inertia counted, never above its speed limit; SIMULATED motors behind the rows',
+                standing_heat_basis='copper loss of holding taken in proportion to the torque held (torque and '
+                                    'loss both with current squared, below saturation); driver loss not in it',
                 not_modelled=['joints loading each other while they move together', 'torque above the continuous '
                               'figure for a short time', 'the controller\'s lag and jerk limits', 'the supply '
                               'when several joints speed up at once'])
