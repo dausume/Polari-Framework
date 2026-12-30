@@ -269,3 +269,15 @@ Sliding lead screw nuts get no such number.
 The result's `summary.estimates` carries what this estimate was based on (document, where, source, assumptions,
 why_estimate, replace_with, statement: the same shape as tolerancing's `estimate_basis`), and the gang-lift report
 prints the statement.
+
+## Tool seat and lock (2026-12-30)
+
+- `mas-coupling-seat` (`custom/coupling_seat.py`): a three-ball, three-groove seat under what it carries, swept
+  over every direction the arm may hold it. Answers the six contact forces, the least preload that keeps every
+  contact shut (what the lock must give) and the Hertz pressure at the heaviest contact against first yield
+  (through `mech.custom.contact_forces`). Frictionless; materials not stated leave the contact unknown.
+- `mas-coupling-ramp-lock`: a twist lock (wedge plate): its force from its torque, whether it stays shut without
+  power, the torque to open it, its margin over the seat's preload. The friction is the caller's to state.
+
+The coupling row itself (`RoboticToolCoupling`) belongs to the robot_mounts module; these analyses give the
+figures its lock and seat fields need.
