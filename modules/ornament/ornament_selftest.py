@@ -84,6 +84,16 @@ else:
     nv, sv, lv = P('mech-printed-nut', dict(d_mm=6)), P('mech-printed-screw', dict(d_mm=6, length_mm=18)), P('mech-printed-screw', dict(d_mm=6, length_mm=60), width_mm=80, height_mm=40)
     check('with no view asked a nut is shown at a slant, a screw from the side, a long one laid down', (nv['view'], sv['view'], sv['roll_deg'], lv['roll_deg']) == ('slant', 'side', 0.0, 90.0), (
         nv['view'], sv['view'], sv['roll_deg'], lv['roll_deg']))
+    three = P('mech-printed-screw', dict(d_mm=6, length_mm=18), view='side, below, cut', width_mm=86, height_mm=47)
+    J = np.array(three['rows']) > 127
+    empty = (~J.any(0)).astype(int)
+    runs = int(((empty[:-1] == 0) & (empty[1:] == 1)).sum())
+    check('three views side by side at one scale, each apart from the next, all inside the place', three['ok'] and runs == 3 and len({round(p['scale'], 6) for p in three['pictures']}) == 1
+          and not J[:, :9].any() and not J[:, -9:].any() and not J[:9].any() and not J[-9:].any(), (runs, np.nonzero(J.any(0))[0][[0, -1]], np.nonzero(J.any(1))[0][[0, -1]], J.shape))
+    pair = P('mech-printed-screw', dict(d_mm=6, length_mm=18), view='side', also=[dict(analysis='mech-printed-nut', inputs=dict(d_mm=6), view='slant')], same_scale='no', width_mm=86, height_mm=47)
+    check('a screw and its nut together, each as large as it goes, each with its origin', pair['ok'] and len(pair['origin']) == 2 and pair['pictures'][1]['scale'] != pair['pictures'][0]['scale'], pair.get('refusal'))
+    check('refused: an unknown view in the list, more than eight pictures, a list that is none', not any(r['ok'] for r in (P('mech-printed-nut', dict(d_mm=6), view='side, inside'), P(
+        'mech-printed-nut', dict(d_mm=6), view=['side'] * 9), P('mech-printed-nut', dict(d_mm=6), also='nut'))))
     c, o = (P('mech-printed-nut', dict(d_mm=6), view=v) for v in ('cut', 'side'))
     check('cut open, the nut shows more than from outside: its inside thread and the hatched cut', np.array(c['rows']).sum() > 1.5 * np.array(o['rows']).sum() and c['clear'])
     rel = P('mech-printed-nut', dict(d_mm=6), view='slant', style='relief')

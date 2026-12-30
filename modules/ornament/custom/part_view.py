@@ -196,14 +196,80 @@ def best_view(P, w, h, squat=1.3, gain=1.3):
     return 'side', 90.0 if over > gain * up else 0.0
 
 
-def engraving(P, T, view, spin_deg, roll_deg, w, h, px, line_mm, margin_mm, crease_deg=30.0, most_crowded=0.15, too_crowded=0.4):
-    """-> dict(Z lines 0 to 1, R flat relief 0 to 1, scale, valleys drawn or not, crowded). Groove lines are left out when the drawing is too crowded with them"""
+def _eye(P, view, spin_deg, roll_deg):
     E = turned(P, view, spin_deg)
     if roll_deg:                                                        # laid over in the picture: 90 = on its side, 180 = upside down
         a = math.radians(roll_deg)
         E = np.column_stack([E[:, 0] * math.cos(a) - E[:, 1] * math.sin(a), E[:, 0] * math.sin(a) + E[:, 1] * math.cos(a), E[:, 2]])
+    return E
+
+
+def _rows_of(n):
+    """every way to break n pictures, kept in order, into rows"""
+    for cuts in range(1 << (n - 1)):
+        rows, row = [], [0]
+        for i in range(1, n):
+            if cuts >> (i - 1) & 1:
+                rows.append(row)
+                row = []
+            row.append(i)
+        yield rows + [row]
+
+
+def collage(items, w, h, px, line_mm, margin_mm, gap_mm, same_scale=True):
+    """items: [(P, T, view, spin, roll)] -> one picture as `engraving` gives, with all of them side by side, in the rows that draw them largest. At one
+    scale unless told otherwise, so that sizes can be compared"""
+    size = [np.ptp(_eye(P, v, s, r), axis=0)[:2] for P, _T, v, s, r in items]
+    W, H = w - 2 * margin_mm, h - 2 * margin_mm
+    best = None
+    for rows in _rows_of(len(items)):
+        room = H - gap_mm * (len(rows) - 1)
+        wide = min(W - gap_mm * (len(r) - 1) for r in rows)
+        if room <= 0 or wide <= 0:
+            continue
+        if same_scale:
+            k = min([(W - gap_mm * (len(r) - 1)) / sum(size[i][0] for i in r) for r in rows] + [room / sum(max(size[i][1] for i in r) for r in rows)])
+            K = [k] * len(items)
+        else:
+            K = [None] * len(items)
+            for r in rows:
+                for i in r:
+                    K[i] = min((W - gap_mm * (len(r) - 1)) / len(r) / size[i][0], room / len(rows) / size[i][1])
+            k = min(K)
+        if best is None or k > best[0] * (1 + 1e-9):
+            best = (k, K, rows)
+    if best is None:
+        raise ValueError('%d pictures with %.3g mm between them do not go into %.3g x %.3g mm' % (len(items), gap_mm, w, h))
+    k, K, rows = best
+    ny, nx = int(round(h / px)), int(round(w / px))
+    Z, R, got = np.zeros((ny, nx)), np.zeros((ny, nx)), []
+    tall = [max(size[i][1] * K[i] for i in r) for r in rows]
+    y = h - margin_mm - max(0.0, H - sum(tall) - gap_mm * (len(rows) - 1)) / 2.0
+    for r, t in zip(rows, tall):
+        used = sum(size[i][0] * K[i] for i in r) + gap_mm * (len(r) - 1)
+        x = (w - used) / 2.0
+        for i in r:
+            P, T, v, s, ro = items[i]
+            a, b = size[i] * K[i]
+            cw, ch = a + 2 * line_mm, b + 2 * line_mm                   # its own place, with room for the outline's outer half
+            g = engraving(P, T, v, s, ro, cw, ch, px, line_mm, 0.0, scale=K[i])
+            x0, y0 = int(round((x - line_mm) / px)), int(round((y - t / 2.0 - ch / 2.0) / px))
+            m, n = g['Z'].shape
+            ya, xa, yb, xb = max(0, y0), max(0, x0), min(ny, y0 + m), min(nx, x0 + n)
+            cut = (slice(ya - y0, yb - y0), slice(xa - x0, xb - x0))
+            Z[ya:yb, xa:xb] = np.maximum(Z[ya:yb, xa:xb], g['Z'][cut])
+            R[ya:yb, xa:xb] = np.maximum(R[ya:yb, xa:xb], g['R'][cut])
+            got.append(dict(view=v, scale=float(K[i]), valleys=g['valleys'], crowded=g['crowded'], ok=g['ok']))
+            x += a + gap_mm
+        y -= t + gap_mm
+    return dict(Z=Z, R=R, scale=float(k), valleys=all(q['valleys'] for q in got), crowded=max(q['crowded'] for q in got), ok=all(q['ok'] for q in got), rows=rows, each=got)
+
+
+def engraving(P, T, view, spin_deg, roll_deg, w, h, px, line_mm, margin_mm, crease_deg=30.0, most_crowded=0.15, too_crowded=0.4, scale=None):
+    """-> dict(Z lines 0 to 1, R flat relief 0 to 1, scale, valleys drawn or not, crowded). Groove lines are left out when the drawing is too crowded with them"""
+    E = _eye(P, view, spin_deg, roll_deg)
     size = (E.max(0) - E.min(0))[:2]
-    k = float(min((w - 2 * margin_mm) / size[0], (h - 2 * margin_mm) / size[1]))
+    k = float(scale) if scale else float(min((w - 2 * margin_mm) / size[0], (h - 2 * margin_mm) / size[1]))
     cut = view == 'cut'
     D, F, solid = look(E, T, w, h, px, k, cut)
     for valleys in (True, False):

@@ -216,41 +216,79 @@ def _part(manager, analysis, inputs, piece):
     return V.mesh(file), r, None
 
 
-def _engraved(manager, analysis, inputs, piece, view, spin_deg, roll_deg, width_mm, height_mm, cell_mm, line_mm, margin_mm):
+MOST_VIEWS = 8
+
+
+def _views(view):
+    """one view, or a list: "side, above, cut" or ["side", "above"]"""
+    if isinstance(view, (list, tuple)):
+        return [str(v).strip() for v in view]
+    v = str(view or '').strip()
+    return [str(x).strip() for x in json.loads(v)] if v.startswith('[') else [x.strip() for x in v.split(',')] if ',' in v else [v]
+
+
+def _engraved(manager, analysis, inputs, piece, view, spin_deg, roll_deg, width_mm, height_mm, cell_mm, line_mm, margin_mm, also, same_scale, gap_mm):
     from ornament.custom import part_view as V
     w, h, line = _num(width_mm), _num(height_mm), _num(line_mm) or 0.8
     cell, margin = _num(cell_mm) or min(0.1, line / 8.0), 1.5 if _num(margin_mm) is None else _num(margin_mm)
-    if view and view not in V.VIEWS:
-        return None, 'a part is seen from %s, not %r' % (', '.join(V.VIEWS), view)
+    gap = 3.0 * line if _num(gap_mm) is None else _num(gap_mm)
+    try:
+        parts = [dict(analysis=analysis, inputs=inputs, piece=piece, view=view, spin_deg=spin_deg, roll_deg=roll_deg)] + list(_j(also, []))
+        wanted = [(p, v) for p in parts for v in _views(p.get('view'))]
+    except (ValueError, AttributeError, TypeError):
+        return None, 'view is a name or a list of them; also is a JSON list of {analysis, inputs, piece, view, spin_deg, roll_deg}'
+    odd = [v for _p, v in wanted if v and v not in V.VIEWS]
+    if odd or len(wanted) > MOST_VIEWS:
+        return None, 'a part is seen from %s, not %r' % (', '.join(V.VIEWS), odd[0]) if odd else '%d pictures side by side, at most %d' % (len(wanted), MOST_VIEWS)
     if not w or not h or min(w, h) <= 2 * margin + 4 * line:
         return None, 'state width_mm and height_mm of the place, larger than its margin and four lines'
     if cell > line / 4.0 + 1e-9 or w * h / cell ** 2 > MOST_CELLS:
         return None, 'cells of %.3g mm: at most a quarter of the line, and at most %.2g of them' % (cell, MOST_CELLS)
-    m, r, why = _part(manager, analysis, inputs, piece)
-    if why:
-        return None, why
-    auto, lay = V.best_view(m[0], w - 2 * margin, h - 2 * margin)
-    roll = _num(roll_deg) if roll_deg not in (None, '') else lay if not view else 0.0
-    view = view or auto
-    g = V.engraving(m[0], m[1], view, 20.0 if _num(spin_deg) is None else _num(spin_deg), roll or 0.0, w, h, cell, line, margin)
-    what = r.get('name') or ' '.join(x for x in (piece or analysis.replace('mech-', '').replace('-', ' '), str(r.get('size') or '')) if x)
-    own = dict(source='own-part', title='%s, seen %s' % (what, {'side': 'from the side', 'cut': 'cut open'}.get(view, view)), by='Polari, our own part generator %s' % analysis, licence='own work',
-               proof='drawn on request from the generator\'s own solid; no picture by anyone else is in it', needs_credit=False, share_alike=False, credit='')
-    return dict(g, w=w, h=h, cell=cell, line=line, view=view, roll=roll or 0.0, what=what, origin=[own], generator=r.get('_analysis'), basis=r.get('basis', '')), None
+    solids, items, own, made, each = {}, [], [], [], []
+    for p, v in wanted:
+        key = json.dumps([p.get('analysis'), _j(p.get('inputs'), {}), p.get('piece')], sort_keys=True)
+        if key not in solids:
+            m, r, why = _part(manager, p.get('analysis'), p.get('inputs'), p.get('piece') or '')
+            if why:
+                return None, why
+            solids[key] = (m, r)
+            made.append(r.get('_analysis'))
+        m, r = solids[key]
+        auto, lay = V.best_view(m[0], w - 2 * margin, h - 2 * margin)
+        roll = _num(p.get('roll_deg')) if p.get('roll_deg') not in (None, '') else lay if not v and len(wanted) == 1 else 0.0
+        v = v or auto
+        a = p.get('analysis')
+        what = r.get('name') or ' '.join(x for x in (p.get('piece') or a.replace('mech-', '').replace('-', ' '), str(r.get('size') or '')) if x)
+        items.append((m[0], m[1], v, 20.0 if _num(p.get('spin_deg')) is None else _num(p.get('spin_deg')), roll or 0.0))
+        each.append(dict(part=what, view=v, roll_deg=roll or 0.0))
+        own.append(dict(source='own-part', title='%s, seen %s' % (what, {'side': 'from the side', 'cut': 'cut open'}.get(v, v)), by='Polari, our own part generator %s' % a, licence='own work',
+                        proof='drawn on request from the generator\'s own solid; no picture by anyone else is in it', needs_credit=False, share_alike=False, credit=''))
+    try:
+        if len(items) == 1:
+            g = V.engraving(*items[0], w, h, cell, line, margin)
+            g['each'] = [dict(scale=g['scale'], crowded=g['crowded'], ok=g['ok'])]
+        else:
+            g = V.collage(items, w, h, cell, line, margin, gap, str(same_scale).strip().lower() not in ('no', 'false', '0'))
+    except ValueError as e:
+        return None, str(e)
+    for e, q in zip(each, g['each']):
+        e.update(scale=q['scale'], clear=q['ok'])
+    return dict(g, w=w, h=h, cell=cell, line=line, view=', '.join(e['view'] for e in each), roll=each[0]['roll_deg'], what=', '.join(dict.fromkeys(e['part'] for e in each)), origin=own, pictures=each,
+                generator=made[0] if len(made) == 1 else made), None
 
 
 def _say(g):
     return dict(ok=True, part=g['what'], view=g['view'], roll_deg=g['roll'], width_mm=g['w'], height_mm=g['h'], cell_mm=g['cell'], line_mm=g['line'], drawn_at_scale=g['scale'], groove_lines_drawn=g['valleys'],
-                crowded=g['crowded'], clear=g['ok'], origin=g['origin'], credit='', generator=g['generator'],
+                crowded=g['crowded'], clear=g['ok'], pictures=g['pictures'], origin=g['origin'], credit='', generator=g['generator'],
                 advice='' if g['ok'] else 'the lines run together at this size: a larger place, thinner lines, or style=relief', kept=False)
 
 
 @read_only
-def part_grey(manager=None, analysis='', inputs='', piece='', view='', spin_deg='', roll_deg='', style='', width_mm='', height_mm='', cell_mm='', line_mm='', margin_mm='', **_):
+def part_grey(manager=None, analysis='', inputs='', piece='', view='', spin_deg='', roll_deg='', style='', width_mm='', height_mm='', cell_mm='', line_mm='', margin_mm='', also='', same_scale='', gap_mm='', **_):
     """analysis orn-part-grey"""
     if style not in ('', None, 'lines', 'relief'):
         return dict(ok=False, refusal='a part is drawn in lines or as relief, not %r' % style)
-    g, why = _engraved(manager, analysis, inputs, piece, view, spin_deg, roll_deg, width_mm, height_mm, cell_mm, line_mm, margin_mm)
+    g, why = _engraved(manager, analysis, inputs, piece, view, spin_deg, roll_deg, width_mm, height_mm, cell_mm, line_mm, margin_mm, also, same_scale, gap_mm)
     if why:
         return dict(ok=False, refusal=why)
     Z = g['R'] if style == 'relief' else g['Z']
@@ -258,10 +296,10 @@ def part_grey(manager=None, analysis='', inputs='', piece='', view='', spin_deg=
 
 
 @read_only
-def part_svg(manager=None, analysis='', inputs='', piece='', view='', spin_deg='', roll_deg='', width_mm='', height_mm='', cell_mm='', line_mm='', margin_mm='', **_):
+def part_svg(manager=None, analysis='', inputs='', piece='', view='', spin_deg='', roll_deg='', width_mm='', height_mm='', cell_mm='', line_mm='', margin_mm='', also='', same_scale='', gap_mm='', **_):
     """analysis orn-part-svg"""
     from ornament.custom import part_view as V
-    g, why = _engraved(manager, analysis, inputs, piece, view, spin_deg, roll_deg, width_mm, height_mm, cell_mm, line_mm, margin_mm)
+    g, why = _engraved(manager, analysis, inputs, piece, view, spin_deg, roll_deg, width_mm, height_mm, cell_mm, line_mm, margin_mm, also, same_scale, gap_mm)
     if why:
         return dict(ok=False, refusal=why)
     from xml.sax.saxutils import escape
