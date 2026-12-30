@@ -64,7 +64,7 @@ def things(u, w, kits, tried=(), with_='PLA'):
             if q['part'] in ALSO and (q['part'] not in UNTRIED or q['part'] in tried):
                 way, turn, _ = ALSO[q['part']]
                 ways.append(dict(way=way, size_mm=tuple(q['print_mm'][a] for a in turn)))
-            out += [dict(name='kit %d: %s %d' % (k + 1, q['part'], n + 1), ways=ways, with_=with_) for n in range(q['count'])]
+            out += [dict(name='kit %d: %s %d' % (k + 1, q['part'], n + 1), ways=ways, with_=with_, kind=q['part']) for n in range(q['count'])]
     return out
 
 

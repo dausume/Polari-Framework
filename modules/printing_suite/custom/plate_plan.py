@@ -3,9 +3,10 @@
 
 Many things on few prints, planned by itself (Dustin 2026-12-30: "planning/modulating so multiple parts can be packed onto singular prints to cut down time automatically").
 
-  plan(things, bed_mm, gap_mm, tries, seed)     -> [plate]: each a list of dict(name, way, x, y, size (x, y, z))
+  plan(things, bed_mm, gap_mm, tries, seed, strategy, most=None)     -> [plate]: each a list of dict(name, way, x, y, size (x, y, z))
       things   [dict(name, ways [dict(way: words, size_mm (x, y, z))], with_: a name of what may share a plate, e.g. the filament and layer height)]
       a thing may lie in any of its WAYS, and turn a quarter in each; which ways are allowed is the caller's to say (strength, supports), never guessed here
+      strategy one of STRATEGIES, always said by the caller; most: no more than so many things on one plate, whatever the strategy (what one failed print may cost)
       gap_mm   free room between two things: for a robot's finger tips or a hand
   least(things, bed_mm, gap_mm)                 a number of plates no plan can go below, by floor area alone
   worth(plates, change_s, hours)                what fewer plates save: the CHANGES, and how much is lost when one print fails
@@ -15,6 +16,13 @@ on a plate, the more is lost if it fails. The plan is the best of `tries` orders
 """
 import random
 
+#: how things may share a plate (Dustin 2026-12-30, by econ: "choose between packing strategies"). 'kind' is a word of the thing: what it is a copy of.
+STRATEGIES = {
+    'one part a plate': 'each thing alone: the least lost when a print fails, the most changes of plate',
+    'same parts together': 'only copies of one kind share a plate: one kind\'s settings and one kind\'s risk a plate',
+    'fill the plate': 'whatever may share a plate does: the fewest plates found',
+}
+#: NOT offered: one thing finished after another on the same plate. The print head and its gantry would have to clear what already stands there, and no such clearance is held.
 
 def _fits(free, w, d):
     return [(min(fw - w, fd - d), max(fw - w, fd - d), k) for k, (x, y, fw, fd) in enumerate(free) if w <= fw + 1e-9 and d <= fd + 1e-9]
@@ -54,12 +62,12 @@ def _ways(thing, bed):
     return sorted(out, key=lambda t: (t[1] * t[2], t))
 
 
-def _once(order, bed, gap):
+def _once(order, bed, gap, group, most):
     plates = []
     for thing, ways in order:
         best = None
         for n, p in enumerate(plates):
-            if p['with_'] != thing.get('with_'):
+            if p['with_'] != group(thing) or (most is not None and len(p['on']) >= most):
                 continue
             for way, a, b, z in ways:
                 for score in _fits(p['free'], a + gap, b + gap):
@@ -67,7 +75,7 @@ def _once(order, bed, gap):
                     if best is None or cand[0] < best[0]:
                         best = cand
         if best is None:
-            plates.append(dict(with_=thing.get('with_'), free=[(0.0, 0.0, bed[0] + gap, bed[1] + gap)], on=[]))
+            plates.append(dict(with_=group(thing), free=[(0.0, 0.0, bed[0] + gap, bed[1] + gap)], on=[]))
             way, a, b, z = ways[0]
             best = (None, len(plates) - 1, 0, way, a, b, z)
         _, n, k, way, a, b, z = best
@@ -76,7 +84,14 @@ def _once(order, bed, gap):
     return plates
 
 
-def plan(things, bed_mm, gap_mm, tries, seed):
+def plan(things, bed_mm, gap_mm, tries, seed, strategy, most=None):
+    if strategy not in STRATEGIES:
+        raise ValueError("plate_plan: no strategy '%s'; there are: %s" % (strategy, ', '.join(STRATEGIES)))
+    if most is not None and most < 1:
+        raise ValueError('plate_plan: most is one thing or more')
+    if strategy == 'same parts together' and not all(t.get('kind') for t in things):
+        raise ValueError('plate_plan: same parts together needs the kind of each thing')
+    group = {'one part a plate': lambda t: t['name'], 'same parts together': lambda t: (t.get('with_'), t['kind']), 'fill the plate': lambda t: t.get('with_')}[strategy]
     if gap_mm < 0 or tries < 1 or len({t['name'] for t in things}) != len(things):
         raise ValueError('plate_plan: a gap of 0 or more, one try or more, and a name of its own for each thing')
     rng, sized = random.Random(seed), [(t, _ways(t, bed_mm)) for t in things]
@@ -86,7 +101,7 @@ def plan(things, bed_mm, gap_mm, tries, seed):
         order = list(big)
         if k:                                                # large before small still, but shaken
             order.sort(key=lambda t: -t[1][0][1] * t[1][0][2] * rng.uniform(0.4, 1.6))
-        got = _once(order, bed_mm, gap_mm)
+        got = _once(order, bed_mm, gap_mm, group, most)
         # fewer plates; then the last one as empty as can be, so that the next kit's first things may go on it
         rank = (len(got), min(sum(o['size'][0] * o['size'][1] for o in p['on']) for p in got) if got else 0.0)
         if best is None or rank < best[0]:
