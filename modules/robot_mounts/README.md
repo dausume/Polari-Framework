@@ -182,6 +182,12 @@ On the chip (`tool_dock_board_avr_selftest`, board engines image): the dock proj
 answers "empty" for a slot, as the model does; after a restart it is off. Keeping and running a program from a slot
 on the chip is controlspace's proof (same C).
 
+**The host goes silent (cs-19).** A board built with a host-silence limit (`host_silence_periods` in its link) turns its
+loop off when it has heard nothing for that long. `BoardSpindle` / `DockBoard` keep a running spindle on by saying the
+last command again at half the limit (`repeats` counts them), so one repeat lost on the line does not stop the work.
+`host_dead = True` models a host that is gone: nothing more is sent. `fault()` then reports a loop this host turned on
+and the board turned off by itself; turning it off (a `finish`) clears that, and nothing is latched.
+
 ### Wire routes (rm-wire-1)
 
 Dustin 2026-12-29: the wire is usually laid round the ASSEMBLY, "since the wire is usually something that is a part of

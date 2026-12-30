@@ -201,13 +201,21 @@ check('with the arm staying on the head, a move away is refused while the dock h
       wk2['ok'] and "holds the head the arm is locked onto" in n4 and ts.spindle_now()['taken_by'] == 'dock'
       and abs(w.q['a'] - POSE['dock']['a']) < 0.02
       and scene(2, on_arm='drv')[0].work('dock', 0.9, 30.0, let_go=True)['why'].startswith('the arm is'), (wk2, n4))
+twice = ts.work('dock', 0.6, 30.0, let_go=False)             # asked again while it runs (random plans, seed 1440)
+check('work asked a second time while the spindle runs is refused ("%s") and changes nothing: the arm is still held at the dock '
+      '(before 2026-12-29 the refusal left it free to move away with the head locked in the dock), and a move away is still refused'
+      % twice['why'], twice['ok'] is False and ts.changer.mated == 'dock' and ts.changer.running == 'drv'
+      and 'holds the head the arm is locked onto' in ts.move(POSE['away'], 1.0), (twice, ts.changer.mated))
 ts3, w3 = scene(2, on_arm='drv')
 go(ts3, 'dock')
 n5 = ts3.work('dock', 0.9, 30.0, let_go=True)
 check('the same refusal with the arm at the dock: the dock would have to hold 1.125 N m and holds 1.0, so the spindle '
-      'does not start, and the head stays seated and locked with the arm free of it (it can be taken back)',
-      n5['ok'] is False and '1.125' in n5['why'] and ts3.changer.running is None and ts3.changer.station_locked['dock']
-      and ts3.finish('dock')['ok'] and ts3.changer.on_arm == 'drv', n5)
+      'does not start, and NOTHING of the sequence is done: a sequence is done whole or not at all, so the head is still on the '
+      'arm, the dock is neither holding nor locked, and what would have been done before the refusal is told (before '
+      '2026-12-29 the head was left seated and locked with the arm free of it)',
+      n5['ok'] is False and '1.125' in n5['why'] and ts3.changer.running is None and not ts3.changer.station_locked['dock']
+      and ts3.changer.on_arm == 'drv' and ts3.changer.seated['dock'] is None and ts3.changer.mated is None and n5['done'] == []
+      and n5['refused_after'] == ['at dock', 'station dock locked', 'coupling unlocked'] and ts3.move(POSE['away'], 1.0) == 'applied', n5)
 
 # ---- a free run on the arm
 ts, w = scene(3, free=0.5, on_arm='drv', in_head=True)

@@ -97,6 +97,9 @@ A step states its whole goal; nothing has a default. `ao_tools` carries such a p
   of the cell only one may be in). A device holds a name from the start of the step that takes it to the end of the
   step that frees it, and a step that takes a held name waits. Two devices that each hold what the other needs are
   told as `stuck`, on paper, before anything moves. A stopped step frees nothing.
+  A step that frees a place its device does not hold is refused when it would start (`wrong`). Two devices that take
+  the same place with nothing saying who is first are a RACE (`races`, and `screen`'s `races`): the paper shows one
+  order and says so; the world may take the other.
 - **`supervise`**: a plan seen through. Screened, run, and after a stop made safe and resumed, under a policy that
   states for EVERY kind of stop whether it is resumed or given up, and for a stated number of rounds at most. Every
   round is kept whole, the failed ones too. Results: `complete`, `refused on paper`, `gave up`, `rounds used up`,
@@ -111,15 +114,22 @@ A step states its whole goal; nothing has a default. `ao_tools` carries such a p
 - **The orchestrator itself may die**: `checkpoint_to(path)` keeps where the plan stands on disk at every step's start
   and end (whole or not at all); `recover(steps, snapshot)` gives the orchestrator that starts again the steps left
   and the steps that were under way, which are neither known done nor not done: halt, make safe, screen, then run.
-  NOT covered: a spindle board keeps running while nobody talks to it (the loop firmware has no host-silence stop
-  yet), so until the new orchestrator halts it the spindle turns at its torque limit.
+  Meanwhile nobody talks to the devices: a spindle board built with a host-silence limit (`controlspace` cs-19) turns
+  its spindle off by itself, and the orchestrator that starts again hears that from the board before it speaks.
 - **Random plans** (`ao_tools_random_selftest`): many random plans, most wrong on purpose, each screened, run, and run
   again under a random disturbance (a jam, no screw, a late screw, a cut encoder line) and seen through. Six rules
   must hold for every one: nothing raises; undisturbed, paper and world agree; every step is accounted for; heads
   are conserved; a disturbed plan ends in a named result and safe; a round that passed on paper has nothing refused
   in the world. A plan that breaks a rule is printed whole.
 
-Not done: several arms in ONE world, where they could collide (each arm's scene is its own here); a `move_to` does not
+- **Several arms in one space** (`ao_clear`, and `screen(..., clear=)`): each arm is a handful of spheres the caller
+  gives for a pose. No time is trusted (paper times are lower bounds): two steps on different devices that the plan
+  does not order (`after`) and that do not hold the same shared place may happen at once, and are compared, moves
+  swept along their joint-space line and an arm that STANDS where its last step left it counted like a move. A pair
+  that could come closer than the stated clearance is listed and the plan does not pass. Conservative: a finding
+  says they could meet, and the cure is an `after`, a shared place or another pose.
+
+Not done: several arms stepped in ONE physics world (each arm's scene is its own here; the clearance check is on paper); a `move_to` does not
 put select steps before joints behind a shared drive unit; a faulted board is not restarted by a step.
 
     PYTHONPATH=.:.. python3 -m assembly_orchestrator.ao_tools_selftest

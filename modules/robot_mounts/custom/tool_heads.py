@@ -864,11 +864,19 @@ class Changer:
 
     # -- whole sequences, each step through the methods above; a refusal stops it and is returned with what was done
     def _run(self, steps):
+        """A sequence done WHOLE or not at all: every rule here is known before anything moves, so a sequence one of
+        whose steps is refused leaves the changer as it was (found by random plans, 2026-12-29: a `take` with a head
+        already on the arm had first arrived, and left that head seated in the pocket while still on the arm).
+        -> dict(ok, done) or dict(ok False, why, done [] , refused_after [what would have been done before it])."""
+        before = (dict(self.seated), dict(self.station_locked), self.on_arm, list(self.stacked), self.mated, self.running, len(self.log))
         done = []
         for fn, args in steps:
             r = fn(*args)
             if not r['ok']:
-                return dict(ok=False, why=r['why'], done=done)
+                self.seated, self.station_locked, self.on_arm, self.stacked, self.mated, self.running = (
+                    before[0], before[1], before[2], before[3], before[4], before[5])
+                del self.log[before[6]:]
+                return dict(ok=False, why=r['why'], done=[], refused_after=done)
             done.append(r['did'])
         return dict(ok=True, done=done)
 

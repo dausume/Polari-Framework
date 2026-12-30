@@ -508,6 +508,18 @@ with tempfile.TemporaryDirectory() as tmp:
     except PowerCut:
         died = True
     left_behind = (ts12.changer.running, ts12.changer.station_locked['dock'])
+    # nobody talks to the dock's board now. The world goes on for a second
+    _d12.host_dead = True
+    drive_then, repeats_then = w12.su, _d12.repeats
+    t_dead, t_off = w12.t, None
+    while w12.t < t_dead + 1.0:
+        ts12.step()
+        if t_off is None and w12.su == 0.0:
+            t_off = w12.t - t_dead
+    drive_after, quiet_limit_s = w12.su, C.DOCK['project']['link']['host_silence_periods'] * C.SP['period']
+    _d12.host_dead = False
+    ts12.run(ts12.arm.now() + 0.2)                           # the new orchestrator listens before it speaks
+    heard = ts12.faults()
     files = sorted(os.listdir(tmp))
     SNAP = json.load(open(CK))
     # ---- a new orchestrator: it has the plan, the file, and the scene as it stands
@@ -518,19 +530,80 @@ with tempfile.TemporaryDirectory() as tmp:
     Rs, _ = carried_out(ts12, safe12)
     again = screened(ts12, REC['left'])
     R12, _ = carried_out(ts12, REC['left'])
-check('the ORCHESTRATOR ITSELF dies in the middle of a step (the spindle turning, the dock locked). Where the plan stands is kept on '
+check('the ORCHESTRATOR ITSELF dies in the middle of a step (the spindle turning at %.2f N m, the dock locked). The dock\'s board is '
+      'built to stop when its host is silent (cs-19: %d periods, %.2f s) and had been kept on by its host saying its last command '
+      'again (%d times till then): %.3f s after the host died the board has turned the spindle off BY ITSELF (the drive at '
+      '%.1f N m), with nobody there. The orchestrator that starts again first hears that from the board ("%s"). Where the plan '
+      'stands is kept on '
       'disk at every step\'s start and end, whole or not at all (one file, no half-written one beside it). The orchestrator that '
       'starts again reads: done %s; under way, so neither known done nor not done: %s. Tried blind, the steps left are refused on '
       'paper ("%s"). It halts the device (%s), makes it safe (%s), screens the steps left from where the scene now stands (they '
       'pass) and runs them: the interrupted work is done again from its start and the whole plan completes. A snapshot of another '
       'plan is refused'
-      % (SNAP['done'], REC['interrupted'], list(blind['refused'].values())[0][:70] if blind['refused'] else '', '; '.join(did12),
+      % (drive_then, C.DOCK['project']['link']['host_silence_periods'], quiet_limit_s, repeats_then, t_off if t_off is not None else float('nan'),
+         drive_after, heard[0][:96] if heard else '',
+         SNAP['done'], REC['interrupted'], list(blind['refused'].values())[0][:70] if blind['refused'] else '', '; '.join(did12),
          ', '.join(s['name'] for s in safe12)),
-      died and left_behind == ('drv', True) and files == ['plan.json'] and SNAP['done'] == ['to dock'] and REC['interrupted'] == ['drive screw']
+      died and left_behind == ('drv', True) and drive_then > 0.1 and repeats_then >= 1 and t_off is not None and t_off <= quiet_limit_s + 0.03
+      and t_off > quiet_limit_s / 2 and drive_after == 0.0 and len(heard) == 1 and 'turned its loop off by itself' in heard[0] and files == ['plan.json'] and SNAP['done'] == ['to dock'] and REC['interrupted'] == ['drive screw']
       and [s['name'] for s in REC['left']] == [s['name'] for s in STEPS[1:]] and REC['left'][0]['after'] == [] and not blind['ok']
       and did12 == ['spindle stopped'] and [s['kind'] for s in safe12] == ['finish'] and Rs['outcome']['complete'] and again['ok']
       and R12['outcome']['complete'] and ts12.changer.on_arm == 'nut' and ts12.changer.running is None
       and 'not of this plan' in bad(lambda: AT.recover(STEPS[:1], SNAP)), (died, left_behind, files, SNAP, blind['refused'], did12, again['refused'], R12['outcome']))
+
+# ---- two more that the random plans found (seeds 1012 and 1260 of a 600-plan run, 2026-12-29)
+ts13, w13, _d13 = C.cell(97)
+ts13.run(0.5)
+w13.screw = True
+TWICE = [to('to driver pocket', 'rack_d', []), at('take again', 'take', 'rack_d', ['to driver pocket'])]      # the driver is already on the arm
+S13 = screened(ts13, TWICE)
+R13, _ = carried_out(ts13, TWICE)
+c13 = ts13.changer
+OPEN = STEPS[:2]                                                                                              # ends with the spindle on the seated screw
+ts14, w14, _d14 = C.cell(98)
+ts14.run(0.5)
+w14.screw = True
+S14 = screened(ts14, OPEN)
+R14, _ = carried_out(ts14, OPEN)
+check('two more that random plans found. A REFUSED step changes nothing: a take with a head already on the arm is refused on paper '
+      'and in the world ("%s"), and the head is on the arm and nowhere else (it used to be left seated in the pocket as well: the '
+      'sequence had arrived before it was refused). A plan that ENDS WITH SOMETHING UNDER WAY is told so on paper and not '
+      'silently passed as finished: %s. It still passes (a plan may be one part of a job), and the world ends as told'
+      % (S13['refused'].get('take again', '')[:60], '; '.join(S14['ends_open'].get('arm', []))),
+      not S13['ok'] and list(S13['refused']) == ['take again'] and list(R13['outcome']['stopped']) == ['take again']
+      and (c13.on_arm, c13.seated['rack_d'], c13.mated) == ('drv', None, None) and S13['ends_open'] == {}
+      and S14['ok'] and len(S14['ends_open']['arm']) == 2 and R14['outcome']['complete'] and ts14.changer.running == 'drv'
+      and screened(ts14, [at('release', 'finish', 'dock', [])])['ends_open'] == {}
+      and screened(ts13, [dict(to('to dock', 'dock', []), takes=['dock area'])])['ends_open'] == {'arm': ["the shared place 'dock area' is still held"]},
+      (S13['refused'], c13.seated, S14['ends_open']))
+
+# ---- two arms in ONE space: the screen with the clearance check (ao_clear)
+import math
+
+
+def planar(base_x, side):
+    """The made-up cell has no geometry of its own; for this check each arm is two links of 0.4 m, three spheres of 0.05 m."""
+    def spheres(pose):
+        ex, ey = 0.4 * math.cos(pose['a']), 0.4 * math.sin(pose['a'])
+        tx, ty = ex + 0.4 * math.cos(pose['a'] + pose['b']), ey + 0.4 * math.sin(pose['a'] + pose['b'])
+        return [((base_x + side * x, y, 0.0), 0.05) for x, y in ((ex, ey), ((ex + tx) / 2, (ey + ty) / 2), (tx, ty))]
+    return spheres
+
+
+d_left = planar(0.0, 1)(C.POSE['dock'])[-1][0]
+CLEAR = dict(reach=dict(left=planar(0.0, 1), right=planar(2 * d_left[0], -1)), clearance_m=0.05, samples=10)     # the two docks are one place
+a6, _wa6, b6, _wb6 = two(45)
+scr2 = lambda steps: AT.screen(lambda: PL.Orchestrator(steps, 'halt_all'), {'left': TS.paper(a6), 'right': TS.paper(b6)}, ARGS, clear=CLEAR)
+FREE = on('left', STEPS[:4]) + on('right', STEPS[:4])
+M_free, M_one = scr2(FREE), scr2(ONE)
+check('two arms in ONE space (each given as three spheres; the two docks one and the same place): the plan in which nothing orders '
+      'one arm against the other passes every other check on paper and is REFUSED by the clearance check, %d pairs of steps that '
+      'could meet (e.g. %s %s against %s %s, the spheres %.2f m into each other). The same plan with the shared place "dock '
+      'area" taken and freed by both arms passes: what the plan orders is all that is trusted, not its times'
+      % (len(M_free['may_meet']), M_free['may_meet'][0]['a'][1], M_free['may_meet'][0]['a'][2], M_free['may_meet'][0]['b'][1], M_free['may_meet'][0]['b'][2],
+         -min(x['gap_m'] for x in M_free['may_meet'])),
+      not M_free['ok'] and not M_free['refused'] and M_free['may_meet'] and M_one['ok'] and M_one['may_meet'] == []
+      and screened(a6, STEPS[:4])['may_meet'] is None, (M_free['may_meet'][:3], M_one['may_meet'], M_one['refused']))
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

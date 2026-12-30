@@ -145,9 +145,12 @@ class ToolScene:
         why = self.at(station)
         if why:
             return dict(ok=False, why=why, done=[])
-        if self.changer.mated == station:              # back at a station it never left in the changer's eyes
+        was = self.changer.mated
+        if was == station:                              # back at a station it never left in the changer's eyes
             self.changer.mated = None
         r = fn()
+        if not r['ok'] and was == station:              # refused: nothing changed, so the arm is still held there (found by
+            self.changer.mated = was                    # random plans, seed 1440: work asked twice left the arm free to leave)
         self._tell()
         return r
 

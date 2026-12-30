@@ -6,10 +6,14 @@ What must hold for every one of them, whatever the plan:
   1 nothing raises: a plan the planner accepts is always answered, never crashed on
   2 with no disturbance PAPER AND WORLD AGREE: the same steps done, the same steps refused, the same end state
   3 every step ends in exactly one of done / stopped / blocked / halted
-  4 heads are conserved: each head is in exactly one place (on the arm or in one station) after every run
+  4 heads are conserved: each head is on the arm or in one station after every run, on both only while the arm is
+    mated there
   5 under a disturbance the plan ends in one of supervise's named results, and unless that is 'not made safe' no
-    spindle runs and no head is left locked in the dock with the arm gone
+    spindle runs and no head is left locked in the dock with the arm gone (a plan that COMPLETES with a spindle still
+    running is one whose paper screen said so beforehand: `ends_open`)
   6 a round that passed on paper has no step refused in the world, disturbed or not
+  7 two arms under one plan (half as many plans): paper and world agree on what completes, is refused and is stuck;
+    no step starts before what it comes after is done; no shared place is taken while the other arm holds it
 
     AO_RANDOM_PLANS=<n>   how many plans (default 40);  AO_RANDOM_SEED=<n>   the first seed (default 1)
 
@@ -101,6 +105,12 @@ def places(ts):
     return where
 
 
+def conserved(ts):
+    """Each head on the arm or in ONE station; on both only while the arm is mated at that station (docked, the arm on it)."""
+    ch = ts.changer
+    return all(len(p) == 1 or (len(p) == 2 and p[0] == 'arm' and ch.mated == p[1]) for p in places(ts).values())
+
+
 def accounted(steps, o):
     names = [s['name'] for s in steps]
     return all(sum((n in o['done'], n in o['stopped'], n in o['blocked'], n in o['halted'])) == 1 for n in names)
@@ -128,7 +138,10 @@ def one(seed):
     rule(2, (scr['end']['arm']['on_arm'], scr['end']['arm']['seated']) == (ts.changer.on_arm, ts.changer.seated),
          'paper ends %s; the world ends on_arm %s seated %s' % (scr['end']['arm'], ts.changer.on_arm, ts.changer.seated))
     rule(3, accounted(steps, o) and o['over'], 'steps not accounted for: %s' % (o,))
-    rule(4, all(len(p) == 1 for p in places(ts).values()), 'heads after the plain run: %s' % places(ts))
+    rule(4, conserved(ts), 'heads after the plain run: %s (mated at %s)' % (places(ts), ts.changer.mated))
+    rule(2, bool(scr['ends_open'].get('arm')) == (ts.changer.running is not None or any(
+        h is not None and ts.changer.station_locked[s_] and s_ == 'dock' for s_, h in ts.changer.seated.items())) or not scr['ok'],
+         'the paper says the plan ends open: %s; the world: running %s' % (scr['ends_open'], ts.changer.running))
     # ---- a disturbance, seen through
     kind = rng.choice(('jam for a while', 'jam for good', 'no screw', 'line cut', 'screw late'))
     t_at, t_len, j = rng.uniform(0.6, 8.0), rng.uniform(0.3, 4.0), rng.choice(('a', 'b'))
@@ -148,16 +161,103 @@ def one(seed):
     ch = ts2.changer
     out.update(disturbance=kind, result=sup['result'], rounds=len(sup['rounds']), record=AT.record('%d %s' % (seed, kind), steps, sup, dict(ARGS)))
     rule(5, sup['result'] in RESULTS, 'result %r' % sup['result'])
-    rule(4, all(len(p) == 1 for p in places(ts2).values()), 'heads after %s: %s' % (kind, places(ts2)))
-    if sup['result'] != 'not made safe':
+    rule(4, conserved(ts2), 'heads after %s: %s (mated at %s)' % (kind, places(ts2), ch.mated))
+    told_open = bool(sup['rounds'][-1]['screen']['ends_open'])       # the paper said beforehand that the plan ends with something under way
+    if sup['result'] == 'complete' and told_open:
+        pass
+    elif sup['result'] != 'not made safe':
         rule(5, ch.running is None, 'a spindle still runs (%s) after %s' % (ch.running, sup['result']))
         left_in_dock = ch.seated['dock'] is not None and ch.on_arm is None
-        rule(5, not left_in_dock or sup['result'] == 'complete' or ts2.at('dock') or not ch.station_locked['dock'] or kind == 'jam for good',
+        rule(5, not left_in_dock or sup['result'] in ('complete', 'refused on paper') or ts2.at('dock') or not ch.station_locked['dock'] or kind == 'jam for good',
              'a head is left locked in the dock with the arm gone after %s (%s)' % (sup['result'], kind))
     else:
         rule(5, kind in ('jam for good', 'jam for a while'), "'not made safe' without a jam (%s): %s" % (kind, sup['rounds'][-1].get('safe')))
     rule(3, all(accounted([s for s in steps if s['name'] in r['steps']], r['run']['outcome']) or r['run']['outcome']['waiting']
                 for r in sup['rounds'] if 'run' in r), 'a round with steps not accounted for')
+    return out
+
+
+def pair_plan(rng):
+    """Two arms, each a mostly-right plan of its own, with steps of the right arm put after steps of the left at random
+    and a shared place taken and freed at random (sometimes freed by an arm that does not hold it, sometimes never
+    freed, sometimes taken by both in an order that cannot be met)."""
+    out = []
+    for dev in ('left', 'right'):
+        for s in likely_plan(rng):
+            out.append(dict(s, device=dev, name='%s %s' % (dev, s['name']), after=['%s %s' % (dev, a) for a in s['after']], takes=[], frees=[]))
+    lefts = [s['name'] for s in out if s['device'] == 'left']
+    how = rng.choice(('no places', 'as meant', 'at random'))
+    holds = dict(left=False, right=False)
+    for s in out:
+        if s['device'] == 'right' and rng.random() < 0.25:
+            s['after'] = s['after'] + [rng.choice(lefts)]
+        if how == 'as meant':                       # the dock area taken with a move to the dock, freed with the next move to a rack
+            if s['kind'] == 'move_to' and s['name'].endswith('move dock'):
+                s['takes'], holds[s['device']] = ['dock area'], True
+            elif s['kind'] == 'move_to' and 'move rack' in s['name'] and holds[s['device']]:
+                s['frees'], holds[s['device']] = ['dock area'], False
+        elif how == 'at random':
+            for place in ('dock area', 'aisle'):
+                r = rng.random()
+                if r < 0.15:
+                    s['takes'] = s['takes'] + [place]
+                elif r < 0.30:
+                    s['frees'] = s['frees'] + [place]
+    return out
+
+
+def one_pair(seed):
+    rng = random.Random(seed)
+    steps = pair_plan(rng)
+    PL.plan(steps)
+    out = dict(seed=seed, steps=steps, rules=[], n=len(steps))
+
+    def rule(n, cond, what):
+        if not cond:
+            out['rules'].append((n, what))
+    a, wa, _da = C.cell(seed)
+    b, wb, _db = C.cell(seed + 1)
+    a.run(0.5)
+    b.run(0.5)
+    wa.screw = wb.screw = True
+    on_stop = rng.choice(('halt_all', 'continue_independent'))
+    scr = AT.screen(lambda: PL.Orchestrator(steps, on_stop), {'left': TS.paper(a), 'right': TS.paper(b)}, ARGS)
+    snaps = []
+    run = AT.run_plan(PL.Orchestrator(steps, on_stop), {'left': AT.ToolStepper(a, **ARGS), 'right': AT.ToolStepper(b, **ARGS)},
+                      lambda: (a.step(), b.step()), a.arm.now, 240.0, keep=snaps.append)
+    o = run['outcome']
+    same = scr['ok'] == o['complete'] and sorted(scr['refused']) == sorted(o['stopped']) and sorted(scr['stuck']) == sorted(o['stuck'])
+    # who is first at a place two arms may both ask for is a matter of time, and with halt_all so is which of several refusals
+    # comes first: there the paper shows one order and says so (`races`), and only the verdict is held to it
+    timed = bool(scr['races']) or (on_stop == 'halt_all' and not scr['ok'])
+    out.update(paper_ok=scr['ok'], complete=o['complete'], stuck=bool(o['stuck']), on_stop=on_stop, raced=bool(scr['races']), same=same)
+    rule(7, same or (timed and (scr['ok'] == o['complete'] or scr['races'])),
+         'paper: ok %s refused %s stuck %s; world: complete %s stopped %s stuck %s' % (scr['ok'], sorted(scr['refused']), sorted(scr['stuck']), o['complete'],
+                                                                                    sorted(o['stopped']), sorted(o['stuck'])))
+    names = [s['name'] for s in steps]
+    rule(7, o['over'] and all(sum((n in o['done'], n in o['stopped'], n in o['blocked'], n in o['halted'], n in o['waiting'])) == 1 for n in names)
+         and (not o['waiting'] or o['stuck']), 'steps not accounted for, or waiting with nothing stuck: %s' % (o,))
+    # a step is never under way before what it comes after is done, and a place is never taken while the other arm holds it
+    done_at = {r['step']: r['start_s'] + r['seconds'] for r in run['steps'] if r['result'] == 'done'}
+    start_at = {}
+    for r in run['steps']:
+        start_at.setdefault(r['step'], r['start_s'])
+    rule(7, all(aft in done_at and done_at[aft] <= start_at[s['name']] + 1e-9 for s in steps if s['name'] in start_at for aft in s['after']),
+         'a step started before a step it comes after was done')
+    held, clash = {}, []
+    by = {s['name']: s for s in steps}
+    for kind, t, name in sorted([('s', start_at[n], n) for n in start_at] + [('e', done_at[n], n) for n in done_at], key=lambda x: (x[1], x[0] == 's')):
+        s = by[name]
+        if kind == 's':
+            for p in s['takes']:
+                if held.get(p, s['device']) != s['device']:
+                    clash.append((p, name))
+                held[p] = s['device']
+        else:
+            for p in s['frees']:
+                held.pop(p, None)
+    rule(7, not clash, 'a place taken while the other arm held it: %s' % clash)
+    rule(4, conserved(a) and conserved(b), 'heads: %s / %s' % (places(a), places(b)))
     return out
 
 
@@ -168,7 +268,13 @@ for seed in range(SEED0, SEED0 + N):
     except Exception as exc:                        # rule 1: nothing raises
         rows.append(dict(seed=seed, rules=[(1, '%s: %s' % (type(exc).__name__, exc))], steps=[], n=0, done=0, paper_ok=None, result='raised',
                          disturbance='-', world_stop={}))
-for r in rows:
+pairs = []
+for seed in range(SEED0, SEED0 + max(1, N // 2)):
+    try:
+        pairs.append(one_pair(seed))
+    except Exception as exc:                        # rule 1 holds for two arms too
+        pairs.append(dict(seed=seed, rules=[(1, '%s: %s' % (type(exc).__name__, exc))], steps=[], n=0, paper_ok=None, complete=None, stuck=None, on_stop='-'))
+for r in rows + pairs:
     for n, what in r['rules']:
         broken.append((r['seed'], n, what))
         print('     seed %d breaks rule %d: %s' % (r['seed'], n, what[:700]))
@@ -206,6 +312,16 @@ for n, text in ((1, 'nothing raises: every plan the planner accepts is answered'
                     'only what the world alone can say (not settled, not seated, a fault, an event, time)')):
     mine = [b for b in broken if b[1] == n]
     check('rule %d over %d random plans: %s' % (n, len(rows), text), not mine, '%d broken, seeds %s' % (len(mine), sorted({b[0] for b in mine})[:12]))
+print('     %d two-arm plans (%d steps): on paper %d pass; %d end with a step stuck on a shared place; the world completes %d; %d have a '
+      'RACE for a place (told on paper), and in %d of those the world went another way than the paper'
+      % (len(pairs), sum(r['n'] for r in pairs), sum(1 for r in pairs if r['paper_ok']), sum(1 for r in pairs if r['stuck']), sum(1 for r in pairs if r['complete']),
+         sum(1 for r in pairs if r.get('raced')), sum(1 for r in pairs if r.get('raced') and not r.get('same'))))
+mine7 = [b for b in broken if b[1] == 7]
+check('rule 7 over %d random TWO-ARM plans (steps of one arm put after steps of the other at random, shared places taken and freed at '
+      'random, both ways of stopping): where the plan has no race for a place, paper and world agree on what completes, what is '
+      'refused and what is stuck (with a race the paper says so and shows one order); every step is '
+      'accounted for; no step starts before what it comes after is done; no place is taken while the other arm holds it'
+      % len(pairs), not mine7, '%d broken, seeds %s' % (len(mine7), sorted({b[0] for b in mine7})[:12]))
 check('the random plans are not all of one kind: some pass on paper and some are refused, and every disturbance was drawn',
       N < 20 or (any(r['paper_ok'] for r in rows) and any(r['paper_ok'] is False for r in rows) and len(by_dist) >= 5), (count('paper_ok'), by_dist))
 print('%d/%d checks passed' % (sum(ok), len(ok)))

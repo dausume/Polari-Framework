@@ -195,6 +195,34 @@ def not_engaged(step, shared):
             for loop in sorted(step['goal']) if loop in owner and shared[owner[loop]].get('takes_commands') != loop]
 
 
+def before(steps):
+    """{step: every step that is over before it starts} (its `after`, followed through). steps: plan()'s."""
+    by = {s['name']: s for s in steps}
+    memo = {}
+
+    def anc(n):
+        if n not in memo:
+            memo[n] = set()
+            for a in by[n]['after']:
+                memo[n] |= {a} | anc(a)
+        return memo[n]
+    return {n: anc(n) for n in by}
+
+
+def races(steps):
+    """Shared places that two devices may ask for with nothing in the plan saying who is first: two steps on different
+    devices that take the same place, neither after the other. The first to be ready gets it, which is a matter of
+    TIME; a plan tried on paper and the same plan in the world may then go different ways (another device waits,
+    and with more than one place another step may be stuck). Not a mistake in itself: told, so that nobody reads one
+    order off the paper. -> [dict(place, a, b)] (a before b in the plan's order)."""
+    bf, out = before(steps), []
+    for i, x in enumerate(steps):
+        for y in steps[i + 1:]:
+            if x['device'] != y['device'] and x['name'] not in bf[y['name']] and y['name'] not in bf[x['name']]:
+                out += [dict(place=p, a=x['name'], b=y['name']) for p in x['takes'] if p in y['takes']]
+    return out
+
+
 class Orchestrator:
     """The plan's state as it is carried out."""
 
@@ -227,6 +255,18 @@ class Orchestrator:
                 for r in s['takes']:
                     asked[r] = s['device']
         return out
+
+    def wrong(self, name):
+        """'' or why step `name` must not be started as things stand: it frees a shared place its device will not hold
+        when it ends (a device's holdings change only with its own steps, so this is known when the step starts).
+        Whoever runs the plan asks this before telling the device, and stops the step as refused: a plan's mistake
+        is found before anything moves, not when the step is done and `finished` cannot free."""
+        s = self._step(name)
+        for r in s['frees']:
+            if r not in s['takes'] and self.held.get(r) != s['device']:
+                return "it frees '%s', which device '%s' does not hold (%s)" % (
+                    r, s['device'], "'%s' holds it" % self.held[r] if r in self.held else 'nobody does')
+        return ''
 
     def _held_by_other(self, s, asked=None):
         """The names step s takes that another device holds (or was given earlier in the same answer) -> {name: device}."""

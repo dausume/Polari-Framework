@@ -244,10 +244,15 @@ def run_plan(orch, steppers, advance, now, max_s, on_done=None, events=None, on_
                     if d in on:
                         stop(d, on[d]['name'], 'event', barred[d])
         for s in orch.ready():
+            if orch.state[s['name']] != 'waiting':              # a step refused a moment ago, in this same pass, has blocked it
+                continue
             orch.started(s['name'])
             tries[s['name']] = 1
-            if s['device'] in barred:
-                for h in orch.stopped(s['name'], 'event: ' + barred[s['device']]):
+            no = 'event: ' + barred[s['device']] if s['device'] in barred else ''
+            if not no and orch.wrong(s['name']):                # the plan's own mistake: refused before the device is told
+                no = 'refused: ' + orch.wrong(s['name'])
+            if no:
+                for h in orch.stopped(s['name'], no):
                     did = steppers[h['device']].halt()
                     if did:
                         halted[h['device']] = did
@@ -294,7 +299,7 @@ def run_plan(orch, steppers, advance, now, max_s, on_done=None, events=None, on_
                 not_stated=sorted({x for st in steppers.values() for x in st.not_stated}))
 
 
-def screen(make_orch, scenes, stepper_args, standing=None):
+def screen(make_orch, scenes, stepper_args, standing=None, clear=None):
     """The plan on paper. make_orch(): a fresh ao_plan.Orchestrator of the plan; scenes: {device: (paper tool scene,
     [what paper() could not read])}; stepper_args: ToolStepper's stated numbers (dwell, settle_s, settled_rad,
     stalled_rad_s).
@@ -303,16 +308,25 @@ def screen(make_orch, scenes, stepper_args, standing=None):
     turning (the physics side: about half, for its reluctance motors), and every step ends with the arm standing for
     a time that is not stated, so each step's end pose is held to the at-rest figure; a joint whose figure is not
     stated is named, not passed.
+    clear: None, or dict(reach={device: fn(pose) -> spheres}, clearance_m, samples): ao_clear.may_meet over the plan,
+    from where the scenes' arms stand now. A pair of steps on two devices that the plan does not order and that could
+    come closer than the clearance is listed (`may_meet`) and the plan does not pass.
     -> dict(ok: every step would be started and none refused; refused {step: why}; blocked {step: why};
             stuck {step: the shared place it waits for and can never get};
             time_s: the plan's time from its STATED times (moves, dwells, timed work), lower_bound: True when
             something that takes time is not stated; not_stated [..]; end {device: dict(on_arm, seated, mated,
             running)}: where everything is when the plan is over;
             stands_over {step: [joints that would stand above what their drive holds at rest]} (any makes ok False);
+            races [dict(place, a, b)]: shared places two devices may ask for with nothing in the plan saying who is
+                  first (ao_plan.races): the paper shows ONE order, the world may take the other;
+            may_meet, clear_not_checked: ao_clear's findings with `clear` (None without): either makes ok False;
+            ends_open {device: [what the plan leaves under way at its end: a spindle running, a head locked in a
+                       working station, a shared place still held]}: told, not refused (a plan may be one part of a job), and never silent;
             stands {step: {device: {joint: N m it holds once that step is done}}} (with standing; '(at the start)' too);
             falls {step: [what is held by nothing if POWER IS LOST once that step is done]} (the changer's own
             power_lost(); empty = nothing falls at any step's end), falls_at_start the same before the first step)"""
     orch = make_orch()
+    first_orch, start_pose = orch, {d: dict(ts.arm.pose()) for d, (ts, _u) in scenes.items()}
     steppers = {d: ToolStepper(ts, **stepper_args) for d, (ts, _u) in scenes.items()}
     clock = lambda: max(ts.arm.now() for ts, _u in scenes.values())
     falls = {}
@@ -352,7 +366,22 @@ def screen(make_orch, scenes, stepper_args, standing=None):
         slow |= set(getattr(st, 'no_speed_limit', ()))
     unknown = sorted(set(r['not_stated']) | no_limit | {u for _ts, us in scenes.values() for u in us}
                      | {"whether joint '%s' may turn as fast as the plan asks (it states no speed limit)" % j for j in slow})
-    return dict(ok=o['complete'] and not over, stands_over=over, stands=stood, refused=o['stopped'], blocked=o['blocked'], stuck=o['stuck'], time_s=r['time_s'], lower_bound=bool(r['not_stated']),
+    meet = None
+    if clear is not None:               # several arms in one space: what the plan does not order may happen at once (ao_clear)
+        from assembly_orchestrator.custom import ao_clear as CL
+        meet = CL.may_meet(first_orch.steps, clear['reach'], {d: p for d, p in start_pose.items() if d in clear['reach']},
+                           clear['clearance_m'], clear['samples'])
+    open_end = {}
+    for d, (ts, _u) in scenes.items():
+        c = ts.changer
+        left = (["the spindle of head '%s' is still running" % c.running] if c.running is not None else []) + [
+            "head '%s' is held locked in '%s', a working station, %s" % (h, s, 'with the arm on it' if c.on_arm == h else 'and the arm has let go')
+            for s, h in sorted(c.seated.items()) if h is not None and c.station_locked.get(s) and c.stations[s]['kind'] != 'rack-pocket']
+        left += ["the shared place '%s' is still held" % p for p, by in sorted(o['held'].items()) if by == d]
+        if left:
+            open_end[d] = left
+    return dict(ok=o['complete'] and not over and (meet is None or meet['ok']), races=PL.races(first_orch.steps), may_meet=None if meet is None else meet['may_meet'],
+                clear_not_checked=None if meet is None else meet['not_checked'], ends_open=open_end, stands_over=over, stands=stood, refused=o['stopped'], blocked=o['blocked'], stuck=o['stuck'], time_s=r['time_s'], lower_bound=bool(r['not_stated']),
                 not_stated=unknown, steps=r['steps'], falls=falls, falls_at_start={d: v for d, v in start.items() if v},
                 end={d: dict(on_arm=ts.changer.on_arm, seated=dict(ts.changer.seated), mated=ts.changer.mated, running=ts.changer.running)
                      for d, (ts, _u) in scenes.items()})

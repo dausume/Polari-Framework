@@ -220,6 +220,21 @@ check('SHARED PLACES: a step may take and free names. Two devices both ready to 
       and 'does not hold' in bad(lambda: (lambda o_: (o_.started('x'), o_.finished('x')))(AP.Orchestrator([T('x', 'left', frees=['dock'])], 'halt_all')))
       and 'each once' in bad(lambda: AP.plan([T('x', 'left', takes=['a', 'a'])])), (first, while_held, still, freed, od, os_))
 
+# ---- a plan's own mistakes with places, and races (found by random two-arm plans, 2026-12-30)
+fr = AP.Orchestrator([T('x', 'left', frees=['dock'])], 'halt_all')
+both = AP.plan([T('L in', 'left', takes=['dock']), T('L out', 'left', ['L in'], frees=['dock']),
+                T('R in', 'right', takes=['dock']), T('R out', 'right', ['R in'], frees=['dock'])])
+told = AP.plan([T('L in', 'left', takes=['dock']), T('L out', 'left', ['L in'], frees=['dock']),
+                T('R in', 'right', ['L out'], takes=['dock']), T('R out', 'right', ['R in'], frees=['dock'])])
+check('a step that frees a place its device does not hold is known to be wrong when it STARTS, before anything moves ("%s"), not '
+      'when it is done and cannot free; a step that takes and frees the same place is not wrong. A RACE is told: two arms that '
+      'both take the dock with nothing in the plan saying who is first (%s) get it in the order they happen to be ready, which '
+      'paper and world need not share; with one put after the other there is no race'
+      % (fr.wrong('x'), '; '.join("'%s': %s or %s" % (r['place'], r['a'], r['b']) for r in AP.races(both))),
+      'does not hold' in fr.wrong('x') and AP.Orchestrator([T('y', 'left', takes=['dock'], frees=['dock'])], 'halt_all').wrong('y') == ''
+      and AP.races(both) == [dict(place='dock', a='L in', b='R in')] and AP.races(told) == []
+      and AP.before(told)['R out'] == {'R in', 'L out', 'L in'}, (fr.wrong('x'), AP.races(both), AP.before(told)))
+
 
 def main():
     print('%d/%d checks passed' % (sum(ok), len(ok)))
