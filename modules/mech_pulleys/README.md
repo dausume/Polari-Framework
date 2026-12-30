@@ -134,3 +134,13 @@ What the plan counts that a single unit solve did not:
 Tasks measured on the MuJoCo model by the movement side are rows (`mat-openarm-driver-dock-*`,
 `mat-openarm-long-reach-*`), each joint with its own speed. Joints with no drive request (3, 5, 7 of the OpenArm
 sample) are named as not driven, not guessed.
+
+Three more analyses stand on the plan's rows, for the movement side to call:
+- `mech-arm-drive-envelope`: what a joint's unit can do before gears are looked for (top speed against speeding-up
+  per motor count); seconds to run, from kept motor runs.
+- `mech-arm-joint-move-time`: the least time one planned drive takes over an angle against a load.
+- `mech-arm-plan-step-check`: a movement plan's steps against the planned drives (can hold, can move in time,
+  least time); joints with no drive or a missing figure are named, never passed.
+
+All seven OpenArm joints map to a drive request (the elbow requests stand for joints 3 and 4, the wrist requests
+for 5, 6 and 7); no cord route is laid out for the roll joints, so those are planned on-joint.
