@@ -286,5 +286,75 @@ check('TWO ARMS under one plan, each its own scene, stepped together: both start
       and sorted(oc['blocked']) == sorted(n['name'] for n in PAIR if n['name'].startswith('right') and n['name'] != 'right: to dock') and not oc['halted'],
       (SP2['refused'], RP['outcome'], oh, RH['halted_did'], oc))
 
+# ---- two arms and ONE place only one of them may be in
+def place(steps, first, last):
+    return [dict(s, takes=['dock area'] if s['name'].endswith(first) else [], frees=['dock area'] if s['name'].endswith(last) else []) for s in steps]
+
+
+ONE = place(on('left', STEPS[:4]), ': to dock', ': to driver pocket') + place(on('right', STEPS[:4]), ': to dock', ': to driver pocket')
+a4, wa4, b4, wb4 = two(41)
+S_one = AT.screen(lambda: PL.Orchestrator(ONE, 'halt_all'), {'left': TS.paper(a4), 'right': TS.paper(b4)}, ARGS)
+R_one = both(a4, b4, ONE, 'halt_all')
+r1 = {r['step']: r for r in R_one['steps']}
+left_out = r1['left: to driver pocket']['start_s'] + r1['left: to driver pocket']['seconds']
+CROSS = ([dict(s, takes=['A'] if s['name'].endswith('to dock') else ['B'] if s['name'].endswith('drive screw') else []) for s in on('left', STEPS[:2])]
+         + [dict(s, takes=['B'] if s['name'].endswith('to dock') else ['A'] if s['name'].endswith('drive screw') else []) for s in on('right', STEPS[:2])])
+a5, _wa5, b5, _wb5 = two(43)
+S_cross = AT.screen(lambda: PL.Orchestrator(CROSS, 'halt_all'), {'left': TS.paper(a5), 'right': TS.paper(b5)}, ARGS)
+check('ONE PLACE only one arm may be in: both arms\' plans take the "dock area" with their move to the dock and free it with their move '
+      'away. The left arm gets it; the right arm\'s move starts %.3f s after the left arm\'s move away ended (at %.2f s), not with it '
+      'at %.2f s; all 8 steps complete, on paper and in the world. A plan in which each arm holds what the other needs next is '
+      'refused ON PAPER as stuck, before anything moves: %s'
+      % (r1['right: to dock']['start_s'] - left_out, left_out, r1['left: to dock']['start_s'], '; '.join('%s (%s)' % kv for kv in sorted(S_cross['stuck'].items()))[:150]),
+      S_one['ok'] and not S_one['stuck'] and R_one['outcome']['complete'] and 0 <= r1['right: to dock']['start_s'] - left_out < 0.01
+      and R_one['outcome']['held'] == {} and not S_cross['ok'] and sorted(S_cross['stuck']) == ['left: drive screw', 'right: drive screw']
+      and b5.changer.running is None, (S_one['stuck'], R_one['outcome'], r1, S_cross))
+
+# ---- a plan seen through: screen, run, make safe, resume, under a stated policy
+POLICY = {'refused': 'give_up', 'not-settled': 'resume', 'not-seated': 'resume', 'fault': 'give_up', 'timeout': 'give_up'}
+QUICK = goal(STEPS, 'drive screw', until=dict(seated_within_s=2.5))
+
+
+def seen_through(seed, steps, each=None, rounds=3, encoder=False, policy=POLICY):
+    ts_, w_, db_ = C.cell(seed, encoder=encoder)
+    ts_.run(0.5)
+
+    def advance():
+        ts_.step()
+        if each:
+            each(ts_, w_, db_)
+    return AT.supervise(steps, 'continue_independent', {'arm': ts_}, ARGS, advance, ts_.arm.now, 60.0, policy, rounds, {}), ts_, w_
+
+
+def screw_later(ts_, w_, db_):
+    w_.screw = w_.t > 4.9                    # somebody puts the screw in too late for the first try (a free bit takes 1.5 s to stop)
+
+
+def cut_once(ts_, w_, db_):
+    if ts_.changer.running and w_.sw > 5.0:
+        db_.line_dead = True
+
+
+V1, t1, _w = seen_through(51, QUICK, screw_later)
+V2, t2, _w = seen_through(52, QUICK)
+V3, t3, _w = seen_through(53, QUICK, lambda ts_, w_, db_: (setattr(w_, 'screw', True), cut_once(ts_, w_, db_)), encoder=True)
+V4, t4, w4b = seen_through(54, goal(STEPS, 'drive screw', torque_nm=1.5))
+k = lambda v: [r.get('stop_kinds') for r in v['rounds']]
+check('a plan SEEN THROUGH under a stated policy (a stop that is not-seated or not-settled: make safe and resume; refused, fault, '
+      'timeout: give up; three rounds at most). No screw at first, one put in later: round 1 stops not-seated, is made safe (%s), '
+      'and round 2 runs the 9 steps left and completes. No screw ever: three rounds, each stopped, made safe and kept, then '
+      '"%s" with %d steps left and the scene safe. An encoder line cut: one round, "%s", the dock released and the driver back on '
+      'the arm, the %d steps left named. A plan that asks more torque than the dock holds: "%s", and nothing moved. A policy '
+      'that leaves a kind out is refused'
+      % (', '.join(V1['rounds'][0]['safe']['arm']), V2['result'], len(V2['left']), V3['result'], len(V3['left']), V4['result']),
+      V1['result'] == 'complete' and len(V1['rounds']) == 2 and k(V1)[0] == ['not-seated'] and V1['rounds'][0]['safe']['arm'] == ["safe: finish at 'dock'"]
+      and V1['rounds'][1]['steps'] == [s['name'] for s in STEPS[1:]] and t1.changer.on_arm == 'nut'
+      and V2['result'] == 'rounds used up' and len(V2['rounds']) == 3 and k(V2) == [['not-seated']] * 3 and len(V2['left']) == 9
+      and (t2.changer.running, t2.changer.station_locked['dock'], t2.changer.on_arm) == (None, False, 'drv')
+      and V3['result'] == 'gave up' and len(V3['rounds']) == 1 and k(V3) == [['fault']] and (t3.changer.station_locked['dock'], t3.changer.on_arm) == (False, 'drv')
+      and len(V3['left']) == 9 and V4['result'] == 'refused on paper' and 'run' not in V4['rounds'][0] and abs(w4b.q['a']) < 0.02
+      and 'every kind of stop' in bad(lambda: seen_through(55, QUICK, policy={'refused': 'give_up'}))
+      and 'max_rounds' in bad(lambda: seen_through(56, QUICK, rounds=0)), (V1['result'], k(V1), V2['result'], k(V2), V3['result'], k(V3), V3['rounds'][0].get('safe'), V4['result']))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

@@ -183,6 +183,43 @@ check('blocking follows the chain: with `a` stopped, `b` (after a) and `c` (afte
       oc2['blocked'] == dict(b="it comes after 'a', which stopped", c="it comes after 'b', which is blocked")
       and oc2['running'] == ['d'] and oc2['over'] is False, oc2)
 
+# ---- shared places: takes / frees
+T = lambda name, dev, after=(), takes=(), frees=(): dict(name=name, device=dev, goal={'j': 0.1}, after=list(after), takes=list(takes), frees=list(frees))
+sh = AP.Orchestrator([T('L in', 'left', takes=['dock']), T('L work', 'left', ['L in']), T('L out', 'left', ['L work'], frees=['dock']),
+                      T('R in', 'right', takes=['dock']), T('R out', 'right', ['R in'], frees=['dock'])], 'continue_independent')
+first = [s['name'] for s in sh.ready()]
+sh.started('L in')
+while_held = [s['name'] for s in sh.ready()]
+sh.finished('L in')
+sh.started('L work')
+sh.finished('L work')
+still = ([s['name'] for s in sh.ready()], dict(sh.held))
+sh.started('L out')
+sh.finished('L out')
+freed = ([s['name'] for s in sh.ready()], dict(sh.held))
+dead = AP.Orchestrator([T('L a', 'left', takes=['A']), T('L b', 'left', ['L a'], takes=['B']), T('R b', 'right', takes=['B']),
+                        T('R a', 'right', ['R b'], takes=['A'])], 'continue_independent')
+for n in ('L a', 'R b'):
+    dead.started(n)
+for n in ('L a', 'R b'):
+    dead.finished(n)
+od = dead.outcome()
+stop = AP.Orchestrator([T('L in', 'left', takes=['dock']), T('R in', 'right', takes=['dock'])], 'continue_independent')
+stop.started('L in')
+stop.stopped('L in', 'selftest')
+os_ = stop.outcome()
+check('SHARED PLACES: a step may take and free names. Two devices both ready to take the dock: only the first in the plan\'s order '
+      'is given it (%s). The left device holds it over three steps, from the start of the one that takes it to the end of the one '
+      'that frees it, and the right device\'s step is not ready until then. Two devices that each hold what the other needs next '
+      'are told as STUCK, each with what it waits for ("%s"), so the plan shows that on paper. A stopped step frees nothing (the '
+      'device is still there): what waits on its place is stuck and says so. Freeing what is not held is refused'
+      % (', '.join(first), od['stuck'].get('L b', '')),
+      first == ['L in'] and while_held == [] and still == (['L out'], {'dock': 'left'}) and freed == (['R in'], {})
+      and od['over'] and not od['complete'] and sorted(od['stuck']) == ['L b', 'R a'] and "'B', which device 'right' holds" in od['stuck']['L b']
+      and od['held'] == dict(A='left', B='right') and os_['held'] == {'dock': 'left'} and 'R in' in os_['stuck']
+      and 'does not hold' in bad(lambda: (lambda o_: (o_.started('x'), o_.finished('x')))(AP.Orchestrator([T('x', 'left', frees=['dock'])], 'halt_all')))
+      and 'each once' in bad(lambda: AP.plan([T('x', 'left', takes=['a', 'a'])])), (first, while_held, still, freed, od, os_))
+
 
 def main():
     print('%d/%d checks passed' % (sum(ok), len(ok)))

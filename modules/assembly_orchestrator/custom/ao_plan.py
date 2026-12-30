@@ -18,6 +18,12 @@ A step has a `kind`: 'move' (the default; goal {loop: where to be}) or 'select' 
 shared by several joints is asked to change to that joint, controlspace.custom.control_shared). with_selects() puts
 the select steps into a plan of moves, so that no move is asked of a joint whose drive unit is elsewhere.
 
+SHARED PLACES (a dock two arms use, a stretch of the cell only one may be in): a step may state `takes` and `frees`,
+lists of names. A device HOLDS a name from the start of a step that takes it to the end of a step that frees it, over
+however many steps lie between, and a step that takes a name another device holds is not ready until it is freed. A
+stopped step frees nothing (the device is still there). Steps that can never start because of a held name are told in
+the outcome (`stuck`), so a plan in which two devices wait on each other shows on paper.
+
 Pure bookkeeping: no clock, no devices. Whoever runs it calls ready() / started() / finished() / stopped().
 """
 
@@ -66,8 +72,12 @@ def plan(steps):
         retry = s.get('retry', 0)
         if not isinstance(retry, int) or isinstance(retry, bool) or retry < 0:
             raise ValueError("step '%s': retry is a whole number of further tries, 0 or more" % name)
+        takes, frees = list(s.get('takes') or []), list(s.get('frees') or [])
+        if any(not isinstance(r, str) or not r for r in takes + frees) or len(set(takes)) != len(takes) or len(set(frees)) != len(frees):
+            raise ValueError("step '%s': takes and frees are lists of names, each once" % name)
         names.add(name)
-        out.append(dict(name=name, device=s['device'], kind=kind, goal=dict(s['goal']), after=list(s.get('after') or []), retry=retry))
+        out.append(dict(name=name, device=s['device'], kind=kind, goal=dict(s['goal']), after=list(s.get('after') or []), retry=retry,
+                        takes=takes, frees=frees))
     if not out:
         raise ValueError('a plan has at least one step')
     for s in out:
@@ -188,12 +198,14 @@ def not_engaged(step, shared):
 class Orchestrator:
     """The plan's state as it is carried out."""
 
-    def __init__(self, steps, on_stop):
+    def __init__(self, steps, on_stop, held=None):
+        """held: {shared place: device} as an earlier run of the plan left it (its outcome's `held`), for a plan resumed."""
         if on_stop not in ON_STOP:
             raise ValueError('state on_stop: %s' % ' or '.join(ON_STOP))
         self.steps, self.on_stop = plan(steps), on_stop
         self.state = {s['name']: 'waiting' for s in self.steps}
         self.why, self.log = {}, []
+        self.held = dict(held or {})        # name of a shared place -> the device that holds it
 
     def _step(self, name):
         s = next((x for x in self.steps if x['name'] == name), None)
@@ -205,25 +217,40 @@ class Orchestrator:
         """The steps to start now, in the plan's order: waiting, everything they come after done, their device not
         running a step (and not given one earlier in this same answer)."""
         busy = {s['device'] for s in self.steps if self.state[s['name']] == 'running'}
-        out = []
+        out, asked = [], {}
         for s in self.steps:
             if self.state[s['name']] != 'waiting' or s['device'] in busy:
                 continue
-            if all(self.state[a] == 'done' for a in s['after']):
+            if all(self.state[a] == 'done' for a in s['after']) and not self._held_by_other(s, asked):
                 out.append(s)
                 busy.add(s['device'])
+                for r in s['takes']:
+                    asked[r] = s['device']
         return out
+
+    def _held_by_other(self, s, asked=None):
+        """The names step s takes that another device holds (or was given earlier in the same answer) -> {name: device}."""
+        own = dict(self.held, **(asked or {}))
+        return {r: own[r] for r in s['takes'] if r in own and own[r] != s['device']}
 
     def started(self, name):
         s = self._step(name)
         if s not in self.ready():
             raise ValueError("step '%s' is not ready to start (it is %s)" % (name, self.state[name]))
         self.state[name] = 'running'
+        for r in s['takes']:
+            self.held[r] = s['device']
         self.log.append((name, 'started', ''))
 
     def finished(self, name):
-        if self.state[self._step(name)['name']] != 'running':
+        s = self._step(name)
+        if self.state[name] != 'running':
             raise ValueError("step '%s' is not running (it is %s)" % (name, self.state[name]))
+        for r in s['frees']:
+            if self.held.get(r) != s['device']:
+                raise ValueError("step '%s' frees '%s', which device '%s' does not hold (%s)" % (
+                    name, r, s['device'], "'%s' holds it" % self.held[r] if r in self.held else 'nobody does'))
+            del self.held[r]
         self.state[name] = 'done'
         self.log.append((name, 'done', ''))
 
@@ -260,10 +287,20 @@ class Orchestrator:
 
     def outcome(self):
         """-> dict(over, complete, done, stopped {step: why}, blocked {step: why}, halted {step: why}, running,
-        waiting). over: nothing is running and nothing can start. complete: every step is done."""
+        waiting, held {shared place: device}, stuck {step: why it can never start}). over: nothing is running and
+        nothing can start. complete: every step is done."""
         of = lambda st: [s['name'] for s in self.steps if self.state[s['name']] == st]
         running, waiting = of('running'), of('waiting')
+        stuck = {}
+        if not running and not self.ready():
+            for s in self.steps:
+                if self.state[s['name']] == 'waiting' and all(self.state[a] == 'done' for a in s['after']):
+                    by = self._held_by_other(s)
+                    if by:
+                        stuck[s['name']] = '; '.join("it takes '%s', which device '%s' holds and no step still to come frees" % (r, d)
+                                                     for r, d in sorted(by.items()))
         return dict(over=not running and not self.ready(), complete=all(v == 'done' for v in self.state.values()),
+                    held=dict(self.held), stuck=stuck,
                     done=of('done'), stopped={n: self.why[n] for n in of('stopped')},
                     blocked={n: self.why[n] for n in of('blocked')}, halted={n: self.why[n] for n in of('halted')},
                     running=running, waiting=waiting)

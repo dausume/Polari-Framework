@@ -89,6 +89,15 @@ A step states its whole goal; nothing has a default. `ao_tools` carries such a p
   (`continue_independent`). In the selftest each arm has its own scene; on the OpenArm MuJoCo scene the driver task
   runs as a plan (`robot_mounts` `tool_scene_mujoco_selftest`).
 
+- **Shared places** (`ao_plan`): a step may state `takes` and `frees`, lists of names (a dock two arms use, a stretch
+  of the cell only one may be in). A device holds a name from the start of the step that takes it to the end of the
+  step that frees it, and a step that takes a held name waits. Two devices that each hold what the other needs are
+  told as `stuck`, on paper, before anything moves. A stopped step frees nothing.
+- **`supervise`**: a plan seen through. Screened, run, and after a stop made safe and resumed, under a policy that
+  states for EVERY kind of stop whether it is resumed or given up, and for a stated number of rounds at most. Every
+  round is kept whole, the failed ones too. Results: `complete`, `refused on paper`, `gave up`, `rounds used up`,
+  `not made safe`.
+
 Not done: several arms in ONE world, where they could collide (each arm's scene is its own here); a `move_to` does not
 put select steps before joints behind a shared drive unit; a faulted board is not restarted by a step.
 

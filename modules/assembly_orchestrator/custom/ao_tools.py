@@ -29,6 +29,8 @@ Nothing has a default: the settle distance and time, the speed below which a spi
 every lock, are stated by whoever builds the stepper; a dwell left out is NOT STATED, takes no time, and is named.
 """
 
+from assembly_orchestrator.custom import ao_plan as PL
+
 STOP_KINDS = ('refused', 'not-settled', 'not-seated', 'fault', 'timeout')
 RETRIED = ('not-settled',)
 DWELLS = dict(take=('lock', 'unlock'), put_down=('seat', 'lock', 'unlock'), finish=('lock', 'unlock'), top_on=('lock',), top_off=('unlock',))
@@ -63,7 +65,9 @@ class ToolStepper:
             raise ValueError('no step is under way')
         try:
             next(self.gen)
-            wrong = [] if self.paper or not hasattr(self.ts, 'faults') else self.ts.faults()
+            # a spindle board's fault ends the step that runs the spindle; a move, or the release that makes the scene safe,
+            # does not need the spindle and goes on
+            wrong = [] if self.paper or self.step['kind'] != 'work' or not hasattr(self.ts, 'faults') else self.ts.faults()
             if not wrong:
                 return None
             self.gen.close()
@@ -248,6 +252,7 @@ def screen(make_orch, scenes, stepper_args):
     [what paper() could not read])}; stepper_args: ToolStepper's stated numbers (dwell, settle_s, settled_rad,
     stalled_rad_s).
     -> dict(ok: every step would be started and none refused; refused {step: why}; blocked {step: why};
+            stuck {step: the shared place it waits for and can never get};
             time_s: the plan's time from its STATED times (moves, dwells, timed work), lower_bound: True when
             something that takes time is not stated; not_stated [..]; end {device: dict(on_arm, seated, mated,
             running)}: where everything is when the plan is over;
@@ -270,7 +275,7 @@ def screen(make_orch, scenes, stepper_args):
         slow |= set(getattr(st, 'no_speed_limit', ()))
     unknown = sorted(set(r['not_stated']) | {u for _ts, us in scenes.values() for u in us}
                      | {"whether joint '%s' may turn as fast as the plan asks (it states no speed limit)" % j for j in slow})
-    return dict(ok=o['complete'], refused=o['stopped'], blocked=o['blocked'], time_s=r['time_s'], lower_bound=bool(r['not_stated']),
+    return dict(ok=o['complete'], refused=o['stopped'], blocked=o['blocked'], stuck=o['stuck'], time_s=r['time_s'], lower_bound=bool(r['not_stated']),
                 not_stated=unknown, steps=r['steps'], falls=falls, falls_at_start={d: v for d, v in start.items() if v},
                 end={d: dict(on_arm=ts.changer.on_arm, seated=dict(ts.changer.seated), mated=ts.changer.mated, running=ts.changer.running)
                      for d, (ts, _u) in scenes.items()})
@@ -306,3 +311,58 @@ def make_safe(ts, device, back_seconds, back_profile):
     steps.append(dict(name="safe: finish at '%s'" % dock, device=device, kind='finish', goal=dict(station=dock),
                       after=[x['name'] for x in steps]))
     return steps
+
+
+def supervise(steps, on_stop, scenes, stepper_args, advance, now, max_s, policy, max_rounds, back):
+    """A plan seen THROUGH: screened, run, and after a stop made safe and resumed, for as long as the stated policy
+    says and no longer.
+
+    scenes: {device: tool scene} (each gives its own paper()). advance(), now(), max_s: as run_plan (max_s for each round). on_stop: the plan's.
+    policy: {stop kind: 'resume' or 'give_up'} for EVERY kind of STOP_KINDS: what follows a stop of that kind. A round
+        with any stop whose kind says give_up ends the plan (after it is made safe).
+    max_rounds: how many times the plan (or what is left of it) is run at most.
+    back: {device: (seconds, profile)} for the way back of an arm that let go and left (make_safe); a device left out
+        states none, and make_safe then refuses if it needs one.
+    -> dict(result: 'complete' | 'refused on paper' | 'gave up' | 'rounds used up' | 'not made safe',
+            rounds [dict(screen, run, safe {device: steps}, safe_run)]: every round kept whole, the failed ones too,
+            left [the steps not done at the end], time_s)"""
+    missing = [k for k in STOP_KINDS if policy.get(k) not in ('resume', 'give_up')]
+    if missing:
+        raise ValueError("supervise: the policy states 'resume' or 'give_up' for every kind of stop (missing: %s)" % ', '.join(missing))
+    if not isinstance(max_rounds, int) or max_rounds < 1:
+        raise ValueError('supervise: max_rounds is a whole number, 1 or more')
+    t0, rounds, left, held = now(), [], list(steps), {}
+    while True:
+        rnd = dict(steps=[s['name'] for s in left])
+        rounds.append(rnd)
+        rnd['screen'] = screen(lambda: PL.Orchestrator(left, on_stop, held), {d: ts.paper() for d, ts in scenes.items()}, stepper_args)
+        if not rnd['screen']['ok']:
+            return dict(result='refused on paper', rounds=rounds, left=left, time_s=now() - t0)
+        orch = PL.Orchestrator(left, on_stop, held)
+        rnd['run'] = run_plan(orch, {d: ToolStepper(ts, **stepper_args) for d, ts in scenes.items()}, advance, now, max_s)
+        o = rnd['run']['outcome']
+        if o['complete']:
+            return dict(result='complete', rounds=rounds, left=[], time_s=now() - t0)
+        kinds = sorted({w.split(':', 1)[0] for w in o['stopped'].values()})
+        rnd['stop_kinds'] = kinds
+        # made safe whatever follows: nothing is left running or half held
+        safe = {}
+        for d, ts in sorted(scenes.items()):
+            sec, prof = back.get(d, (None, None))
+            try:
+                safe[d] = make_safe(ts, d, sec, prof)
+            except ValueError as exc:
+                rnd['safe'] = {d: str(exc)}
+                return dict(result='not made safe', rounds=rounds, left=resume(left, o), time_s=now() - t0)
+        rnd['safe'] = {d: [s['name'] for s in v] for d, v in safe.items()}
+        todo = [s for v in safe.values() for s in v]
+        if todo:
+            rnd['safe_run'] = run_plan(PL.Orchestrator(todo, 'continue_independent'), {d: ToolStepper(ts, **stepper_args) for d, ts in scenes.items()},
+                                       advance, now, max_s)
+            if not rnd['safe_run']['outcome']['complete']:
+                return dict(result='not made safe', rounds=rounds, left=resume(left, o), time_s=now() - t0)
+        left, held = resume(left, o), o['held']
+        if any(policy[k] == 'give_up' for k in kinds):
+            return dict(result='gave up', rounds=rounds, left=left, time_s=now() - t0)
+        if len(rounds) >= max_rounds:
+            return dict(result='rounds used up', rounds=rounds, left=left, time_s=now() - t0)

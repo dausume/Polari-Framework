@@ -223,6 +223,10 @@ class ToolScene:
         self._tell()
         return dict(r, done=done + r['done'])
 
+    def paper(self):
+        """This scene as it stands now, on paper (see paper() below) -> (the paper scene, [what is not checked])."""
+        return paper(self)
+
     def faults(self):
         """What the spindles' boards report as wrong now -> [sentence] (a loop that is not a board reports nothing)."""
         out = []
