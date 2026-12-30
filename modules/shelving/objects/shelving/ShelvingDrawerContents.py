@@ -13,7 +13,8 @@ class ShelvingDrawerContents(treeObject):
     SHOULD be in the drawer; what is in it is counted, never read from here."""
 
     @treeObjectInit
-    def __init__(self, name='', unit_ref='', place='', part_name='', label_code='', part_analysis='', part_inputs_json='{}', view='', roll_deg='', need=0,
+    def __init__(self, name='', unit_ref='', place='', part_name='', label_code='', part_analysis='', part_inputs_json='{}', view='', roll_deg='',
+                 also_json='[]', same_scale='', words='', need=0,
                  is_prior=True, provenance_id='', notes='', manager=None):
         #: '<unit>:<place>'
         self.name = name
@@ -28,9 +29,14 @@ class ShelvingDrawerContents(treeObject):
         #: the analysis that makes the part and what it is asked (JSON): any generator whose answer holds a solid
         self.part_analysis = part_analysis
         self.part_inputs_json = part_inputs_json
-        #: how the part is seen on the front; '' = chosen by its shape
+        #: how the part is seen on the front; '' = chosen by its shape; several with commas ('side, cut') stand next to each other
         self.view = view
         self.roll_deg = roll_deg
+        #: JSON [{analysis, inputs, piece, view}]: further parts shown beside it, e.g. a screw's nut; same_scale 'yes' | 'no' ('' = yes)
+        self.also_json = also_json
+        self.same_scale = same_scale
+        #: name and code | code | none ('' = name and code): what stands with the picture; a kit's drawer always bears its code
+        self.words = words
         #: how many of the part the plan takes from this drawer (0 = it is no kit's drawer)
         self.need = need
         self.is_prior = is_prior

@@ -29,7 +29,7 @@ def bad(fn):
 OWN = dict(title='a view of our own part', by='made by Polari', licence='own work', proof='drawn from the generator', needs_credit=False, share_alike=False)
 
 
-def part_grey(analysis, inputs, width_mm, height_mm, cell_mm, line_mm, view='', roll_deg=0):
+def part_grey(analysis, inputs, width_mm, height_mm, cell_mm, line_mm, view='', roll_deg=0, also=(), same_scale='yes'):
     """The shape of the part from the side, filled: what econ's function answers, in its keys."""
     if analysis not in ('mech-printed-screw', 'mech-printed-nut'):
         return dict(ok=False, refusal='no such generator')
@@ -48,7 +48,7 @@ def part_grey(analysis, inputs, width_mm, height_mm, cell_mm, line_mm, view='', 
     return dict(ok=True, width_mm=width_mm, height_mm=height_mm, cell_mm=cell_mm, rows=on.tolist(), suits='solid', origin=[OWN], clear=inputs.get('clear', True), advice='draw it larger')
 
 
-LOOK = dict(font='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', cell_mm=0.1, picture_mm=[40, 44], raise_mm=0.6, code_sink_mm=0.8, name_cap_mm=(8.0, 4.0), code_cap_mm=5.0, line_mm=0.8,
+LOOK = dict(font='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', cell_mm=0.1, picture_mm=[40, 44], raise_mm=0.6, code_sink_mm=0.8, name_cap_mm=(8.0, 4.0), code_cap_mm=5.0, legend_cap_mm=(4.0, MK.LEAST_CAP_MM), line_mm=0.8,
             printing=dict(nozzle_mm=0.4, layer_mm=0.2, side_raise_max_mm=0.6, thin_share_max=0.05))
 u = P.unit(**P.FIRST)
 SCREW = dict(name='M6 x 18', code='SHF1-D2', analysis='mech-printed-screw', inputs=dict(size='M6', length=18), view='side', roll_deg=0)
@@ -96,5 +96,37 @@ check('ONE ROW, TWO READERS: the code printed on the front (%s) is the one the k
       ao_kit.read_label(printed[1])[0] == slot['code'] and printed[0] == slot['part'] and slot['need'] == 24 and 'view' not in DC.holds(row) and DC.holds(dict(ROW, view='cut', roll_deg='90'))['roll_deg'] == 90.0)
 check('REFUSED: two drawers with one code, a drawer that does not say how its part is made', 'share a place or a code' in bad(lambda: DC.slots([ROW, second])) and 'analysis' in bad(lambda: DC.holds(dict(ROW, part_analysis='')))
       and 'JSON' in bad(lambda: DC.holds(dict(ROW, part_inputs_json='M6'))))
+asked = {}
+
+
+def spy(analysis, inputs, **k):
+    asked.update(k)
+    out = part_grey(analysis, inputs, **{a: b for a, b in k.items() if a not in ('view', 'also', 'same_scale')})
+    return dict(out, clear=False, advice='take fewer', pictures=[dict(part='nut', view='cut', clear=False), dict(part='screw', view='side', clear=True)]) if 'cut' in str(k.get('view')) else out
+
+
+COL = dict(ROW, view='side, below', also_json='[{"analysis": "mech-printed-nut", "inputs": {"size": "M6"}}]', same_scale='no', words='code')
+col = MK.front_of(DC.holds(COL), u, P.FIRST_SCREW, spy, LOOK, words=DC.words(COL))
+size = lambda c: [l for l in c['designs']['front']['layers'] if l['kind'] == 'image'][0]['size_mm']
+full = MK.front_of(DC.holds(dict(COL, need=0, words='none')), u, P.FIRST_SCREW, spy, LOOK, words='none')
+crowded = bad(lambda: MK.front_of(DC.holds(dict(COL, view='side, cut')), u, P.FIRST_SCREW, spy, LOOK, words='code'))
+check('A COLLAGE: several views and a second part are asked for as the row says; with the code alone the picture has %.0f x %.0f mm, without words %.0f x %.0f; the picture that is too crowded is '
+      'named (%s)' % (*size(col), *size(full), crowded[-60:]), asked['also'][0]['analysis'] == 'mech-printed-nut' and asked['same_scale'] == 'no' and [l['kind'] for l in col['designs']['front']['layers']] == ['image', 'text']
+      and size(col)[0] > 80 and size(full)[1] > size(col)[1] and len(full['designs']['front']['layers']) == 1 and '(nut cut)' in crowded, asked)
+check('A KIT\'S DRAWER KEEPS ITS CODE: without it the row is refused, for the front and for the kit alike', 'must bear the code' in bad(lambda: DC.words(dict(COL, words='none'))) and 'must bear the code' in bad(lambda: DC.slots([dict(COL, words='none')])))
+def of_a_set(analysis, inputs, **k):
+    return dict(part_grey(analysis, dict(size='M8', length=20), **k), legend=inputs['say'], name='M6 to M8')
+
+
+SET = dict(ROW, part_name='', part_inputs_json='{"d_mm": [6, 8], "length_mm": [10, 30], "say": ["d  M6 to M8", "L  10 to 30 mm"]}')
+s_ = MK.front_of(DC.holds(SET), u, P.FIRST_SCREW, of_a_set, LOOK)
+lines = [(l['text'], l['cap_mm'], l['at_mm'][1]) for l in s_['designs']['front']['layers'] if l['kind'] == 'text']
+order = sorted(lines, key=lambda l: -l[2])
+many = dict(SET, part_inputs_json='{"say": ["a", "b", "c", "d", "e", "f", "g", "h"]}')
+check('A DRAWER FOR A SET says what the letters on its drawing mean: %s, from top to foot; the name comes with the picture; nothing overlaps' % [l[0] for l in order], [l[0] for l in order] ==
+      ['M6 to M8', 'd  M6 to M8', 'L  10 to 30 mm', printed[1]] and all(a[2] >= b[2] + b[1] for a, b in zip(order, order[1:])) and all(l[1] >= MK.LEAST_CAP_MM for l in lines), order)
+check('A MIXED DRAWER FEEDS NO KIT: its count would not say which size was counted', 'not a set' in bad(lambda: DC.slots([dict(SET, part_name='M6 to M8')])) and DC.slots([dict(SET, need=0)]) == {})
+check('too many lines are refused, and so are letters without their legend', 'do not go between' in bad(lambda: MK.front_of(DC.holds(many), u, P.FIRST_SCREW, of_a_set, LOOK))
+      and 'need their 2 lines' in bad(lambda: MK.front_of(DC.holds(SET), u, P.FIRST_SCREW, of_a_set, LOOK, words='code')))
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

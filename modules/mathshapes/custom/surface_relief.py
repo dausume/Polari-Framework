@@ -151,7 +151,8 @@ def ornament(pattern, depth_mm, at_mm, size_mm, cell_mm, grey, **asked):
     if not g.get('ok'):
         raise ValueError("ornament '%s': %s" % (pattern, g.get('refusal') or 'refused without a reason'))
     if g.get('clear') is False:                             # it would print as a patch, not a picture
-        raise ValueError("ornament '%s': its lines run together at this size; %s" % (pattern, g.get('advice') or 'no advice given'))
+        which = ['%s %s' % (p.get('part', ''), p.get('view', '')) for p in g.get('pictures') or [] if p.get('clear') is False]
+        raise ValueError("ornament '%s': its lines run together at this size%s; %s" % (pattern, (' (%s)' % ', '.join(w.strip() for w in which)) if which else '', g.get('advice') or 'no advice given'))
     layer = dict(kind='image', pixels=g['rows'], size_mm=[g['width_mm'], g['height_mm']], at_mm=list(at_mm), depth_mm=depth_mm, mode=g['suits'], invert=False, origin=g['origin'], credit=g.get('credit') or '')
     if g['suits'] == 'solid':
         layer['threshold'] = 0.5
