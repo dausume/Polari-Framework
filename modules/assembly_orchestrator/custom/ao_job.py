@@ -16,6 +16,7 @@ ONE CALL for a job: everything ao_tools has, put together in the one order that 
 `stated` must hold EVERY key of STATED: nothing has a default. A check that is not wanted is stated as None, which
 is then in the record: a job run without the clearance check says so.
 """
+import hashlib
 import json
 import os
 
@@ -47,6 +48,28 @@ def _plain(v):
     return '<%s>' % (getattr(v, '__name__', None) or type(v).__name__)
 
 
+def fingerprint(steps):
+    """What a plan IS, as one word: the SHA-256 of its steps written out in a fixed order. A checkpoint carries it, so
+    a plan that was changed since (a pose, a torque, a step more) is not taken up from a checkpoint of what it was."""
+    return hashlib.sha256(json.dumps(PL.plan(steps), sort_keys=True).encode()).hexdigest()
+
+
+def records(path):
+    """The runs kept at `path` -> (records, torn): every line that reads as a record, and the lines that do not (an
+    orchestrator that died while writing leaves at most half a last line; it is reported, never guessed at)."""
+    good, torn = [], []
+    if os.path.exists(path):
+        with open(path) as f:
+            for n, line in enumerate(f, 1):
+                if not line.strip():
+                    continue
+                try:
+                    good.append(json.loads(line))
+                except ValueError:
+                    torn.append(dict(line=n, text=line[:80]))
+    return good, torn
+
+
 def run_job(label, steps, scenes, stated, advance, now, checkpoint_path, records_path):
     """label: what this job is (words, kept in the record). steps: the plan. scenes: {device: tool scene}.
     stated: every key of STATED. advance(), now(): the world's step and clock (as ao_tools.run_plan).
@@ -58,11 +81,18 @@ def run_job(label, steps, scenes, stated, advance, now, checkpoint_path, records
         raise ValueError('run_job: state every one of %s%s%s' % (', '.join(STATED), '; missing: ' + ', '.join(missing) if missing else '',
                                                                '; not known: ' + ', '.join(extra) if extra else ''))
     steps = PL.plan(steps)
+    mark = fingerprint(steps)
     left, held, recovered = steps, {}, None
     if os.path.exists(checkpoint_path):
-        with open(checkpoint_path) as f:
-            snap = json.load(f)
-        rec = AT.recover(steps, snap)                       # refuses a snapshot of another plan
+        try:
+            with open(checkpoint_path) as f:
+                snap = json.load(f)
+        except ValueError:
+            raise ValueError("run_job: the checkpoint at '%s' does not read as one; it is for a person to look at" % checkpoint_path)
+        if snap.get('plan_sha256') != mark:
+            raise ValueError("run_job: the checkpoint at '%s' is of another plan, or this plan was changed since (it says %s, this plan is %s): "
+                             "what was done under the other plan says nothing about this one" % (checkpoint_path, str(snap.get('plan_sha256'))[:12], mark[:12]))
+        rec = AT.recover(steps, snap)                       # refuses a snapshot that names steps this plan has not
         safe = {}
         for d, ts in sorted(scenes.items()):
             AT.ToolStepper(ts, **stated['stepper']).halt()
@@ -85,11 +115,16 @@ def run_job(label, steps, scenes, stated, advance, now, checkpoint_path, records
     keep = AT.checkpoint_to(checkpoint_path)
     sup = AT.supervise(left, stated['on_stop'], scenes, stated['stepper'], advance, now, stated['max_s'], stated['policy'], stated['max_rounds'],
                        stated['back'], events=events, on_event=stated['on_event'], whose=stated['whose'],
-                       keep=lambda snap: keep(dict(snap, done=before + [n for n in snap['done'] if n not in before])),
+                       keep=lambda snap: keep(dict(snap, plan_sha256=mark, done=before + [n for n in snap['done'] if n not in before])),
                        standing=stated['standing'], clear=stated['clear'], held=held)
     record = AT.record(label, left, sup, _plain(stated))
     record['recovered'] = recovered
-    with open(records_path, 'a') as f:
+    with open(records_path, 'a+') as f:
+        f.seek(0, os.SEEK_END)
+        if f.tell():                                        # a torn last line (no line end) must not swallow this record
+            f.seek(f.tell() - 1)
+            if f.read(1) != '\n':
+                f.write('\n')
         f.write(json.dumps(record) + '\n')
         f.flush()
         os.fsync(f.fileno())

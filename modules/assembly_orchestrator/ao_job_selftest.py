@@ -65,7 +65,7 @@ def cell(seed):
 
 with tempfile.TemporaryDirectory() as tmp:
     CK, RECS = os.path.join(tmp, 'job.checkpoint.json'), os.path.join(tmp, 'runs.jsonl')
-    lines = lambda: [json.loads(x) for x in open(RECS)] if os.path.exists(RECS) else []
+    lines = lambda: JB.records(RECS)[0]
     # ---- a job that goes well
     ts, w, db = cell(201)
     J = JB.run_job('driver and nut runner', STEPS, {'arm': ts}, stated(ts), ts.step, ts.arm.now, CK, RECS)
@@ -126,14 +126,24 @@ with tempfile.TemporaryDirectory() as tmp:
     w.screw = False
     JN = JB.run_job('no screw', STEPS, {'arm': ts}, stated(ts), ts.step, ts.arm.now, CK, RECS)
     other = bad(lambda: JB.run_job('another plan', [to('elsewhere', 'away', [])], {'arm': ts}, stated(ts), ts.step, ts.arm.now, CK, RECS))
+    CHANGED = [dict(s, goal=dict(s['goal'], torque_nm=0.9)) if s['name'] == 'drive screw' else s for s in STEPS]       # same names, another torque
+    changed = bad(lambda: JB.run_job('the plan, changed', CHANGED, {'arm': ts}, stated(ts), ts.step, ts.arm.now, CK, RECS))
+    good_ck = open(CK).read()
+    open(CK, 'w').write(good_ck[:len(good_ck) // 2])                # half a checkpoint (the writer never leaves one; a disk might)
+    half = bad(lambda: JB.run_job('no screw', STEPS, {'arm': ts}, stated(ts), ts.step, ts.arm.now, CK, RECS))
+    open(CK, 'w').write(good_ck)
+    open(RECS, 'a').write('{"label": "an orchestrator died while wri')       # half a last line in the record
     w.screw = True
     JA = JB.run_job('no screw, taken up after the screw was put in', STEPS, {'arm': ts}, stated(ts), ts.step, ts.arm.now, CK, RECS)
     rec = lines()
     check('a job that does NOT complete (no screw: three rounds, each stopped not-seated and made safe: "%s") leaves its checkpoint, '
-          'and another plan is not run over it ("%s"). With the screw put in, the same job called again takes up the %d steps left '
-          'and completes; the record now holds %d runs, the failed one exactly as the others'
-          % (JN['result'], other[:60], len(JA['record']['plan']), len(rec)),
-          JN['result'] == 'rounds used up' and len(JN['left']) == 9 and 'not of this plan' in other and JA['result'] == 'complete'
+          'and another plan is not run over it ("%s"), nor the SAME steps with one torque changed ("%s"), nor a checkpoint that '
+          'does not read ("%s"). With the screw put in, the same job called again takes up the %d steps left '
+          'and completes; the record now holds %d runs, the failed one exactly as the others; half a line an orchestrator left when '
+          'it died while writing is reported (%d torn) and the run after it is still read'
+          % (JN['result'], 'is of' + other.split(' is of', 1)[-1][:44], 'is of' + changed.split(' is of', 1)[-1][:44], half[-34:], len(JA['record']['plan']), len(rec), len(JB.records(RECS)[1])),
+          JN['result'] == 'rounds used up' and len(JN['left']) == 9 and 'another plan' in other and 'changed since' in changed
+          and 'does not read' in half and len(JB.records(RECS)[1]) == 1 and JA['result'] == 'complete'
           and JA['recovered']['interrupted'] == [] and len(JA['record']['plan']) == 9 and len(rec) == 4
           and [r['result'] for r in rec] == ['complete', 'complete', 'rounds used up', 'complete'] and not os.path.exists(CK)
           and AT.tally(rec)['steps']['drive screw']['stopped'] == {'not-seated': 3}, (JN['result'], JN['left'], other, JA['result'], [r['result'] for r in rec]))
