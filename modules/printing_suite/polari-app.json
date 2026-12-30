@@ -36,11 +36,16 @@
   },
   "files": {
     "objects": [
+      "objects/printing/FabMachine",
       "objects/printing/GcodeArtifact",
       "objects/printing/MaterialLot",
       "objects/printing/PrintJob",
       "objects/printing/PrintOutcome",
+      "objects/printing/PrintPartOutcome",
+      "objects/printing/PrintPartTime",
+      "objects/printing/PrintPlanKnobs",
       "objects/printing/PrintProfile",
+      "objects/printing/PrinterPower",
       "objects/printing/ProductionRun",
       "objects/printing/RunStepRecord",
       "objects/printing/SliceJob"
@@ -59,22 +64,32 @@
       "printing_suite_selftest",
       "material_ref_selftest",
       "gcode_reader_selftest",
-      "slicers_selftest"
+      "slicers_selftest",
+      "print_plan_selftest"
     ],
     "custom": [
       "custom/adapters",
       "custom/pipeline",
       "custom/material_ref",
       "custom/gcode_reader",
-      "custom/slicers"
+      "custom/slicers",
+      "custom/print_plan"
+    ],
+    "seed": [
+      "print_plan_seed"
     ]
   },
   "classes": [
+    "FabMachine",
     "GcodeArtifact",
     "MaterialLot",
     "PrintJob",
     "PrintOutcome",
+    "PrintPartOutcome",
+    "PrintPartTime",
+    "PrintPlanKnobs",
     "PrintProfile",
+    "PrinterPower",
     "PrintingSuiteAPI",
     "ProductionRun",
     "RunStepRecord",
@@ -92,6 +107,11 @@
         "PrintOutcome",
         "ProductionRun",
         "RunStepRecord",
+        "FabMachine",
+        "PrintPartOutcome",
+        "PrintPartTime",
+        "PrinterPower",
+        "PrintPlanKnobs",
         "PRINTING_SUITE_SEED_PAIRS",
         "SEED_PRINTING_SUITES",
         "SEED_PRINTING_PARTS",
@@ -117,7 +137,8 @@
     "printing_suite_selftest",
     "material_ref_selftest",
     "gcode_reader_selftest",
-    "slicers_selftest"
+    "slicers_selftest",
+    "print_plan_selftest"
   ],
   "security": {
     "profile": "web-app",

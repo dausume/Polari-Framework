@@ -15,3 +15,8 @@ from printing_suite.objects.printing.PrintJob import PrintJob  # noqa: F401
 from printing_suite.objects.printing.PrintOutcome import PrintOutcome  # noqa: F401
 from printing_suite.objects.printing.ProductionRun import ProductionRun  # noqa: F401
 from printing_suite.objects.printing.RunStepRecord import RunStepRecord  # noqa: F401
+from printing_suite.objects.printing.FabMachine import FabMachine  # noqa: F401
+from printing_suite.objects.printing.PrintPartOutcome import PrintPartOutcome  # noqa: F401
+from printing_suite.objects.printing.PrintPartTime import PrintPartTime  # noqa: F401
+from printing_suite.objects.printing.PrinterPower import PrinterPower  # noqa: F401
+from printing_suite.objects.printing.PrintPlanKnobs import PrintPlanKnobs  # noqa: F401

@@ -1675,7 +1675,8 @@ FEATURE_IMPORT_BLOCKS = (
     ('printing_suite', (
         ('printing_suite.printing_suite_basis', (
             'MaterialLot', 'PrintProfile', 'SliceJob', 'GcodeArtifact', 'PrintJob', 'PrintOutcome',
-            'ProductionRun', 'RunStepRecord', 'PRINTING_SUITE_SEED_PAIRS', 'SEED_PRINTING_SUITES', 'SEED_PRINTING_PARTS', 'SEED_PRINTING_CONTRACTS',
+            'ProductionRun', 'RunStepRecord', 'FabMachine', 'PrintPartOutcome', 'PrintPartTime', 'PrinterPower', 'PrintPlanKnobs',
+            'PRINTING_SUITE_SEED_PAIRS', 'SEED_PRINTING_SUITES', 'SEED_PRINTING_PARTS', 'SEED_PRINTING_CONTRACTS',
         )),
         ('printing_suite.printing_suite_page', (
             'SEED_PRINTING_SUITE_PAGE_DISPLAYS',
