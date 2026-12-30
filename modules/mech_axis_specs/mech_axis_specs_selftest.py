@@ -491,12 +491,13 @@ src = ''.join(open(os.path.join(dp, f)).read() for dp, _d, fs in os.walk(here) f
 check('no machine paths in the module source', not re.search(r'/home/|/tmp/', src))
 check('every formula is an equation row (no inline physics: the analyses call eq())',
       len(S.SEED_AXIS_EQUATION_ROWS) >= 14 and 'm * (' not in open(os.path.join(here, 'custom', 'axis_derive.py')).read())
-check('twelve analyses with run solutions and a page',
+check('thirteen analyses with run solutions and a page',
       {a['name'] for a in S.SEED_MAS_ANALYSES} == {'mas-derive', 'mas-match', 'mas-lock-check', 'mas-route-plan',
                                                  'mas-limiter-check', 'mas-transfer-plan', 'mas-sequence-check',
                                                  'mas-drive-size', 'mas-scale-study', 'mas-member-check',
-                                                 'mas-lift-capability', 'mas-coupling-seat'}
-      and len(S.SEED_MAS_SOLUTIONS) == 12
+                                                 'mas-lift-capability', 'mas-coupling-seat',
+                                                 'mas-coupling-ramp-lock'}
+      and len(S.SEED_MAS_SOLUTIONS) == 13
       and [n for n, _c, rows in S.MECH_AXIS_SPECS_SEED_PAIRS if n == 'DisplayDefinition' and rows])
 
 print('== review 2026-12-15: a stored option is derived-ok only when nothing it rests on is unknown ==')
@@ -644,6 +645,22 @@ check('the seat check refuses without its sizes, without anything carried, and w
       and not _cs.coupling_seat(None, 60, 8, 45, 10, _car, '', '', 6)['ok']
       and not _cs.coupling_seat(None, 60, 8, 45, 10, _car, '', 1, '')['ok']
       and _cs.coupling_seat(None, 60, 8, 45, '', _car, '', 1, 6)['holds'] is None)
+
+_rl = _cs.ramp_lock(0.5, 0.02, math.radians(5.0), 0.2)
+_rs = _cs.ramp_lock(0.5, 0.02, math.radians(20.0), 0.2)
+check('a twist lock by hand: 0.5 N m at 20 mm up a 5 degree ramp with friction 0.2 presses with 0.5 / (0.02 tan(5 '
+      'deg + atan 0.2)) = 85.6 N and stays shut without torque (tan 5 deg < 0.2); at 20 degrees it presses with '
+      'less and springs open; without friction it would press with torque / (r tan angle)',
+      abs(_rl['axial_n'] - 0.5 / (0.02 * math.tan(math.radians(5.0) + math.atan(0.2)))) < 1e-9
+      and 85.0 < _rl['axial_n'] < 86.5 and _rl['holds_without_torque'] and _rl['release_torque_nm'] > 0
+      and not _rs['holds_without_torque'] and _rs['release_torque_nm'] == 0.0
+      and abs(_cs.ramp_lock(0.5, 0.02, math.radians(5.0), 0.0)['axial_n'] - 0.5 / (0.02 * math.tan(math.radians(5.0)))) < 1e-9,
+      (_rl, _rs))
+_cl = _cs.coupling_ramp_lock(None, 0.5, 20, 5, 0.2, 91.3)
+check('the lock against what a seat needs: 85.6 N against 91.3 N is too weak and says so; nothing stated is refused',
+      _cl['ok'] and _cl['status'] == 'too-weak' and 0.9 < _cl['preload_margin'] < 1.0
+      and not _cs.coupling_ramp_lock(None, 0.5, 20, 5, '')['ok']
+      and _cs.coupling_ramp_lock(None, 0.5, 20, 5, 0.2)['status'] == 'not-compared')
 
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
 sys.exit(0 if all(_results) else 1)

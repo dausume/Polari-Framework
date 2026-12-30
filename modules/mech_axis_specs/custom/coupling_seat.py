@@ -191,3 +191,39 @@ def coupling_seat(manager=None, ball_circle_mm='', ball_d_mm='', groove_half_ang
                                   'body at %g x its yield strength' % k),
                status='lifts-off' if not out['holds'] else 'holds' if lim >= hz['peak_pressure_pa'] else 'contact-yields')
     return out
+
+
+def ramp_lock(torque_nm, ramp_radius_m, ramp_angle_rad, mu):
+    """a twist lock: a pin or roller driven up a helical ramp (wedge plate) by a torque. Force balance on a wedge
+    with friction: axial force = torque / (radius x tan(ramp angle + friction angle)); it stays shut with the
+    torque taken away when the ramp angle is under the friction angle (tan(angle) < mu); the torque to open it
+    then is axial force x radius x tan(friction angle - ramp angle)."""
+    phi = math.atan(mu)
+    axial = torque_nm / (ramp_radius_m * math.tan(ramp_angle_rad + phi))
+    holds = math.tan(ramp_angle_rad) < mu
+    return dict(axial_n=axial, holds_without_torque=holds,
+                self_lock_margin=mu / math.tan(ramp_angle_rad) if ramp_angle_rad > 0 else None,
+                release_torque_nm=axial * ramp_radius_m * math.tan(phi - ramp_angle_rad) if holds else 0.0,
+                share_lost_to_friction=1.0 - math.tan(ramp_angle_rad) / math.tan(ramp_angle_rad + phi))
+
+
+def coupling_ramp_lock(manager=None, lock_torque_nm='', ramp_radius_mm='', ramp_angle_deg='', friction='',
+                       preload_needed_n='', **_):
+    """analysis mas-coupling-ramp-lock: what a twist lock presses a seat shut with, whether it stays shut without
+    power, and (given the preload a seat needs, from mas-coupling-seat) its margin. friction: the coefficient of
+    the ramp pair, STATED by the caller from a material row or a test; a lubricated and a dry value give the two
+    ends (low friction: more force, less self-locking)."""
+    need = dict(lock_torque_nm=_f(lock_torque_nm), ramp_radius_mm=_f(ramp_radius_mm),
+                ramp_angle_deg=_f(ramp_angle_deg), friction=_f(friction))
+    missing = sorted(k for k, v in need.items() if v is None)
+    if missing:
+        return dict(ok=False, status=422, error='not stated: %s' % missing)
+    if not 0 < need['ramp_angle_deg'] < 90 or need['friction'] < 0:
+        return dict(ok=False, status=422, error='ramp angle must lie between 0 and 90 degrees, friction at or above 0')
+    r = ramp_lock(need['lock_torque_nm'], need['ramp_radius_mm'] / 1000.0, math.radians(need['ramp_angle_deg']),
+                  need['friction'])
+    want = _f(preload_needed_n)
+    return dict(ok=True, **r, preload_needed_n=want, preload_margin=None if not want else r['axial_n'] / want,
+                status='not-compared' if not want else 'holds' if r['axial_n'] >= want else 'too-weak',
+                basis='force balance on a wedge with friction (as eq-mech-wedge-self-lock-margin); the lock\'s own '
+                      'spring, the stiffness of the plates and wear of the ramp are not modelled')

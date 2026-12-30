@@ -403,6 +403,14 @@ _A = [
      'A three-ball, three-groove tool seat under what it carries, in every direction the arm may hold it: the six '
      'contact forces, the least preload that keeps every contact shut (what the lock must give), and the contact '
      'pressure at the heaviest contact against first yield. Frictionless; what is not stated stays unknown.'),
+    ('mas-coupling-ramp-lock', 'coupling_seat:coupling_ramp_lock',
+     {"lock_torque_nm": "torque the lock's actuator turns the wedge plate with",
+      "ramp_radius_mm": "radius the pin meets the ramp at", "ramp_angle_deg": "the ramp's helix angle",
+      "friction": "coefficient of the ramp pair, stated from a material row or a test",
+      "preload_needed_n": "what the seat needs (mas-coupling-seat), optional"},
+     'A twist lock (wedge plate): the force it presses a seat shut with from its torque, whether it stays shut with '
+     'the torque taken away (ramp angle under the friction angle), the torque to open it, and its margin over the '
+     'preload a seat needs.'),
     ('mas-limiter-check', 'limiter_check:limiter_check', {"limiter": "MechSpeedLimiter name"},
      'Check a passive speed limiter (shorted motor windings or an eddy disc) against the fall it must slow: '
      'runaway margin, terminal speed against the target, catch energy at that speed; writes status and result_json '
