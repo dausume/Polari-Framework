@@ -339,6 +339,43 @@ check('THE TASK MEASURED (empty to the rack, take the driver, to the dock, drive
       and next(r for r in T['steps'] if r['step'][0] == 'work')['seated'] and T['lower_bound'] and ts.changer.seated['rack'] == 'driver'
       and all(x['peak_torque_nm'] <= e + 1e-9 for x, e in zip(tj, EFFORT)), [(r['step'][0], r['answer'], r.get('settled'), r.get('off_rad')) for r in T['steps']])
 
+# ---- the same task as a STEP PLAN of the symbolic orchestrator (assembly_orchestrator ao_plan / ao_tools, ao-6c): screened on paper
+# from where the scene stands, then carried out on the arm
+from assembly_orchestrator.custom import ao_plan as PL
+from assembly_orchestrator.custom import ao_tools as AT
+tsp, simp = scene(5, None)
+for j_ in JOINTS:
+    simp.d.qpos[simp.qadr[j_]] = POSE['dock'][j_]
+mujoco.mj_forward(simp.m, simp.d)
+tsp.arm.command(POSE['dock'])
+simp.payload_kg = 1.0
+tsp.run(1.0)
+simp.screw = True
+_to = lambda n, where, after: dict(name=n, device='arm', kind='move_to', goal=dict(pose=POSE[where], seconds=3.0, profile='smooth'), after=after, retry=1)
+_at = lambda n, kind, st, after: dict(name=n, device='arm', kind=kind, goal=dict(station=st), after=after)
+PLAN = [_to('to the rack', 'rack', []), _at('take the driver', 'take', 'rack', ['to the rack']), _to('to the dock', 'dock', ['take the driver']),
+        dict(name='drive the screw', device='arm', kind='work', after=['to the dock'],
+             goal=dict(station='dock', torque_nm=BIT_NM, speed_rad_s=SP['speed'], let_go=True, until=dict(seated_within_s=5.0))),
+        _at('release', 'finish', 'dock', ['drive the screw']), _to('back to the rack', 'rack', ['release']),
+        _at('put the driver back', 'put_down', 'rack', ['back to the rack'])]
+ARGS = dict(dwell={}, settle_s=3.0, settled_rad=min(0.003, tsp.tol), stalled_rad_s=0.01)
+SCR = AT.screen(lambda: PL.Orchestrator(PLAN, 'halt_all'), {'arm': TS.paper(tsp)}, ARGS)
+WRONG = AT.screen(lambda: PL.Orchestrator([dict(s_, goal=dict(s_['goal'], torque_nm=BIT_NM * 50)) if s_['kind'] == 'work' else s_ for s_ in PLAN], 'halt_all'),
+                  {'arm': TS.paper(tsp)}, ARGS)
+orch = PL.Orchestrator(PLAN, 'halt_all')
+RUN = AT.run_plan(orch, {'arm': AT.ToolStepper(tsp, **ARGS)}, tsp.step, tsp.arm.now, 120.0)
+op = RUN['outcome']
+check('the task as a STEP PLAN of the symbolic orchestrator, on this arm: 7 steps (to the rack, take the driver, to the dock, drive '
+      'the screw with the arm letting go, release, back, put the driver away). Screened on paper from where the scene stands it '
+      'passes, its stated times adding to %.0f s (a lower bound: %d things not stated); the same plan asking 50 times the torque '
+      'is refused at the work step before anything moves ("%s"). Carried out in MuJoCo it completes in %.2f s, every step '
+      'started once, and ends as the paper said: the arm empty and the driver in the rack'
+      % (SCR['time_s'], len(SCR['not_stated']), WRONG['refused'].get('drive the screw', '')[:70], RUN['time_s']),
+      SCR['ok'] and abs(SCR['time_s'] - 9.0) < 1e-9 and SCR['lower_bound'] and not WRONG['ok'] and 'drive the screw' in WRONG['refused']
+      and op['complete'] and set(RUN['tries'].values()) == {1} and RUN['time_s'] > SCR['time_s'] and tsp.changer.on_arm is None
+      and tsp.changer.seated['rack'] == 'driver' and SCR['end']['arm']['on_arm'] is None and SCR['end']['arm']['seated']['rack'] == 'driver'
+      and SCR['falls'] == {}, (SCR['refused'], SCR['not_stated'], WRONG['refused'], op, RUN['tries'], SCR['falls']))
+
 # ---- on request: the task at several move times, as figures for the physics side (TOOL_TASK_REPORT=1; not a check)
 if os.environ.get('TOOL_TASK_REPORT'):
     def tcp_length(a, b, n=200):

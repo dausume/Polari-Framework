@@ -84,7 +84,12 @@ A step states its whole goal; nothing has a default. `ao_tools` carries such a p
 - **Power lost**: `screen` also asks at the end of every step what would be held by nothing if power were lost then
   (the changer's own rule) and lists it by step (`falls`).
 
-Not done: one device a tool scene (several arms in one world are not stepped together yet); a `move_to` does not
+- **Several devices**: one stepper a device, all stepped together under one plan; a step on one arm may come after a
+  step on another, and a stop on one halts the others (`halt_all`) or leaves what does not depend on it running
+  (`continue_independent`). In the selftest each arm has its own scene; on the OpenArm MuJoCo scene the driver task
+  runs as a plan (`robot_mounts` `tool_scene_mujoco_selftest`).
+
+Not done: several arms in ONE world, where they could collide (each arm's scene is its own here); a `move_to` does not
 put select steps before joints behind a shared drive unit; a faulted board is not restarted by a step.
 
     PYTHONPATH=.:.. python3 -m assembly_orchestrator.ao_tools_selftest

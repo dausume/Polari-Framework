@@ -236,5 +236,55 @@ check('the screen also asks, at the end of every step, what is held by nothing I
       and 'drive screw' not in S9['falls'] and 'put driver' not in S9['falls'] and 'to nut pocket' not in S9['falls']
       and "head 'nut'" in S9['falls']['take nut runner'][0] and S9['ok'], (S8['falls'], S9['falls'], S9['falls_at_start']))
 
+# ---- two arms, each its own scene, stepped together under ONE plan
+def two(seed):
+    a_, wa_, _da = C.cell(seed)
+    b_, wb_, _db = C.cell(seed + 1)
+    a_.run(0.5)
+    b_.run(0.5)
+    wa_.screw = wb_.screw = True
+    return a_, wa_, b_, wb_
+
+
+def both(a_, b_, steps, on_stop, each=None):
+    orch = PL.Orchestrator(steps, on_stop)
+
+    def advance():
+        a_.step()
+        b_.step()
+        if each:
+            each()
+    return AT.run_plan(orch, {'left': AT.ToolStepper(a_, **ARGS), 'right': AT.ToolStepper(b_, **ARGS)}, advance, a_.arm.now, 60.0)
+
+
+on = lambda dev, steps: [dict(s, device=dev, name='%s: %s' % (dev, s['name']), after=['%s: %s' % (dev, x) for x in s['after']]) for s in steps]
+PAIR = on('left', STEPS[:3]) + on('right', STEPS[:5])
+PAIR = [dict(s, after=s['after'] + ['left: release']) if s['name'] == 'right: drive screw' else s for s in PAIR]     # right drives only once left has let go
+a1, wa1, b1, wb1 = two(31)
+SP2 = AT.screen(lambda: PL.Orchestrator(PAIR, 'halt_all'), {'left': TS.paper(a1), 'right': TS.paper(b1)}, ARGS)
+RP = both(a1, b1, PAIR, 'halt_all')
+rp = {r['step']: r for r in RP['steps']}
+a2, wa2, b2, wb2 = two(33)
+RH = both(a2, b2, PAIR, 'halt_all', each=lambda: wb2.stuck.__setitem__('a', True))           # the right arm is jammed from the start
+a3, wa3, b3, wb3 = two(35)
+RC = both(a3, b3, PAIR, 'continue_independent', each=lambda: wb3.stuck.__setitem__('a', True))
+oh, oc = RH['outcome'], RC['outcome']
+check('TWO ARMS under one plan, each its own scene, stepped together: both start their first move at the same instant (%.3f s), and '
+      'the right arm\'s work, which the plan puts after the left arm\'s release, starts %.2f s after that release ended though its '
+      'own move was done %.2f s earlier; all 8 steps complete, and on paper the plan passes for both devices. With the right arm '
+      'jammed: under halt_all the left arm\'s step under way is halted with it (%s) and nothing further starts (%d blocked); under '
+      'continue_independent the left arm finishes its own %d steps and only what waits on the right arm is blocked (%d)'
+      % (rp['left: to dock']['start_s'], rp['right: drive screw']['start_s'] - (rp['left: release']['start_s'] + rp['left: release']['seconds']),
+         rp['right: drive screw']['start_s'] - (rp['right: to dock']['start_s'] + rp['right: to dock']['seconds']),
+         '; '.join(RH['halted_did'].get('left', [])) or 'nothing to do', len(oh['blocked']), len(oc['done']), len(oc['blocked'])),
+      SP2['ok'] and RP['outcome']['complete'] and rp['left: to dock']['start_s'] == rp['right: to dock']['start_s']
+      and rp['right: drive screw']['start_s'] >= rp['left: release']['start_s'] + rp['left: release']['seconds'] - 1e-9
+      and rp['right: drive screw']['start_s'] > rp['right: to dock']['start_s'] + rp['right: to dock']['seconds'] + 1.0
+      and oh['stopped'].get('right: to dock', '').startswith('not-settled') and len(oh['halted']) == 1 and not a2.changer.running
+      and oh['done'] and all(n.startswith('left') for n in oh['done']) and len(oh['blocked']) >= 4
+      and oc['stopped'].get('right: to dock', '').startswith('not-settled') and oc['done'] == ['left: to dock', 'left: drive screw', 'left: release']
+      and sorted(oc['blocked']) == sorted(n['name'] for n in PAIR if n['name'].startswith('right') and n['name'] != 'right: to dock') and not oc['halted'],
+      (SP2['refused'], RP['outcome'], oh, RH['halted_did'], oc))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

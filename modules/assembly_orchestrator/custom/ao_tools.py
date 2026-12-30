@@ -209,6 +209,8 @@ def run_plan(orch, steppers, advance, now, max_s, on_done=None):
             tries[s['name']] = 1
         running = False
         for dev, s in list(on.items()):
+            if dev not in on:                   # halted a moment ago, with another device's stop
+                continue
             r = steppers[dev].poll()
             if r is None:
                 running = True
