@@ -231,6 +231,16 @@ put select steps before joints behind a shared drive unit; a faulted board is no
     PYTHONPATH=.:.. python3 -m assembly_orchestrator.ao_tools_selftest
     PYTHONPATH=.:.. python3 -m assembly_orchestrator.ao_tools_random_selftest      # AO_RANDOM_PLANS=600 for a long run
 
+## What the tasks ask of the drives (`custom/ao_envelope.py`)
+
+A drive plan is only as good as the task it was sized for: the physics side's seven-joint plan, sized for "every joint
+to 1.3 rad/s in 1.5 s", fell short on the driver/dock task, whose third joint must reach 1.33 rad/s in 0.75 s.
+`envelope({task: dict(steps, start_pose, stands)})` reads the worst case per joint off ALL the named plans on paper:
+the fastest setpoint speed, in how long it is reached from rest, the mean and greatest speeding-up, the longest move,
+and the most each joint holds standing still (the paper screen's `stands`), each with the task and step it comes
+from. A straight-ramp move asks its speed in no time, so it is named and left out of the accelerations; a hold the
+twin could not state is named, never 0. The row is what goes to the physics side; the figures come back as a plan.
+
 ## Arm-alignment lasers (`custom/ao_lasers.py`)
 
 Fixed photo-sensors sit in corners of the orchestration space; a laser is mounted at a stated place on an arm. The
