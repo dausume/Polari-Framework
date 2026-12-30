@@ -38,5 +38,10 @@ full = dict(ROWS[0], printed_state='tested', real_design_ref='d', real_simulatio
 check('ONLY THE PAIR IS FINISHED: tested in print alone it is not, with all three real parts it is; built before simulated is refused, and so is a drawn one without a drawing',
       E.owed(full)['finished'] and not E.owed(dict(full, real_design_ref='', real_simulation_ref='', real_build_ref=''))['finished']
       and 'then simulated' in bad(lambda: E.owed(dict(full, real_simulation_ref=''))) and 'no printed design' in bad(lambda: E.owed(dict(ROWS[1], printed_state='drawn'))))
+products = importlib.import_module('engineered_items.engineered_items_seed')
+items = next(p for p in products.ENGINEERED_ITEMS_SEED_PAIRS if p[0] == 'EngineeredItem')
+rows = {r['name']: r for r in items[2]}
+check('EACH SHELF IS A PRODUCT ONCE (%d), and those that emulate a building system point at that row' % len(rows), len(rows) == len(items[2]) == 7 and 'item:polari:framed-six-drawer-shelf' in rows
+      and all(r['root_ref'] in due for r in rows.values() if r['root_ref']) and all(items[1](**r).level == 'product' for r in items[2]))
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
