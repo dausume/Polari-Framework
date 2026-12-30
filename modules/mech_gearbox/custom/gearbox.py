@@ -442,6 +442,12 @@ def size(manager, ratio, torque_nm, w_in, ratio_tol=0.02, outer_d_mm=None, lengt
         for a in good:
             for b in by[bisect.bisect_left(rs, lo / a['ratio']):bisect.bisect_right(rs, hi / a['ratio'])]:
                 combos.append((a, b))
+    if ranges['stages_max'] >= 3 and ranges.get('three_stage_rule') == 'first-two-alike':
+        # three stages whose first two are the same stage: the same parts twice. Still far more sets than two
+        # stages give (every module of every stage), so a size here takes minutes
+        for a in good:
+            for b in by[bisect.bisect_left(rs, lo / a['ratio'] ** 2):bisect.bisect_right(rs, hi / a['ratio'] ** 2)]:
+                combos.append((a, a, b))
     rows, unbuildable = [], sum(1 for o in opts if o['why'])
     for combo in combos:
         t, per = torque_nm, []

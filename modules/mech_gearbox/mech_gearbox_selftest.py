@@ -321,6 +321,16 @@ check('sizing with the rack-cut generator: candidates carry it, suns take no shi
     st_['tooth_generator'] == 'mgt-involute-rack-cut' and st_['sun_shift'] == 0.0 for r_ in sz['rows'] if 'stages' in r_
     for st_ in r_['stages']) and sz['counts'].get('ok', 0) > 0, sz.get('counts'))
 
+_two = G.size(None, 305.0, 0.03, 400.0)
+_three = G.size(None, 305.0, 0.03, 400.0, space='mgs-planetary-small-three-stage')
+_ok3 = [r_ for r_ in _three.get('rows', []) if r_['status'] == 'ok']
+check('a reduction past what two stages make: none in the two-stage space; the three-stage space makes it, every '
+      'set of three with its first two stages alike',
+      _two['ok'] and _two['n'] == 0 and bool(_ok3) and abs(_ok3[0]['ratio'] / 305.0 - 1) <= 0.02
+      and all(len(r_['stages']) == 3 and [r_['stages'][0][k] for k in ('sun_teeth', 'planet_teeth', 'ring_teeth')]
+              == [r_['stages'][1][k] for k in ('sun_teeth', 'planet_teeth', 'ring_teeth')] for r_ in _ok3),
+      (_two.get('n'), _three.get('counts')))
+
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))
 sys.exit(0 if n_ok == len(CHECKS) else 1)

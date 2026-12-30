@@ -269,7 +269,7 @@ def one_of_several(R, n=''):
 
 def solve(manager=None, request='', motor_design='', motor_count='', gang_cooling='', bus_v='', generator='',
           reduction='', gang_gap_mm='', fatigue_margin='', save_as='', drum_turns_per_joint_turn='', drum_turns='',
-          passed_cord_loads='', units_on_joint='', carried_loads='', duty='', **_):
+          passed_cord_loads='', units_on_joint='', carried_loads='', duty='', gear_space='', **_):
     """analysis motors-own-drive-unit-solve"""
     R = S.named(manager, 'MechanicalDriveRequest', request or 'mdr-own-arm-shoulder-on-base')
     if R is None:
@@ -302,6 +302,8 @@ def solve(manager=None, request='', motor_design='', motor_count='', gang_coolin
     if not bus:
         return dict(ok=False, refusal='%s leaves the supply open: give bus_v' % R['name'])
     K = {k: v['default'] for k, v in S._j(G['parameters_json']).items()}
+    if gear_space:
+        K['gear_space'] = gear_space
     mod, fn = G['model_ref'].split(':')
     out = getattr(importlib.import_module(mod), fn)(manager, R, G, K, motor_design, int(motor_count or 1),
                                                     gang_cooling or '', bus, float(reduction) if reduction else None,

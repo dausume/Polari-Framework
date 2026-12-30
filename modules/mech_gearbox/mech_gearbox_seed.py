@@ -119,6 +119,19 @@ SEED_GEARBOX_SPACES = [
              full_checks_max=_KNOB + 'how many of the smallest candidates get the full check')),
          is_prior=True, provenance_id=PROV),
 ]
+_small = SEED_GEARBOX_SPACES[0]
+SEED_GEARBOX_SPACES.append(dict(
+    _small, name='mgs-planetary-small-three-stage',
+    display_name='Small ring-fixed planetary stages, up to three, the first two alike',
+    description='The same teeth as mgs-planetary-small with a third stage allowed, for reductions past what two '
+                'stages make (about 169 : 1): slow joints driven by fast small motors. Three-stage sets are only '
+                'those whose first two stages are the same stage.',
+    ranges_json=json.dumps(dict(json.loads(_small['ranges_json']), stages_max=3, three_stage_rule='first-two-alike')),
+    basis_json=json.dumps(dict(
+        json.loads(_small['basis_json']),
+        stages_max=_KNOB + 'one more than the published two; no published three-stage unit of this family is held',
+        three_stage_rule=_KNOB + 'the same parts twice (fewer different parts to make), and the search stays the size '
+                                 'of the two-stage one; other three-stage sets are not looked at'))))
 
 _A = [
     ('mech-gearbox-check', 'mech_gearbox.custom.gearbox:gearbox_check',
