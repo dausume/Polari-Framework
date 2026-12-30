@@ -81,6 +81,9 @@ else:
     mid = R[:, R.shape[1] // 2]
     marks = int(((~mid[:-1]) & mid[1:]).sum())
     check('its thread shows: about one line for each of its 18 turns', 14 <= marks <= 26, marks)
+    nv, sv, lv = P('mech-printed-nut', dict(d_mm=6)), P('mech-printed-screw', dict(d_mm=6, length_mm=18)), P('mech-printed-screw', dict(d_mm=6, length_mm=60), width_mm=80, height_mm=40)
+    check('with no view asked a nut is shown at a slant, a screw from the side, a long one laid down', (nv['view'], sv['view'], sv['roll_deg'], lv['roll_deg']) == ('slant', 'side', 0.0, 90.0), (
+        nv['view'], sv['view'], sv['roll_deg'], lv['roll_deg']))
     c, o = (P('mech-printed-nut', dict(d_mm=6), view=v) for v in ('cut', 'side'))
     check('cut open, the nut shows more than from outside: its inside thread and the hatched cut', np.array(c['rows']).sum() > 1.5 * np.array(o['rows']).sum() and c['clear'])
     rel = P('mech-printed-nut', dict(d_mm=6), view='slant', style='relief')

@@ -220,8 +220,7 @@ def _engraved(manager, analysis, inputs, piece, view, spin_deg, roll_deg, width_
     from ornament.custom import part_view as V
     w, h, line = _num(width_mm), _num(height_mm), _num(line_mm) or 0.8
     cell, margin = _num(cell_mm) or min(0.1, line / 8.0), 1.5 if _num(margin_mm) is None else _num(margin_mm)
-    view = view or 'side'
-    if view not in V.VIEWS:
+    if view and view not in V.VIEWS:
         return None, 'a part is seen from %s, not %r' % (', '.join(V.VIEWS), view)
     if not w or not h or min(w, h) <= 2 * margin + 4 * line:
         return None, 'state width_mm and height_mm of the place, larger than its margin and four lines'
@@ -230,15 +229,18 @@ def _engraved(manager, analysis, inputs, piece, view, spin_deg, roll_deg, width_
     m, r, why = _part(manager, analysis, inputs, piece)
     if why:
         return None, why
-    g = V.engraving(m[0], m[1], view, 20.0 if _num(spin_deg) is None else _num(spin_deg), _num(roll_deg) or 0.0, w, h, cell, line, margin)
+    auto, lay = V.best_view(m[0], w - 2 * margin, h - 2 * margin)
+    roll = _num(roll_deg) if roll_deg not in (None, '') else lay if not view else 0.0
+    view = view or auto
+    g = V.engraving(m[0], m[1], view, 20.0 if _num(spin_deg) is None else _num(spin_deg), roll or 0.0, w, h, cell, line, margin)
     what = r.get('name') or ' '.join(x for x in (piece or analysis.replace('mech-', '').replace('-', ' '), str(r.get('size') or '')) if x)
     own = dict(source='own-part', title='%s, seen %s' % (what, {'side': 'from the side', 'cut': 'cut open'}.get(view, view)), by='Polari, our own part generator %s' % analysis, licence='own work',
                proof='drawn on request from the generator\'s own solid; no picture by anyone else is in it', needs_credit=False, share_alike=False, credit='')
-    return dict(g, w=w, h=h, cell=cell, line=line, view=view, what=what, origin=[own], generator=r.get('_analysis'), basis=r.get('basis', '')), None
+    return dict(g, w=w, h=h, cell=cell, line=line, view=view, roll=roll or 0.0, what=what, origin=[own], generator=r.get('_analysis'), basis=r.get('basis', '')), None
 
 
 def _say(g):
-    return dict(ok=True, part=g['what'], view=g['view'], width_mm=g['w'], height_mm=g['h'], cell_mm=g['cell'], line_mm=g['line'], drawn_at_scale=g['scale'], groove_lines_drawn=g['valleys'],
+    return dict(ok=True, part=g['what'], view=g['view'], roll_deg=g['roll'], width_mm=g['w'], height_mm=g['h'], cell_mm=g['cell'], line_mm=g['line'], drawn_at_scale=g['scale'], groove_lines_drawn=g['valleys'],
                 crowded=g['crowded'], clear=g['ok'], origin=g['origin'], credit='', generator=g['generator'],
                 advice='' if g['ok'] else 'the lines run together at this size: a larger place, thinner lines, or style=relief', kept=False)
 

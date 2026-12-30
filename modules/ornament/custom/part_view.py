@@ -186,6 +186,16 @@ def crowded(Z, px, line_mm):
     return float((blob.sum() + (ground & ~free & binary_fill_holes(ink)).sum()) / ink.sum())
 
 
+def best_view(P, w, h, squat=1.3, gain=1.3):
+    """(view, roll) when nobody says: a squat part (a nut, a washer) at a slant, since from the side it is only a box; a long one from the side, and on its
+    side where that draws it clearly larger"""
+    x, y, z = P.max(0) - P.min(0)
+    if z < squat * max(x, y):
+        return 'slant', 0.0
+    up, over = min(w / x, h / z), min(w / z, h / x)
+    return 'side', 90.0 if over > gain * up else 0.0
+
+
 def engraving(P, T, view, spin_deg, roll_deg, w, h, px, line_mm, margin_mm, crease_deg=30.0, most_crowded=0.15, too_crowded=0.4):
     """-> dict(Z lines 0 to 1, R flat relief 0 to 1, scale, valleys drawn or not, crowded). Groove lines are left out when the drawing is too crowded with them"""
     E = turned(P, view, spin_deg)

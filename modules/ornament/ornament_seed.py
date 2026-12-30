@@ -34,8 +34,8 @@ SEEDS = {'OrnamentLicence': SEED_LICENCES, 'OrnamentSource': SEED_SOURCES, 'Orna
 
 _SIZE = {'width_mm': 'of the place', 'height_mm': 'of the place'}
 _PART = {'analysis': 'the generator that draws the part, e.g. mech-printed-screw, mech-printed-nut, mech-screw-render, mech-bit-render, jgn-fasten-station', 'inputs': 'JSON: its inputs, e.g. {"d_mm": 6, '
-         '"length_mm": 18}', 'piece': 'for a generator that answers with several pieces: which, e.g. dock', 'view': 'side (default) | above | below | slant | slant-below | cut (half taken away: shows an inside thread)',
-         'spin_deg': 'turned about its own axis (20)', 'roll_deg': 'laid over in the picture: 90 = on its side', **_SIZE, 'cell_mm': 'fineness (blank = an eighth of the line, at most 0.1)', 'line_mm': 'width of line (0.8)',
+         '"length_mm": 18}', 'piece': 'for a generator that answers with several pieces: which, e.g. dock', 'view': 'blank = chosen by the part\'s shape | side | above | below | slant | slant-below | cut (half taken away: shows an inside thread)',
+         'spin_deg': 'turned about its own axis (20)', 'roll_deg': 'laid over in the picture: 90 = on its side (blank with no view = chosen)', **_SIZE, 'cell_mm': 'fineness (blank = an eighth of the line, at most 0.1)', 'line_mm': 'width of line (0.8)',
          'margin_mm': 'kept free round it (1.5)'}
 _A = [
     ('orn-catalogue', 'catalogue', {'theme': 'OrnamentTheme (blank = all)'}, 'The ornaments by theme, each with its proven origin, licence and what to mind; and those that may not be used, with why.'),
