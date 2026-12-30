@@ -599,13 +599,15 @@ check('THE TWIN AGAINST THE DRIVES on this arm. Standing at the rack with no hea
 def restart_trial(seed, joint, plan_at=None):
     """Standing at the dock with the 1 kg part (plan_at None), or plan_at seconds into the plan: the joint's board restarts."""
     ts_, sim_ = prepared(seed)
-    seen = dict(at=None, q=None, z=None, fell=0.0, drop=0.0, up=None)
+    seen = dict(at=None, q=None, z=None, fell=0.0, drop=0.0, up=None, down_drop=None, down_w=None)
 
     def note():
         if seen['at'] is None:
             return
         seen['fell'] = max(seen['fell'], abs(sim_.read(joint) - seen['q']))
         seen['drop'] = max(seen['drop'], seen['z'] - float(sim_.d.site_xpos[sim_.arm.site][2]))
+        if seen['down_drop'] is None and joint not in ts_.arm.not_driven():     # the moment the board is up again
+            seen['down_drop'], seen['down_w'] = seen['drop'], float(sim_.d.qvel[sim_.arm.dadr[JOINTS.index(joint)]])
 
     def go():
         seen['at'], seen['q'], seen['z'] = sim_.now(), sim_.read(joint), float(sim_.d.site_xpos[sim_.arm.site][2])
@@ -632,11 +634,12 @@ rk = [r_['run']['outcome']['stopped'] for r_ in RV['rounds'] if 'run' in r_]
 check('A JOINT\'S BOARD RESTARTS on this arm (joint 2, the one that carries most; the restart takes %.3f s by the board\'s timing '
       'profile, and nothing drives the joint meanwhile: this model has no brake). Standing at the dock with the 1 kg part: the '
       'joint gives way %.3f rad and the tool point drops %.1f mm before the board\'s own controller, come up holding from rest, '
-      'has the load (looked at for 2 s). In a move, 1.5 s into the plan: the step ends at once as a fault ("%s"), the plan waits %.3f s for the '
+      'has the load (looked at for 2 s). Of that drop %.1f mm had happened when the board was up again, the joint then turning at '
+      '%.2f rad/s: the rest is the controller catching a falling arm from rest, knowing nothing of the load. In a move, 1.5 s into the plan: the step ends at once as a fault ("%s"), the plan waits %.3f s for the '
       'board, goes on from where the arm stands and is %s in %d rounds; the joint gave way %.3f rad, the tool point %.1f mm'
-      % (RS['up'], RS['fell'], RS['drop'] * 1e3, list(rk[0].values())[0][:62] if rk and rk[0] else '', RV['rounds'][0].get('waited_s', float('nan')),
+      % (RS['up'], RS['fell'], RS['drop'] * 1e3, RS['down_drop'] * 1e3, abs(RS['down_w']), list(rk[0].values())[0][:62] if rk and rk[0] else '', RV['rounds'][0].get('waited_s', float('nan')),
          RV['result'], len(RV['rounds']), RP['fell'], RP['drop'] * 1e3),
-      RS['fell'] > 0 and RS['drop'] > 0 and rk and list(rk[0].values())[0].startswith("fault: joint '%s'" % J2)
+      RS['fell'] > 0 and RS['drop'] > 0 and RS['down_drop'] is not None and RS['down_drop'] <= RS['drop'] and rk and list(rk[0].values())[0].startswith("fault: joint '%s'" % J2)
       and 0 < RV['rounds'][0]['waited_s'] <= RP['up'] + 0.01 and RV['result'] == 'complete' and len(RV['rounds']) == 2
       and tsr.changer.on_arm is None, (RS, RP, RV['result'], rk, [r_.get('safe') for r_ in RV['rounds']]))
 
