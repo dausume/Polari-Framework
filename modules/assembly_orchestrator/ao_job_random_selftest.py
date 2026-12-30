@@ -58,7 +58,7 @@ def stated(ts, rng):
                 standing=dict(hold_of=hold_of, limit={'arm': dict(a=9.0, b=3.0)}) if rng.random() < 0.5 else None, clear=None,
                 watches=[AT.ForceWatch(ts, 'arm', hold_of, dict(a=0.5, b=0.15), 1.0, 0.2)] if rng.random() < 0.5 else [],
                 on_event=dict(new_object='stop', object_update='stop', camera_moved='pass', force_mismatch='stop', alignment_mismatch='stop'),
-                whose=lambda e: 'arm', who='the selftest', if_held='take over')
+                whose=lambda e: 'arm', kit=None, who='the selftest', if_held='take over')
 
 
 # ---- plans, as ao_tools_random_selftest draws them (copied: a selftest is not imported from)

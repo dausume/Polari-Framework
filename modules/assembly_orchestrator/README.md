@@ -314,3 +314,16 @@ opening can be cleared and what a person reaches through it, `may_open()` the st
   minimum, not comfort: the opening to provide is stated by the caller. Start layouts from 600 x 400 mm
   (`OPENING_START_MM`, Dustin 2026-12-30: "a good enough starting point").
 - `rails_apart()` names rails that cross each other at a corner; `opens()` does not include it.
+
+## Is the kit all here? (`custom/ao_kit.py`)
+
+Dustin 2026-12-30: printed text in designated places that the cameras read, and a designated place a kit is loaded into, before
+the assembler may run. `label()` makes the text to print (a code and an ISO 7064 MOD 37,36 check character; no I, no O),
+`slot()` names what belongs in each place, `account()` compares what was read and counted with the kit, `gate()` is the check
+`ao_job.run_job` asks before its first step (the stated choice `kit`; None = not checked, and the record says so).
+
+- A label says what SHOULD be in a bin. Its contents need a count of their own; a label printed on a part shows the part itself.
+- Unknown is a problem, never a pass: a place not looked at, a reading too old, a dock that does not say it is latched.
+- The dock's switches and the program that reads text from a picture are not here: this takes their results.
+
+    PYTHONPATH=.:.. python3 -m assembly_orchestrator.ao_kit_selftest

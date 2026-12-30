@@ -7,6 +7,7 @@ ONE CALL for a job: everything ao_tools has, put together in the one order that 
 
   1 if a checkpoint of this plan lies at checkpoint_path, an earlier orchestrator died in the middle: every device is
     halted and made safe first, and the steps left (the interrupted ones among them) are what is run
+    then the kit is accounted for if stated (ao_kit.gate): a kit not loaded or not complete, and no step is run
   2 the plan is seen through (ao_tools.supervise): screened on paper before every round (with the standstill and
     clearance checks if stated), run with the checkpoint kept at every step, events taken from the stated watches,
     made safe after a stop, resumed or given up by the stated policy
@@ -39,6 +40,8 @@ STATED = ('on_stop',        # ao_plan: 'halt_all' | 'continue_independent'
           'watches',        # [objects with poll() -> events] (ao_tools.ForceWatch, a laser monitor, ...), [] for none
           'on_event',       # {event kind: 'stop' | 'pass'} for every kind of ao_composite.EVENT_KINDS
           'whose',          # fn(event) -> the device it concerns, or None for every device
+          'kit',            # fn(step names, done names) -> dict(ok, problems): is the kit loaded and complete
+                            # (ao_kit.gate), asked before the first step of every run; None: not checked
           'who',            # words that name this orchestrator (kept in the job's lock and in the record)
           'if_held')        # the job is held by another orchestrator: 'refuse' | 'take over' (take_job: stating it is dead)
 
@@ -172,6 +175,8 @@ def run_job(label, steps, scenes, stated, advance, now, checkpoint_path, records
                          "for every event kind (missing or wrong: %s)" % (', '.join(bad_policy) or '-', ', '.join(bad_event) or '-'))
     if not isinstance(stated['max_rounds'], int) or stated['max_rounds'] < 1:
         raise ValueError('run_job: max_rounds is a whole number, 1 or more')
+    if stated['kit'] is not None and not callable(stated['kit']):
+        raise ValueError('run_job: kit is a check to call before the first step (ao_kit.gate), or None')
     for ts in scenes.values():
         AT.ToolStepper(ts, **stated['stepper'])            # the stepper's numbers, checked against each scene
     lock = '%s.lock' % checkpoint_path
@@ -247,6 +252,15 @@ def _run_job(label, steps, scenes, stated, advance, now, checkpoint_path, record
         _append(records_path, record)
         os.remove(checkpoint_path)
         return dict(result='complete', recovered=recovered, record=record, left=[])
+    if stated['kit'] is not None:
+        has = {x['name'] for x in left}
+        kit = stated['kit']([s['name'] for s in steps], [s['name'] for s in steps if s['name'] not in has])
+        if kit['ok'] is not True:
+            still_mine()
+            record = dict(label=label, plan=left, stated=_plain(stated), rounds=[], result='kit not complete', time_s=0.0, recovered=recovered,
+                          kit=_plain(kit))
+            _append(records_path, record)
+            return dict(result='kit not complete', recovered=recovered, record=record, left=[s['name'] for s in left])
     watches = list(stated['watches'])
 
     def events():
