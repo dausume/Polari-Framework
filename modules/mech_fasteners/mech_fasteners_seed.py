@@ -334,7 +334,8 @@ _A = [
     ('mech-screw-render', 'screw_render', dict({
         'screw': 'MechScrewBuild or MechPartVariant (a catalogue screw)',
         'drive': 'MechDriveGeometry to cut in place of the row\'s recess', 'drive_depth_mm': 'its depth',
-        'drive_mouth_d_mm': 'phillips: across the wings at the head\'s surface'}, **_OUT),
+        'drive_mouth_d_mm': 'phillips: across the wings at the head\'s surface',
+        'bed_flat_mm': 'one flat along head and thread, this far from the axis (blank = the row\'s, else none)'}, **_OUT),
      'Draw a screw from its row on request: thread, head and recess as one closed solid, with its volume, mass and turning '
      'inertia in its material and a glTF file. Nothing drawn is kept.'),
     ('mech-bit-render', 'bit_render', dict({

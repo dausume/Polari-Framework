@@ -136,6 +136,43 @@ def judge(manager, K, d, pitch, way, engaged, plastic, years, warm, say):
                 figures={k: dict(mpa=v[0], whose=v[1], borrowed=v[2]) for k, v in got.items()}, steady=steady, section=r['core']), s
 
 
+def wants_flat(K, asked, way):
+    """(whether a screw gets a bed flat, why not): what is asked, else the rule's setting for screws that lie on the bed"""
+    if asked in (None, ''):
+        return bool(K['bed_flat']) and way == 'lying', None
+    if _yes(asked) and way != 'lying':
+        return None, 'a bed flat is for a screw printed lying, not a %s one' % way
+    return _yes(asked), None
+
+
+def put_flat(manager, K, out, s, depth=None):
+    """one flat along head and thread, `depth` of the thread's depth deep (blank = the rule's): writes it, the recess that still fits
+    beside it and the torque into an answer; returns why it cannot be, or None"""
+    d, p = s['d'], s['pitch']
+    k = K['bed_flat_of_depth'] if depth is None else depth
+    if not 0 < k <= 1:
+        return 'a bed flat takes off more than none and at most all of the thread\'s depth (0 to 1), not %g' % k
+    t, r = P.thread_dims(d, p, s['gap']), (d - s['gap'] / 2.0) / 2.0
+    far = r - k * (r - t['root'] / 2.0)
+    widest = min(s['recess']['s'], 2.0 * (far - K['recess_wall_lines'] * K['line_mm']))
+    bits = [_f(_j(_g(x, 'dims_json')).get('across_flats_mm')) for x in _rows(manager, 'MechDriveGeometry') if _g(x, 'kind') == 'hex']
+    fits = [b for b in bits if b <= widest + 1e-9]
+    if not fits:
+        return 'no hexagon bit held is small enough for a recess of %.3g mm' % widest
+    s['recess'] = dict(s['recess'], s=max(fits), depth=0.7 * s['head_h'])
+    crush, core = out['figures']['crush']['mpa'], out['breaking_torque_nm']
+    # the wall between the recess and the flat is a line or two thick and would bend first: only five sides are counted
+    rec = None if crush is None else 5.0 / 6.0 * crush * s['recess']['s'] ** 2 * s['recess']['depth'] / 4.0 * 1e-3
+    out.update(bed_flat=dict(from_axis_mm=far, depth_share=k, width_mm=2 * math.sqrt(r ** 2 - far ** 2), core_cut=far < t['root'] / 2.0 - 1e-9,
+                             wall_to_recess_mm=far - s['recess']['s'] / 2.0, sides_counted=5, recess_breaks_at_nm=rec,
+                             thread_lost_share=math.acos(far / r) / math.pi, what='one flat along head and thread: the screw lies on the bed by '
+                             'itself, no supports; its core is whole, only thread crests on that side go. The flat also shows where the layers '
+                             'lie'),
+               allowed_torque_nm=None if rec is None or core is None else min(rec, core) / K['margin_short'],
+               recess=dict(s['recess'], bit='mdg-hex-%g' % s['recess']['s']))
+    return None
+
+
 WHY = dict(
     basis='MODEL (printed_screw), below the weakest piece of the published M12 test both ways; allowed = breaking over the rule\'s '
           'margins; a test of the same size, way and plastic goes before the model',
@@ -146,7 +183,7 @@ WHY = dict(
                   'how well the thread is printed'])
 
 
-def printed_screw(manager=None, d_mm='', pitch_mm='', length_mm='', engaged_mm='', recess_mm='', pull_n='', lean_deg='', bed_flat='', file='', form='', detail='',
+def printed_screw(manager=None, d_mm='', pitch_mm='', length_mm='', engaged_mm='', recess_mm='', pull_n='', lean_deg='', bed_flat='', flat_depth='', file='', form='', detail='',
                   plastic='', way='', walls='', infill='', gap_mm='', years='', warmest_c='', rule='', **_):
     """analysis mech-printed-screw"""
     K, why = globals()['rule'](manager, rule)
@@ -181,27 +218,11 @@ def printed_screw(manager=None, d_mm='', pitch_mm='', length_mm='', engaged_mm='
     if lean is not None:
         out.update(way='tilted', lean_deg=lean, tilt='MODEL ONLY: no open test of a tilted printed thread was found; from 45 degrees up it is '
                                                      'taken as no better than standing')
-    if bed_flat and _yes(bed_flat):
-        t_, r_ = P.thread_dims(d, p, s['gap']), (d - s['gap'] / 2.0) / 2.0
-        far = r_ - K['bed_flat_of_depth'] * (r_ - t_['root'] / 2.0)
-        lost = math.acos(far / r_) / math.pi
-        widest = min(s['recess']['s'], 2.0 * (far - K['recess_wall_lines'] * K['line_mm']))
-        bits = [_f(_j(_g(x, 'dims_json')).get('across_flats_mm')) for x in _rows(manager, 'MechDriveGeometry') if _g(x, 'kind') == 'hex']
-        fits = [b for b in bits if b <= widest + 1e-9]
-        if not fits:
-            return dict(ok=False, refusal='no hexagon bit held is small enough for a recess of %.3g mm' % widest)
-        s['recess']['s'] = max(fits)
-        s['recess']['depth'] = 0.7 * s['head_h']
-        crush = out['figures']['crush']['mpa']
-        # the wall between the recess and the flat is a line or two thick and would bend first: only five sides are counted
-        rec = None if crush is None else 5.0 / 6.0 * crush * s['recess']['s'] ** 2 * s['recess']['depth'] / 4.0 * 1e-3
-        core = out['breaking_torque_nm']
-        T_ = None if rec is None or core is None else min(rec, core) / K['margin_short']
-        out.update(bed_flat=dict(from_axis_mm=far, width_mm=2 * math.sqrt(r_ ** 2 - far ** 2), core_cut=far < t_['root'] / 2.0,
-                                 wall_to_recess_mm=far - s['recess']['s'] / 2.0, sides_counted=5, recess_breaks_at_nm=rec,
-                                 thread_lost_share=lost, what='one flat along head and thread: the screw lies on the bed by itself, no '
-                                 'supports; its core is whole, only thread crests on that side go. The flat also shows where the layers lie'),
-                   allowed_torque_nm=T_, recess=dict(s['recess'], bit='mdg-hex-%g' % s['recess']['s']))
+    flat, why = wants_flat(K, bed_flat, way if lean is None else 'tilted')
+    if not why and flat:
+        why = put_flat(manager, K, out, s, _f(flat_depth))
+    if why:
+        return dict(ok=False, refusal=why)
     F = _f(pull_n)
     if F is not None:
         a = out['allowed_pull_years_n']
@@ -227,7 +248,7 @@ def printed_screw(manager=None, d_mm='', pitch_mm='', length_mm='', engaged_mm='
     return dict(ok=True, rule=K['name'], **out, **WHY, tests_wanted=K['tests_wanted'])
 
 
-def printed_screw_table(manager=None, sizes='', ways='', plastic='', walls='', infill='', gap_mm='', years='', warmest_c='', rule='', **_):
+def printed_screw_table(manager=None, sizes='', ways='', bed_flat='', flat_depth='', plastic='', walls='', infill='', gap_mm='', years='', warmest_c='', rule='', **_):
     """analysis mech-printed-screw-table"""
     K, why = globals()['rule'](manager, rule)
     if why:
@@ -241,10 +262,15 @@ def printed_screw_table(manager=None, sizes='', ways='', plastic='', walls='', i
     try:
         for d, p in S:
             for w in _j(ways) or list(P.WAYS):
-                r, _s = judge(manager, K, float(d), float(p), w, K['engaged_of_size'] * d, plastic, Y, W,
+                r, s_ = judge(manager, K, float(d), float(p), w, K['engaged_of_size'] * d, plastic, Y, W,
                               dict(walls=walls, infill=infill, gap_mm=gap_mm))
+                flat, why = wants_flat(K, bed_flat if w == 'lying' else '', w)
+                why = why or (put_flat(manager, K, r, s_, _f(flat_depth)) if flat else None)
+                if why:
+                    return dict(ok=False, refusal=why)
+                r['bed_flat'] = r.get('bed_flat')
                 out.append({k: r[k] for k in ('size', 'way', 'allowed_torque_nm', 'allowed_pull_minutes_n', 'allowed_pull_years_n',
-                                              'engaged_mm', 'least_engaged_mm', 'recess', 'head_d_mm', 'head_h_mm', 'hole_d_mm', 'gives_way')})
+                                              'engaged_mm', 'least_engaged_mm', 'recess', 'head_d_mm', 'head_h_mm', 'hole_d_mm', 'gives_way', 'bed_flat')})
     except ValueError as e:
         return dict(ok=False, refusal=str(e))
     return dict(ok=True, rule=K['name'], plastic=plastic or 'the lowest held', rows=out, figures=r['figures'], steady=r['steady'], **WHY,

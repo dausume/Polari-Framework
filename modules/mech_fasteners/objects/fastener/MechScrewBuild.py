@@ -13,7 +13,7 @@ class MechScrewBuild(treeObject):
     strength."""
 
     @treeObjectInit
-    def __init__(self, name='', display_name='', variant_ref='', drive_ref='', drive_depth_mm=None, drive_mouth_d_mm=None, material_ref='',
+    def __init__(self, name='', display_name='', variant_ref='', drive_ref='', drive_depth_mm=None, drive_mouth_d_mm=None, bed_flat_mm=None, material_ref='',
                  material_condition='', strength_class='', finish_ref='', basis='', is_prior=False,
                  provenance_id='', notes='', manager=None):
         #: '<variant>--<material>'
@@ -28,6 +28,8 @@ class MechScrewBuild(treeObject):
         self.drive_depth_mm = drive_depth_mm
         #: across the wings of a phillips recess at the head's surface, mm: it sets the depth
         self.drive_mouth_d_mm = drive_mouth_d_mm
+        #: one flat along head and thread, this far from the axis, mm (to lie on a print bed); None = none
+        self.bed_flat_mm = bed_flat_mm
         #: a material (core name or option row)
         self.material_ref = material_ref
         #: the condition the part is in ('quenched and tempered 8.8'); empty = as the material row states

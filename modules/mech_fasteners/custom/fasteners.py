@@ -200,7 +200,7 @@ def _yes(v, default=True):
 
 
 def screw_render(manager=None, screw='', material='', condition='', drive='', drive_depth_mm='', drive_mouth_d_mm='',
-                 detail='', file='', generator='', **_):
+                 bed_flat_mm='', detail='', file='', generator='', **_):
     """analysis mech-screw-render"""
     from mech_fasteners.custom import screw_solid as W
     K, why = settings(manager, generator, detail)
@@ -211,7 +211,7 @@ def screw_render(manager=None, screw='', material='', condition='', drive='', dr
         return dict(ok=False, refusal=why)
     if drive or drive_depth_mm not in (None, '') or drive_mouth_d_mm not in (None, ''):
         b = dict({k: _g(b, k) for k in ('material_ref', 'material_condition', 'drive_ref', 'drive_depth_mm',
-                                        'drive_mouth_d_mm')}
+                                        'drive_mouth_d_mm', 'bed_flat_mm')}
                  if b is not None else {}, name=screw, variant_ref=_g(v, 'name'))
         b['drive_ref'] = drive or b.get('drive_ref') or ''
         for k, x in (('drive_depth_mm', drive_depth_mm), ('drive_mouth_d_mm', drive_mouth_d_mm)):
@@ -221,6 +221,12 @@ def screw_render(manager=None, screw='', material='', condition='', drive='', dr
     p, notes, why = screw_params(held, screw, K)
     if why:
         return dict(ok=False, refusal=why)
+    flat = _f(bed_flat_mm) if bed_flat_mm not in (None, '') else _f(_g(b, 'bed_flat_mm')) if b is not None else None
+    if flat:
+        if not 0 < flat < p['d'] / 2.0:
+            return dict(ok=False, refusal='a bed flat %.3g mm from the axis does not touch a thread of %.3g mm' % (flat, p['d']))
+        p['flat'] = flat
+        notes = notes + ['one flat along head and thread, %.3g mm from the axis' % flat]
     material = material or (_g(b, 'material_ref', '') if b is not None else '')
     condition = condition or (_g(b, 'material_condition', '') if b is not None else '')
     try:

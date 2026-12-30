@@ -360,6 +360,19 @@ check('room: 0.92 of the allowance holds but leaves too little; the same load on
       'easier and has room', fw['z', 'along']['holds'] and not fw['z', 'along']['has_room'] and f1['has_room']
       and near(f1['used'], fw['z', 'along']['used'] / 24 ** (1 / 3.7746), 1e-3), f1)
 nu = PL.printed_nut(M, d_mm=8)
+on_, off_ = PQ.printed_screw(M, d_mm=8, file='yes'), PQ.printed_screw(M, d_mm=8, bed_flat='no', file='yes')
+dp_ = PQ.printed_screw(M, d_mm=8, flat_depth=1)
+tb_ = {(q_['size'], q_['way'], x_): q_['bed_flat'] for x_ in ('', 'no') for q_ in PQ.printed_screw_table(M, bed_flat=x_)['rows']}
+cat_ = F.screw_render(M, screw='iso4762-M8x20', bed_flat_mm=3.6, drive='mdg-hex-5', drive_depth_mm=4, file='no')
+check('the bed flat is a setting: on by the rule for lying screws, off when asked, its depth at will (the whole thread depth reaches the '
+      'core and no further), never on standing ones, in the table too, and on a catalogue screw by its distance from the axis',
+      on_['bed_flat'] and 'bed_flat' not in off_ and on_['volume_mm3'] < off_['volume_mm3'] and off_['recess']['s'] == 8.0
+      and near(dp_['bed_flat']['from_axis_mm'], PS.thread_dims(8.0, 1.25, 0.3)['root'] / 2) and not dp_['bed_flat']['core_cut']
+      and tb_['M8x1.25', 'lying', ''] and not tb_['M8x1.25', 'lying', 'no'] and not tb_['M8x1.25', 'standing', '']
+      and cat_['ok'] and near(cat_['box_mm'][1][0], 3.6, 1e-6), cat_)
+check('refused: a flat on a standing or tilted screw, a flat deeper than the thread, one that misses the thread', all(not r_['ok'] for r_ in (
+    PQ.printed_screw(M, d_mm=8, way='standing', bed_flat='yes'), PQ.printed_screw(M, d_mm=8, lean_deg=45, bed_flat='yes'),
+    PQ.printed_screw(M, d_mm=8, flat_depth=1.5), F.screw_render(M, screw='iso4762-M8x20', bed_flat_mm=5))))
 lean_ = {a_: PQ.printed_screw(M, d_mm=6, lean_deg=a_) for a_ in (0, 30, 45, 60, 90)}
 yr_ = {a_: v_['allowed_pull_years_n'] for a_, v_ in lean_.items()}
 check('a screw printed at an angle: 0 and 90 degrees are lying and standing; from 45 up it is taken as no better than standing; at 45 it '

@@ -111,6 +111,8 @@ SEED_RULES = [dict(
         'nut_flats_of_size': _knob(2.0, 'a printed nut\'s width across flats as a multiple of the thread', 'KNOB: leaves a wall of about '
                                    'half the thread size'),
         'nut_height_of_size': _knob(1.25, 'its height', 'KNOB: more than twice what equals the screw\'s core'),
+        'bed_flat': _knob(True, 'screws printed lying get one flat along head and thread, so that they need no supports',
+                          'Dustin 2026-12-30: "yes use the flat sided screw make sure that option is configurable in the generator"'),
         'bed_flat_of_depth': _knob(0.6, 'how much of the thread\'s depth a bed flat takes off', 'KNOB: wide enough to stick to the bed (2.6 mm on '
                                    'an M6), and the core stays whole'),
         'recess_wall_lines': _knob(1.5, 'lines of plastic between the recess and a bed flat', 'KNOB'),
@@ -211,14 +213,16 @@ ANALYSES = [
     ('mech-printed-screw', 'printed_screws:printed_screw', dict({
         'd_mm': 'thread size, e.g. 8', 'pitch_mm': 'pitch (blank = coarse)', 'length_mm': 'length under the head', 'engaged_mm': 'thread '
         'engaged in the nut', 'recess_mm': 'hexagon recess across flats', 'pull_n': 'steady pull it must carry (optional)',
-        'lean_deg': 'printed with its axis this far up from the bed, 0 to 90 (blank = by way)', 'bed_flat': 'yes: one flat along head and '
-        'thread so that it prints lying with no supports',
+        'lean_deg': 'printed with its axis this far up from the bed, 0 to 90 (blank = by way)', 'bed_flat': 'yes | no: one flat along head '
+        'and thread so that it prints lying with no supports (blank = the rule: yes for lying)', 'flat_depth': 'share of the thread\'s depth the '
+        'flat takes off, 0 to 1 (blank = the rule)',
         'file': 'yes | no (default): with a file of the screw', 'form': 'glb (default) | stl, in mm', 'detail': 'preview | fine | print'}, **_COMMON),
      'A screw printed in plastic: the torque it may be tightened to, the pull it takes for minutes and for years, how it gives way, '
      'the thread it must engage, the bit that turns it, and which figures were borrowed from another product. Clamp force is never '
      'counted on. MODEL, held against published breaking tests.'),
     ('mech-printed-screw-table', 'printed_screws:printed_screw_table', dict({
-        'sizes': 'JSON [[size, pitch], ...] (blank = M6 and M8 coarse, M10)', 'ways': 'JSON list (blank = both)'},
+        'sizes': 'JSON [[size, pitch], ...] (blank = M6 and M8 coarse, M10)', 'ways': 'JSON list (blank = both)', 'bed_flat': 'yes | no '
+        '(blank = the rule)', 'flat_depth': 'as mech-printed-screw'},
         **{k: v for k, v in _COMMON.items() if k != 'way'}),
      'Printed screws side by side over sizes and ways of printing: allowed torque, allowed pull for minutes and years, least engaged '
      'thread, recess.'),
