@@ -26,7 +26,7 @@ import controlspace
 from controlspace.custom import control_arm_scene as AS
 from controlspace.custom import control_timed as TD
 from controlspace.custom import control_timing as TM
-from materialsScience import arm_models, arm_samples
+from materialsScience import arm_models, arm_path, arm_samples
 from robot_mounts import robot_mounts_basis as B
 from robot_mounts.custom import tool_heads as TH
 from robot_mounts.custom import tool_scene as TS
@@ -429,6 +429,58 @@ if os.environ.get('TOOL_TASK_REPORT'):
                                   a_to_b={k: [round(mv['joints'][j][k], 3) for j in JOINTS] for k in ('peak_speed_rad_s', 'peak_speed_after_s', 'rms_torque_nm', 'peak_torque_nm', 'moved_rad')},
                                   both={k: [round(T['joints'][j][k], 3) for j in JOINTS] for k in ('moving_s', 'holding_s', 'rms_torque_nm', 'peak_torque_nm')}))
     rep['long_reach'] = long_
+    # a wire lay, as a STAND-IN until a jig or an assembly is named: the tool point once round a 40 mm square post at
+    # 10 mm from its faces (a 60 mm square, in the plane across the tool axis), then 0.3 m straight
+    lay = None
+    for idx in sorted(range(len(SET['poses'])), key=lambda i: abs(SET['torques'][i][1])):       # from the least loaded pose up
+        q0 = np.array(SET['poses'][idx])
+        p0, R0 = probe.arm.fk(q0)
+        ax = R0 @ probe.arm.axis_local
+        u = np.cross(ax, [0.0, 0.0, 1.0] if abs(ax[2]) < 0.9 else [1.0, 0.0, 0.0])
+        u /= np.linalg.norm(u)
+        v = np.cross(ax, u)
+        sq = [p0, p0 + 0.06 * u, p0 + 0.06 * u + 0.06 * v, p0 + 0.06 * v, p0]
+        for name, d_ in (('+u', u), ('-u', -u), ('+v', v), ('-v', -v), ('+axis', ax), ('-axis', -ax)):
+            pts, along = arm_path.polyline(sq + [p0 + 0.3 * d_], 0.002)
+            try:
+                f = arm_path.follow(probe.arm, q0, pts, pos_tol_m=0.0005, axis_tol_rad=0.01, max_joint_step_rad=0.1, iters=200)
+            except ValueError:
+                continue
+            if all(not (arm_samples._own_pairs(probe.arm, np.array(q)) - at_rest) for q in f['poses'][::5]):
+                lay = dict(sample=idx, straight=name, f=f, pts=pts)
+                break
+        if lay:
+            break
+    if lay is None:
+        rep['wire_lay_stand_in'] = 'no sample pose was found from which the stand-in path can be followed'
+    else:
+        f, pts = lay['f'], lay['pts']
+        out = dict(what='STAND-IN, not a designed path: tool point once round a 60 mm square (a 40 mm post at 10 mm), then 0.3 m straight; '
+                        'the tool axis kept as at the start', start_sample=lay['sample'], start_pose=[round(v, 4) for v in f['poses'][0]],
+                   straight_along=lay['straight'], path_length_m=round(f['length_m'], 4), points=len(pts),
+                   ik_pos_err_m=f['pos_err_m'], turned_rad=[round(v, 3) for v in f['turned_rad']], net_rad=[round(v, 3) for v in f['net_rad']], runs=[])
+        route = [dict(zip(JOINTS, q)) for q in f['poses']]
+        for lay_s in (6.0, 12.0):
+            ts, sim = scene(3, None)
+            for j_ in JOINTS:
+                sim.d.qpos[sim.qadr[j_]] = route[0][j_]
+            mujoco.mj_forward(sim.m, sim.d)
+            ts.arm.command(route[0])
+            ts.run(1.0)
+            rec = []
+            T = TT.run(ts, [('path', route, lay_s, 'smooth')], {}, {}, moving_rad_s=0.01, settle_s=3.0, settled_rad=0.003, work_timeout_s=5.0,
+                       watch=lambda ts_, st_, sim=sim, rec=rec: rec.append((sim.now(), sim.d.site_xpos[sim.arm.site].copy())))
+            tp = np.array([p for _t, p in rec])
+            tt = np.array([t for t, _p in rec])
+            sp_ = np.linalg.norm(np.diff(tp, axis=0), axis=1) / np.diff(tt)
+            dev = max(float(np.min(np.linalg.norm(pts - p, axis=1))) for p in tp[::10])
+            r_ = T['steps'][0]
+            out['runs'].append(dict(lay_s=lay_s, answer=r_['answer'], settled=r_['settled'], off_rad=r_['off_rad'], seconds=round(r_['seconds'], 3),
+                                    tool_path_travelled_m=round(float(np.linalg.norm(np.diff(tp, axis=0), axis=1).sum()), 4),
+                                    tool_speed_mean_m_s=round(f['length_m'] / lay_s, 4), tool_speed_peak_m_s=round(float(sp_.max()), 4),
+                                    tool_off_path_max_m=round(dev, 5),
+                                    joints={k: [round(r_['joints'][j][k], 3) for j in JOINTS] for k in ('peak_speed_rad_s', 'rms_torque_nm', 'peak_torque_nm', 'moved_rad')}))
+        rep['wire_lay_stand_in'] = out
     print('REPORT ' + json.dumps(rep))
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))

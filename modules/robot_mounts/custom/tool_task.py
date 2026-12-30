@@ -7,6 +7,7 @@ supply) is built on: they are handed over as numbers, with what was not modelled
 
 A step is one of
     ('move', pose name, seconds[, profile])      a straight line in joint space ('line' or 'smooth'), then settling
+    ('path', [poses], seconds[, profile])        through a list of poses in order (a tool path), then settling
     ('take', station) / ('put_down', station)    the changer's sequences, done at once in the scene
     ('work', dock, torque N m, speed rad/s, let_go)   seat, lock, run the spindle until the screw has seated
     ('finish', dock)
@@ -22,11 +23,12 @@ def _acc():
     return dict(n=0, sq=0.0, ab=0.0, peak_t=0.0, peak_w=0.0, moving=0, moved=0.0, peak_at=None)
 
 
-def run(ts, steps, poses, dwell, moving_rad_s, settle_s, settled_rad, work_timeout_s):
+def run(ts, steps, poses, dwell, moving_rad_s, settle_s, settled_rad, work_timeout_s, watch=None):
     """ts: ToolScene. poses: {name: pose}. dwell: see the module text (a key left out = not stated).
     moving_rad_s: the speed above which a joint counts as moving. After a move the scene runs until every joint is
     within settled_rad of the pose, at most settle_s (a joint not there by then is reported, the task goes on).
-    work_timeout_s: the longest a spindle is given to seat its screw.
+    work_timeout_s: the longest a spindle is given to seat its screw. watch(ts, step): called after every world
+    step with the step under way (to record what the world alone knows, a tool point say).
     -> dict(steps=[...], joints={joint: totals}, spindle=..., time_s, lower_bound, not_stated=[...])."""
     for k, v in (('moving_rad_s', moving_rad_s), ('settle_s', settle_s), ('settled_rad', settled_rad), ('work_timeout_s', work_timeout_s)):
         if v is None or not v > 0:
@@ -39,6 +41,7 @@ def run(ts, steps, poses, dwell, moving_rad_s, settle_s, settled_rad, work_timeo
     spin = dict(running_s=0.0, sq=0.0, n=0, peak_w=0.0, peak_t=0.0, turned_rad=0.0)
     rows, missing = [], []
     cur = {}
+    now_step = [None]
 
     def tick(_s=None):
         t = arm.now()
@@ -58,6 +61,8 @@ def run(ts, steps, poses, dwell, moving_rad_s, settle_s, settled_rad, work_timeo
                 a['moving'] += abs(w) > moving_rad_s
                 a['moved'] += abs(q[j] - last[j])
             last[j] = q[j]
+        if watch:
+            watch(ts, now_step[0])
         sp = ts.spindle_now()
         if sp is not None:
             spin['running_s'] += dt
@@ -91,21 +96,24 @@ def run(ts, steps, poses, dwell, moving_rad_s, settle_s, settled_rad, work_timeo
     t_begin = arm.now()
     for st in steps:
         cur = {j: _acc() for j in joints}
+        now_step[0] = st
         t0, kind = arm.now(), st[0]
-        if kind == 'move':
-            r = ts.move(poses[st[1]], st[2], st[3] if len(st) > 3 else 'line')
+        if kind in ('move', 'path'):
+            target = poses[st[1]] if kind == 'move' else st[1][-1]
+            r = (ts.move(target, st[2], st[3] if len(st) > 3 else 'line') if kind == 'move'
+                 else ts.follow(st[1], st[2], st[3] if len(st) > 3 else 'line'))
             off = None
             if r == 'applied':
                 ts.run(arm.now() + st[2], tick)
                 t_end = arm.now() + settle_s
                 while arm.now() < t_end - 1e-12:
                     q = arm.pose()
-                    off = max(abs(q[j] - poses[st[1]][j]) for j in joints)
+                    off = max(abs(q[j] - target[j]) for j in joints)
                     if off <= settled_rad and not arm.ramp:
                         break
                     ts.step()
                     tick()
-            close(st, t0, r, settled=off is not None and off <= settled_rad, off_rad=off)
+            close(st if kind == 'move' else ('path', len(st[1]), st[2]), t0, r, settled=off is not None and off <= settled_rad, off_rad=off)
         elif kind in ('take', 'put_down'):
             r = getattr(ts, kind)(st[1])
             if r['ok']:

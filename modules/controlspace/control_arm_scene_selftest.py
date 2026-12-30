@@ -175,5 +175,24 @@ check('a move\'s profile: on a line at constant speed the setpoint moves at 0.5 
       abs(ln[0] - 0.5) < 1e-6 and ln[1] > 0.49 and sm[1] < 0.01 and abs(sm[0] - 0.75) < 1e-3 and sm[2] < 1e-3 and ln[2] < 1e-3
       and 'profile' in bad(lambda: scene(4)[0].move(dict(a=1.0, b=0.25), 2.0, 'jump')), (ln, sm))
 
+sc_, w_ = scene(5)
+sc_.enable()
+sc_.run(1.0)
+ROUTE = [dict(a=0.0, b=0.0), dict(a=0.5, b=0.0), dict(a=0.5, b=0.25), dict(a=1.0, b=0.25)]
+seen = []
+r_f = sc_.follow(ROUTE, 3.0)
+sc_.run(2.0 - 1e-9, lambda s_: None)
+mid = (sc_.loops['a'].setpoint, sc_.loops['b'].setpoint)
+sc_.run(2.5 - 1e-9)
+mid2 = (sc_.loops['a'].setpoint, sc_.loops['b'].setpoint)
+sc_.run(6.0)
+check('a list of poses is gone through in order, each pair in the same share of the time: three pairs in 3 s, so after 1 s '
+      'the setpoints are at the second pose and half a second later half way to the third; the arm ends at the last pose '
+      'with no move left. A path that does not start where the arm is commanded, or holds a pose outside the travel, is '
+      'refused whole',
+      r_f == 'applied' and abs(mid[0] - 0.5) < 2e-3 and abs(mid[1]) < 2e-3 and abs(mid2[0] - 0.5) < 1e-9 and abs(mid2[1] - 0.125) < 2e-3
+      and abs(w_.q['a'] - 1.0) < 2e-3 and abs(w_.q['b'] - 0.25) < 2e-3 and sc_.ramp is None
+      and 'starts' in sc_.follow(ROUTE, 3.0) and 'pose 1' in sc_.follow([dict(a=1.0, b=0.25), dict(a=9.0, b=0.0)], 1.0), (r_f, mid, mid2))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

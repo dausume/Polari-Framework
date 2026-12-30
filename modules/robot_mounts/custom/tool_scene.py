@@ -114,9 +114,9 @@ class ToolScene:
         off = max(abs(q[j] - p[j]) for j in p)
         return '' if off <= self.tol else "the arm is %.4g rad from station '%s' (tolerance %g)" % (off, station, self.tol)
 
-    def move(self, pose, seconds, profile='line'):
-        """ArmScene.move, refused while a station and the coupling both hold a head. Leaving a station the arm is at
-        is told to the changer."""
+    def _may_leave(self, pose):
+        """'' when the arm may go from where it is (to `pose` first), else why not. Leaving a station it is at is told to
+        the changer."""
         c = self.changer
         if c.mated is not None:
             h = c.seated[c.mated]
@@ -129,7 +129,16 @@ class ToolScene:
             if not r['ok']:
                 return r['why']
             self._tell()
-        return self.arm.move(pose, seconds, profile)
+        return ''
+
+    def move(self, pose, seconds, profile='line'):
+        """ArmScene.move, refused while a station and the coupling both hold a head."""
+        return self._may_leave(pose) or self.arm.move(pose, seconds, profile)
+
+    def follow(self, poses, seconds, profile='line'):
+        """ArmScene.follow (a list of poses, as along a tool path), under the same rule."""
+        return self._may_leave(poses[0]) or self.arm.follow(poses, seconds, profile)
+
 
     def _there(self, station, fn):
         why = self.at(station)

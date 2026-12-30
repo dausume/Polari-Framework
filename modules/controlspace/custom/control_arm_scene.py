@@ -139,7 +139,29 @@ class ArmScene:
         if why:
             return why
         t = self.now()
+        self.route = None
         self.ramp, self.stopped = (t, t + seconds, {j: self.loops[j].setpoint for j in self.joints}, dict(pose)), ''
+        return 'applied'
+
+    def follow(self, poses, seconds, profile='line'):
+        """Go through a list of poses in order over `seconds`, on straight lines between neighbours, each neighbour pair
+        taking the same share of the time (poses equally spaced along a tool path give an even tool speed; `smooth`
+        starts and ends the WHOLE path at rest). The first pose must be the setpoints as they are. Every pose is checked
+        before anything moves."""
+        if not seconds > 0 or len(poses) < 2:
+            raise ValueError('follow: at least two poses and a positive time')
+        if profile not in ('line', 'smooth'):
+            raise ValueError("follow: profile 'line' or 'smooth'")
+        for i, p in enumerate(poses):
+            why = self.refusal(p)
+            if why:
+                return 'pose %d: %s' % (i, why)
+        off = max(abs(poses[0][j] - self.loops[j].setpoint) for j in self.joints)
+        if off > 1e-6:
+            return 'the path starts %.4g rad from where the arm is commanded' % off
+        t = self.now()
+        self.profile, self.route = profile, [dict(p) for p in poses]
+        self.ramp, self.stopped = (t, t + seconds, dict(poses[0]), dict(poses[-1])), ''
         return 'applied'
 
     def enable(self, on=True):
@@ -189,11 +211,16 @@ class ArmScene:
             t0, t1, a, b = self.ramp
             f = min(1.0, (t - t0) / (t1 - t0))
             g = f * f * (3.0 - 2.0 * f) if getattr(self, 'profile', 'line') == 'smooth' else f
+            route = getattr(self, 'route', None)
+            if route:                       # along the list of poses: which pair, and how far between the two
+                x = g * (len(route) - 1)
+                k = min(int(x), len(route) - 2)
+                a, b, g = route[k], route[k + 1], x - k
             why = self._send({j: a[j] + g * (b[j] - a[j]) for j in self.joints})
             if why:                         # a joint that does not take its setpoint (restarting, off) stops the whole move
-                self.ramp, self.stopped = None, why
+                self.ramp, self.stopped, self.route = None, why, None
             elif f >= 1.0:
-                self.ramp = None
+                self.ramp, self.route = None, None
         if self.scheduled:
             self._reschedule(t)
         for j in self.joints:

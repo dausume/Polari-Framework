@@ -151,6 +151,11 @@ the time moving, the peak speed and the rms and peak drive torque; the spindle's
 These are the orchestration's figures the physics side builds duty, heat and supply on (division of work, Dustin
 2026-12-29). A lock closing or a head seating has no duration unless the caller states one (`dwell`): a missing one
 is named and the task's time is then a lower bound. `feed_steps` gives one feed of a wire as timed steps.
+A step can be a tool path: `materialsScience/arm_path.py` turns a path of the tool point (a polyline) into joint
+poses, each solved from the one before so the arm goes along it as one motion or the path is refused where it cannot;
+`ArmScene.follow` / `ToolScene.follow` go through such a list. With `TOOL_TASK_REPORT=1` the OpenArm selftest prints
+the driver task at three move times, a long reach of the first joint, and a wire lay on a STAND-IN path (once round a
+60 mm square, then 0.3 m straight), until a jig or an assembly is named.
 
 On the OpenArm v2 model with the plan's benchmark driver (0.31 kg, 5 N m; `tool_scene_mujoco_selftest`): the arm
 carries it at every pose of its sample set (no joint above 46 % of its effort with the 1 kg payload as well); taking
