@@ -99,7 +99,7 @@ def who(h, pull_n):
                 suits='both' if sure and man['verdict'] == 'yes' else 'people' if man['verdict'] == 'yes' else 'robots' if sure else 'nobody for certain')
 
 
-#: PROPOSED handles for the printed drawers (front 97 x 48 mm); the first is the antique's knob, its size judged from photographs, not measured
+#: PROPOSED handles for the printed drawers (front 97 x 48 mm); the first is the knob of the box in the photographs, its size judged from photographs, not measured
 PROPOSED = [
     handle('round knob', 'knob', 20.0, 22.0, 0.0, 20.0, 38.0, 'shape'),
     handle('knob with two flats', 'knob', 20.0, 25.0, 0.0, 20.0, 38.0, 'shape'),

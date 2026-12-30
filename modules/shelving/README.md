@@ -71,7 +71,7 @@ material. Each row therefore owes a partner designed, simulated AND built in the
 `custom/printed_unit_marks.py` names the surfaces of the unit that may carry text, pictures and patterns (drawer front, top) for
 `mathshapes.custom.surface_relief`.
 
-`ANTIQUE` + `FRONT` in `printed_unit.py`: a small old box of three by two drawers after photographs (sizes chosen, not measured): framed front plates with a bar
+`FRAMED` + `FRONT` in `printed_unit.py`: a shelf of three by two drawers with framed fronts, modelled after an old box but no copy of it (sizes chosen): framed front plates with a bar
 pull that slide sideways onto a rail on each drawer. Side grips for hoisting (`grip_long`, `grip_high`, `grip_strap`) cost the depth above their lower edge.
 
 `FRONTS` holds the two handles tried on those plates, 'full bar' and 'slim bar'. A drawer that shall come out has `stop='none'`: it leaves by the front.

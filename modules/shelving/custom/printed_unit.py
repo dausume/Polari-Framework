@@ -76,9 +76,9 @@ FIRST = dict(columns=2, inside_w=82.4, inside_d=69, inside_h=44, drawers=2, draw
 FIRST_SCREW = dict(crush=(0.6, 0.6, 2.0, 2.5), d=6, length=18, tighten_nm=0.15, hole_d=6.6, sink_d=12.6, slot_af=10.3, slot_h=7.8, ledge=4, reach=14, sole_screws=[[-12, 'front'], [-50, 'front'], [-78, 'front'], [-97, 'rear']],
                    top_screws=[-20, -85])
 
-#: a small old box of three by two drawers with framed fronts, after photographs (Dustin 2026-12-30: "just guess on measurements and/or adjust it to a size
+#: a shelf of three by two drawers with framed fronts, modelled after photographs of an old box but no copy of it (Dustin 2026-12-30: "just guess on measurements and/or adjust it to a size
 #: just large enough to where it is realistic for the printers"). Same construction as FIRST; shallower, so that the top may stand out over the fronts
-ANTIQUE = dict(FIRST, columns=3, inside_d=60, foot_lap=84, sole_at=(12, 50, 76))
+FRAMED = dict(FIRST, columns=3, inside_d=60, foot_lap=84, sole_at=(12, 50, 76))
 #: its fronts: separate plates that slide sideways onto a dovetail rail on the drawer, so that handle, label and looks can be changed (mm). The bar has the
 #: room behind it and the length that maker_kits.custom.handles asks for people, and the height a jaw closes on (20)
 FRONT = dict(plate_w=112, plate_h=46, plate_t=10, frame=13, sunk=3, mitre=0.8, rail_out=5, rail_mouth=12, rail_wide=20, rail_play=0.3, clear=32, bar_long=65, post=8, bar_t=8, bar_h=20,
@@ -88,7 +88,7 @@ FRONT = dict(plate_w=112, plate_h=46, plate_t=10, frame=13, sunk=3, mitre=0.8, r
 FRONTS = {'full bar': FRONT, 'slim bar': dict(FRONT, clear=20, bar_long=50, post=6, bar_t=6, bar_h=10)}
 
 #: its screws: the rear one sits further forward than in the first unit, or its nut's slot would break into the channel of the back
-ANTIQUE_SCREW = dict(FIRST_SCREW, sole_screws=[[-12, 'front'], [-50, 'front'], [-76, 'front'], [-91.3, 'rear']])
+FRAMED_SCREW = dict(FIRST_SCREW, sole_screws=[[-12, 'front'], [-50, 'front'], [-76, 'front'], [-91.3, 'rear']])
 
 def unit(**u):
     """The stated sizes, checked. Every key of KEYS, nothing else."""
