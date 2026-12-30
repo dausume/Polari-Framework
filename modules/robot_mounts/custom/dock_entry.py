@@ -7,12 +7,18 @@ are stated by the caller, and the answer is given over a range of them. Needs mu
 
   enter(err_mm, toward_deg, tilt_deg, tilt_toward_deg, turn_deg, lateral_n_mm, tilt_nm_rad, push_n, friction)
      -> dict(went_in, depth_mm of the nose's end, needed_mm, side_n: the greatest sideways push on the dock)
-Solids are laid out in sectors of a ring (convex), so the cone has flats: 24 of them cut 0.1 mm off its mouth.
+Solids are laid out in sectors of a ring (convex), so the cone has flats. Close to the edge of what goes in, 0.01 mm of shape
+turns the answer: take a figure only with room to spare.
+
+CORRECTED 2026-12-30: the first runs took the cone to end at the bore (8.05 mm). econ's ends at 10.45, wide enough for the lugs, and leaves a flat ring on
+which the nose's end lands: as given it goes in only when taught (0.1 mm off), not 1 mm off.
 """
 import math
 
-NOSE = dict(r=7.9, long=11.8, lug_r=10.3, lug_deg=60.0, lug_from=3.15, lug_h=3.0)
-DOCK = dict(bore_r=8.05, cone_deg=35.0, cone_deep=5.7, open_deg=72.0, open_r=10.45, ledge=3.0, outer_r=15.65, pocket=5.0)
+NOSE = dict(r=7.9, tip_r=7.9, tip_h=0.0, long=11.8, lug_r=10.3, lug_deg=60.0, lug_from=3.15, lug_h=3.0)
+DOCK = dict(bore_r=8.05, mouth_r=14.45, cone_in_r=10.45, cone_deep=8.58, open_deg=72.0, open_r=10.45, ledge=3.0, outer_r=15.65, pocket=5.0)
+#: the same socket under a cone of 30 degrees that runs on to the bore, with no ledge for the nose's end to land on: isle's proposal, 2026-12-30
+STEEP = dict(mouth_r=14.05, cone_in_r=8.05, cone_deep=10.4)
 SECTORS = 60
 
 
@@ -27,9 +33,9 @@ def _sector(a0, a1, ri_top, ri_low, z_top, z_low, ro):
     return ' '.join('%.7f' % v for v in out)
 
 
-def _xml(tilt_deg, tilt_toward_deg, turn_deg, err, lateral_n_mm, tilt_nm_rad, push_n, friction):
+def _xml(NOSE, DOCK, tilt_deg, tilt_toward_deg, turn_deg, err, lateral_n_mm, tilt_nm_rad, push_n, friction):
     d, n, mesh, geom = DOCK, NOSE, [], []
-    mouth = d['bore_r'] + d['cone_deep'] * math.tan(math.radians(d['cone_deg']))
+    mouth = d['mouth_r']
     k = 0
 
     def piece(*a):
@@ -43,13 +49,20 @@ def _xml(tilt_deg, tilt_toward_deg, turn_deg, err, lateral_n_mm, tilt_nm_rad, pu
         mid = math.degrees((a0 + a1) / 2) % 180.0
         opening = min(mid, 180.0 - mid) < d['open_deg'] / 2.0
         if opening:
-            piece(a0, a1, max(mouth, d['open_r']), d['open_r'], 0.0, -d['cone_deep'], d['outer_r'])
+            piece(a0, a1, mouth, max(d['cone_in_r'], d['open_r']), 0.0, -d['cone_deep'], d['outer_r'])
             piece(a0, a1, d['open_r'], d['open_r'], -d['cone_deep'], -low, d['outer_r'])
         else:
-            piece(a0, a1, mouth, d['bore_r'], 0.0, -d['cone_deep'], d['outer_r'])
+            piece(a0, a1, mouth, d['cone_in_r'], 0.0, -d['cone_deep'], d['outer_r'])
             piece(a0, a1, d['bore_r'], d['bore_r'], -d['cone_deep'], -low, d['outer_r'])
         piece(a0, a1, d['open_r'], d['open_r'], -low, -low - d['pocket'], d['outer_r'])
-    lugs = []
+    lugs, tip = [], ''
+    if n['tip_h'] > 0:                                                  # a cone on the nose's end
+        pts = []
+        for j in range(24):
+            a = 2 * math.pi * j / 24
+            pts += [n['tip_r'] * math.cos(a) / 1000, n['tip_r'] * math.sin(a) / 1000, 0.0, n['r'] * math.cos(a) / 1000, n['r'] * math.sin(a) / 1000, n['tip_h'] / 1000]
+        mesh.append('<mesh name="tip" vertex="%s"/>' % ' '.join('%.7f' % v for v in pts))
+        tip = '<geom type="mesh" mesh="tip" class="head"/>'
     for side in (0.0, math.pi):
         for j in range(10):                                             # each lug as thin wedges
             a0 = side + math.radians(-n['lug_deg'] / 2 + n['lug_deg'] * j / 10)
@@ -71,16 +84,17 @@ def _xml(tilt_deg, tilt_toward_deg, turn_deg, err, lateral_n_mm, tilt_nm_rad, pu
 <joint name="z" type="slide" axis="0 0 1" damping="20"/><inertial pos="0 0 0" mass="0.3" diaginertia="1e-3 1e-3 1e-3"/>
 <body name="nose" axisangle="%(ax).7f %(ay).7f 0 %(t).7f"><joint name="rx" type="hinge" axis="1 0 0" stiffness="%(kr)g" damping="0.05"/><joint name="ry" type="hinge" axis="0 1 0" stiffness="%(kr)g" damping="0.05"/>
 <joint name="rz" type="hinge" axis="0 0 1" stiffness="%(kr)g" damping="0.05"/><inertial pos="0 0 0.02" mass="0.1" diaginertia="2e-4 2e-4 2e-4"/>
-<body axisangle="0 0 1 %(turn).7f"><geom type="cylinder" size="%(r).7f %(h).7f" pos="0 0 %(h).7f" class="head"/>%(lugs)s</body></body></body></worldbody>
+<body axisangle="0 0 1 %(turn).7f"><geom type="cylinder" size="%(r).7f %(h).7f" pos="0 0 %(hz).7f" class="head"/>%(tip)s%(lugs)s</body></body></body></worldbody>
 <actuator><position name="down" joint="z" kp="8000" forcerange="-%(push)g %(push)g"/></actuator></mujoco>""" % dict(
         f=friction, mesh=''.join(mesh), geom=''.join(geom), lugs=''.join(lugs), x=err[0] / 1000, y=err[1] / 1000, k=lateral_n_mm * 1000, b=2 * math.sqrt(lateral_n_mm * 1000 * 0.4),
-        kr=tilt_nm_rad, ax=-math.sin(w), ay=math.cos(w), t=t, turn=math.radians(turn_deg), r=n['r'] / 1000, h=n['long'] / 2000, push=push_n)
+        kr=tilt_nm_rad, ax=-math.sin(w), ay=math.cos(w), t=t, turn=math.radians(turn_deg), r=n['r'] / 1000, h=(n['long'] - n['tip_h']) / 2000, hz=(n['long'] + n['tip_h']) / 2000, tip=tip, push=push_n)
 
 
-def enter(err_mm, toward_deg, tilt_deg, tilt_toward_deg, turn_deg, lateral_n_mm, tilt_nm_rad, push_n, friction, seconds=1.0):
+def enter(err_mm, toward_deg, tilt_deg, tilt_toward_deg, turn_deg, lateral_n_mm, tilt_nm_rad, push_n, friction, seconds=1.0, nose=None, dock=None):
     import mujoco
     import numpy as np
-    m = mujoco.MjModel.from_xml_string(('%s' % _xml(tilt_deg, tilt_toward_deg, turn_deg, (err_mm * math.cos(math.radians(toward_deg)), err_mm * math.sin(math.radians(toward_deg))),
+    NOSE, DOCK = dict(globals()['NOSE'], **(nose or {})), dict(globals()['DOCK'], **(dock or {}))
+    m = mujoco.MjModel.from_xml_string(('%s' % _xml(NOSE, DOCK, tilt_deg, tilt_toward_deg, turn_deg, (err_mm * math.cos(math.radians(toward_deg)), err_mm * math.sin(math.radians(toward_deg))),
                                                     lateral_n_mm, tilt_nm_rad, push_n, friction)).replace('<mujoco>', '<mujoco><compiler angle="radian"/>'))
     d = mujoco.MjData(m)
     needed = DOCK['cone_deep'] + DOCK['ledge'] + NOSE['long'] - NOSE['lug_from'] + 0.1      # the lugs' tops clear under the ledge

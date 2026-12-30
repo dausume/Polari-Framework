@@ -7,7 +7,7 @@ try:
 except ImportError:
     print('SKIPPED: mujoco is not installed here; nothing was checked')
     sys.exit(0)
-from robot_mounts.custom.dock_entry import enter
+from robot_mounts.custom import dock_entry as D
 
 ok = []
 
@@ -17,16 +17,17 @@ def check(name, cond, info=''):
     print('%s %s%s' % ('PASS' if cond else 'FAIL', name, '' if cond else '  -> %s' % (info,)))
 
 
-go = lambda e, t=0, td=0, turn=0, k=2.0, push=20.0, f=0.3, d=0: enter(e, d, t, td, turn, k, 5.0, push, f)
-a = {e: go(e)['went_in'] for e in (0, 4, 5)}
-check('THE CONE CATCHES 4 mm to the side and not 5 (econ reckons 4.15) on an arm that gives 2 N/mm, pushed with 20 N', a == {0: True, 4: True, 5: False}, a)
-b = [go(3, 3, td)['went_in'] for td in (0, 180, 90)]
-check('3 mm AND 3 degrees together go in, whichever way it leans; 5 degrees with 3 mm does not', all(b) and not all(go(3, 5, td)['went_in'] for td in (0, 180)), b)
-stiff, soft = go(3, k=10.0), go(3, k=0.5)
-check('A STIFF ARM DOES NOT GO IN: at 10 N/mm the cone cannot push it over (%.1f mm deep, %.0f N sideways); at 0.5 it can' % (stiff['depth_mm'], stiff['side_n']), not stiff['went_in'] and soft['went_in'])
-weak = go(3, 3, push=10.0)
-check('NOR A WEAK PUSH: 10 N is not enough for 3 mm and 3 degrees on an arm of 2 N/mm', not weak['went_in'])
-c = {t: go(0, turn=t)['went_in'] for t in (4, 7)}, {t: go(3, 3, turn=t)['went_in'] for t in (4, 6)}
-check('TURNED: 4 degrees are caught, 7 are not; with 3 mm and 3 degrees of lean 4 are and 6 are not', c == ({4: True, 7: False}, {4: True, 6: False}), c)
+S = D.STEEP
+go = lambda e, t=0, td=0, turn=0, k=2.0, push=20.0, f=0.3, d=0, dock=None: D.enter(e, d, t, td, turn, k, 5.0, push, f, dock=dock)
+given = {e: go(e) for e in (0.1, 1, 3)}
+check('AS GIVEN the nose goes in 0.1 mm off its mark, and 1 mm off it stops at %.1f mm, its end on the flat ring inside the cone (%.2f mm down)' % (given[1]['depth_mm'], D.DOCK['cone_deep']),
+      given[0.1]['went_in'] and not given[1]['went_in'] and not given[3]['went_in'] and abs(given[1]['depth_mm'] - D.DOCK['cone_deep']) < 0.3, given)
+steep = {n: go(*a, dock=S, **k)['went_in'] for n, a, k in (('3 mm', (3,), {}), ('3 mm, 5 N, soft arm', (3,), dict(k=1.0, push=5.0)), ('3 mm and 1 degree, 10 N', (3, 1), dict(push=10.0)))}
+check('A STEEP CONE THAT RUNS ON TO THE BORE catches %s' % ', '.join(steep), all(steep.values()), steep)
+check('A STIFF ARM DOES NOT GO IN: 40 N/mm and 3 mm, against a 20 N push', not go(3, k=40.0, dock=S)['went_in'])
+lean = [go(3, 3, td, k=1.0, push=5.0, dock=S)['went_in'] for td in (0, 180)]
+check('LEAN IS THE HARD PART: 3 degrees with 3 mm does not go in on a 5 N push, one way or the other', not all(lean), lean)
+turned = {t: go(0, turn=t, dock=S)['went_in'] for t in (4, 8)}
+check('TURNED on its axis 4 degrees goes in, 8 does not', turned == {4: True, 8: False}, turned)
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
