@@ -73,7 +73,7 @@ def _text(layer, cell, over=4):
 
 def _image(layer, cell):
     from mathshapes.custom.height_grid import height_grid
-    _need('image layer', layer, ('kind', 'depth_mm', 'at_mm', 'size_mm', 'mode', 'invert', 'origin'), ('pixels', 'file', 'threshold'))
+    _need('image layer', layer, ('kind', 'depth_mm', 'at_mm', 'size_mm', 'mode', 'invert', 'origin'), ('pixels', 'file', 'threshold', 'credit'))
     for o in (layer['origin'] if isinstance(layer['origin'], list) else [layer['origin']]) or [None]:
         if not isinstance(o, dict) or not all(isinstance(o.get(k), str) and o[k].strip() for k in ('title', 'by', 'licence', 'proof')):
             raise ValueError('image layer: no origin: state title, by, licence and proof of every picture')
@@ -150,23 +150,40 @@ def ornament(pattern, depth_mm, at_mm, size_mm, cell_mm, grey, **asked):
     g = grey(pattern, size_mm[0], size_mm[1], cell_mm, **asked)
     if not g.get('ok'):
         raise ValueError("ornament '%s': %s" % (pattern, g.get('refusal') or 'refused without a reason'))
-    layer = dict(kind='image', pixels=g['rows'], size_mm=[g['width_mm'], g['height_mm']], at_mm=list(at_mm), depth_mm=depth_mm, mode=g['suits'], invert=False, origin=g['origin'])
+    layer = dict(kind='image', pixels=g['rows'], size_mm=[g['width_mm'], g['height_mm']], at_mm=list(at_mm), depth_mm=depth_mm, mode=g['suits'], invert=False, origin=g['origin'], credit=g.get('credit') or '')
     if g['suits'] == 'solid':
         layer['threshold'] = 0.5
     return layer
 
 
 def origins(config):
-    """-> [dict(surface, design, title, by, licence, proof)]: whose work a part carries, to go with its files."""
+    """-> [dict(surface, design, title, by, licence, proof, needs_credit, share_alike, credit)]: whose work a part carries, to go with its files.
+    needs_credit, share_alike: True | False, or None where the entry does not say; credit: the line to give with it ('' = none stated)."""
     out = []
     for a in config['assign']:
         for layer in config['designs'][a['design']]['layers']:
             if layer.get('kind') == 'image':
                 for o in layer['origin'] if isinstance(layer['origin'], list) else [layer['origin']]:
-                    row = dict(surface=a['surface'], design=a['design'], **{k: o[k] for k in ('title', 'by', 'licence', 'proof')})
+                    row = dict(surface=a['surface'], design=a['design'], needs_credit=o.get('needs_credit'), share_alike=o.get('share_alike'), credit=o.get('credit') or layer.get('credit', ''),
+                               **{k: o[k] for k in ('title', 'by', 'licence', 'proof')})
                     if row not in out:
                         out.append(row)
     return out
+
+
+def notice(config):
+    """The words that must go with the files of a part that carries these designs ('' = no pictures). Raises where a credit is owed but none is stated,
+    or where two share-alike licences ask for different ones."""
+    rows = origins(config)
+    owed = [r for r in rows if r['needs_credit'] and not r['credit'].strip()]
+    if owed:
+        raise ValueError("notice: '%s' (%s) must be credited, and no credit line is stated" % (owed[0]['title'], owed[0]['licence']))
+    alike = sorted({r['licence'] for r in rows if r['share_alike']})
+    if len(alike) > 1:
+        raise ValueError('notice: the designs ask for different licences on the whole: %s' % ' and '.join(alike))
+    lines = ['%s, by %s. %s. %s%s' % (r['title'], r['by'], r['licence'], r['proof'], (' ' + r['credit']) if r['credit'] else '') for r in rows]
+    unsaid = ['%s: not stated whether it must be credited or shared alike' % r['title'] for r in rows if r['needs_credit'] is None or r['share_alike'] is None]
+    return '\n'.join(lines + ['The files of this part must carry the same licence: %s' % a for a in alike] + unsaid)
 
 
 def _axes(name, s):

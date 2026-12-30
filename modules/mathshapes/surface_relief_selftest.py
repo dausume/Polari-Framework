@@ -114,5 +114,17 @@ nameless['designs']['label']['layers'][0]['origin'] = dict(OWN, licence=' ')
 check('NO PICTURE WITHOUT ITS ORIGIN: a catalogue design comes in with both its sources (%s), one the catalogue refuses is refused in its words, and a picture whose licence is not stated is '
       'refused' % ', '.join(o['title'] for o in R.origins(part)), len(R.origins(part)) == 2 and R.check(part, CELL)['ok'] and 'no source with an open licence' in bad(lambda: R.ornament('other', 0.4, [2, 2], [12, 12], CELL, catalogue))
       and 'no origin' in bad(lambda: R.check(nameless, CELL)))
+def with_origin(*o):
+    c = copy.deepcopy(part)
+    c['designs']['label']['layers'][0].update(origin=list(o), credit='')
+    return c
+
+
+BY, SA = dict(OWN, licence='CC BY 4.0', needs_credit=True, share_alike=False, credit='Drawn by us after A.'), dict(OWN, title='b', licence='CC BY-SA 4.0', needs_credit=True, share_alike=True, credit='After B.')
+free = dict(OWN, title='c', licence='public domain', needs_credit=False, share_alike=False)
+said = R.notice(with_origin(BY, SA, free))
+check('WHAT MUST GO WITH THE FILES IS WRITTEN OUT: credits owed, and that the whole must carry a share-alike licence; refused when a credit is owed and missing, or two such licences clash',
+      'Drawn by us after A.' in said and 'must carry the same licence: CC BY-SA 4.0' in said and 'not stated' not in said and 'not stated whether' in R.notice(part)
+      and 'must be credited' in bad(lambda: R.notice(with_origin(dict(BY, credit='')))) and 'different licences' in bad(lambda: R.notice(with_origin(SA, dict(SA, title='d', licence='CC BY-SA 3.0')))), said)
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
