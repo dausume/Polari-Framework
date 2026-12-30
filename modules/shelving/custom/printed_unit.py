@@ -61,6 +61,9 @@ NOT_MODELLED = ('a person pulling hard, or leaning, on an open drawer', 'the ste
                 'hits its stop', 'the slots and nuts in the sides (not laid out), screw torque', 'heat: PLA softens near 60 C',
                 'wear of the grooves')
 
+#: how many times over a unit is to stand with every drawer full and right out (Dustin 2026-12-30: "Margin of 2.5 should be plenty"); for solve_foot()
+STANDS = 2.5
+
 #: its foot is what solve_foot() finds for it (Dustin 2026-12-30: 40 mm "sure go ahead, but we should be solving per solution anyways"); another body or other contents get their own.
 #: the first unit (2026-12-30): for the Prusa CORE One and the Voron 0.2, M6 screws printed lying. Proposed, nothing printed yet
 FIRST = dict(columns=2, inside_w=82.4, inside_d=69, inside_h=44, drawers=2, drawer_wall=2.4, drawer_floor=4.4, drawer_front=4, tail=30, flange_out=5, flange_t=17,
@@ -229,9 +232,14 @@ def solve_foot(given, w, want, longest_mm, step_mm, sag_max_mm, plan, body=None)
     -> dict(foot, foot_lap, sole_at, sole_screws, margin)"""
     if want <= 0 or step_mm <= 0:
         raise ValueError('solve_foot: want and step_mm are above 0')
-    foot, rear = step_mm, [x for x in w['sole_screws'] if x[1] == 'rear']
+    rear = [x for x in w['sole_screws'] if x[1] == 'rear']
+    room = math.floor(min(-x for x, _ in rear) - w['sink_d'] / 2.0 - 0.7) if rear else longest_mm      # the front sole ends before the rear one's nearest sunk head
+    foot = step_mm
     while longest_mm - foot >= 40:                            # three heads side by side under the lap
-        lap = longest_mm - foot
+        if foot < given['rib_t'] + given['rib_play']:         # no room for the lug before the sides
+            foot += step_mm
+            continue
+        lap = min(longest_mm - foot, room)
         at = (12, round((12 + lap - 8) / 2.0), lap - 8)
         u = unit(**dict(given, foot=foot, foot_lap=lap, sole_at=at))
         screws = [[-x, 'front'] for x in at] + rear

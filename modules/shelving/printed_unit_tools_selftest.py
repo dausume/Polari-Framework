@@ -103,15 +103,15 @@ def boards(kg_m3):
     return lambda q: [b('sides', 24, 114, 115, 57.5), b('middle', 18, 114, 115, 57.5), b('top', 238, 115, 12, 57.5), b('base', 238, 115 + q['foot'], 12, (115 - q['foot']) / 2.0), b('back', 238, 114, 6, 118), ('strips', 0.197, 57.5)]
 
 
-def foot_for(given, w, body=None, want=3.0):
+def foot_for(given, w, body=None, want=P.STANDS):
     return P.solve_foot(given, w, want, 116, 5, P.sag_limit(P.unit(**given)), PLAN, body)
 
 
 one, frame, ply = foot_for(P.FIRST, P.FIRST_SCREW), foot_for(P.FRAMED, P.FRAMED_SCREW), {r: foot_for(P.FIRST, P.FIRST_SCREW, boards(r)) for r in (500, 600, 700)}
-check('THE FOOT IS SOLVED FOR EACH SOLUTION, to stand three times over with every full drawer out, in steps of 5: two by two %d mm (%.2f), framed shelf %d (%.2f; built with 30: %.2f), plywood of 500, 600, 700 kg/m3 %s'
+check('THE FOOT IS SOLVED FOR EACH SOLUTION, to stand 2.5 times over with every full drawer out, in steps of 5: two by two %d mm (%.2f), framed shelf %d (%.2f; built with 30: %.2f), plywood of 500, 600, 700 kg/m3 %s'
       % (one['foot'], one['margin'], frame['foot'], frame['margin'], P.tipping(P.unit(**P.FRAMED), 2)['margin'], ', '.join('%d (%.2f)' % (q['foot'], q['margin']) for q in ply.values())),
-      one['foot'] == P.FIRST['foot'] and one['sole_at'] == P.FIRST['sole_at'] and one['sole_screws'] == P.FIRST_SCREW['sole_screws'] and frame['foot'] >= 30 and ply[500]['foot'] >= ply[700]['foot'] >= one['foot']
-      and foot_for(P.FIRST, P.FIRST_SCREW, want=1000.0) is None, (one, frame, ply))
+      one['foot'] == P.FIRST['foot'] and one['sole_at'] == P.FIRST['sole_at'] and one['sole_screws'] == P.FIRST_SCREW['sole_screws'] and frame['foot'] == P.FRAMED['foot'] and P.STANDS == 2.5 and ply[500]['foot'] >= ply[700]['foot'] >= one['foot']
+      and P.solve_foot(P.FIRST, P.FIRST_SCREW, P.STANDS, 116, 1, 0.6, PLAN)['foot'] == 36 and foot_for(P.FIRST, P.FIRST_SCREW, want=1000.0) is None, (one, frame, ply))
 old = P.unit(**P.FRAMED)
 oc, os_ = P.checks(old, P.sag_limit(old), PLAN), P.sizes(old)
 check('THE FRAMED SHELF, three by two with framed fronts, %.0f x %.0f x %.0f mm: every part of its body fits both printers, nothing held speaks against it, it stands with every drawer out (x %.1f)'
