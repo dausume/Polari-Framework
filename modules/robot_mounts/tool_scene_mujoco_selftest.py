@@ -458,7 +458,7 @@ LR, LAG = lag_of(*prepared(5))
 GUARD_X, GUARD_S = 3.0, 0.05            # selftest choices: 3 times the worst ordinary lag of any joint, for 50 ms
 LIM = GUARD_X * max(LAG.values())
 tsg, simg = prepared(6)
-tsg.arm.guard(dict.fromkeys(JOINTS, LIM), GUARD_S)
+tsg.arm.guard(dict.fromkeys(JOINTS, LIM), GUARD_S, None)
 GR, LAG_G = lag_of(tsg, simg)
 JK = max(range(len(JOINTS)), key=lambda k: abs(POSE['rack'][JOINTS[k]] - POSE['dock'][JOINTS[k]]))
 JJ, JAM_AT, JAM_X = JOINTS[JK], 1.0, 1e6    # the joint that turns most in the first move; jammed 1.0 s into it
@@ -466,8 +466,9 @@ JJ, JAM_AT, JAM_X = JOINTS[JK], 1.0, 1e6    # the joint that turns most in the f
 
 def jam_trial(guarded):
     ts_, sim_ = prepared(7)
-    if guarded:
-        ts_.arm.guard(dict.fromkeys(JOINTS, LIM), GUARD_S)
+    if guarded:             # 'twin': the guard is also told what the twin says each joint holds where it stands
+        ts_.arm.guard(dict.fromkeys(JOINTS, LIM), GUARD_S,
+                      (lambda j, pose: hold_of('arm', pose, ts_.carried_kg())[j]) if guarded == 'twin' else None)
     dof, a = sim_.arm.dadr[JK], sim_.act[JJ]
     pushed = [0]
 
@@ -490,7 +491,7 @@ def jam_trial(guarded):
                 tries=R['tries'][row_['step']])
 
 
-JG, JU = jam_trial(True), jam_trial(False)
+JG, JU, JT = jam_trial(True), jam_trial(False), jam_trial('twin')
 check('THE FOLLOWING-ERROR GUARD on this arm. Over the 7-step plan, the largest distance of each joint 1..7 from its setpoint '
       'at any moment is %s rad (the ordinary lag). The guard is this selftest\'s choice from that figure: every joint may stand '
       '%g times the worst of them, %.4f rad, from its setpoint for %g s. The same task with the guard on (another timing draw) '
@@ -499,16 +500,22 @@ check('THE FOLLOWING-ERROR GUARD on this arm. Over the 7-step plan, the largest 
       'at its effort). With the guard the plan stops as a %s %.2f s into the plan, at "%s", the joint\'s drive at its limit '
       'for %.2f s (%s, so its loop is %s); in the second after the trip the joints move %.4f rad at most and the jammed joint\'s '
       'drive averages %.0f %% of its effort, at its limit for %.3f s. With no guard it stops as %s %.2f s into the plan, '
-      'at "%s" tried %d times, the drive at its limit for %.2f s and in the second after for %.2f s (%.0f %% on average)'
+      'at "%s" tried %d times, the drive at its limit for %.2f s and in the second after for %.2f s (%.0f %% on average). '
+      'With the guard TOLD WHAT THE TWIN SAYS the joint holds there (%.2f N m), the tripped loop is started again carrying just '
+      'that: stopped as a %s at %.2f s, and in the second after the joint\'s drive averages %.1f %% of its effort (the load, no '
+      'push), the joints moving %.4f rad at most'
       % (' / '.join('%.4f' % LAG[j] for j in JOINTS), GUARD_X, LIM, GUARD_S, len(tsg.arm.trips), max(LAG_G.values()), JJ[-6:], JAM_X, JAM_AT,
          EFFORT[JK] / (JAM_X * probe.damping[JJ]), JG['kind'], JG['at_s'], JG['step'], JG['pushed_s'],
          'tripped before it reached its limit' if not JG['trips'][0]['pushing'] else 'at its limit',
          'left as it was, its integral part still pushing' if not JG['trips'][0]['pushing'] else 'started from rest', JG['moved'], JG['held'] * 100,
-         JG['after_s'], JU['kind'], JU['at_s'], JU['step'], JU['tries'], JU['pushed_s'], JU['after_s'], JU['held'] * 100),
+         JG['after_s'], JU['kind'], JU['at_s'], JU['step'], JU['tries'], JU['pushed_s'], JU['after_s'], JU['held'] * 100,
+         JT['trips'][0]['carried_nm'], JT['kind'], JT['at_s'], JT['held'] * 100, JT['moved']),
       LR['outcome']['complete'] and GR['outcome']['complete'] and not tsg.arm.trips and JG['kind'] == 'fault' and JJ in JG['why']
       and len(JG['trips']) == 1 and JG['trips'][0]['joint'] == JJ and JG['at_s'] < JU['at_s']
-      and JG['pushed_s'] < JU['pushed_s'] and JG['after_s'] < JU['after_s'] and JU['kind'] == 'not-settled' and not JU['trips'],
-      (LAG, LAG_G, tsg.arm.trips, JG, JU))
+      and JG['pushed_s'] < JU['pushed_s'] and JG['after_s'] < JU['after_s'] and JU['kind'] == 'not-settled' and not JU['trips']
+      and JT['kind'] == 'fault' and len(JT['trips']) == 1 and JT['after_s'] == 0 and JT['moved'] < 0.02
+      and abs(JT['held'] * EFFORT[JK] - abs(JT['trips'][0]['carried_nm'])) < 0.1 * EFFORT[JK],
+      (LAG, LAG_G, tsg.arm.trips, JG, JU, JT))
 
 # ---- the plan SEEN THROUGH on this arm (ao_tools.supervise): the screw is not there at first and is put in later
 SEAT_S = next(r['seconds'] for r in RUN['steps'] if r['step'] == 'drive the screw')     # the ordinary seating, measured above

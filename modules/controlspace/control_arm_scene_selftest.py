@@ -231,7 +231,7 @@ def jammed(guard, seed=21):
     s_.enable(True)
     s_.run(0.5)
     if guard:
-        s_.guard(dict(guard), 0.1)
+        s_.guard(dict(guard), 0.1, None)
     lag = {j: 0.0 for j in s_.joints}
     s_.move(dict(a=1.0, b=0.25), 2.0, 'smooth')
     s_.run(s_.now() + 3.0, lambda _s: [lag.__setitem__(j, max(lag[j], abs(_s.loops[j].setpoint - w_.q[j]))) for j in _s.joints])
@@ -253,26 +253,55 @@ s1, w1, lag1, push1 = jammed(dict(a=0.05, b=0.05))
 s2, w2 = scene(22)
 s2.enable(True)
 s2.run(0.5)
-s2.guard(dict(a=0.004), 0.1)                            # a limit tighter than the joint's ordinary lag in this move
+s2.guard(dict(a=0.004), 0.1, None)                            # a limit tighter than the joint's ordinary lag in this move
 s2.move(dict(a=1.0, b=0.25), 1.0, 'smooth')
 s2.run(s2.now() + 3.0)
 tr = s1.trips[0] if s1.trips else {}
+
+
+def early(load_of, seed=23):
+    """The jam LETS GO 0.7 s after it began: how far the joint falls before its loop has the load again."""
+    s_, w_ = scene(seed)
+    s_.enable(True)
+    s_.run(0.5)
+    s_.guard(dict(a=0.05, b=0.05), 0.1, load_of)
+    s_.move(dict(a=1.0, b=0.25), 2.0, 'smooth')
+    t0, seen = s_.now(), dict(at=None, fell=0.0, u=None)
+
+    def each(_s):
+        w_.stuck['a'] = t0 + 0.8 <= w_.t < t0 + 1.5
+        if w_.t >= t0 + 1.5:
+            if seen['at'] is None:
+                seen['at'], seen['u'] = w_.q['a'], w_.u['a']
+            seen['fell'] = max(seen['fell'], abs(w_.q['a'] - seen['at']))
+    s_.run(t0 + 4.0, each)
+    return s_, w_, seen
+
+
+e0, we0, f0 = early(None)
+e1, we1, f1 = early(lambda j, pose: -PHYS[j]['load'])       # the twin of this made-up arm: holding = minus the load torque
 check('THE FOLLOWING-ERROR GUARD. In an ordinary move no joint is ever more than %.4f rad from its setpoint. Joint a JAMS 0.8 s into '
       'a move. With no guard the arm goes on asking: joint a ends %.2f rad from where it was told and its drive stood at its limit '
       '(20 N m) for %.2f s, the rest of the move and all the time after. With the guard (0.05 rad for 0.1 s, stated; %.0f times '
       'the ordinary lag) the move is ended %.3f s after the jam ("%s"), the push lasted %.3f s, the joint\'s setpoint is where '
       'the joint is and its drive is at %.1f N m; joint b holds where it had got to. A guard set tighter than the ordinary lag '
       'trips in a good move too, and then leaves the loop as it is (it was lagging, not pushing: %s), so the arm does not sag. '
-      'A joint with no stated limit is named (%s). Refused: no time, a limit of 0, an unknown joint'
+      'A joint with no stated limit is named (%s). Refused: no time, a limit of 0, an unknown joint. THE JAM LETS GO 0.7 s '
+      'after it began. The tripped loop had been started from rest, driving %.1f N m where %.1f holds the load: the joint '
+      'falls %.3f rad before its loop has the load again. TOLD what the twin says the joint holds there (guard\'s load_of), '
+      'the loop is started again carrying just that (%.1f N m, no push on the jam): it falls %.4f rad'
       % (max(lag1.values()), abs(s0.loops['a'].setpoint - w0.q['a']), push0, 0.05 / max(lag1.values()), tr.get('time_s', 0) - (0.5 + 3.0 + 0.8), s1.stopped[:60], push1, w1.u['a'],
-         s2.trips[0]['pushing'] if s2.trips else None, ', '.join(s2.guard_not_stated)),
+         s2.trips[0]['pushing'] if s2.trips else None, ', '.join(s2.guard_not_stated),
+         f0['u'], -PHYS['a']['load'], f0['fell'], f1['u'], f1['fell']),
       max(lag1.values()) < 0.01 and not s0.trips and push0 > 3.0 and abs(s0.loops['a'].setpoint - w0.q['a']) > 0.3
       and len(s1.trips) == 1 and tr['joint'] == 'a' and tr['during'] == 'a move' and tr['pushing'] and 'pushing against' in s1.stopped
       and push1 < 0.2 and 0.1 <= tr['time_s'] - 4.3 < 0.25 and abs(s1.loops['a'].setpoint - w1.q['a']) < 1e-9 and abs(w1.u['a']) < 1e-9 and s1.ramp is None
       and abs(w1.q['b'] - s1.loops['b'].setpoint) < 5e-3
       and s2.trips and not s2.trips[0]['pushing'] and abs(w2.q['a'] - s2.loops['a'].setpoint) < 5e-3 and s2.guard_not_stated == ['b']
-      and 'for_s' in bad(lambda: s2.guard(dict(a=0.1), None)) and 'above 0' in bad(lambda: s2.guard(dict(a=0.0), 0.1))
-      and 'no joint' in bad(lambda: s2.guard(dict(z=0.1), 0.1)), (lag1, push0, push1, s1.trips, s1.stopped, w1.u, s2.trips[:1]))
+      and 'for_s' in bad(lambda: s2.guard(dict(a=0.1), None, None)) and 'above 0' in bad(lambda: s2.guard(dict(a=0.0), 0.1, None))
+      and 'no joint' in bad(lambda: s2.guard(dict(z=0.1), 0.1, None))
+      and len(e0.trips) == 1 and abs(f0['u']) < 0.05 and len(e1.trips) == 1 and abs(f1['u'] + PHYS['a']['load']) < 0.05
+      and e1.trips[0]['carried_nm'] == 6.0 and f1['fell'] < 0.1 * f0['fell'], (lag1, push0, push1, s1.trips, s1.stopped, w1.u, s2.trips[:1]))
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

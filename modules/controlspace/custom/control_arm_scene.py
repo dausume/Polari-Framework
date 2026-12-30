@@ -95,12 +95,12 @@ class ArmScene:
         self.scheduled = {}                 # joint -> dict(scheduler, region, log) (control_regions)
         self.stopped = ''                   # why the last move stopped before its end, or ''
         self.speed_not_stated = []          # the joints of the last move that turned with no stated speed limit
-        self.follow_rad, self.follow_for_s = {}, None      # guard(): how far a joint may stand from its setpoint, and for how long
+        self.follow_rad, self.follow_for_s, self.load_of = {}, None, None      # guard(): how far a joint may stand from its setpoint, and for how long
         self.over_since, self.trips = {}, []           # joint -> since when it is beyond that; every trip, kept
         self.guard_not_stated = list(self.joints)      # the joints with no stated following limit (all, until guard())
 
     # ---- a joint that does not follow
-    def guard(self, follow_rad, for_s):
+    def guard(self, follow_rad, for_s, load_of):
         """The FOLLOWING-ERROR GUARD, the classical one. follow_rad: {joint: the farthest it may be from its setpoint, rad};
         for_s: for how long before the arm acts (a joint lags its setpoint in every move; a jam is a lag that stays).
         Both are stated by the caller; a joint left out has no guard and is named in `guard_not_stated`.
@@ -110,7 +110,14 @@ class ArmScene:
         at its limit, the joint was being pushed against something: its loop is started again from rest, so the push
         is taken off (a jam then carries the joint; if it lets go, the loop takes the load up again as it would from
         any start). If it was not at its limit, its loop is left as it is: it was lagging, not pushing, and its
-        integral part is what holds the load. Every trip is kept in `trips`."""
+        integral part is what holds the load. Every trip is kept in `trips`.
+
+        load_of: fn(joint, pose) -> the torque (N m) that holds the joint still there with what the arm carries, as
+        the twin knows it, or None for a joint it cannot say; or None: no such knowledge is stated. With it the two
+        cases need not be told apart by the drive's limit: a tripped joint's loop is ALWAYS started again from rest
+        carrying that torque (as it carries the steady load over a change of controller), so what its integral part
+        had gathered against a jam is taken off whether or not the drive had reached its limit, and the load is
+        still held. Without it a jam caught before the drive saturates keeps the push it had gathered."""
         if for_s is None or not for_s > 0:
             raise ValueError('guard: state for_s (above 0)')
         for j, v in follow_rad.items():
@@ -118,7 +125,7 @@ class ArmScene:
                 raise ValueError("guard: no joint '%s'" % j)
             if v is None or not v > 0:
                 raise ValueError("guard: joint '%s': state how far it may be from its setpoint (above 0)" % j)
-        self.follow_rad, self.follow_for_s, self.over_since = dict(follow_rad), float(for_s), {}
+        self.follow_rad, self.follow_for_s, self.over_since, self.load_of = dict(follow_rad), float(for_s), {}, load_of
         self.guard_not_stated = [j for j in self.joints if j not in self.follow_rad]
 
     def _guard(self, t):
@@ -141,11 +148,15 @@ class ArmScene:
             self.trips.append(dict(time_s=t, joint=j, error_rad=e, limit_rad=lim, during='a move' if moving else 'standing', pushing=pushing, why=why))
             if moving:
                 self.ramp, self.stopped, self.route = None, why, None
-            if pushing:
+            known = None if self.load_of is None else self.load_of(j, self.pose())
+            self.trips[-1]['carried_nm'] = known
+            if pushing or known is not None:
                 lp.command(enable=False)
             lp.command(setpoint=min(max(y, self.spec[j]['lower_rad']), self.spec[j]['upper_rad']))
-            if pushing:
+            if pushing or known is not None:
                 lp.command(enable=True)
+            if known is not None:
+                lp.carry = max(-lp.drive_full, min(lp.drive_full, float(known)))
             self.over_since.pop(j, None)
 
     # ---- targets

@@ -610,7 +610,7 @@ def jam_run(guarded, seed=101):
     ts_, w_, _d = C.cell(seed)
     ts_.run(0.5)
     if guarded:
-        ts_.arm.guard(dict(a=0.05, b=0.05), 0.1)
+        ts_.arm.guard(dict(a=0.05, b=0.05), 0.1, None)
     pushed = [0.0]
 
     def each():

@@ -148,7 +148,7 @@ def one(seed):
     ts2, w2, db2 = C.cell(seed + 100000, encoder=(kind == 'line cut'))
     ts2.run(0.5)
     if seed % 3 == 0:                               # a third of the arms have the following-error guard (a jam is then a fault, at once)
-        ts2.arm.guard(dict(a=0.05, b=0.05), 0.1)
+        ts2.arm.guard(dict(a=0.05, b=0.05), 0.1, None)
     w2.screw = kind not in ('no screw', 'screw late')
 
     def advance():

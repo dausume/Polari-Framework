@@ -103,16 +103,18 @@ the arithmetic one only: a program that is wrong but does not overflow keeps run
 
 ### A joint that does not follow (cs-20)
 
-`ArmScene.guard(follow_rad, for_s)` is the classical following-error guard: how far each joint may stand from its
+`ArmScene.guard(follow_rad, for_s, load_of)` is the classical following-error guard: how far each joint may stand from its
 setpoint and for how long, both stated (a joint left out has none and is named). A joint beyond that TRIPS: a move
 under way is ended, and the joint's setpoint is put where the joint is. If its drive stood at its limit it was
 pushing against something, and its loop is started again from rest so the push is taken off; if not, it was only
 lagging and its loop is left as it is (its integral part is what holds the load). Every trip is kept (`trips`).
 Without it a jammed joint is driven at its limit for the rest of the move and the settle time (3.1 s in the
-selftest's case; 0.07 s with the guard). Known limit, seen on the OpenArm model in MuJoCo (`robot_mounts` `tool_scene_mujoco_selftest`): a guard tight enough to
-be useful trips BEFORE the drive reaches its limit, so the loop is left as it is and what its integral part gathered
+selftest's case; 0.07 s with the guard). Seen on the OpenArm model in MuJoCo (`robot_mounts` `tool_scene_mujoco_selftest`): a guard tight enough to be useful
+trips BEFORE the drive reaches its limit, so by that rule the loop is left as it is and what its integral part gathered
 while the joint fell behind stays on the jam (7 % of the joint's effort on average there, where no guard leaves 100 %).
-Telling the load's share of the integral from the jam's needs the twin's holding torque; not built.
+So `guard` also takes `load_of(joint, pose)`, what the twin says the joint holds there (or `None`: not stated). With
+it a tripped loop is always started again carrying just that torque: no push stays on the jam (1.5 % of effort there,
+which is the load), and a joint whose jam lets go does not fall (0.028 rad without it on the selftest's arm, none with).
 It lives in the host's arm scene for now: on a board it belongs beside the
 loop, like the host-silence stop below, and is not in the firmware yet.
 

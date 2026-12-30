@@ -58,7 +58,7 @@ def stated(ts, **change):
 def cell(seed):
     ts, w, db = C.cell(seed)
     ts.run(0.5)
-    ts.arm.guard(dict(a=0.05, b=0.05), 0.1)
+    ts.arm.guard(dict(a=0.05, b=0.05), 0.1, None)
     w.screw = True
     return ts, w, db
 
