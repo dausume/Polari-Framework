@@ -37,7 +37,8 @@
    "objects/ornament/OrnamentLicence",
    "objects/ornament/OrnamentSource",
    "objects/ornament/OrnamentTheme",
-   "objects/ornament/OrnamentPattern"
+   "objects/ornament/OrnamentPattern",
+   "objects/ornament/OrnamentPartDimensions"
   ],
   "basis": [
    "ornament_basis"
@@ -51,6 +52,7 @@
   ],
   "custom": [
    "custom/designs",
+   "custom/dimensions",
    "custom/drawn",
    "custom/motifs",
    "custom/part_view"
@@ -60,7 +62,8 @@
   "OrnamentLicence",
   "OrnamentSource",
   "OrnamentTheme",
-  "OrnamentPattern"
+  "OrnamentPattern",
+  "OrnamentPartDimensions"
  ],
  "imports": [
   [
@@ -70,6 +73,7 @@
     "OrnamentSource",
     "OrnamentTheme",
     "OrnamentPattern",
+    "OrnamentPartDimensions",
     "ORNAMENT_CLASSES"
    ]
   ],

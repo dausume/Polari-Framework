@@ -68,7 +68,7 @@ try:
 except ImportError as e:
     print('SKIP parts: %s' % e)
 else:
-    P = lambda a, i, **k: D.part_grey(M, analysis=a, inputs=json.dumps(i), **dict(dict(width_mm=48, height_mm=52), **k))  # noqa: E731
+    P = lambda a, i, **k: D.part_grey(M, analysis=a, inputs=json.dumps(i), **dict(dict(width_mm=48, height_mm=52, dims='no'), **k))  # noqa: E731
     n = P('mech-printed-nut', dict(d_mm=6), view='below', margin_mm=2, spin_deg=0)
     ink = np.array(n['rows']) > 127
     y, x = np.nonzero(ink)
@@ -94,6 +94,26 @@ else:
     check('a screw and its nut together, each as large as it goes, each with its origin', pair['ok'] and len(pair['origin']) == 2 and pair['pictures'][1]['scale'] != pair['pictures'][0]['scale'], pair.get('refusal'))
     check('refused: an unknown view in the list, more than eight pictures, a list that is none', not any(r['ok'] for r in (P('mech-printed-nut', dict(d_mm=6), view='side, inside'), P(
         'mech-printed-nut', dict(d_mm=6), view=['side'] * 9), P('mech-printed-nut', dict(d_mm=6), also='nut'))))
+    ex = P('mech-printed-screw', dict(d_mm=6, length_mm=18), dims='yes', width_mm=86, height_mm=47)
+    check('exact figures by default: M6 and 18 on the drawing, the name M6 x 18, and on the legend; head and height only when all are asked', ex['ok'] and ex['pictures'][0]['dimensions'] == ['M6', '18'] and ex['name'] == 'M6 x 18'
+          and ex['legend'] == ['d  M6', 'L  18 mm'] and 'dk  12 mm' in P('mech-printed-screw', dict(d_mm=6, length_mm=18), dims='all', width_mm=86, height_mm=47)['legend'], (ex.get('refusal'), ex.get('legend')))
+    rg = P('mech-printed-screw', dict(d_mm=[6, 8], length_mm=[10, 30]), dims='yes', width_mm=86, height_mm=47)
+    check('a range: letters on the drawing, their ranges in words; both ends when they stay clear, else one typical part', rg['ok'] and rg['pictures'][-1]['dimensions'] == ['d', 'L'] and rg['name'] == 'M6 to M8 x 10 to 30'
+          and rg['legend'] == ['d  M6 to M8', 'L  10 to 30 mm'] and rg['clear'] and P('mech-printed-screw', dict(d_mm=[6, 8], length_mm=[10, 30]), dims='yes', width_mm=86, height_mm=47, view='side', legend='yes')['clear'] and len(P('mech-printed-screw', dict(d_mm=[10, 12], length_mm=[16, 20]), width_mm=86, height_mm=47)['pictures']) == 2, (rg.get('refusal'), rg.get('legend')))
+    st = P('mech-bit-render', dict(bit=['mbit-phillips-1', 'mbit-phillips-2', 'mbit-hex-4']), dims='yes', width_mm=86, height_mm=47)
+    check('a set: one typical bit, and what is in the set', st['ok'] and len(st['pictures']) == 1 and st['name'] == 'Phillips 1, 2; Hexagon 4 mm', (st.get('refusal'), st.get('name')))
+    check('a casual shelf never gets part engravings: no theme but the workshop\'s speaks of parts, and it has no faces', all('orn-part' not in t['what'] or t['name'] == 'workshop' for t in S.SEED_THEMES)
+          and json.loads(next(t for t in S.SEED_THEMES if t['name'] == 'workshop')['faces_json']) == {})
+    check('of a set all may be shown; two sets at once are refused', len(P('mech-bit-render', dict(bit=['mbit-phillips-1', 'mbit-phillips-2', 'mbit-hex-4']), show='all')['pictures']) == 3 and not P(
+        'mech-printed-screw', dict(d_mm=[6, 8, 10], length_mm=[10, 20, 30]))['ok'])
+    from ornament.custom import dimensions as DM
+    cube = np.array([(x, y, z) for x in (-5, 5) for y in (-5, 5) for z in (0, 4)], float)
+    def says(v):
+        try:
+            return bool(DM.measured(cube, [dict(sym='w', what='width', kind='across', at='low', value='w', flats=True)], {}, dict(w=v)))
+        except ValueError:
+            return False
+    check('a figure the solid does not have is not engraved: 10 wide is, 11 is not', says(10) and not says(11))
     c, o = (P('mech-printed-nut', dict(d_mm=6), view=v) for v in ('cut', 'side'))
     check('cut open, the nut shows more than from outside: its inside thread and the hatched cut', np.array(c['rows']).sum() > 1.5 * np.array(o['rows']).sum() and c['clear'])
     rel = P('mech-printed-nut', dict(d_mm=6), view='slant', style='relief')

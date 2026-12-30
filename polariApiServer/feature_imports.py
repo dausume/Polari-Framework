@@ -1069,7 +1069,7 @@ FEATURE_IMPORT_BLOCKS = (
     )),
     # ornament (arc orn, Dustin 2026-12-30): open ornaments with proven origins; engravings of our own parts on request.
     ('ornament', (
-        ('ornament.ornament_basis', ('OrnamentLicence', 'OrnamentSource', 'OrnamentTheme', 'OrnamentPattern', 'ORNAMENT_CLASSES')),
+        ('ornament.ornament_basis', ('OrnamentLicence', 'OrnamentSource', 'OrnamentTheme', 'OrnamentPattern', 'OrnamentPartDimensions', 'ORNAMENT_CLASSES')),
         ('ornament.ornament_seed', ('ORNAMENT_SEED_PAIRS',)),
     )),
     # mech_pulleys (arc mpl, Dustin 2026-12-28): arm skeletons and pose samples, cord and pulley systems.

@@ -3,3 +3,4 @@ from ornament.objects.ornament.OrnamentLicence import OrnamentLicence  # noqa: F
 from ornament.objects.ornament.OrnamentSource import OrnamentSource  # noqa: F401
 from ornament.objects.ornament.OrnamentTheme import OrnamentTheme  # noqa: F401
 from ornament.objects.ornament.OrnamentPattern import OrnamentPattern  # noqa: F401
+from ornament.objects.ornament.OrnamentPartDimensions import OrnamentPartDimensions  # noqa: F401

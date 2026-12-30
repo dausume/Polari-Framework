@@ -216,52 +216,93 @@ def _rows_of(n):
         yield rows + [row]
 
 
-def collage(items, w, h, px, line_mm, margin_mm, gap_mm, same_scale=True):
-    """items: [(P, T, view, spin, roll)] -> one picture as `engraving` gives, with all of them side by side, in the rows that draw them largest. At one
-    scale unless told otherwise, so that sizes can be compared"""
-    size = [np.ptp(_eye(P, v, s, r), axis=0)[:2] for P, _T, v, s, r in items]
+def collage(items, w, h, px, line_mm, margin_mm, gap_mm, same_scale=True, thin_mm=0.4, cap_mm=3.2, legend=()):
+    """items: [dict(P, T, view, spin, roll, dims)] -> one picture with all of them side by side, in the rows that draw them largest. At one scale unless
+    told otherwise, so that sizes can be compared. dims: what ornament.custom.dimensions.measured gave, each with `say`; legend: lines of text as a last block"""
+    from ornament.custom import dimensions as DM
+    N = len(items)
+    eyes, mids, halves = [], [], []
+    for q in items:
+        E = _eye(q['P'], q['view'], q['spin'], q['roll'])[:, :2]
+        eyes.append(lambda p, q=q: _eye(p, q['view'], q['spin'], q['roll']))
+        mids.append((E.min(0) + E.max(0)) / 2.0)
+        halves.append(np.ptp(E, axis=0) / 2.0)
+    text = None
+    if legend:
+        wide = max(DM.letters(t, cap_mm)[1] for t in legend)
+        text = np.array([wide, len(legend) * 1.7 * cap_mm - 0.7 * cap_mm])
+
+    def round_(i, k):
+        """everything that belongs to picture i at scale k: (marks, least, most)"""
+        if i >= N:
+            return None, -text / 2.0, text / 2.0
+        b = halves[i] * k
+        m = DM.paper(items[i]['dims'], eyes[i], mids[i], k, items[i]['view'], thin_mm, cap_mm, b + line_mm / 2.0) if items[i]['dims'] else ([], [], [])
+        lo, hi = DM.bounds(*m, cap_mm, line_mm, b)
+        return m, lo, hi
     W, H = w - 2 * margin_mm, h - 2 * margin_mm
+
+    def fits(rows, K):
+        tall = 0.0
+        for r in rows:
+            B = [round_(i, K[i] if i < N else 1.0) for i in r]
+            if sum((b[2] - b[1])[0] for b in B) + gap_mm * (len(r) - 1) > W + 1e-9:
+                return False
+            tall += max(b[2][1] for b in B) - min(b[1][1] for b in B)
+        return tall + gap_mm * (len(rows) - 1) <= H + 1e-9
+
+    def largest(rows, top, one=None):
+        lo, hi = 0.0, top
+        for _ in range(18):
+            k = (lo + hi) / 2.0
+            lo, hi = (k, hi) if fits(rows, [k] * N if one is None else one(k)) else (lo, k)
+        return lo
+    top = max(min(W / (2 * b[0]), H / (2 * b[1])) for b in halves)
     best = None
-    for rows in _rows_of(len(items)):
-        room = H - gap_mm * (len(rows) - 1)
-        wide = min(W - gap_mm * (len(r) - 1) for r in rows)
-        if room <= 0 or wide <= 0:
+    for rows in _rows_of(N + (1 if legend else 0)):
+        if best is not None and not fits(rows, [best[0] * 1.001] * N):
             continue
-        if same_scale:
-            k = min([(W - gap_mm * (len(r) - 1)) / sum(size[i][0] for i in r) for r in rows] + [room / sum(max(size[i][1] for i in r) for r in rows)])
-            K = [k] * len(items)
-        else:
-            K = [None] * len(items)
-            for r in rows:
-                for i in r:
-                    K[i] = min((W - gap_mm * (len(r) - 1)) / len(r) / size[i][0], room / len(rows) / size[i][1])
-            k = min(K)
-        if best is None or k > best[0] * (1 + 1e-9):
-            best = (k, K, rows)
+        k = largest(rows, top)
+        if k > 0.02 and (best is None or k > best[0]):
+            best = (k, rows)
     if best is None:
-        raise ValueError('%d pictures with %.3g mm between them do not go into %.3g x %.3g mm' % (len(items), gap_mm, w, h))
-    k, K, rows = best
+        raise ValueError('%d pictures with their dimensions do not go into %.3g x %.3g mm' % (N, w, h))
+    k, rows = best
+    K = [k] * N
+    if not same_scale:                                                  # each in turn as much larger as its row still allows
+        for i in sorted(range(N), key=lambda i: halves[i].max()):
+            K[i] = max(K[i], largest(rows, top, lambda q, i=i: [q if n == i else K[n] for n in range(N)]))
     ny, nx = int(round(h / px)), int(round(w / px))
     Z, R, got = np.zeros((ny, nx)), np.zeros((ny, nx)), []
-    tall = [max(size[i][1] * K[i] for i in r) for r in rows]
-    y = h - margin_mm - max(0.0, H - sum(tall) - gap_mm * (len(rows) - 1)) / 2.0
-    for r, t in zip(rows, tall):
-        used = sum(size[i][0] * K[i] for i in r) + gap_mm * (len(r) - 1)
-        x = (w - used) / 2.0
+    B = {i: round_(i, K[i] if i < N else 1.0) for r in rows for i in r}
+    tall = [(min(B[i][1][1] for i in r), max(B[i][2][1] for i in r)) for r in rows]
+    y = h / 2.0 + (sum(b - a for a, b in tall) + gap_mm * (len(rows) - 1)) / 2.0
+    for r, (a_, b_) in zip(rows, tall):
+        x = (w - sum((B[i][2] - B[i][1])[0] for i in r) - gap_mm * (len(r) - 1)) / 2.0
         for i in r:
-            P, T, v, s, ro = items[i]
-            a, b = size[i] * K[i]
-            cw, ch = a + 2 * line_mm, b + 2 * line_mm                   # its own place, with room for the outline's outer half
-            g = engraving(P, T, v, s, ro, cw, ch, px, line_mm, 0.0, scale=K[i])
-            x0, y0 = int(round((x - line_mm) / px)), int(round((y - t / 2.0 - ch / 2.0) / px))
-            m, n = g['Z'].shape
-            ya, xa, yb, xb = max(0, y0), max(0, x0), min(ny, y0 + m), min(nx, x0 + n)
+            m, lo, hi = B[i]
+            cx = x - lo[0]
+            x += hi[0] - lo[0] + gap_mm
+            cy = y - b_
+            if i >= N:
+                cy = y - (b_ - a_) / 2.0
+                T = [(t, -text[0] / 2.0 + DM.letters(t, cap_mm)[1] / 2.0, text[1] / 2.0 - cap_mm / 2.0 - n * 1.7 * cap_mm) for n, t in enumerate(legend)]
+                Z = DM.put(Z, [], [], T, cap_mm, thin_mm, px, cx, cy)
+                continue
+            q = items[i]
+            size = 2 * halves[i] * K[i] + 2 * line_mm                   # its own place, with room for the outline's outer half
+            g = engraving(q['P'], q['T'], q['view'], q['spin'], q['roll'], size[0], size[1], px, line_mm, 0.0, scale=K[i])
+            x0, y0 = int(round((cx - size[0] / 2.0) / px)), int(round((cy - size[1] / 2.0) / px))
+            rows_, cols = g['Z'].shape
+            ya, xa, yb, xb = max(0, y0), max(0, x0), min(ny, y0 + rows_), min(nx, x0 + cols)
             cut = (slice(ya - y0, yb - y0), slice(xa - x0, xb - x0))
             Z[ya:yb, xa:xb] = np.maximum(Z[ya:yb, xa:xb], g['Z'][cut])
             R[ya:yb, xa:xb] = np.maximum(R[ya:yb, xa:xb], g['R'][cut])
-            got.append(dict(view=v, scale=float(K[i]), valleys=g['valleys'], crowded=g['crowded'], ok=g['ok']))
-            x += a + gap_mm
-        y -= t + gap_mm
+            if q['dims']:
+                Z = DM.put(Z, *m, cap_mm, thin_mm, px, cx, cy)
+            got.append((i, dict(scale=float(K[i]), valleys=g['valleys'], crowded=g['crowded'], ok=g['ok'])))
+        y -= b_ - a_ + gap_mm
+    got = [g for _i, g in sorted(got, key=lambda t: t[0])]
     return dict(Z=Z, R=R, scale=float(k), valleys=all(q['valleys'] for q in got), crowded=max(q['crowded'] for q in got), ok=all(q['ok'] for q in got), rows=rows, each=got)
 
 
