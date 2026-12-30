@@ -50,6 +50,11 @@ Each runs as a solution named `jgn-run-*`.
 - `jgn-ball-nut-arbor`: a tube that holds the balls in a ball nut while it moves on or off the screw. Its OD is the
   screw root diameter less clearance, and its length is the nut length plus margins.
   - There is no design without a root diameter, which is not held for any shaft row (D-msr-2 gap).
+- `jgn-fasten-station`, `jgn-fasten-jig`, `jgn-pin-inserter` (`custom/fasten_station.py`): one two-lug socket at every screw of a jig, for hand and
+  robot alike. A guide bush goes in by hand; a dock with a catching cone is added to the same socket for a robot; an inserter for two
+  pegs or one pin fits either. Tightening turns the lock further shut; the stop fixes the angle; a peg with a loop locks it for undoing.
+  - The dock catches a miss of 4.15 mm and 3 degrees of tilt (targets, not measurements); the bare socket only 0.15 mm.
+  - Screws closer than 22.9 mm (M6) go to a second plate. Every part is checked on real solids in `fasten_station_selftest`.
 - `jgn-knob-parity`: proves step 1 of the migration (below).
 
 ## Migration from mech's assembly_jigs (keep-old-code rule)

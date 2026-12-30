@@ -16,3 +16,5 @@ from mech_fasteners.objects.fastener.MechPrintedScrewTest import MechPrintedScre
 from mech_fasteners.objects.fastener.MechPrintStrategy import MechPrintStrategy  # noqa: F401
 from mech_fasteners.objects.fastener.MechMaterialGrain import MechMaterialGrain  # noqa: F401
 from mech_fasteners.objects.fastener.MechScrewAdvice import MechScrewAdvice  # noqa: F401
+from mech_fasteners.objects.fastener.MechThreadKind import MechThreadKind  # noqa: F401
+from mech_fasteners.objects.fastener.MechJointCase import MechJointCase  # noqa: F401

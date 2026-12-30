@@ -15,6 +15,7 @@ import json
 
 from polariNoCode import graph_builder as gb
 
+from jig_generation.custom.fasten_station import STATION, VERSION as STATION_VERSION
 from jig_generation.objects.jig._shared import PROV
 
 CHECKED = '2026-12-10'
@@ -44,6 +45,8 @@ SEED_JIG_FAMILIES = [
          '', 'material_origami'),
         ('thread-making', 'Make or fit a thread', 'thread', 'thread cutting, whirling and own-nut assembly (D-msr-4)',
          '', 'mech_screw'),
+        ('screw-station', 'Stand at each screw', 'fasten', 'one socket at every screw that takes a hand bush, a robot dock or a pin inserter '
+         '(Dustin 2026-12-30: hand jigs and robot docks as alike as possible, the dock an add-on)', 'pla', 'mech_fasteners'),
         ('work-support', 'Work supports', 'support', 'benches, sawhorses and stands that hold jigs and parts during '
          'assembly and folding; every jig declares how it mounts to one (Dustin 2026-12-10)', '', 'jig_generation'))]
 
@@ -210,6 +213,9 @@ SEED_OWN_KNOB_SETS = [
     dict(name='knobs:NUT-CLIP@' + NUT_CLIP_VERSION, set_name='NUT-CLIP', version=NUT_CLIP_VERSION,
          knobs_json=_j(NUT_CLIP), basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True,
          provenance_id=PROV, notes='assembly clip for the own spring split nut (D-msr-4)'),
+    dict(name='knobs:STATION@' + STATION_VERSION, set_name='STATION', version=STATION_VERSION, knobs_json=_j(STATION),
+         basis='knob (stated). arm_miss_mm 3 and arm_tilt_deg 3 are isle\'s design targets, 2026-12-30, not measurements; the reaction factor is D-mfc-1',
+         supersedes_ref='', is_prior=True, provenance_id=PROV, notes='screw stations: socket, bush, dock, inserter'),
     dict(name='knobs:ARBOR@' + ARBOR_VERSION, set_name='ARBOR', version=ARBOR_VERSION, knobs_json=_j(ARBOR),
          basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True, provenance_id=PROV,
          notes='ball-nut loading arbor (D-msr-4)')]
@@ -381,6 +387,22 @@ SEED_WORK_SUPPORTS = [
          design_status='own-design', basis='own design (jgn-sup-1 generator)', strategy_ref='jig:support-roller-stand',
          is_prior=True, provenance_id=PROV, notes='holds the free end of a long sheet level with the jig'),
 ]
+_OWN = 'own design; quarter-turn lugs are long-standing practice; nothing patented'
+SEED_STATION_STRATEGIES = [
+    _planned('screw-station', 'screw-station', 0, 'fasten', 'a plate with fences and a two-lug socket at every screw; a guide bush keeps the driver '
+             'square by hand, the dock added to the same socket catches a robot\'s miss', 'the outer side face and the front edge of the part',
+             'flat parts with a row of screws along each side; screws too close for two sockets go to a second plate', 'guide bush turned by its paddle, any '
+             'screwdriver through it', 'dock on the same socket; the arm\'s head locks by a quarter turn', _OWN,
+             generator='jig_generation.custom.fasten_station:fasten_jig', status='designed', knob='knobs:STATION@' + STATION_VERSION,
+             physics=dict(covers=['stops, lugs and lock peg against the tightening torque', 'what the cone catches, wedging', 'error at the screw'],
+                          not_covered=['the arm\'s springiness', 'wear', 'warping'])),
+    _planned('pin-inserter', 'screw-station', 1, 'fasten', 'a barrel with the same two lugs carries two pegs or one pin; a screw pushes them out to a '
+             'fixed depth', 'the socket: its stop sets the angle', 'pegs in a screw\'s rim, locating pins', 'turned by a hand screwdriver',
+             'the same barrel on the arm\'s coupling, turned by its driver', _OWN, generator='jig_generation.custom.fasten_station:pin_inserter',
+             status='designed', knob='knobs:STATION@' + STATION_VERSION,
+             physics=dict(covers=['push, lift on the socket, error at the hole'], not_covered=['the push a printed pin really needs', 'what keeps the pins in']))]
+
+
 SEED_SUPPORT_STRATEGIES = [
     _planned('support-sawhorse', 'work-support', 0, 'support', 'a pair of sawhorses with flat clamping edges and a '
              'bolt pattern matching the jig lands', 'the floor', 'jigs and long parts',
@@ -476,6 +498,22 @@ _A = (
       'bend radius', 'joint_angle_deg': '90 only (jgn-tab-1)', 'lever_m': 'bending tool lever'},
      'The tab locator for one tab-and-slot corner: base with relief windows on risers, fence; tab and slot sizes '
      'from the joint rules, the hand force to bend each tab, the clamp force holding the corner square.'),
+    ('jgn-fasten-station', 'fasten_station',
+     {'size_mm': 'screw size, e.g. 6', 'head_d_mm': 'its head (blank = the printed screw\'s)', 'bore_d_mm': 'free hole wanted, e.g. the sunk hole\'s',
+      'pegs': 'yes: wide enough for two pegs in the head\'s rim', 'torque_nm': 'tightening (blank = the printed screw\'s allowed)',
+      'arm_miss_mm': 'how far the arm may miss (blank = the knob)', 'arm_tilt_deg': 'and lean', 'arm_turn_deg': 'and be turned'},
+     'The one socket for hand and robot at a screw: its measures, what it holds, what the dock catches, the error at the screw by hand and by arm, the '
+     'least distance between screws, and the guide bush, dock and pegs as solids.'),
+    ('jgn-fasten-jig', 'fasten_jig',
+     {'size_mm': 'screw size', 'stations': 'JSON list, mm from the front edge', 'width_mm': 'part width', 'edge_in_mm': 'screw row to side edge',
+      'sole_mm': 'part thickness', 'head_d_mm': 'head', 'bore_d_mm': 'free hole', 'pegs': 'yes | no', 'torque_nm': 'tightening', 'mirror': 'yes: the twin '
+      'for the other hand'},
+     'The jig plates for a flat part with a row of screws along each side: fences, a socket per screw, split where screws are too close.'),
+    ('jgn-pin-inserter', 'pin_inserter',
+     {'size_mm': 'screw size of the station', 'kind': 'pegs (default) | pin', 'pin_d_mm': 'pin', 'pin_long_mm': 'pin', 'push_n': 'wanted push (blank = the knob)',
+      'dock_on': 'yes: longer snout, through a dock', 'head_d_mm': 'head', 'bore_d_mm': 'free hole'},
+     'The head that puts in two pegs or one pin, by hand screwdriver or by a robot\'s driver: barrel and pusher as solids, torque, push, lift on the jig, '
+     'and whether the pins find their holes.'),
     ('jgn-knob-parity', 'knob_parity', {},
      'Migration step 1 proof: the seeded knob sets and strategies equal mech.custom.assembly_jigs, and design hashes '
      'made from the rows equal the code\'s.'),
@@ -491,7 +529,8 @@ SEED_JGN_ANALYSES = [dict(name=n, domain='jig_generation', callable_ref={'fold_c
                                                                     'tab_locator': 'jig_generation.custom.tab_locator:tab_locator',
                                                                     'clinch_cframe': 'jig_generation.custom.clinch_cframe:clinch_cframe',
                                                                     'toggle_press': 'jig_generation.custom.toggle_press:toggle_press',
-                                                                    'unit_placement': 'jig_generation.custom.unit_placement:unit_placement'}
+                                                                    'unit_placement': 'jig_generation.custom.unit_placement:unit_placement',
+                                                                    **{f: 'jig_generation.custom.fasten_station:' + f for f in ('fasten_station', 'fasten_jig', 'pin_inserter')}}
                           .get(fn, 'jig_generation.custom.jig_checks:' + fn),
                           description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV,
                           notes='arc jgn') for n, fn, p, d in _A]
@@ -521,7 +560,7 @@ SEED_JGN_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
 def tables():
     from jig_generation import clock_jig_seed as cjg, motor_jig_seed as mjg
     return {'JigFamily': SEED_JIG_FAMILIES + [cjg.FAMILY, mjg.FAMILY],
-            'JigStrategy': _registry_rows() + SEED_PLANNED_STRATEGIES + SEED_SUPPORT_STRATEGIES + cjg.strategy_rows()
+            'JigStrategy': _registry_rows() + SEED_PLANNED_STRATEGIES + SEED_SUPPORT_STRATEGIES + SEED_STATION_STRATEGIES + cjg.strategy_rows()
             + mjg.strategy_rows(),
             'JigKnobSet': _knob_rows() + SEED_OWN_KNOB_SETS, 'JigWorkSupport': SEED_WORK_SUPPORTS,
             'JigMountInterface': SEED_MOUNT_INTERFACES}

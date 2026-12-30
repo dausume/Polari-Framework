@@ -453,7 +453,7 @@ def _call(ref_):
 check('every analysis (%d) resolves and takes the inputs it lists' % len(S.SEED_ANALYSES), all(
     set(json.loads(a_['params_json'])) <= set(inspect.signature(_call(a_['callable_ref'])).parameters)
     | (set(F._SAY) | {'material_ref', 'material_condition'} if a_['name'] == 'mech-bit-holder-check' else set())
-    for a_ in S.SEED_ANALYSES) and len(S.SEED_ANALYSES) == len(S.SEED_SOLUTIONS) == 15)
+    for a_ in S.SEED_ANALYSES) and len(S.SEED_ANALYSES) == len(S.SEED_SOLUTIONS) == 16)
 pr_ = PL.print_strategies(M)
 ps_ = pr_['strategies']
 check('strategies: the ones to use come first, every one with its source; what a patent may stand on is never offered, only named',
@@ -492,5 +492,23 @@ check('refused, not guessed: PETG for years (its creep is not held), a pin that 
 cp_ = sg_(compare='yes', load_n=200, load_angle_deg=0)
 check('the same load can be compared in every material held', cp_['ok'] and len(cp_['compare']) == len(SG._rows(M, 'MechMaterialGrain')) and all(
     'used' in c_ for c_ in cp_['compare']))
+from mech_fasteners.custom import joint_choice as JC
+def jc_(**k):
+    return JC.joint_fasteners(M, **k)
+fr1_ = {a_['screw']: a_ for a_ in jc_(case='mjc-shelf-2x2-sole-front')['answers']}
+pl1_ = fr1_['mgr-pla-printed']['pick']
+check('the shelf\'s worst long-term screw (4.1 N, ten years): M6 coarse in printed PLA, its core used as screw_suggest says', pl1_['size_mm'] == 6 and pl1_[
+    'thread'] == 'mtk-coarse' and near(pl1_['shares']['core'], sg_(grain='mgr-pla-printed', load_n=4.1, load_angle_deg=0, years=10, sizes=[6])['used'], 1e-6), pl1_)
+check('and what is not known for ten years is said, not guessed: PETG, ABS, ASA, both bamboos', sorted(k_ for k_, a_ in fr1_.items() if not a_['known']) == [
+    'mgr-abs-printed', 'mgr-asa-printed', 'mgr-bamboo-laminated', 'mgr-bamboo-scrimber', 'mgr-petg-printed'])
+al_ = jc_(load_n=400, load_angle_deg=0, years=0, screws=['mgr-steel'])['answers'][0]['pick']
+ts_ = PS.thread_dims(6.0, 1.0, 0.0)
+check('steel nut thread by hand: 400 N x 2 over its shear area on 3 mm at 370 / root 3', near(al_['shares']['nut'], 800 / (PS.strip_areas(ts_, 3.0)['nut'] * 370 / math.sqrt(3)), 1e-6), al_)
+up1_ = {a_['screw']: a_ for a_ in jc_(case='mjc-shelf-2x2-top')['answers']}
+check('lifted by its top, a wooden nut needs to be higher than a printed one: its thread shears across the grain', up1_['mgr-yellow-birch']['pick'][
+    'gives_way_first'] == 'nut' and up1_['mgr-yellow-birch']['pick']['nut_height_mm'] > up1_['mgr-pla-printed']['pick']['nut_height_mm'])
+check('too much for every size: says so with the best it found; refused without a load, or for a name not held', not jc_(
+    load_n=5000, load_angle_deg=0, years=10, screws=['mgr-pla-printed'])['answers'][0]['enough'] and not jc_()['ok'] and not jc_(case='x')['ok']
+    and not jc_(load_n=5, load_angle_deg=0, years=0, screws=['x'])['ok'])
 print('%d/%d checks passed' % (_n - _bad, _n))
 sys.exit(1 if _bad else 0)

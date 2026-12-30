@@ -6,7 +6,7 @@
  "description": "Screws and tool bits as rows, each linked to a material (with its condition: hardened, as rolled) and to a geometry, drawn on request (arc mfn): the drive shapes shared by a screw's recess and a bit's tip, fluted cutters, shanks of any shape and size with the uses of the standard ones, and the devices that hold bits (sockets, keyed chuck, collets, set-screw and keyed holders). A bit answers with what it can take and which holders keep it securely; a load answers with the size, material and holder it needs. Nothing drawn is kept. A figure no open source gives stays unknown",
  "version": "0.1.0",
  "kind": "official",
- "wave": 5,
+ "wave": 4,
  "repo": "",
  "app": {
   "kind": "polari-app",
@@ -48,7 +48,9 @@
    "objects/fastener/MechPrintedScrewTest",
    "objects/fastener/MechPrintStrategy",
    "objects/fastener/MechMaterialGrain",
-   "objects/fastener/MechScrewAdvice"
+   "objects/fastener/MechScrewAdvice",
+   "objects/fastener/MechThreadKind",
+   "objects/fastener/MechJointCase"
   ],
   "basis": [
    "mech_fasteners_basis"
@@ -56,7 +58,8 @@
   "seed": [
    "mech_fasteners_seed",
    "mech_fasteners_printed_seed",
-   "mech_fasteners_grain_seed"
+   "mech_fasteners_grain_seed",
+   "mech_fasteners_joint_seed"
   ],
   "selftests": [
    "mech_fasteners_selftest"
@@ -66,6 +69,7 @@
    "custom/fasteners",
    "custom/hard_materials",
    "custom/holding",
+   "custom/joint_choice",
    "custom/layer_angle",
    "custom/print_layout",
    "custom/printed_screw",
@@ -90,7 +94,9 @@
   "MechPrintedScrewTest",
   "MechPrintStrategy",
   "MechMaterialGrain",
-  "MechScrewAdvice"
+  "MechScrewAdvice",
+  "MechThreadKind",
+  "MechJointCase"
  ],
  "imports": [
   [
@@ -109,6 +115,8 @@
     "MechPrintStrategy",
     "MechMaterialGrain",
     "MechScrewAdvice",
+    "MechThreadKind",
+    "MechJointCase",
     "MECH_FASTENERS_CLASSES"
    ]
   ],

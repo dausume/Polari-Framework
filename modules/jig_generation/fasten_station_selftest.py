@@ -1,0 +1,95 @@
+"""
+@module jig_generation.fasten_station_selftest
+
+The one socket for hand and robot (jgn-station-1): figures by hand, refusals, and with FreeCAD the real solids: every part one valid solid, a
+nose goes in and turns home without touching, cannot be lifted once home, and stops where it should, on the jig and on the dock alike.
+
+Run: PYTHONPATH=.:modules:polariApiServer python3 modules/jig_generation/fasten_station_selftest.py
+"""
+import math
+import sys
+from types import SimpleNamespace
+
+from jig_generation.custom import fasten_station as Z
+from mech_fasteners import mech_fasteners_seed as FS
+
+_results = []
+
+
+def check(label, cond, detail=''):
+    _results.append(bool(cond))
+    print(('PASS' if cond else 'FAIL') + ': ' + label + ('' if cond else '  [%s]' % (detail,)))
+
+
+M = SimpleNamespace(objectTables={k: {r['name']: r for r in v} for k, v in FS.SEEDS.items()})
+near = lambda a, b, t=1e-6: abs(a - b) <= t * max(1.0, abs(b))  # noqa: E731
+
+s6 = Z.fasten_station(M, size_mm=6, bore_d_mm=12.6)
+i = s6['interface']
+check('M6 in a 12.6 hole: tube 6.3 + 1.6 = 7.9, lugs 10.3, socket 10.3 + 0.15 + 2 = 12.45 mm radius', (i['tube_r'], i['lug_r'], i['socket_r']) == (7.9, 10.3, 12.45), i)
+q, why = Z._setup(M, 6, '', 12.6, False)
+R = 7.9 + 1.2
+want = 2 * (math.radians(24) * R - 1.5) * 3.0 * q['s']['shear'] * R * 1e-3
+check('its two stops, each 24 degrees less half the lock peg: %.3f N m' % want, near(s6['holds']['torque_nm'], want) and s6['verdict'] == 'passes', s6['holds'])
+check('stops, lugs, lock peg and dock pass at M6, M8, M10 and M12', all(Z.fasten_station(M, size_mm=d)['verdict'] == 'passes' for d in (6, 8, 10, 12)))
+check('a nose leaning as far as the arm may cannot wedge: 2 x gap / diameter / friction', all(math.degrees(2 * x['interface']['gap'] / (2 * x['interface']['tube_r']) / 0.3) >= 3.0
+      for x in (Z.fasten_station(M, size_mm=d) for d in (6, 8, 10, 12))))
+c = s6['catches']
+check('the dock catches a miss of 4.15 mm, the bare socket 0.15: only a taught arm may do without', near(c['dock']['miss_mm'], 4.15) and near(c['bare socket']['miss_mm'], 0.15)
+      and c['dock']['ok'] and not c['bare socket']['ok'], c)
+check('asked for more than it catches, it says so', Z.fasten_station(M, size_mm=6, arm_miss_mm=5)['verdict'] == 'fails' and Z.fasten_station(M, size_mm=6, arm_turn_deg=8)['verdict'] == 'fails')
+A = dict(size_mm=6, bore_d_mm=12.6, stations=[12, 50, 78, 97], width_mm=116, edge_in_mm=8.85, sole_mm=12)
+j = Z.fasten_jig(M, **A)
+tw = Z.fasten_jig(M, mirror='yes', **A)
+check('shelf sole: 78 and 97 mm are nearer than 22.9, so two plates', [x['stations_mm'] for x in j['jigs']] == [[12.0, 50.0, 78.0], [97.0]] and near(j['least_pitch_mm'], 22.9), j['least_pitch_mm'])
+check('the twin has its sockets on the other hand', [p[1] for p in tw['jigs'][0]['sockets_at_mm']] == [-p[1] for p in j['jigs'][0]['sockets_at_mm']])
+P = {n: Z.pin_inserter(M, **k) for n, k in dict(pegs=dict(size_mm=6), docked=dict(size_mm=6, dock_on='yes'), pin=dict(size_mm=6, bore_d_mm=12.6, kind='pin', pin_d_mm=6, pin_long_mm=14),
+    pindock=dict(size_mm=6, bore_d_mm=12.6, kind='pin', pin_d_mm=6, pin_long_mm=14, dock_on='yes')).items()}
+check('two pegs, two pegs through a dock, one 6 mm pin: all find their holes and are pushed home', all(p['ok'] and p['verdict'] == 'passes' for p in P.values()), P)
+check('refused: no size, a pin too thick for the station, a pin without its length, rows too close, no stations', not any(r['ok'] for r in (
+    Z.fasten_station(M), Z.pin_inserter(M, size_mm=6, kind='pin', pin_d_mm=12, pin_long_mm=10), Z.pin_inserter(M, size_mm=6, kind='pin', pin_d_mm=5),
+    Z.fasten_jig(M, **dict(A, width_mm=35)), Z.fasten_jig(M, **dict(A, stations='')))))
+check('design named by hash, the same every time', s6['design'] == Z.fasten_station(M, size_mm=6, bore_d_mm=12.6)['design'] != Z.fasten_station(M, size_mm=8)['design'])
+
+from mech.custom.assembly_geometry import Worker, freecad_available  # noqa: E402
+ok, why = freecad_available()
+if not ok:
+    print('SKIP solids: %s' % why)
+else:
+    import tempfile
+    w = Worker()
+    try:
+        specs = {'jig': j['jigs'][0]['spec'], 'twin': tw['jigs'][1]['spec'], 'bush': s6['parts']['bush']['spec'], 'dock': s6['parts']['dock']['spec'],
+                 'peg': s6['parts']['lock-peg']['spec'], 'dockpeg': s6['parts']['dock-peg']['spec'],
+                 **{'%s-%s' % (n, a): v['spec'] for n, p in P.items() for a, v in p['parts'].items()}}
+        for d in (8, 12):
+            specs.update({'%s%d' % (n, d): Z.fasten_station(M, size_mm=d)['parts'][n]['spec'] for n in ('bush', 'dock')})
+        with tempfile.TemporaryDirectory() as tmp:
+            b = w('build', specs=specs, cache_dir=tmp)
+        for n, v in b.items():
+            check('%s: one valid solid' % n, v.get('valid') and v.get('solids') == 1, v)
+        x, y = j['jigs'][0]['sockets_at_mm'][2]
+        D = Z.dock(q['k'], q['i'])
+        top = D['cone_deep_mm'] - D['raises_mm']
+
+        def at(key, a=0.0, z=0.0):
+            co, si = math.cos(math.radians(a)), math.sin(math.radians(a))
+            return dict(key=key, pos=[x, y, z], rot=[[co, -si, 0], [si, co, 0], [0, 0, 1]])
+        eye = dict(key='jig', pos=[0, 0, 0], rot=[[1, 0, 0], [0, 1, 0], [0, 0, 1]])
+        hx, hy = Z.lock_hole(q['k'], q['i'], False)
+        dp = dict(at('dockpeg', z=top), pos=[x + hx, y + hy, top])
+        w('place', bodies=dict(jig=eye, dock=at('dock', -90, -D['raises_mm']), dp=dp, in0=at('bush'), in45=at('bush', -45), home=at('bush', -89.9), up=at('bush', -89.9, -1.5), far=at('bush', -97), wrong=at(
+            'bush', 12), d0=at('bush', 0, top), dhome=at('bush', -89.9, top), dup=at('bush', -89.9, top - 1.5), ins=at('pindock-barrel', -89.9, top), pin=at('pin-barrel', -89.9)))
+        hit = lambda a, c_: w('pairs', pairs=[[a, c_]])[0]['common_mm3']  # noqa: E731
+        free = [('in0', 'jig'), ('in45', 'jig'), ('home', 'jig'), ('dock', 'jig'), ('d0', 'dock'), ('dhome', 'dock'), ('ins', 'dock'), ('ins', 'jig'), ('pin', 'jig'), ('dp', 'dock'), ('dp', 'jig')]
+        for a, c_ in free:
+            v = hit(a, c_)
+            check('%s clear of %s' % (a, c_), v < 0.01, v)
+        for a, c_, what in (('up', 'jig', 'cannot be lifted out'), ('dup', 'dock', 'nor out of the dock'), ('far', 'jig', 'stops at home'), ('wrong', 'jig', 'does not turn the wrong way')):
+            v = hit(a, c_)
+            check('once home a nose %s' % what if 'up' in a else 'a nose %s' % what, v > 1.0, v)
+    finally:
+        w.close()
+
+print('\n%d/%d checks passed' % (sum(_results), len(_results)))
+sys.exit(0 if all(_results) else 1)
