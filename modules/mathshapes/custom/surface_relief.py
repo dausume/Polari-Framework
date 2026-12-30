@@ -17,6 +17,8 @@ push in ... text or images or some combination. And then we can just use configu
               ornament a design of the catalogue (module `ornament`, econ), laid in by ornament(): an image layer that brings its origin along
             EVERY picture says where it comes from: `origin` {"title", "by", "licence", "proof"} (your own drawing: say so there), or it is refused
             (Dustin 2026-12-30: only what is open or expired).
+            NOTHING IS ALTERED (Dustin 2026-12-30: the originals must not be): a layer with `exact` True goes on point for point, never resampled, stretched,
+            smoothed or thickened, or it is refused; ornament() always sets it. What is too fine for the nozzle is refused by check(), not mended.
             A later layer lies over an earlier one where it has something to say.
   printing  nozzle_mm, layer_mm, side_raise_max_mm (how far a relief may stand out of a SIDE face with nothing under it), thin_share_max
 
@@ -73,7 +75,7 @@ def _text(layer, cell, over=4):
 
 def _image(layer, cell):
     from mathshapes.custom.height_grid import height_grid
-    _need('image layer', layer, ('kind', 'depth_mm', 'at_mm', 'size_mm', 'mode', 'invert', 'origin'), ('pixels', 'file', 'threshold', 'credit'))
+    _need('image layer', layer, ('kind', 'depth_mm', 'at_mm', 'size_mm', 'mode', 'invert', 'origin'), ('pixels', 'file', 'threshold', 'credit', 'exact'))
     for o in (layer['origin'] if isinstance(layer['origin'], list) else [layer['origin']]) or [None]:
         if not isinstance(o, dict) or not all(isinstance(o.get(k), str) and o[k].strip() for k in ('title', 'by', 'licence', 'proof')):
             raise ValueError('image layer: no origin: state title, by, licence and proof of every picture')
@@ -88,6 +90,12 @@ def _image(layer, cell):
     cols, rows = (max(1, int(round(_pos('image size', s) / cell))) for s in layer['size_mm'])
     if pixels.ndim != 2 or min(pixels.shape) < 1:
         raise ValueError('image layer: rows of grey values')
+    if layer.get('exact'):
+        if pixels.shape != (rows, cols):
+            raise ValueError('image layer: an exact picture of %d x %d points would have to be resampled to %d x %d: ask for it at this cell size' % (pixels.shape[1], pixels.shape[0], cols, rows))
+        g = pixels[::-1] / 255.0
+        g = 1.0 - g if layer['invert'] else g
+        return (g >= layer['threshold']).astype(float) if layer['mode'] == 'solid' else g
     # nearest sampling when the picture is coarser than the grid, means of what a cell covers when it is finer (height_grid)
     if pixels.shape[0] < rows or pixels.shape[1] < cols:
         r, c = (np.arange(n) * p // n for n, p in ((max(rows, pixels.shape[0]), pixels.shape[0]), (max(cols, pixels.shape[1]), pixels.shape[1])))
@@ -146,14 +154,15 @@ def heights(design, cell_mm):
 
 def ornament(pattern, depth_mm, at_mm, size_mm, cell_mm, grey, **asked):
     """A catalogue design as a layer. grey: the catalogue's function, already given its manager (ornament.custom.designs.grey); what it refuses (no open
-    licence, no proof) is refused here in its words. asked: what else it takes (line_mm, repeat_mm)."""
+    licence, no proof) is refused here in its words. asked: what else it takes (line_mm, repeat_mm, finest_mm: the finest
+    stroke the tool makes, the nozzle's width)."""
     g = grey(pattern, size_mm[0], size_mm[1], cell_mm, **asked)
     if not g.get('ok'):
         raise ValueError("ornament '%s': %s" % (pattern, g.get('refusal') or 'refused without a reason'))
     if g.get('clear') is False:                             # it would print as a patch, not a picture
         which = ['%s %s' % (p.get('part', ''), p.get('view', '')) for p in g.get('pictures') or [] if p.get('clear') is False]
         raise ValueError("ornament '%s': its lines run together at this size%s; %s" % (pattern, (' (%s)' % ', '.join(w.strip() for w in which)) if which else '', g.get('advice') or 'no advice given'))
-    layer = dict(kind='image', pixels=g['rows'], size_mm=[g['width_mm'], g['height_mm']], at_mm=list(at_mm), depth_mm=depth_mm, mode=g['suits'], invert=False, origin=g['origin'], credit=g.get('credit') or '')
+    layer = dict(kind='image', pixels=g['rows'], size_mm=[g['width_mm'], g['height_mm']], at_mm=list(at_mm), depth_mm=depth_mm, mode=g['suits'], invert=False, origin=g['origin'], credit=g.get('credit') or '', exact=True)
     if g['suits'] == 'solid':
         layer['threshold'] = 0.5
     return layer

@@ -104,7 +104,7 @@ check('A SURFACE THAT IS NOT THERE IS REFUSED: on a block whose front ends insid
 def catalogue(pattern, w, d, cell, **asked):        # stands in for econ's ornament.custom.designs.grey, by the shape agreed on 2026-12-30
     if pattern != 'open one':
         return dict(ok=False, refusal='no source with an open licence')
-    return dict(ok=True, width_mm=w, height_mm=d, cell_mm=cell, rows=SMILE, suits='solid', credit='x', origin=[OWN, dict(OWN, title='a second source')])
+    return dict(ok=True, width_mm=w, height_mm=d, cell_mm=cell, rows=np.kron(np.array(SMILE), np.ones((int(round(d / cell / 6)), int(round(w / cell / 6))), int)).tolist(), suits='solid', credit='x', origin=[OWN, dict(OWN, title='a second source')])
 
 
 layer = R.ornament('open one', 0.4, [2, 2], [12, 12], CELL, catalogue)
@@ -114,6 +114,17 @@ nameless['designs']['label']['layers'][0]['origin'] = dict(OWN, licence=' ')
 check('NO PICTURE WITHOUT ITS ORIGIN: a catalogue design comes in with both its sources (%s), one the catalogue refuses is refused in its words, and a picture whose licence is not stated is '
       'refused' % ', '.join(o['title'] for o in R.origins(part)), len(R.origins(part)) == 2 and R.check(part, CELL)['ok'] and 'no source with an open licence' in bad(lambda: R.ornament('other', 0.4, [2, 2], [12, 12], CELL, catalogue))
       and 'no origin' in bad(lambda: R.check(nameless, CELL)))
+rng = np.random.default_rng(5)
+SPECK = (rng.random((60, 60)) > 0.5).astype(int) * 255                       # single points, holes and slivers: all of it must arrive
+exact = dict(size_mm=[6, 6], layers=[dict(kind='image', pixels=SPECK.tolist(), size_mm=[6, 6], at_mm=[0, 0], mode='solid', threshold=0.5, invert=False, depth_mm=0.4, origin=OWN, exact=True)])
+arrived = R.heights(exact, 0.1) > 0
+soft = dict(exact, layers=[dict(exact['layers'][0], pixels=(SPECK // 5 + 60).tolist(), mode='relief')])
+del soft['layers'][0]['threshold']
+check('THE ORIGINAL IS NOT ALTERED: %d scattered points arrive one for one; at another cell size it is refused, not resampled; grey is not stretched to the full depth; and what is too fine '
+      'is refused, not thickened' % int((SPECK > 0).sum()), (arrived == (SPECK[::-1] > 0)).all() and 'resampled' in bad(lambda: R.heights(exact, 0.15)) and abs(R.heights(soft, 0.1).max() - 0.4 * 111 / 255) < 1e-9
+      and layer['exact'] is True and 'finer than' in ' '.join(R.check(dict(CFG, designs=dict(CFG['designs'], label=exact), assign=[CFG['assign'][0]]), 0.1)['problems']))
+
+
 def with_origin(*o):
     c = copy.deepcopy(part)
     c['designs']['label']['layers'][0].update(origin=list(o), credit='')
