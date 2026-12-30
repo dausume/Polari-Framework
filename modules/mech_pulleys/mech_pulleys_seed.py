@@ -787,7 +787,7 @@ _A = [
     ('mech-arm-plan-step-check', 'mech_pulleys.custom.arm_drive_plan:plan_step_check',
      {'plan': 'plan_ref of the MechArmJointDrive rows (save_as of mech-arm-drive-plan)',
       'steps': 'JSON [{step, seconds, joints: {joint: {angle_rad, load_torque_nm, load_inertia_kg_m2, '
-               'end_hold_torque_nm}}}]',
+               'end_hold_torque_nm, peak_speed_rad_s}}}]',
       'least_margin': 'margin on every torque (default the plan rule\'s)', 'rule': 'MechArmDrivePlanRule'},
      'A movement plan\'s steps against the drives planned for the arm: per step and joint whether it can hold what '
      'the step ends with, whether it can make the move in the step\'s time, and the least time it needs; joints '

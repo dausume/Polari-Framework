@@ -615,6 +615,14 @@ def step_check(drives, steps, margin):
                         if m['seconds'] > st['seconds'] * (1 + 1e-9) and r['status'] == 'ok':
                             r.update(status='too-slow', why='least time %.3g s, the step gives %.3g s'
                                                             % (m['seconds'], st['seconds']))
+            v = q.get('peak_speed_rad_s')
+            if v is not None:
+                # a halt in mid-move: the drive stands at its peak until the joint has stopped (the movement side's
+                # runs, 2026-12-30), so the angle run on is the turning energy over the peak torque
+                pk = d.get('peak_torque_nm')
+                r['run_on_rad'] = None if pk in (None, '') else float(v) ** 2 * (
+                    float(d['reflected_inertia_kg_m2']) + float(q.get('load_inertia_kg_m2') or 0.0)) / (
+                    2.0 * float(pk))
             res[jn] = r
         worst = [j for j, r in res.items() if r['status'] != 'ok']
         heats = [r.get('standing_heat_w') for r in res.values() if 'standing_heat_w' in r]
@@ -653,6 +661,9 @@ def plan_step_check(manager=None, plan='', steps='', least_margin='', rule='', *
                 seconds_least_in_all=sum(s['least_seconds'] or 0.0 for s in res),
                 basis='MODEL: each joint alone, at its drive row\'s hold torque over the margin less the load, its '
                       'own inertia counted, never above its speed limit; SIMULATED motors behind the rows',
+                run_on_basis='for a joint whose step states peak_speed_rad_s: speed squared x (the drive\'s inertia + '
+                             'the load\'s) / (2 x the row\'s peak torque); weight helping or hindering the stop is '
+                             'not in it',
                 standing_heat_basis='copper loss of holding taken in proportion to the torque held (torque and '
                                     'loss both with current squared, below saturation); driver loss not in it',
                 not_modelled=['joints loading each other while they move together', 'torque above the continuous '

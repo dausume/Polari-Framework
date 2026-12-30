@@ -142,6 +142,7 @@ Three more analyses stand on the plan's rows, for the movement side to call:
 - `mech-arm-plan-step-check`: a movement plan's steps against the planned drives (can hold, can move in time,
   least time); joints with no drive or a missing figure are named, never passed.
   Each step also gives the copper heat of standing still at its end, taken with the torque held.
+  A joint whose step states `peak_speed_rad_s` also gets the angle it runs on after a halt in mid-move.
 
 A plan is only as good as the task row it is sized for. A task row may give each joint its own speed
 (`joint_speeds_rad_s`) and its own time to reach it (`joint_reach_times_s`); `mat-openarm-named-tasks` is derived

@@ -512,6 +512,13 @@ _sc = DP.step_check(_dr, [
                                             'joint3': dict(end_hold_torque_nm=1.0)}),
     dict(step='vague', seconds=None, joints={'joint1': dict(angle_rad=0.2, load_torque_nm=1.0,
                                                             load_inertia_kg_m2=0.1)})], 1.3)
+_ro = DP.step_check({'j': dict(hold_torque_nm=39.0, reflected_inertia_kg_m2=7.5, peak_torque_nm=40.0),
+                     'k': dict(hold_torque_nm=39.0, reflected_inertia_kg_m2=7.5)},
+                    [dict(step='halted', seconds=2.0, joints={'j': dict(peak_speed_rad_s=2.0, load_inertia_kg_m2=0.5),
+                                                              'k': dict(peak_speed_rad_s=2.0)})], 1.3)
+check('a move halted half-way runs on: 2 rad/s on 7.5 + 0.5 kg m2 against a peak of 40 N m is 4 x 8 / 80 = 0.4 rad; '
+      'a drive row with no peak torque gives no figure, not zero',
+      near(_ro[0]['joints']['j']['run_on_rad'], 0.4) and _ro[0]['joints']['k']['run_on_rad'] is None, _ro)
 check('plan steps against planned drives: 39 N m of hold over a margin of 1.3 leaves 30 less the 10 N m load on '
       '25.5 kg m2, one radian in 2 sqrt(25.5 / 20) = 2.26 s: in time for a 3 s step, too slow for a 1 s one; 31 N m '
       'to hold at the end is over 39 / 1.3; a drive row with no inertia, a joint with no drive and a step with no '
