@@ -1049,7 +1049,9 @@ def restart_drive():
              ms((M['restart'] or 0) - (M['drive'] or 0)), ms(M['restart'])),
           M['drive'] is not None and M['restart'] is not None and 0 < M['drive'] <= M['restart']
           and D['hal'] and len(D['marks'].get('sbi', [])) == 1 and len(D['marks'].get('out', [])) == 1 and not D['conflict']
-          and D['resets'] == [D['reset0']]                                           # the one reset, at the cycle asked
+          # the one reset, at the cycle asked or at the end of the instruction under way then (an AVR instruction takes at most
+          # 4 cycles; both times are counted from the cycle ASKED, so they are at most that much long)
+          and len(D['resets']) == 1 and 0 <= D['resets'][0] - D['reset0'] <= 4
           and before[0].get('v') == 0 and before[0]['cycle'] < D['reset0'] + per            # low going in: no rise missed
           and M['drive'] >= per,                                     # not before the core's first period could come due
           D)

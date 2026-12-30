@@ -101,9 +101,13 @@ class TimedLoop:
         self.next_period = t
 
     # ---- commands (not timed)
-    def command(self, setpoint=None, enable=None):
-        """A setpoint and / or enable, taken at once -> 'applied' | 'rejected-invalid' | 'rejected-busy'."""
+    def command(self, setpoint=None, enable=None, load=None):
+        """A setpoint and / or enable, taken at once -> 'applied' | 'rejected-invalid' | 'rejected-busy'.
+        load (cs-22, as the firmware takes it: only with enable on, inside the drive's full scale): the loop is started
+        from rest carrying just that, standing where the joint was last read unless a setpoint is given."""
         if self.source == NONE or self.down_until is not None:
+            return 'rejected-invalid'
+        if load is not None and (not enable or abs(load) > self.drive_full or self.measurement is None):
             return 'rejected-invalid'
         if setpoint is not None:
             lo, hi = self._limits()
@@ -111,9 +115,14 @@ class TimedLoop:
                 return 'rejected-invalid'
             self.setpoint = float(setpoint)
         if enable is not None:
-            if enable and not self.enable:
+            if enable and (load is not None or not self.enable):
                 self._active().reset()
-                self.carry = 0.0
+                self.carry = 0.0 if load is None else float(load)
+                if load is not None:
+                    self.pending = []
+                    if setpoint is None:
+                        self.setpoint = self.measurement
+                    self.output = self.carry
             self.enable = bool(enable)
             if not self.enable:
                 self.output, self.pending = 0.0, []

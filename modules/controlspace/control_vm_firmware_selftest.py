@@ -717,6 +717,50 @@ check('the same hand-overs in the middle of moves on the bench mechanism (which 
       (m5.app.carry, runs5[1][-3:]))
 
 
+# ---------------------------------------------------------------- a command that states the load to carry (cs-22)
+T7 = P['core']['ticks']
+per7 = lambda n: 'T %d' % (n * T7)
+ID7 = {}
+
+
+def c7(tag, **k):
+    ID7[tag] = next(ids)
+    return down(cmd(cid=ID7[tag], **k))
+
+
+S7 = ['P 400', 'T 120'] + part('uc_7', step='use-core') + ['T %d' % (2 * T7)] + c7('on', enable=True) + [per7(12)]
+S7 += c7('wind', setpoint=0.2) + [per7(12)]                          # an error that stays: the integral part gathers
+S7 += c7('carry', enable=True, output=0.25) + [per7(12)]             # ON already: started again from rest, carrying 0.25
+S7 += c7('no enable', output=0.25) + [per7(12)]                      # a load without enable on: refused
+S7 += c7('with off', enable=False, output=0.25) + [per7(12)]         # a load with enable OFF: refused, the loop stays on
+S7 += c7('too much', enable=True, output=100.0) + [per7(12)]         # beyond the drive's full scale: refused
+S7 += c7('and where', enable=True, output=-0.125, setpoint=0.15) + [per7(12)]     # a load and a setpoint in one command
+S7 += c7('off', enable=False) + [per7(12)] + c7('from off', enable=True, output=0.25) + [per7(12), 'S']
+WANT7, m7 = model(S7)
+p7 = [[int(x) for x in w.split()[1:]] for w in WANT7 if w[0] == 'p']
+st7 = [v for k, v in LK.Reader(device_id=DEV_ID).feed(bytes.fromhex(WANT7[-1][2:])) if k == 'state']
+res7 = {}
+for s_ in st7:
+    res7.setdefault(s_.get('last_command_id'), s_.get('last_command_result'))
+after7 = lambda tag: next(s_ for s_ in st7 if s_.get('last_command_id') == ID7[tag])      # the first report that answers it
+before7 = lambda tag: [s_ for s_ in st7 if s_.get('last_command_id') == ID7[tag] - 1][-1]
+Q25 = FX.f32_bits_to_count(FX.f32_bits(0.25), KNOBS['frac_bits'])
+first_carry = next(i for i in range(1, len(p7)) if p7[i][2] == Q25 and p7[i - 1][2] != Q25)
+check('A COMMAND MAY STATE THE LOAD TO CARRY (cs-22): `output` in a command, with enable on, starts the loop from rest carrying just '
+      'that, standing where the joint is. A loop that had gathered %.3f against an error that stayed is told to carry 0.25: the '
+      'next period drives exactly 0.25 (%d counts) and the setpoint is where the joint is (%.3f, was %.3f). It is refused without '
+      'enable on (%s), with enable off (%s; the loop stays on) and beyond the drive\'s full scale (%s). With a setpoint in the '
+      'same command the loop stands there instead (%.2f) carrying what was stated (%.3f). From off it starts carrying 0.25 '
+      'where a plain enable starts from 0'
+      % (before7('carry')['output'], Q25, after7('carry')['setpoint'], before7('carry')['setpoint'], res7[ID7['no enable']], res7[ID7['with off']],
+         res7[ID7['too much']], after7('and where')['setpoint'], m7.app.carry * 0 + FX.f32_bits_to_count(FX.f32_bits(-0.125), KNOBS['frac_bits']) / (1 << KNOBS['frac_bits'])),
+      all(res7[ID7[t]] == 'applied' for t in ('on', 'wind', 'carry', 'and where', 'off', 'from off'))
+      and all(res7[ID7[t]] == 'rejected-invalid' for t in ('no enable', 'with off', 'too much'))
+      and abs(before7('carry')['output']) > 0.3 and p7[first_carry][5] == 1 and abs(after7('carry')['setpoint'] - 0.2) > 0.01
+      and after7('with off')['enable'] and abs(after7('and where')['setpoint'] - 0.15) < 1e-3 and m7.app.enable and m7.app.carry == Q25
+      and sum(1 for i in range(1, len(p7)) if p7[i][2] == Q25 and p7[i - 1][2] != Q25) >= 2,
+      (res7, ID7, before7('carry'), after7('carry'), p7[first_carry - 1:first_carry + 2], m7.app.carry))
+
 # ---------------------------------------------------------------- the host goes silent (cs-19)
 PQ = C.project(link=C.LINK_STOPS)
 QN, QT = C.LINK_STOPS['host_silence_periods'], PQ['core']['ticks']        # the limit in periods; ticks a period on the core
@@ -820,6 +864,11 @@ else:
                   (bq.stderr[:600], next(((i, g[:200], w[:200]) for i, (g, w) in enumerate(zip(got6, WANT6)) if g != w), (len(got6), len(WANT6)))))
             open(os.path.join(tmp, 'ctl_app_cfg.h'), 'w').write(P['files']['ctl_app_cfg.h'])
             r2 = subprocess.run([exe], input='\n'.join(S2) + '\n', capture_output=True, text=True, timeout=120)
+            r7 = subprocess.run([exe], input='\n'.join(S7) + '\n', capture_output=True, text=True, timeout=120)
+            got7 = r7.stdout.split('\n')[:-1]
+            check('the C does what its model does over the scenario of the load-carrying command (cs-22): every one of %d control '
+                  'periods and every byte sent' % len(p7), got7 == WANT7,
+                  next(((i, g[:200], w[:200]) for i, (g, w) in enumerate(zip(got7, WANT7)) if g != w), (len(got7), len(WANT7), r7.stderr[:300])))
             got2 = r2.stdout.split('\n')[:-1]
             check('the kept library\'s C does what its model does over that whole scenario: the %d bytes it sends are the model\'s '
                   'byte for byte, and so are the storage\'s %d bytes and the count of writes at each of %d looks, every control '

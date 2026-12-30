@@ -486,13 +486,17 @@ class AppModel:
         self.periods += 1
         return True
 
-    def command(self, setpoint=None, enable=None):
+    def command(self, setpoint=None, enable=None, load=None, code=None):
+        """load (cs-22, a count of the drive, only with enable on): start from rest carrying just that, standing where
+        the sensor reads now (code: what the converter reads, needed with a load)."""
         if self.fault >= FAULT_CORE:
             return BUSY
         if self.source == SRC_NONE:
             return INVALID
         if self.fault and (setpoint is not None or enable):
             return BUSY                                 # with the program's fault latched the core only holds
+        if load is not None and (not enable or abs(load) > self.sc['drive_full']):
+            return INVALID
         m = self.load.machine
         if setpoint is not None:
             lo, hi = (self.core['lo'], self.core['hi']) if self.source == SRC_CORE else m.input_limits[self.sp_slot]
@@ -500,12 +504,17 @@ class AppModel:
                 return INVALID
             self.setpoint = setpoint
         if enable is not None:
-            if enable and not self.enable:
+            if enable and (load is not None or not self.enable):
                 if self.source == SRC_CORE:
                     self.fc.reset()
                 else:
                     m.reset()
-                self.carry = 0                          # nothing was on the drive
+                self.carry = 0 if load is None else load        # the stated load; with none stated nothing was on the drive
+                if load is not None:                            # stand where it is, unless this command says where
+                    sp = self.setpoint
+                    self._hold(code)
+                    if setpoint is not None:
+                        self.setpoint = sp
             self.enable = bool(enable)
         return APPLIED
 

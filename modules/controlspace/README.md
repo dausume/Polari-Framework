@@ -101,6 +101,15 @@ without a step is not built). Holding means a position setpoint equal to the pre
 speed loop would hold the present speed, which is rarely what is wanted. The fault that hands over to the core is
 the arithmetic one only: a program that is wrong but does not overflow keeps running. No watchdog hand-over yet.
 
+### A command may state the load to carry (cs-22)
+
+`output` in a `ControlLoopState` command, with `enable` on, starts the loop from rest carrying just that output,
+standing where the joint is (or at the command's setpoint). Refused without enable on, with enable off, or beyond the
+drive's full scale. It is the one command behind the guard's `load_of` and `unwind`: a host that knows what a joint
+holds takes a gathered push off its loop without dropping the load. Firmware (`ctl_app_command`), its model, the link
+model and `BoardLoop.command(load=)` / `TimedLoop.command(load=)`; the C equals the model byte for byte over the
+selftest's scenario, on the host and on the simulated chip. No new field: the object's `output` was report-only.
+
 ### A joint that does not follow (cs-20)
 
 `ArmScene.guard(follow_rad, for_s, load_of)` is the classical following-error guard: how far each joint may stand from its

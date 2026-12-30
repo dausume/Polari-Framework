@@ -38,7 +38,7 @@ from controlspace.custom import control_state as ST
 from controlspace.custom import control_vm as VM
 from controlspace.custom import control_vm_firmware as FW
 
-COMMAND_FIELDS = {'command_id', 'setpoint', 'enable', 'name'}
+COMMAND_FIELDS = {'command_id', 'setpoint', 'enable', 'name', 'output'}       # output (cs-22): the load to start carrying
 DATA_MAX = 64            # the codec's byte buffer on a device (grpcbridge c_twin C_STR_MAX)
 
 
@@ -120,7 +120,7 @@ class DeviceModel:
                 continue
             self.quiet = 0                              # the host is there
             if mt == DV.MSG_TYPE:
-                self._command(payload, ver)
+                self._command(payload, ver, code)
             elif mt == VM.PART_MSG_TYPE:
                 self._part(payload, ver, code)
         if self.waiting:
@@ -209,7 +209,7 @@ class DeviceModel:
             return None
         return present, vals, cid
 
-    def _command(self, payload, ver):
+    def _command(self, payload, ver, code):
         got = self._decode(self.state_spec, payload, ver)
         if got is None:
             return
@@ -224,7 +224,12 @@ class DeviceModel:
             c = FX.f32_bits_to_count(FX.f32_bits(vals['setpoint']), self.k['frac_bits'])
             if c is None:
                 return
-        r = self.app.command(setpoint=c, enable=vals.get('enable'))
+        ld = None
+        if 'output' in vals:
+            ld = FX.f32_bits_to_count(FX.f32_bits(vals['output']), self.k['frac_bits'])
+            if ld is None:
+                return
+        r = self.app.command(setpoint=c, enable=vals.get('enable'), load=ld, code=code)
         self.last_result = ST.ENUMS['last_command_result'][r]
 
     def _ans(self, cid, step, res, reason, total, offset, slot=None, design=None, rev=None):
@@ -406,8 +411,12 @@ class BoardLoop:
         first, self.next_id = self.next_id, self.next_id + n
         return first
 
-    def command(self, setpoint=None, enable=None):
-        """Send one command -> its number. Its answer is in a later report (last_command_id, last_command_result)."""
+    def command(self, setpoint=None, enable=None, load=None):
+        """Send one command -> its number. Its answer is in a later report (last_command_id, last_command_result).
+        load (cs-22, with enable=True only): the loop is started from rest carrying just this output, standing where
+        the joint is (or at `setpoint` if given)."""
+        if load is not None and enable is not True:
+            raise ValueError("loop '%s': a load to carry is stated with enable=True (it starts the loop carrying it)" % self.name)
         cmd = {'command_id': self._number()}
         if setpoint is not None:
             lo, hi = self.limits
@@ -416,6 +425,8 @@ class BoardLoop:
             cmd['setpoint'] = float(setpoint)
         if enable is not None:
             cmd['enable'] = bool(enable)
+        if load is not None:
+            cmd['output'] = float(load)
         self.seq += 1
         self.last_frame = DV.command_frame(self.spec, self.seq, cmd, device_id=self.device_id)
         self.poll(self.last_frame)

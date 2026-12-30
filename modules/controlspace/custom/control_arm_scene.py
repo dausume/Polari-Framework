@@ -129,6 +129,20 @@ class ArmScene:
         self.follow_rad, self.follow_for_s, self.over_since, self.load_of = dict(follow_rad), float(for_s), {}, load_of
         self.guard_not_stated = [j for j in self.joints if j not in self.follow_rad]
 
+    def _restart_at(self, j, y, known, pushing):
+        """The joint's setpoint is put where the joint is (y). With the twin's holding torque known, the loop is started
+        again carrying it: ONE command, the one a board takes (cs-22: enable on with the load stated). Without it, a
+        loop that was pushing is turned off and on (from rest), and one that was not is only given the setpoint."""
+        lp, sp = self.loops[j], min(max(y, self.spec[j]['lower_rad']), self.spec[j]['upper_rad'])
+        if known is not None:
+            lp.command(setpoint=sp, enable=True, load=max(-lp.drive_full, min(lp.drive_full, float(known))))
+            return
+        if pushing:
+            lp.command(enable=False)
+        lp.command(setpoint=sp)
+        if pushing:
+            lp.command(enable=True)
+
     def unwind(self):
         """Take the push off the loops, the arm not in a move (after a halt): a loop that pressed against something
         keeps what its integral part gathered, and the joint lunges when the thing lets go. A guarded joint whose
@@ -149,12 +163,7 @@ class ArmScene:
                 continue
             if known is not None and abs(lp.output - known) <= 1e-9:
                 continue
-            y = self.read(j)
-            lp.command(enable=False)
-            lp.command(setpoint=min(max(y, self.spec[j]['lower_rad']), self.spec[j]['upper_rad']))
-            lp.command(enable=True)
-            if known is not None:
-                lp.carry = max(-lp.drive_full, min(lp.drive_full, float(known)))
+            self._restart_at(j, self.read(j), known, True)
             eased.append(j)
         return eased
 
@@ -189,13 +198,7 @@ class ArmScene:
                 self.ramp, self.stopped, self.route = None, why, None
             known = None if self.load_of is None else self.load_of(j, self.pose())
             self.trips[-1]['carried_nm'] = known
-            if pushing or known is not None:
-                lp.command(enable=False)
-            lp.command(setpoint=min(max(y, self.spec[j]['lower_rad']), self.spec[j]['upper_rad']))
-            if pushing or known is not None:
-                lp.command(enable=True)
-            if known is not None:
-                lp.carry = max(-lp.drive_full, min(lp.drive_full, float(known)))
+            self._restart_at(j, y, known, pushing)
             self.over_since.pop(j, None)
 
     # ---- targets

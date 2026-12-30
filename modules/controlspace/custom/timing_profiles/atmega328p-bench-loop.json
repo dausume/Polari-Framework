@@ -16,7 +16,7 @@
   "f_cpu_hz": 16000000,
   "frac_bits": 12,
   "name_max": 32,
-  "project_sha256": "669d1e678875827ef1e109f711e14f7a866e471b2865830b0f4ceab664e053f9",
+  "project_sha256": "83d76b052ad38d00c66ffd6af5a92dac037344f4f843dbd5f765ad3fb2d3da20",
   "tick_hz": 1000
  },
  "joint": null,
@@ -116,90 +116,90 @@
   {
    "action": "part",
    "basis": "from the frame being given to the chip's serial input to the last byte of its answer leaving, at 115200 baud; the worst of 10 in the run",
-   "cycles": 445280,
+   "cycles": 445204,
    "design": "",
    "form": "",
-   "max_seconds": 0.02783,
-   "min_seconds": 0.011246284722222223,
-   "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.739 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured; 1 of 10 measured lay outside the estimate",
-   "seconds": 0.02783
+   "max_seconds": 0.02782525,
+   "min_seconds": 0.011231409722222222,
+   "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.724 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured; 1 of 10 measured lay outside the estimate",
+   "seconds": 0.02782525
   },
   {
    "action": "load",
    "basis": "the 5 parts of this program, each from the frame being given to the chip's serial input to the last byte of its answer leaving, at 115200 baud, one sent when the last was answered (a sum of measured parts, not one measured load)",
-   "cycles": 1366113,
+   "cycles": 1364229,
    "design": "boom",
    "form": "",
-   "max_seconds": 0.11091892361111112,
-   "min_seconds": 0.06795017361111112,
-   "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.739 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured (summed over the parts); the measured sum lay inside the estimate",
-   "seconds": 0.0853820625
+   "max_seconds": 0.11084454861111111,
+   "min_seconds": 0.06787579861111111,
+   "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.724 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured (summed over the parts); the measured sum lay inside the estimate",
+   "seconds": 0.0852643125
   },
   {
    "action": "load",
    "basis": "the 5 parts of this program, each from the frame being given to the chip's serial input to the last byte of its answer leaving, at 115200 baud, one sent when the last was answered (a sum of measured parts, not one measured load)",
-   "cycles": 1401690,
+   "cycles": 1401685,
    "design": "general",
    "form": "",
-   "max_seconds": 0.11430434027777778,
-   "min_seconds": 0.07133559027777778,
-   "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.739 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured (summed over the parts); the measured sum lay inside the estimate",
-   "seconds": 0.087605625
+   "max_seconds": 0.11422996527777779,
+   "min_seconds": 0.07126121527777778,
+   "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.724 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured (summed over the parts); the measured sum lay inside the estimate",
+   "seconds": 0.0876053125
   },
   {
    "action": "select",
    "basis": "from the frame being given to the chip's serial input to the last byte of its answer leaving, at 115200 baud; the worst of 2 in the run",
-   "cycles": 448470,
+   "cycles": 448463,
    "design": "",
    "form": "",
-   "max_seconds": 0.028029375,
-   "min_seconds": 0.011419895833333334,
-   "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.739 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured; 1 of 2 measured lay outside the estimate",
-   "seconds": 0.028029375
+   "max_seconds": 0.0280289375,
+   "min_seconds": 0.011405020833333333,
+   "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.724 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured; 1 of 2 measured lay outside the estimate",
+   "seconds": 0.0280289375
   },
   {
    "action": "use-core",
    "basis": "from the frame being given to the chip's serial input to the last byte of its answer leaving, at 115200 baud; the worst of 1 in the run",
-   "cycles": 174385,
+   "cycles": 174147,
    "design": "",
    "form": "",
-   "max_seconds": 0.0194928125,
-   "min_seconds": 0.0108990625,
-   "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.739 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured; 0 of 1 measured lay outside the estimate",
-   "seconds": 0.0108990625
+   "max_seconds": 0.0194779375,
+   "min_seconds": 0.0108841875,
+   "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.724 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured; 0 of 1 measured lay outside the estimate",
+   "seconds": 0.0108841875
   },
   {
    "action": "use-program",
    "basis": "from the frame being given to the chip's serial input to the last byte of its answer leaving, at 115200 baud; the worst of 2 in the run",
-   "cycles": 174461,
+   "cycles": 174442,
    "design": "",
    "form": "",
-   "max_seconds": 0.0194928125,
-   "min_seconds": 0.0108990625,
-   "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.739 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured; 0 of 2 measured lay outside the estimate",
-   "seconds": 0.0109038125
+   "max_seconds": 0.0194779375,
+   "min_seconds": 0.0108841875,
+   "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.724 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured; 0 of 2 measured lay outside the estimate",
+   "seconds": 0.010902625
   },
   {
    "action": "restart-hold",
    "basis": "from the reset to the last byte of the first report leaving (a build that holds at restart; the loop holds from before that report), on simavr ATmega328P at 16000000 Hz, cycle counts; one measurement, no range",
-   "cycles": 1797601,
+   "cycles": 1797602,
    "design": "",
    "form": "",
    "max_seconds": null,
    "min_seconds": null,
    "range_basis": "",
-   "seconds": 0.1123500625
+   "seconds": 0.112350125
   },
   {
    "action": "restart-drive",
    "basis": "from the reset to the holding loop's first drive (a build that holds at restart; the same run and build as restart-hold): the reset is the cycle it was asked at, the end is the cycle the duty register (OCR0A) is written by the first control period after it, observed as the first rise of the drive's direction pin PD7 after the reset (the twin wired it out and stamped each change of its level with its cycle; only the drive sets it high, start-up sets it low) plus the 9 cycles from that pin write to the duty write, which the twin measured as the same on all 299 drives of the run that set the pin high; the duty takes effect at the pin from the next PWM cycle (OCR0A is double-buffered), not in this number; on simavr ATmega328P at 16000000 Hz, cycle counts; one measurement, no range",
-   "cycles": 173168,
+   "cycles": 173169,
    "design": "",
    "form": "",
    "max_seconds": null,
    "min_seconds": null,
    "range_basis": "",
-   "seconds": 0.010823
+   "seconds": 0.0108230625
   },
   {
    "action": "keep",

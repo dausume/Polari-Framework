@@ -208,7 +208,7 @@ static void ctl_link_command(const polari_rx_t *r)
 {
     ControlLoopState_t *c = &ctl_link.u.state;
     ControlLoopState_mask_t m = 0;
-    int32_t count = 0;
+    int32_t count = 0, load = 0;
     uint32_t bits;
     uint16_t id;
     uint8_t res;
@@ -222,14 +222,19 @@ static void ctl_link_command(const polari_rx_t *r)
     ctl_link.last_command_id = id;
     ctl_link.last_result = CONTROLLOOPSTATE_LAST_COMMAND_RESULT_REJECTED_INVALID;
     if ((m & (ControlLoopState_mask_t)~(CONTROLLOOPSTATE_F_COMMAND_ID | CONTROLLOOPSTATE_F_SETPOINT | CONTROLLOOPSTATE_F_ENABLE
-                                        | CONTROLLOOPSTATE_F_NAME)) != 0
+                                        | CONTROLLOOPSTATE_F_NAME | CONTROLLOOPSTATE_F_OUTPUT)) != 0
         || !(m & (CONTROLLOOPSTATE_F_SETPOINT | CONTROLLOOPSTATE_F_ENABLE))) return;
     if (m & CONTROLLOOPSTATE_F_SETPOINT) {
         memcpy(&bits, &c->setpoint, 4);
         if (!ctl_count_from_f32bits(bits, (uint8_t)CTL_APP_FRAC_BITS, &count)) return;
     }
+    if (m & CONTROLLOOPSTATE_F_OUTPUT) {                        /* cs-22: `output` in a command is the load to start carrying */
+        memcpy(&bits, &c->output, 4);
+        if (!ctl_count_from_f32bits(bits, (uint8_t)CTL_APP_FRAC_BITS, &load)) return;
+    }
     res = ctl_app_command((uint8_t)((m & CONTROLLOOPSTATE_F_SETPOINT) != 0), count,
-                          (uint8_t)((m & CONTROLLOOPSTATE_F_ENABLE) != 0), (uint8_t)(c->enable ? 1u : 0u));
+                          (uint8_t)((m & CONTROLLOOPSTATE_F_ENABLE) != 0), (uint8_t)(c->enable ? 1u : 0u),
+                          (uint8_t)((m & CONTROLLOOPSTATE_F_OUTPUT) != 0), load);
     ctl_link.last_result = (res == CTL_APP_APPLIED) ? CONTROLLOOPSTATE_LAST_COMMAND_RESULT_APPLIED
         : (res == CTL_APP_BUSY) ? CONTROLLOOPSTATE_LAST_COMMAND_RESULT_REJECTED_BUSY
         : CONTROLLOOPSTATE_LAST_COMMAND_RESULT_REJECTED_INVALID;
