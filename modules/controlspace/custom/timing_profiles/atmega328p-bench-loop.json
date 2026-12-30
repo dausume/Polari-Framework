@@ -16,7 +16,7 @@
   "f_cpu_hz": 16000000,
   "frac_bits": 12,
   "name_max": 32,
-  "project_sha256": "afe409111fb1a780d9aca95706f163f008d9c19e5e757f5cca2eb24631d39ae8",
+  "project_sha256": "826ff6086fc8ec217b09f784f01e1a5919cffe78e2ecf46a0e2dc581dea6a0f8",
   "tick_hz": 1000
  },
  "joint": null,
@@ -28,79 +28,79 @@
   {
    "action": "step",
    "basis": "worst period of the run on simavr ATmega328P at 16000000 Hz, cycle counts; the interpreter alone, without the loop around it",
-   "cycles": 7272,
+   "cycles": 6016,
    "design": "pid, 16 fraction bits",
    "form": "interpreted",
-   "max_seconds": 0.0004545,
-   "min_seconds": 0.000312,
+   "max_seconds": 0.000376,
+   "min_seconds": 0.000311,
    "range_basis": "measured: the best and the worst period of the run",
-   "seconds": 0.0004545
+   "seconds": 0.000376
   },
   {
    "action": "step",
    "basis": "worst period of the run on simavr ATmega328P at 16000000 Hz, cycle counts; the same design compiled, alone",
-   "cycles": 2968,
+   "cycles": 2216,
    "design": "pid, 16 fraction bits",
    "form": "compiled",
-   "max_seconds": 0.0001855,
-   "min_seconds": 9.9e-05,
+   "max_seconds": 0.0001385,
+   "min_seconds": 9.95e-05,
    "range_basis": "measured: the best and the worst period of the run",
-   "seconds": 0.0001855
+   "seconds": 0.0001385
   },
   {
    "action": "step",
    "basis": "worst period of the run on simavr ATmega328P at 16000000 Hz, cycle counts; the interpreter alone, without the loop around it",
-   "cycles": 15168,
+   "cycles": 13992,
    "design": "every, 16 fraction bits",
    "form": "interpreted",
-   "max_seconds": 0.000948,
-   "min_seconds": 0.0007995,
+   "max_seconds": 0.0008745,
+   "min_seconds": 0.000801,
    "range_basis": "measured: the best and the worst period of the run",
-   "seconds": 0.000948
+   "seconds": 0.0008745
   },
   {
    "action": "step",
    "basis": "worst period of the run on simavr ATmega328P at 16000000 Hz, cycle counts; the same design compiled, alone",
-   "cycles": 5400,
+   "cycles": 4576,
    "design": "every, 16 fraction bits",
    "form": "compiled",
-   "max_seconds": 0.0003375,
-   "min_seconds": 0.000249,
+   "max_seconds": 0.000286,
+   "min_seconds": 0.000245,
    "range_basis": "measured: the best and the worst period of the run",
-   "seconds": 0.0003375
+   "seconds": 0.000286
   },
   {
    "action": "step",
    "basis": "worst period of the run on simavr ATmega328P at 16000000 Hz, cycle counts; the interpreter alone, without the loop around it",
-   "cycles": 14904,
+   "cycles": 13936,
    "design": "every, 24 fraction bits",
    "form": "interpreted",
-   "max_seconds": 0.0009315,
+   "max_seconds": 0.000871,
    "min_seconds": 0.000776,
    "range_basis": "measured: the best and the worst period of the run",
-   "seconds": 0.0009315
+   "seconds": 0.000871
   },
   {
    "action": "step",
    "basis": "worst period of the run on simavr ATmega328P at 16000000 Hz, cycle counts; the same design compiled, alone",
-   "cycles": 5424,
+   "cycles": 4656,
    "design": "every, 24 fraction bits",
    "form": "compiled",
-   "max_seconds": 0.000339,
-   "min_seconds": 0.000235,
+   "max_seconds": 0.000291,
+   "min_seconds": 0.0002325,
    "range_basis": "measured: the best and the worst period of the run",
-   "seconds": 0.000339
+   "seconds": 0.000291
   },
   {
    "action": "step",
    "basis": "worst period of the run on simavr ATmega328P at 16000000 Hz, cycle counts; the interpreter alone, without the loop around it",
-   "cycles": 14728,
+   "cycles": 14704,
    "design": "ss2, 16 fraction bits",
    "form": "interpreted",
-   "max_seconds": 0.0009205,
-   "min_seconds": 0.000888,
+   "max_seconds": 0.000919,
+   "min_seconds": 0.000886,
    "range_basis": "measured: the best and the worst period of the run",
-   "seconds": 0.0009205
+   "seconds": 0.000919
   },
   {
    "action": "step",
@@ -116,79 +116,79 @@
   {
    "action": "part",
    "basis": "from the frame being given to the chip's serial input to the last byte of its answer leaving, at 115200 baud; the worst of 10 in the run",
-   "cycles": 445240,
+   "cycles": 446714,
    "design": "",
    "form": "",
-   "max_seconds": 0.0278275,
-   "min_seconds": 0.011241597222222222,
+   "max_seconds": 0.027919625,
+   "min_seconds": 0.011241972222222223,
    "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.735 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured; 1 of 10 measured lay outside the estimate",
-   "seconds": 0.0278275
+   "seconds": 0.027919625
   },
   {
    "action": "load",
    "basis": "the 5 parts of this program, each from the frame being given to the chip's serial input to the last byte of its answer leaving, at 115200 baud, one sent when the last was answered (a sum of measured parts, not one measured load)",
-   "cycles": 1364356,
+   "cycles": 1367431,
    "design": "boom",
    "form": "",
-   "max_seconds": 0.11089548611111111,
-   "min_seconds": 0.06792673611111111,
+   "max_seconds": 0.11089736111111112,
+   "min_seconds": 0.0679286111111111,
    "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.735 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured (summed over the parts); the measured sum lay inside the estimate",
-   "seconds": 0.08527225
+   "seconds": 0.0854644375
   },
   {
    "action": "load",
    "basis": "the 5 parts of this program, each from the frame being given to the chip's serial input to the last byte of its answer leaving, at 115200 baud, one sent when the last was answered (a sum of measured parts, not one measured load)",
-   "cycles": 1401666,
+   "cycles": 1401788,
    "design": "general",
    "form": "",
-   "max_seconds": 0.11428090277777778,
-   "min_seconds": 0.07131215277777778,
+   "max_seconds": 0.11428277777777779,
+   "min_seconds": 0.07131402777777779,
    "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.735 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured (summed over the parts); the measured sum lay inside the estimate",
-   "seconds": 0.087604125
+   "seconds": 0.08761175
   },
   {
    "action": "select",
    "basis": "from the frame being given to the chip's serial input to the last byte of its answer leaving, at 115200 baud; the worst of 2 in the run",
-   "cycles": 448505,
+   "cycles": 448469,
    "design": "",
    "form": "",
-   "max_seconds": 0.0280315625,
-   "min_seconds": 0.011415208333333333,
+   "max_seconds": 0.0280293125,
+   "min_seconds": 0.011415583333333333,
    "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.735 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured; 1 of 2 measured lay outside the estimate",
-   "seconds": 0.0280315625
+   "seconds": 0.0280293125
   },
   {
    "action": "use-core",
    "basis": "from the frame being given to the chip's serial input to the last byte of its answer leaving, at 115200 baud; the worst of 1 in the run",
-   "cycles": 174407,
+   "cycles": 174397,
    "design": "",
    "form": "",
-   "max_seconds": 0.019488125000000002,
-   "min_seconds": 0.010894375,
+   "max_seconds": 0.0194885,
+   "min_seconds": 0.01089475,
    "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.735 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured; 0 of 1 measured lay outside the estimate",
-   "seconds": 0.0109004375
+   "seconds": 0.0108998125
   },
   {
    "action": "use-program",
    "basis": "from the frame being given to the chip's serial input to the last byte of its answer leaving, at 115200 baud; the worst of 2 in the run",
-   "cycles": 174423,
+   "cycles": 174405,
    "design": "",
    "form": "",
-   "max_seconds": 0.019488125000000002,
-   "min_seconds": 0.010894375,
+   "max_seconds": 0.0194885,
+   "min_seconds": 0.01089475,
    "range_basis": "estimated from byte counts (control_timing.wire_range): request + answer bytes at 115200 baud, 10 bits a byte, plus 2.735 ms of processing (the least left over on use-core / use-program in this run), at most one 99-byte report in the way; widened to hold what was measured; 0 of 2 measured lay outside the estimate",
-   "seconds": 0.0109014375
+   "seconds": 0.0109003125
   },
   {
    "action": "restart-hold",
    "basis": "from the reset to the last byte of the first report leaving (a build that holds at restart; the loop holds from before that report), on simavr ATmega328P at 16000000 Hz, cycle counts; one measurement, no range",
-   "cycles": 1797564,
+   "cycles": 1797506,
    "design": "",
    "form": "",
    "max_seconds": null,
    "min_seconds": null,
    "range_basis": "",
-   "seconds": 0.11234775
+   "seconds": 0.112344125
   },
   {
    "action": "keep",

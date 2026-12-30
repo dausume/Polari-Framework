@@ -178,7 +178,7 @@ at the line's speed and are on the world's clock: the board stands that long (37
 still on its line reaches it; and a start the loop refuses leaves the loop off.
 
 On the chip (`tool_dock_board_avr_selftest`, board engines image): the dock project builds for the ATmega328P
-(25,656 bytes of flash, 1,482 of RAM); with no head docked and nothing kept the board itself refuses a speed and
+(25,258 bytes of flash, 1,482 of RAM); with no head docked and nothing kept the board itself refuses a speed and
 answers "empty" for a slot, as the model does; after a restart it is off. Keeping and running a program from a slot
 on the chip is controlspace's proof (same C).
 
@@ -221,10 +221,10 @@ cs-18: the open joint design's absolute angle encoders on three pins; `BoardSpin
 analogue signal (`sensor=`); encoders that only give edges are not read yet. What full duty means is the drive
 unit's and is passed in with its source.
 
-Measured (selftest numbers, not a drive unit's): on the simulated ATmega328P the project takes 25,692 B of flash
-and 1,486 B of static RAM; a stalled spindle told 20 rad/s rests at 0.978 N m of a 1 N m limit, because this pid
-stops adding to its integral when the next addition would pass the limit: up to one addition (ki x period x error)
-less than the torque asked. Where the seating torque must be exact, that is the figure to watch.
+Measured (selftest numbers, not a drive unit's): on the simulated ATmega328P the project takes 25,292 B of flash
+and 1,486 B of static RAM; a stalled spindle told 20 rad/s rests AT its 1 N m limit (full duty). Until 2026-12-29
+it rested at 0.978 N m: the pid block recomputed its output from the held integral, up to one addition short of the
+limit. The block now gives the limit itself while its integral is held (controlspace, all of its implementations).
 
 
     cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.tool_heads_selftest

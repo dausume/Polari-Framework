@@ -117,19 +117,16 @@ else:
         check('the spindle board\'s project, unedited, builds for the ATmega328P with avr-gcc -Os -Wall -Wextra -Werror: %d bytes of '
               'flash of 32,768 and %d bytes of static RAM of 2,048' % (C['flash'], C['ram']),
               0 < C['flash'] < 32768 and 0 < C['ram'] < 2048, (C['flash'], C['ram']))
-        step = DESIGN['specs']['pid']['params']['ki'] * PERIOD * last_on.get('error', 0.0)     # what one period adds to the integral
         check('on the chip, put on its compiled controller (answered %s), enabled and told 20 rad/s with the speed signal at '
-              'standstill (a stalled spindle; the converter reads code %d, %.3f rad/s): the loop winds up toward the design\'s '
-              '1 N m limit and stops. Its last report before the restart equals the model\'s field for field: output %.4f N m, '
-              'setpoint %.1f rad/s, command %d %s. The output rests %.4f N m BELOW the limit: this pid stops adding to its '
-              'integral when the next addition (%.4f N m a period at this error) would pass the limit, so a stalled spindle '
-              'gives up to one such addition less than the torque asked'
+              'standstill (a stalled spindle; the converter reads code %d, %.3f rad/s): the loop winds up to the design\'s '
+              '1 N m limit and rests AT it: output %.4f N m, full duty (%d of %d). Its last report before the restart equals '
+              'the model\'s field for field (setpoint %.1f rad/s, command %d %s). (Until 2026-12-29 the pid rested up to one '
+              'addition to its integral below the limit, 0.978 N m here; it now gives the limit while its integral is held.)'
               % ([a.get('result') for a in C['answers']], CODE, last_on.get('measurement', float('nan')), last_on.get('output', float('nan')),
-                 last_on.get('setpoint', float('nan')), last_on.get('last_command_id', -1), last_on.get('last_command_result'),
-                 1.0 - last_on.get('output', float('nan')), step),
+                 mdev.app.duty, K.KNOBS['pwm_top'], last_on.get('setpoint', float('nan')), last_on.get('last_command_id', -1),
+                 last_on.get('last_command_result')),
               [a.get('result') for a in C['answers']] == ['ok'] and bool(on) and all(last_on.get(f) == m_last.get(f) for f in FIELDS)
-              and 0.0 <= 1.0 - last_on['output'] < step and last_on['output'] > 0.9
-              and mdev.app.duty == round(last_on['output'] * K.KNOBS['pwm_top']),
+              and last_on['output'] == 1.0 and last_on.get('saturated') is True and mdev.app.duty == K.KNOBS['pwm_top'],
               ({f: last_on.get(f) for f in FIELDS}, {f: m_last.get(f) for f in FIELDS}, mdev.app.duty))
         k_on = max(i for i, s in enumerate(C['states']) if s.get('enable')) if on else -1
         after = C['states'][k_on + 1:]

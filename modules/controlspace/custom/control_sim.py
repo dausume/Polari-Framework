@@ -17,7 +17,9 @@ Node kinds (NODE_KINDS):
   gain          k * input. params: k
   pid           input is the error. u = kp e + ki I + kd D, with I the integral of e and D the (filtered) derivative.
                 params: kp, ki, kd, n (derivative filter, 1/s; absent = unfiltered), out_min, out_max.
-                Anti-windup: the integral is not advanced while the output is saturated in the error's direction.
+                Anti-windup: while the output with this period's addition to the integral would pass a limit in
+                the error's direction, the integral is not advanced and the output IS that limit (so a loop held
+                against its limit gives the whole of it, not up to one addition less).
                 A SECOND input, when given, is the upper limit FOR THIS PERIOD, in the output's unit (a current cap
                 that falls with speed, a torque the twin allows now): the output is held to
                 out_min .. min(out_max, that input), and the anti-windup sees that limit, so the integral does not
@@ -343,10 +345,8 @@ class Controller:
                     if lo is not None and hi < lo:
                         hi = lo
                 sat_hi, sat_lo = hi is not None and u > hi, lo is not None and u < lo
-                if (sat_hi and e > 0) or (sat_lo and e < 0):
-                    u = p['kp'] * e + p['ki'] * i_ + p['kd'] * dterm       # hold the integral (anti-windup)
-                else:
-                    i_ = i_try
+                if not ((sat_hi and e > 0) or (sat_lo and e < 0)):
+                    i_ = i_try              # else the integral is held (anti-windup) and the output is AT the limit
                 y = hi if hi is not None and u > hi else lo if lo is not None and u < lo else u
                 st.update(i=i_, e=e, d=dterm, saturated=bool(y != u))
             elif k == 'limit':

@@ -378,7 +378,11 @@ Measured on the synthetic card of the motors selftest (20 rev/s command): the de
 
 The machine's current cap falls with speed, and a loop that does not know it is being held back winds up. So a
 `pid` node may take a **second input: the upper limit for this period**, in the output's unit. The output is held to
-`out_min .. min(out_max, that input)` and the anti-windup sees that limit. `out_max` stays the limit that is never
+`out_min .. min(out_max, that input)` and the anti-windup sees that limit. (Since 2026-12-29: while this
+period's addition to the integral would take the output past a limit in the error's direction, the integral is held
+and the output IS the limit; before, it was recomputed from the held integral and could rest up to one addition
+short, so a loop held against its limit gave less than asked. The same change in the float simulator, the integer
+reference, the compiled C, the interpreter and its C; smaller code by about 400 bytes on the ATmega328P.) `out_max` stays the limit that is never
 passed. It is the same in the float reference, the fixed-point model and the generated C (bit for bit).
 On the SRM, the same loop without the cap as an input is 0.181 rad/s from the motors loop instead of 0.035.
 

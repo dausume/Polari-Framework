@@ -392,10 +392,8 @@ class Machine:
                 hi = r['out_max']
                 if r['flags'] & PID_HI_INPUT:
                     hi = max(min(hi, x[1]), r['out_min'])
-                if (u > hi and err > 0) or (u < r['out_min'] and err < 0):
-                    u = pk + self._mul(r['ki_dt'], acc) + dk
-                else:
-                    acc = acc_try
+                if not ((u > hi and err > 0) or (u < r['out_min'] and err < 0)):
+                    acc = acc_try           # else the integral is held and the output is at the limit
                 y = hi if u > hi else r['out_min'] if u < r['out_min'] else u
                 st[a], st[a + 1] = acc & 0xFFFFFFFF, (acc >> 32) & 0xFFFFFFFF
                 st[a + 2], st[a + 3], st[a + 4], st[a + 5] = err, dk, 1, int(y != u)
@@ -776,10 +774,8 @@ static uint8_t ctl_vm_step(ctl_vm_t *vm, const int32_t *in, int32_t *out)
                     if (lim < hi) hi = lim;
                     if (hi < out_min) hi = out_min;
                 }
-                if ((u > (int64_t)hi && err > 0) || (u < (int64_t)out_min && err < 0)) {
-                    u = (int64_t)pk + CTL_VM_MUL(p + 6, acc) + dk;
-                } else {
-                    acc = acc_try;
+                if (!((u > (int64_t)hi && err > 0) || (u < (int64_t)out_min && err < 0))) {
+                    acc = acc_try;      /* else the integral is held and the output is at the limit */
                 }
                 y = (u > (int64_t)hi) ? hi : (u < (int64_t)out_min) ? out_min : (int32_t)u;
                 {
