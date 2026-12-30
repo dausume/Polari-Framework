@@ -14,6 +14,9 @@ push in ... text or images or some combination. And then we can just use configu
                        'relief' (grey = depth)
               pattern  pattern 'stripes' | 'grid' | 'dots', pitch_mm, line_mm, size_mm
               clear    size_mm: that rectangle is flat again (no depth_mm), so that text can stand in a pattern
+              ornament a design of the catalogue (module `ornament`, econ), laid in by ornament(): an image layer that brings its origin along
+            EVERY picture says where it comes from: `origin` {"title", "by", "licence", "proof"} (your own drawing: say so there), or it is refused
+            (Dustin 2026-12-30: only what is open or expired).
             A later layer lies over an earlier one where it has something to say.
   printing  nozzle_mm, layer_mm, side_raise_max_mm (how far a relief may stand out of a SIDE face with nothing under it), thin_share_max
 
@@ -70,7 +73,10 @@ def _text(layer, cell, over=4):
 
 def _image(layer, cell):
     from mathshapes.custom.height_grid import height_grid
-    _need('image layer', layer, ('kind', 'depth_mm', 'at_mm', 'size_mm', 'mode', 'invert'), ('pixels', 'file', 'threshold'))
+    _need('image layer', layer, ('kind', 'depth_mm', 'at_mm', 'size_mm', 'mode', 'invert', 'origin'), ('pixels', 'file', 'threshold'))
+    for o in (layer['origin'] if isinstance(layer['origin'], list) else [layer['origin']]) or [None]:
+        if not isinstance(o, dict) or not all(isinstance(o.get(k), str) and o[k].strip() for k in ('title', 'by', 'licence', 'proof')):
+            raise ValueError('image layer: no origin: state title, by, licence and proof of every picture')
     if ('pixels' in layer) == ('file' in layer) or layer['mode'] not in ('solid', 'relief') or (layer['mode'] == 'solid') != ('threshold' in layer):
         raise ValueError("image layer: pixels or a file; mode 'solid' with a threshold (0..1), or 'relief' without one")
     if 'file' in layer:
@@ -135,6 +141,31 @@ def heights(design, cell_mm):
         g = g[a:c + 1, b:d + 1]
         part = out[r0 + a:r0 + c + 1, c0 + b:c0 + d + 1]
         part[g > 0] = (g * layer['depth_mm'])[g > 0]
+    return out
+
+
+def ornament(pattern, depth_mm, at_mm, size_mm, cell_mm, grey, **asked):
+    """A catalogue design as a layer. grey: the catalogue's function, already given its manager (ornament.custom.designs.grey); what it refuses (no open
+    licence, no proof) is refused here in its words. asked: what else it takes (line_mm, repeat_mm)."""
+    g = grey(pattern, size_mm[0], size_mm[1], cell_mm, **asked)
+    if not g.get('ok'):
+        raise ValueError("ornament '%s': %s" % (pattern, g.get('refusal') or 'refused without a reason'))
+    layer = dict(kind='image', pixels=g['rows'], size_mm=[g['width_mm'], g['height_mm']], at_mm=list(at_mm), depth_mm=depth_mm, mode=g['suits'], invert=False, origin=g['origin'])
+    if g['suits'] == 'solid':
+        layer['threshold'] = 0.5
+    return layer
+
+
+def origins(config):
+    """-> [dict(surface, design, title, by, licence, proof)]: whose work a part carries, to go with its files."""
+    out = []
+    for a in config['assign']:
+        for layer in config['designs'][a['design']]['layers']:
+            if layer.get('kind') == 'image':
+                for o in layer['origin'] if isinstance(layer['origin'], list) else [layer['origin']]:
+                    row = dict(surface=a['surface'], design=a['design'], **{k: o[k] for k in ('title', 'by', 'licence', 'proof')})
+                    if row not in out:
+                        out.append(row)
     return out
 
 

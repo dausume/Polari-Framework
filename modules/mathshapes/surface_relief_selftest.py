@@ -39,12 +39,13 @@ def open_edges(t):
 FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
 text = lambda t, d, at, cap=6.0, align='left': dict(kind='text', text=t, font=FONT, cap_mm=cap, depth_mm=d, at_mm=at, align=align)
 SMILE = [[0, 0, 0, 0, 0, 0], [0, 255, 0, 0, 255, 0], [0, 0, 0, 0, 0, 0], [255, 0, 0, 0, 0, 255], [0, 255, 255, 255, 255, 0], [0, 0, 0, 0, 0, 0]]
+OWN = dict(title='a face of six by six points', by='made in this selftest', licence='own work', proof='the rows of numbers above')
 CFG = dict(
     surfaces=dict(front=dict(origin_mm=[0, -30, 5], u=[0, 1, 0], v=[0, 0, 1], size_mm=[60, 20], raise_max_mm=0.6, sink_max_mm=1.0, faces='side', keep_out_mm=[[0, 0, 60, 2]]),
                   top=dict(origin_mm=[-40, -30, 40], u=[1, 0, 0], v=[0, 1, 0], size_mm=[40, 60], raise_max_mm=2, sink_max_mm=2, faces='up', keep_out_mm=[])),
     designs=dict(label=dict(size_mm=[50, 10], layers=[text('M6 L', 0.4, [25, 2], align='centre')]),
                  badge=dict(size_mm=[30, 30], layers=[dict(kind='pattern', pattern='grid', pitch_mm=4, line_mm=1, size_mm=[30, 30], at_mm=[0, 0], depth_mm=-0.4),
-                                                      dict(kind='image', pixels=SMILE, size_mm=[12, 12], at_mm=[9, 14], mode='solid', threshold=0.5, invert=False, depth_mm=0.8),
+                                                      dict(kind='image', pixels=SMILE, size_mm=[12, 12], at_mm=[9, 14], mode='solid', threshold=0.5, invert=False, depth_mm=0.8, origin=OWN),
                                                       text('OK', 0.6, [15, 4], align='centre')])),
     assign=[dict(surface='front', design='label', at_mm=[5, 5]), dict(surface='top', design='badge', at_mm=[5, 15])],
     printing=dict(nozzle_mm=0.4, layer_mm=0.2, side_raise_max_mm=0.6, thin_share_max=0.03))
@@ -61,7 +62,7 @@ check('PICTURE, PATTERN AND TEXT IN ONE: the picture stands the right way up at 
 dots = dict(size_mm=[20, 10], layers=[dict(kind='pattern', pattern='dots', pitch_mm=2, line_mm=1, size_mm=[20, 10], at_mm=[0, 0], depth_mm=0.4), dict(kind='clear', at_mm=[4, 2], size_mm=[8, 6])])
 q = R.heights(dots, CELL)
 check('A CLEARED FIELD in a pattern is flat, the pattern round it stays', not q[20:80, 40:120].any() and q[:20].any() and q[:, 120:].any(), q.sum())
-grey = dict(size_mm=[10, 5], layers=[dict(kind='image', pixels=[[0, 64, 128, 191, 255]] * 5, size_mm=[10, 5], at_mm=[0, 0], mode='relief', invert=False, depth_mm=2.0)])
+grey = dict(size_mm=[10, 5], layers=[dict(kind='image', pixels=[[0, 64, 128, 191, 255]] * 5, size_mm=[10, 5], at_mm=[0, 0], mode='relief', invert=False, depth_mm=2.0, origin=OWN)])
 g = R.heights(grey, 0.5)
 check('GREY AS DEPTH: a grey ramp becomes a ramp from 0 to 2 mm', abs(g.max() - 2) < 1e-9 and (np.diff(g[2]) >= -1e-9).all() and 0.9 < g[2][10] < 1.1, g[2])
 c = R.check(CFG, CELL)
@@ -100,5 +101,18 @@ check('SEWN IN: a 40 x 60 x 40 mm block takes the label on its front and the bad
       and abs(volume(done) - volume(body) - gain) < 1e-4 * abs(gain) + 1e-3 and abs(done[..., 0].max() - 0.4) < 1e-9 and abs(done[..., 2].max() - 40.8) < 1e-9, (open_edges(done), volume(done) - volume(body), gain))
 short = block(-40, 0, -30, 10, 0, 40)
 check('A SURFACE THAT IS NOT THERE IS REFUSED: on a block whose front ends inside the label', 'not one flat face' in bad(lambda: R.put(short, CFG, CELL)))
+def catalogue(pattern, w, d, cell, **asked):        # stands in for econ's ornament.custom.designs.grey, by the shape agreed on 2026-12-30
+    if pattern != 'open one':
+        return dict(ok=False, refusal='no source with an open licence')
+    return dict(ok=True, width_mm=w, height_mm=d, cell_mm=cell, rows=SMILE, suits='solid', credit='x', origin=[OWN, dict(OWN, title='a second source')])
+
+
+layer = R.ornament('open one', 0.4, [2, 2], [12, 12], CELL, catalogue)
+part = dict(CFG, designs=dict(CFG['designs'], label=dict(size_mm=[50, 14], layers=[layer])), assign=[CFG['assign'][0]])
+nameless = copy.deepcopy(part)
+nameless['designs']['label']['layers'][0]['origin'] = dict(OWN, licence=' ')
+check('NO PICTURE WITHOUT ITS ORIGIN: a catalogue design comes in with both its sources (%s), one the catalogue refuses is refused in its words, and a picture whose licence is not stated is '
+      'refused' % ', '.join(o['title'] for o in R.origins(part)), len(R.origins(part)) == 2 and R.check(part, CELL)['ok'] and 'no source with an open licence' in bad(lambda: R.ornament('other', 0.4, [2, 2], [12, 12], CELL, catalogue))
+      and 'no origin' in bad(lambda: R.check(nameless, CELL)))
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
