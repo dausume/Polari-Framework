@@ -211,14 +211,18 @@ NOT_STATED = dict(
     rest_rule='every torque here is held without end, so nothing makes the unit rest; a short-time rating would')
 
 
-def at_rest(p):
+def at_rest(p, drum=1.0):
     """what the physics says of a planned unit standing still: facts for whoever decides what a drive does when its
     host goes silent, not that decision"""
     eff = p.get('gear_efficiency')
+    asked = next((d['output_torque_nm'] for d in p['duty'] if d.get('output_speed_rad_s') == 0), None)
     runs_back = None if eff is None else eff > 0.5
     return dict(
         host_silent=None, host_silent_why='a safety decision, not made here',
         brake=False, gear_efficiency=eff, runs_back=runs_back,
+        gear_efficiency_driven_back=eff,
+        driven_back_basis='the tooth sliding loss model is the same share of the power whichever side drives: one '
+                          'figure both ways; bearings, seals and churning are not modelled',
         holds_without_power=None if runs_back is None else not runs_back,
         why='a reluctance motor gives no torque without current and the unit has no brake; a gear set runs back '
             'when its efficiency driven forward is above one half (the loss cannot hold the load), so with no '
@@ -230,6 +234,9 @@ def at_rest(p):
             meaning='standing still, the torque the motors are commanded (seen at the joint without loss) lies '
                     'between the load x efficiency (the gears\' loss helps hold, after lowering) and the load / '
                     'efficiency (after raising); tooth sliding loss only, bearings and seals not modelled'),
+        brake_on_motor_shaft_nm=None if eff is None or asked is None else asked / p['units'] / p['reduction'] / drum,
+        brake_meaning='what a brake on a unit\'s motor shaft would have to hold for the task\'s torque at rest, '
+                      'with no help counted from the gears\' loss; no brake is designed',
         heat_holding_at_the_limit_w=p.get('hold_copper_w'),
         heat_meaning='copper loss of all the unit\'s motors holding the most they can at rest, without end')
 
@@ -281,7 +288,7 @@ def joint_drive(p, K, entry, joint, plan_name, arm):
         p['electrical']['most_continuous_input_w'] * p['units'], supply_w_peak=None,
         mass_kg=p['mass_kg'], com_m_json=json.dumps(com),
         box_json=json.dumps(dict(length_mm=p['length_mm'], across_mm=p['across_mm'])),
-        rest_rule_json=json.dumps(at_rest(p)),
+        rest_rule_json=json.dumps(at_rest(p, float(rho))),
         asked_json=json.dumps(dict(duty=p['duty'], least_margin=p['least_margin'], wanted=K['least_margin'],
                                    cords_passing=p.get('cords_passing') or [], peak_asked_seconds=peak.get('seconds'))),
         not_stated_json=json.dumps(why), status='met' if p['met'] else 'not-met',
