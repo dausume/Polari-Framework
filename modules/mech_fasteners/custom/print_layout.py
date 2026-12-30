@@ -57,7 +57,8 @@ def limits(manager, K, plastic, steady, years, warm):
                    grain_counts_more_by=k), None
 
 
-def print_lay(manager=None, points='', faces='', pattern='', steady='', tilt='', plastic='', years='', warmest_c='', rule='', **_):
+def print_lay(manager=None, points='', faces='', pattern='', steady='', tilt='', hours_a_day='', plastic='',
+              years='', warmest_c='', rule='', **_):
     """analysis mech-print-lay"""
     K, why = _rule(manager, rule)
     if why:
@@ -75,7 +76,10 @@ def print_lay(manager=None, points='', faces='', pattern='', steady='', tilt='',
     if pattern and pattern not in L.PATTERNS:
         return dict(ok=False, refusal='no strand pattern %r (%s)' % (pattern, ', '.join(L.PATTERNS)))
     st = _yes(steady, True)
-    T, how, why = limits(manager, K, plastic, st, _f(years) or K['years'], _f(warmest_c) if warmest_c not in (None, '') else K['warmest_c'])
+    day = 24.0 if hours_a_day in (None, '') else _f(hours_a_day)
+    if not 0 < day <= 24:
+        return dict(ok=False, refusal='hours_a_day is between 0 and 24, not %g' % day)
+    T, how, why = limits(manager, K, plastic, st, (_f(years) or K['years']) * day / 24.0, _f(warmest_c) if warmest_c not in (None, '') else K['warmest_c'])
     if why:
         return dict(ok=False, refusal=why)
     S = [L.signs(q) for q in Q]
@@ -84,7 +88,8 @@ def print_lay(manager=None, points='', faces='', pattern='', steady='', tilt='',
 
     def judged(up, pat):
         u, k, per, a = L.best_strands(S, up, pat, T)
-        return dict(pattern=pat, strands_deg=a, used=u * m, holds=u * m <= 1.0, worst=names[k], points={n: p * m for n, p in zip(names, per)})
+        return dict(pattern=pat, strands_deg=a, used=u * m, holds=u * m <= 1.0, has_room=u * m <= K['use_at_most'],
+                    more_load_it_takes=1.0 / (u * m) if u else None, worst=names[k], points={n: p * m for n, p in zip(names, per)})
     pats = [pattern] if pattern else list(L.PATTERNS)
     out = []
     for f in dict.fromkeys(x[1] for x in (A or sorted(FACES))):                    # up and down are the same grain
@@ -99,7 +104,7 @@ def print_lay(manager=None, points='', faces='', pattern='', steady='', tilt='',
         free = dict(pattern=p, build_direction=[round(x, 3) for x in up], used=u * m, best_face_used=flat,
                     gain=None if not flat else flat / (u * m) if u else None,
                     what='the best of all tilts in steps of 15 degrees; a tilted part stands on supports')
-    return dict(ok=True, best=out[0], worst=out[-1], ways=out, tilted=free, strengths_mpa=T, how=how, rule=K['name'],
+    return dict(ok=True, use_at_most=K['use_at_most'], best=out[0], worst=out[-1], ways=out, tilted=free, strengths_mpa=T, how=how, rule=K['name'],
                 basis='MODEL: the Hill rule on the stresses given; used = share of the strength x the margin (1 = all of it). Held '
                       'against bars pulled at seven angles in two planes: 3 % off on average, 7 % at most',
                 not_modelled=['stresses not given, and peaks at corners', 'which way needs supports (say which faces it can lie on)',
@@ -107,18 +112,22 @@ def print_lay(manager=None, points='', faces='', pattern='', steady='', tilt='',
                               'steady pressing: taken as pulling'])
 
 
-def print_strategies(manager=None, acts_on='', plain_printer='', patent_free='', **_):
-    """analysis mech-print-strategies"""
-    out = []
+def print_strategies(manager=None, acts_on='', plain_printer='', **_):
+    """analysis mech-print-strategies. Dustin 2026-12-30: "we do not want to use any that are patented", "only open source or expired".
+    """
+    out, shut = [], []
     for r in _rows(manager, 'MechPrintStrategy'):
         g = _j(_g(r, 'gain_json'))
-        if (acts_on and _g(r, 'acts_on') not in (acts_on, 'any')) or (_yes(plain_printer, False) and _g(r, 'plain_printer') != 'yes') or (
-                _yes(patent_free, False) and _g(r, 'patent')):
+        if (acts_on and _g(r, 'acts_on') not in (acts_on, 'any')) or (_yes(plain_printer, False) and _g(r, 'plain_printer') != 'yes'):
+            continue
+        if _g(r, 'patent'):
+            shut.append(dict(strategy=_g(r, 'name'), what=_g(r, 'display_name'), patent=_g(r, 'patent')))
             continue
         out.append(dict(strategy=_g(r, 'name'), what=_g(r, 'display_name'), change=g.get('change'), test=g.get('test'), costs=_g(r, 'costs'),
-                        plain_printer=_g(r, 'plain_printer'), patent=_g(r, 'patent'), advice=_g(r, 'advice'), source=_g(r, 'source')))
+                        plain_printer=_g(r, 'plain_printer'), advice=_g(r, 'advice'), source=_g(r, 'source')))
     out.sort(key=lambda r: ('use try avoid'.split().index(r['advice'].split(':')[0].split()[0]), -(r['change'] or 0.0)))
-    return dict(ok=True, strategies=out, basis='each gain as its own paper measured it, on its own plastic and printer: gains do not add up or carry '
+    return dict(ok=True, strategies=out, not_used_patented=shut, patents='looked up for offset walls and plugs through layers only; the '
+                'others are ordinary slicer and laying choices, for which no search was made', basis='each gain as its own paper measured it, on its own plastic and printer: gains do not add up or carry '
                                                'over; a test bar of the filament at hand settles it')
 
 

@@ -355,6 +355,10 @@ fw = {(w_['build'], w_['pattern']): w_ for w_ in ft['ways']}
 check('a foot pulled along x at 1.29 MPa for years: strands along x carry it (1.29 x 2 / 2.81 = 0.92 used), the slicer\'s crossed 45 '
       'degrees do not, standing on its end is worst', near(fw['z', 'along']['used'], 1.29 * 2 / 2.8055, 1e-3) and fw['z', 'along']['strands_deg'] == 0.0
       and not fw['z', 'crossed']['holds'] and ft['worst']['build'] == 'x', {k: w_['used'] for k, w_ in fw.items()})
+f1 = PL.print_lay(M, points=json.dumps([dict(point='bottom', xx=1.29)]), tilt='no', hours_a_day=1)['best']
+check('room: 0.92 of the allowance holds but leaves too little; the same load on for one hour a day is 24 to the power 1 / 3.77 = 2.32 times '
+      'easier and has room', fw['z', 'along']['holds'] and not fw['z', 'along']['has_room'] and f1['has_room']
+      and near(f1['used'], fw['z', 'along']['used'] / 24 ** (1 / 3.7746), 1e-3), f1)
 nu = PL.printed_nut(M, d_mm=8)
 th_ = LA.threaded_hole(PS.thread_dims(8.0, 1.25, 0.0), 10.0, 16.0, TT, 'along')
 hoop_ = math.tan(math.pi / 6) / (math.pi * 7.1881 * 10) * (64 + 16) / (64 - 16)
@@ -411,9 +415,10 @@ check('every analysis (%d) resolves and takes the inputs it lists' % len(S.SEED_
     set(json.loads(a_['params_json'])) <= set(inspect.signature(_call(a_['callable_ref'])).parameters)
     | (set(F._SAY) | {'material_ref', 'material_condition'} if a_['name'] == 'mech-bit-holder-check' else set())
     for a_ in S.SEED_ANALYSES) and len(S.SEED_ANALYSES) == len(S.SEED_SOLUTIONS) == 14)
-ps_ = PL.print_strategies(M, plain_printer='yes', patent_free='yes')['strategies']
-check('strategies: the ones to use come first, none that a patent is given as standing on when asked so, every one with its source',
-      ps_[0]['advice'].startswith('use') and ps_[-1]['advice'].startswith('avoid') and not any(x_['patent'] for x_ in ps_)
-      and all(x_['source'] for x_ in ps_) and len(ps_) == 9, [x_['strategy'] for x_ in ps_])
+pr_ = PL.print_strategies(M)
+ps_ = pr_['strategies']
+check('strategies: the ones to use come first, every one with its source; what a patent may stand on is never offered, only named',
+      ps_[0]['advice'].startswith('use') and ps_[-1]['advice'].startswith('avoid') and all(x_['source'] for x_ in ps_) and len(ps_) == 9
+      and {x_['strategy'] for x_ in pr_['not_used_patented']} == {'mps-brick-layers', 'mps-stitching'}, [x_['strategy'] for x_ in ps_])
 print('%d/%d checks passed' % (_n - _bad, _n))
 sys.exit(1 if _bad else 0)

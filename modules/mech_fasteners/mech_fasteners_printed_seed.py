@@ -100,6 +100,9 @@ SEED_RULES = [dict(
                                  'as printed flanks are rough and the first turns are poor'),
         'margin_short': _knob(2.0, 'margin on breaking loads and torques', 'KNOB, PROVISIONAL'),
         'margin_long': _knob(2.0, 'margin on the stress carried for years', 'KNOB, PROVISIONAL: the law is stretched far past its tests'),
+        'use_at_most': _knob(0.75, 'share of the allowance a part may use where life matters: the rest is room, on top of the margin',
+                             'Dustin 2026-12-30: "Give extra room to ensure longevity and to account for other situations". KNOB: a third more '
+                             'load than planned before the margin is touched'),
         'years': _knob(10.0, 'how long is long', 'KNOB: the life wanted of the furniture'),
         'warmest_c': _knob(30.0, 'the warmest the steady load is judged for', 'the temperature of the only tests to breaking: ' + MOLINA),
         'grain_steady': _knob(dict(along_h=52.84, at_45_h=5.57, stress_mpa=20.0), 'time to break under the same steady stress with '
@@ -182,12 +185,12 @@ SEED_STRATEGIES = [
          'try', _DESK),
     _way('stitching', 'Plugs of plastic across the layers', 'Short channels left through several layers and filled by the nozzle.', 'across '
          'layers', _g(6.77, 24.65, 'bars pulled standing, against 60 % infill'), '14 % more time; 6 % weaker along the strands; not in thin '
-         'walls', 'with scripts', 'try later: against part infill, not against solid', 'J. Manuf. Mater. Process. 2025, 9, 97, CC BY',
+         'walls', 'with scripts', 'not used: a patent on it may be in force', 'J. Manuf. Mater. Process. 2025, 9, 97, CC BY',
          patent='a 2018 application (US 2018/0311891) is given as abandoned; US 10,471,702 on filling gaps under a sealed nozzle as in force to '
                 '2037: check first'),
     _way('brick-layers', 'Walls offset by half a layer, like bricks', 'Every other wall printed half a layer higher.', 'across layers',
          dict(from_mpa=18.25, to_mpa=22.28, change=0.221, test='0.28 mm layers; at 0.16 mm layers no gain (-1 %)'), 'post-processing scripts',
-         'with scripts', 'avoid: patents are given as in force, and the gain vanished with thin layers', 'J. Manuf. Mater. Process. 2024, 8, 295, '
+         'with scripts', 'not used: patented', 'J. Manuf. Mater. Process. 2024, 8, 295, '
          'CC BY', patent='US 11,813,789 and US 11,331,848, given as in force to 2040'),
     _way('tilt-45', 'Tilting the part 45 degrees on the bed', 'The part stands on supports at 45 degrees.', 'across layers',
          _g(49.5, 36.3, 'pull at 45 degrees to the layers against along them'), 'supports, time', 'yes', 'avoid as a cure: it only trades; under '
@@ -217,6 +220,7 @@ ANALYSES = [
     ('mech-print-lay', 'print_layout:print_lay', {
         'points': 'JSON [{point, xx, yy, zz, xy, yz, zx, signed: true if the shears\' signs are known}] MPa, pull positive, in the '
                   'part\'s own frame', 'faces': 'faces it can lie on: +x -x +y -y +z -z, comma between (blank = all)',
+        'hours_a_day': 'how long a day the load is on (blank = all day and night)',
         'pattern': 'along | crossed | outline (blank = all three)', 'steady': 'yes (default): the load stays for years | no',
         'tilt': 'yes (default): also try every tilt', 'plastic': 'MechPrintedPlastic', 'years': '', 'warmest_c': '',
         'rule': 'MechPrintedScrewRule'},
@@ -245,5 +249,6 @@ ANALYSES = [
      'plastic their holes remove counted.'),
     ('mech-print-strategies', 'print_layout:print_strategies', {
         'acts_on': 'across layers | along strands | round holes (blank = all)', 'plain_printer': 'yes: only what an ordinary printer does',
-        'patent_free': 'yes: leave out what a patent is given as standing on'},
-     'Ways of using or getting round the grain of a print, by the gain somebody measured, with cost, equipment, patents and advice.')]
+        },
+     'Ways of using or getting round the grain of a print, by the gain somebody measured, with cost, equipment and advice. Anything a '
+     'patent may stand on is kept out and only named, with its patent: open or expired only.')]

@@ -52,6 +52,10 @@ In `mech_axis_specs`: `mas-coupling-seat` takes a condition for balls and pins a
   part, push two pegs in, then tighten the nut. What the axis is worth, how exactly it is set, what the pegs hold; and what happens
   where only the screw can be turned. `mech-grain-stitch`: lying screws across a part's weak layers.
 
+`MechPrintStrategy` / `mech-print-strategies`: ways of using or getting round the grain. **Open or expired only** (Dustin 2026-12-30):
+what a patent may stand on (offset walls, plugs through layers) is named with its patent and never offered.
+A part should use at most 0.75 of its allowance (`use_at_most`), on top of the margin of 2: `has_room`.
+
 The rule for the grain (Hill 1948) is 2.4 % off on average over 28 measured bars at seven angles (7 % too high at worst). The screw model
 stays under the one open test of printed bolts (M12) both ways. **Steady load is the weak point**: one source, one piece per stress,
 longest 723 h, stretched 121 times to reach 10 years; none above 30 C, none across the layers.
