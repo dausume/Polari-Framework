@@ -366,69 +366,76 @@ if os.environ.get('TOOL_TASK_REPORT'):
                                 task={k: [round(T['joints'][j][k], 3) for j in JOINTS] for k in ('moving_s', 'holding_s', 'peak_speed_rad_s', 'rms_torque_nm', 'peak_torque_nm')},
                                 rack_to_dock={k: [round(mv['joints'][j][k], 3) for j in JOINTS] for k in ('peak_speed_rad_s', 'peak_speed_after_s', 'rms_torque_nm', 'peak_torque_nm', 'moved_rad')},
                                 rack_to_dock_seconds=round(mv['seconds'], 3), spindle={k: round(v, 3) for k, v in T['spindle'].items()}))
-    # the long reach: two sample poses where the first joint turns a large inertia and does most of the travel
-    def j1_inertia(q):
+    # the long reach: two sample poses where one joint turns a large inertia and does most of the travel
+    def inertia_about(q, k):
         d = mujoco.MjData(probe.m)
         d.qpos[:] = probe.m.qpos0
         for j, v in zip(JOINTS, q):
             d.qpos[probe.qadr[j]] = v
         mujoco.mj_forward(probe.m, d)
         e, res = np.zeros(probe.m.nv), np.zeros(probe.m.nv)
-        e[probe.arm.dadr[0]] = 1.0
+        e[probe.arm.dadr[k]] = 1.0
         mujoco.mj_mulM(probe.m, d, res, e)
-        return float(res[probe.arm.dadr[0]])
-    J1 = [j1_inertia(q) for q in SET['poses']]
-    heavy = [i for i, v in enumerate(J1) if v >= 0.7 * max(J1)]
-    score = lambda a, b: abs(SET['poses'][a][0] - SET['poses'][b][0]) - sum(abs(x - y) for x, y in zip(SET['poses'][a][1:], SET['poses'][b][1:]))
+        return float(res[probe.arm.dadr[k]])
     at_rest = arm_samples._own_pairs(probe.arm, probe.m.qpos0[probe.arm.qadr])
 
     def free(a, b, n=60):               # no body of the model touches another anywhere along the straight line in joint space
         qa, qb = np.array(SET['poses'][a]), np.array(SET['poses'][b])
         return all(not (arm_samples._own_pairs(probe.arm, qa + (qb - qa) * k / n) - at_rest) for k in range(n + 1))
-    pairs = sorted(((a, b) for a in heavy for b in heavy if a < b), key=lambda ab: -score(*ab))
-    tried = 0
-    for ia, ib in pairs:
-        tried += 1
-        if free(ia, ib):
-            break
-    else:
-        raise SystemExit('no pair of heavy sample poses has a free straight line between them')
-    LP = dict(a=dict(zip(JOINTS, SET['poses'][ia])), b=dict(zip(JOINTS, SET['poses'][ib])))
-    long_ = dict(poses={k: [round(v, 4) for v in q_of(p)] for k, p in LP.items()}, j1_inertia_kg_m2=[round(J1[ia], 4), round(J1[ib], 4)],
-                 j1_inertia_max_kg_m2=round(max(J1), 4), candidates=len(heavy), pairs_tried=tried, tcp_path_m=round(tcp_length(LP['a'], LP['b']), 4),
-                 hold_nm={k: [round(float(v), 3) for v in probe.arm.holding_torque(q_of(p), 1.0, loads)] for k, p in LP.items()}, runs=[])
-    for move_s in (1.5, 3.0, 6.0):
-        ts, sim = scene(3, None)
-        sim.payload_kg = 1.0
-        ts.changer.seated['rack'] = None            # the driver is on the arm for this run: its weight rides, no station is used
-        ts.changer.on_arm = 'driver'
-        ts._tell()
-        for j_ in JOINTS:
-            sim.d.qpos[sim.qadr[j_]] = LP['a'][j_]
-        mujoco.mj_forward(sim.m, sim.d)
-        ts.arm.command(LP['a'])
-        ts.run(1.0)
-        base = int(sim.d.ncon)
-        touched = [0]
-        pairs_seen = set()
-        orig = sim.step
-        def stp(orig=orig, sim=sim, touched=touched, base=base, pairs_seen=pairs_seen):
-            orig()
-            touched[0] = max(touched[0], int(sim.d.ncon) - base)
-            for i_ in range(sim.d.ncon):
-                c_ = sim.d.contact[i_]
-                pairs_seen.add(tuple(sorted((mujoco.mj_id2name(sim.m, mujoco.mjtObj.mjOBJ_BODY, sim.m.geom_bodyid[c_.geom1]) or 'world',
-                                             mujoco.mj_id2name(sim.m, mujoco.mjtObj.mjOBJ_BODY, sim.m.geom_bodyid[c_.geom2]) or 'world'))))
-        ts.arm._step = stp
-        T = TT.run(ts, [('move', 'b', move_s, 'smooth'), ('move', 'a', move_s, 'smooth')], LP, {}, moving_rad_s=0.01, settle_s=3.0, settled_rad=0.003,
-                   work_timeout_s=5.0)
-        mv = T['steps'][0]
-        long_['runs'].append(dict(move_s=move_s, settled=[r['settled'] for r in T['steps']], seconds=[round(r['seconds'], 3) for r in T['steps']],
-                                  carried_kg=ts.carried_kg(), new_contacts=touched[0], off_rad=[r['off_rad'] for r in T['steps']],
-                                  touching=sorted('%s / %s' % p_ for p_ in pairs_seen - at_rest),
-                                  a_to_b={k: [round(mv['joints'][j][k], 3) for j in JOINTS] for k in ('peak_speed_rad_s', 'peak_speed_after_s', 'rms_torque_nm', 'peak_torque_nm', 'moved_rad')},
-                                  both={k: [round(T['joints'][j][k], 3) for j in JOINTS] for k in ('moving_s', 'holding_s', 'rms_torque_nm', 'peak_torque_nm')}))
-    rep['long_reach'] = long_
+
+    def long_reach(k, by='inertia'):
+        # by 'inertia': among the poses where joint k turns a large inertia; by 'weight': where weight loads it most
+        J1 = [inertia_about(q, k) for q in SET['poses']]
+        W_ = [abs(t[k]) for t in SET['torques']]
+        heavy = [i for i, v in enumerate(J1) if v >= 0.7 * max(J1)] if by == 'inertia' else [i for i, v in enumerate(W_) if v >= 0.7 * max(W_)]
+        score = lambda a, b: 2 * abs(SET['poses'][a][k] - SET['poses'][b][k]) - sum(abs(x - y) for x, y in zip(SET['poses'][a], SET['poses'][b]))
+        pairs = sorted(((a, b) for a in heavy for b in heavy if a < b), key=lambda ab: -score(*ab))
+        tried = 0
+        for ia, ib in pairs:
+            tried += 1
+            if free(ia, ib):
+                break
+        else:
+            return 'no pair of heavy sample poses has a free straight line between them'
+        LP = dict(a=dict(zip(JOINTS, SET['poses'][ia])), b=dict(zip(JOINTS, SET['poses'][ib])))
+        long_ = dict(poses={k: [round(v, 4) for v in q_of(p)] for k, p in LP.items()}, joint=k + 1, chosen_by=by, inertia_kg_m2=[round(J1[ia], 4), round(J1[ib], 4)],
+                     inertia_max_kg_m2=round(max(J1), 4), candidates=len(heavy), pairs_tried=tried, tcp_path_m=round(tcp_length(LP['a'], LP['b']), 4),
+                     hold_nm={k: [round(float(v), 3) for v in probe.arm.holding_torque(q_of(p), 1.0, loads)] for k, p in LP.items()}, runs=[])
+        for move_s in (1.5, 3.0, 6.0):
+            ts, sim = scene(3, None)
+            sim.payload_kg = 1.0
+            ts.changer.seated['rack'] = None            # the driver is on the arm for this run: its weight rides, no station is used
+            ts.changer.on_arm = 'driver'
+            ts._tell()
+            for j_ in JOINTS:
+                sim.d.qpos[sim.qadr[j_]] = LP['a'][j_]
+            mujoco.mj_forward(sim.m, sim.d)
+            ts.arm.command(LP['a'])
+            ts.run(1.0)
+            base = int(sim.d.ncon)
+            touched = [0]
+            pairs_seen = set()
+            orig = sim.step
+            def stp(orig=orig, sim=sim, touched=touched, base=base, pairs_seen=pairs_seen):
+                orig()
+                touched[0] = max(touched[0], int(sim.d.ncon) - base)
+                for i_ in range(sim.d.ncon):
+                    c_ = sim.d.contact[i_]
+                    pairs_seen.add(tuple(sorted((mujoco.mj_id2name(sim.m, mujoco.mjtObj.mjOBJ_BODY, sim.m.geom_bodyid[c_.geom1]) or 'world',
+                                                 mujoco.mj_id2name(sim.m, mujoco.mjtObj.mjOBJ_BODY, sim.m.geom_bodyid[c_.geom2]) or 'world'))))
+            ts.arm._step = stp
+            T = TT.run(ts, [('move', 'b', move_s, 'smooth'), ('move', 'a', move_s, 'smooth')], LP, {}, moving_rad_s=0.01, settle_s=3.0, settled_rad=0.003,
+                       work_timeout_s=5.0)
+            mv = T['steps'][0]
+            long_['runs'].append(dict(move_s=move_s, settled=[r['settled'] for r in T['steps']], seconds=[round(r['seconds'], 3) for r in T['steps']],
+                                      carried_kg=ts.carried_kg(), new_contacts=touched[0], off_rad=[r['off_rad'] for r in T['steps']],
+                                      touching=sorted('%s / %s' % p_ for p_ in pairs_seen - at_rest),
+                                      a_to_b={k: [round(mv['joints'][j][k], 3) for j in JOINTS] for k in ('peak_speed_rad_s', 'peak_speed_after_s', 'rms_torque_nm', 'peak_torque_nm', 'moved_rad')},
+                                      both={k: [round(T['joints'][j][k], 3) for j in JOINTS] for k in ('moving_s', 'holding_s', 'rms_torque_nm', 'peak_torque_nm')}))
+        return long_
+    rep['long_reach'] = long_reach(0)
+    rep['long_reach_joint2'] = long_reach(1)
+    rep['long_reach_joint2_loaded'] = long_reach(1, 'weight')
     # a wire lay, as a STAND-IN until a jig or an assembly is named: the tool point once round a 40 mm square post at
     # 10 mm from its faces (a 60 mm square, in the plane across the tool axis), then 0.3 m straight
     lay = None
