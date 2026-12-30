@@ -170,8 +170,16 @@ is refused. After a power cut the programs are still in their slots and the boar
 
     cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.tool_dock_board_selftest
 
-Not done: the dock's board is not yet a loop of a `ToolScene` (one board behind several heads' spindles), and the
-dock project was not built for the chip (its C is the spindle board's; only the compiled-in design differs).
+In a `ToolScene` every head of the dock gets its own view of the one board (`DockBoard.loop_for(head)`). The board
+does not sense which head sits in its dock: the host knows it from the changer, and turning a head's spindle on is
+what tells the board (the head docked before is left, this one's program run from its slot). Those exchanges take
+board time that is not on the world's clock. A stopped board's time now passes in the scene (`idle`), so the "off"
+still on its line reaches it; and a start the loop refuses leaves the loop off.
+
+On the chip (`tool_dock_board_avr_selftest`, board engines image): the dock project builds for the ATmega328P
+(25,656 bytes of flash, 1,482 of RAM); with no head docked and nothing kept the board itself refuses a speed and
+answers "empty" for a slot, as the model does; after a restart it is off. Keeping and running a program from a slot
+on the chip is controlspace's proof (same C).
 
 ### Wire routes (rm-wire-1)
 

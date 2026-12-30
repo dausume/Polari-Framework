@@ -226,6 +226,11 @@ class BoardSpindle:
         """The board's latest report (None until one came)."""
         return self.host.state
 
+    def idle(self, t, measurement):
+        """The world is at time t and this spindle is not the one running: the board's time passes all the same (a
+        command still on the line reaches it, its reports come). -> what the board drives now, N m at the bit."""
+        return self.advance(t, measurement)
+
 
 # ---------------------------------------------------------------- rm-head-10: one board at a dock, a program per head
 
@@ -346,6 +351,13 @@ class DockBoard(BoardSpindle):
         head, self.docked = self.docked, None
         return dict(head=head)
 
+    def loop_for(self, head):
+        """This board as the spindle loop of ONE head in a ToolScene (`spindles[head]['loop']`), every head of the dock
+        getting its own view of the same board."""
+        if head not in self.by_head:
+            raise ValueError("dock '%s' keeps no program for head '%s' (it has: %s)" % (self.b['dock'], head, ', '.join(sorted(self.by_head))))
+        return HeadAtDock(self, head)
+
     def command(self, setpoint=None, enable=None):
         if self.docked is None:
             return "no head is docked at '%s': there is no spindle to command" % self.b['dock']
@@ -357,3 +369,46 @@ class DockBoard(BoardSpindle):
         finally:
             self.queue = False
         return 'applied'
+
+
+class HeadAtDock:
+    """One head's view of a DockBoard, with the `command` / `advance` / `idle` a ToolScene calls.
+
+    The board does not sense which head sits in its dock: the HOST knows it (from the changer) and tells the board,
+    here when that head's spindle is turned on: the head docked before is taken off the board (its loop must be
+    off) and this one's program run from its slot. Those exchanges take board time that is not on the world's
+    clock (as prepare()'s): `board_ticks` is how many each docking took.
+    Turning off, or a speed, for a head that is not the docked one is refused: it would act on another head's program."""
+
+    def __init__(self, board, head):
+        self.board, self.head, self.board_ticks = board, head, []
+
+    def command(self, setpoint=None, enable=None):
+        b = self.board
+        if b.docked != self.head:
+            if enable is not True:
+                return "head '%s' is not the one docked at '%s' (%s)" % (self.head, b.b['dock'], "'%s' is" % b.docked if b.docked else 'none is')
+            t0 = b.setup_ticks
+            try:
+                if b.docked is not None:
+                    b.undock()
+                b.dock(self.head)
+            except ValueError as exc:
+                return str(exc)
+            self.board_ticks.append(b.setup_ticks - t0)
+        return b.command(setpoint=setpoint, enable=enable)
+
+    def _mine(self):
+        b = self.board
+        return b.docked == self.head or (b.docked is None and self.head == min(b.by_head))
+
+    def advance(self, t, measurement):
+        return self.board.advance(t, measurement) if self.board.docked == self.head else 0.0
+
+    def idle(self, t, measurement):
+        """The board's time passes once per world step, whichever head asks: the docked head's view moves it (with
+        no head docked, the first by name)."""
+        return self.board.advance(t, measurement) if self._mine() else 0.0
+
+    def report(self):
+        return self.board.report()

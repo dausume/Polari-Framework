@@ -43,7 +43,7 @@ class ToolScene:
         station_pose: {station name: {joint: rad}}, the arm's pose with the coupling's face at that station.
         pose_tol_rad: how close every joint must be to that pose for the arm to count as there.
         set_carried(loads): tells the world what now rides on the coupling's link (tool_heads.carried()['loads']).
-        spindles: {head name: dict(loop=TimedLoop, read=fn() -> rad/s, drive=fn(N m at the bit),
+        spindles: {head name: dict(loop=TimedLoop (or a board: tool_spindle_board), read=fn() -> rad/s, drive=fn(N m at the bit),
                                    reaction=fn(taken_by, N m))} for every head that has an engine; reaction's
                    taken_by is 'arm', a station's name, or None when the spindle is stopped."""
         self.arm, self.changer, self.units = arm_scene, changer, units
@@ -184,6 +184,7 @@ class ToolScene:
         b = lp.command(setpoint=speed_rad_s)
         if 'applied' != a or 'applied' != b:
             self.changer.stop()
+            lp.command(enable=False)             # the loop is not left on with nothing asked of it
             self.limit = 0.0
             return 'refused by the spindle\'s loop (enable %s, setpoint %s): stopped' % (a, b)
         return 'applied'
@@ -240,6 +241,9 @@ class ToolScene:
             self._out = max(-self.limit, min(self.limit, out))
             sp['drive'](self._out)
             sp['reaction'](self.changer.torque_taken_by(), self._out)
+        for k, sp in self.spindles.items():         # a board's time passes while its spindle is stopped: the 'off' still on its
+            if k != h and hasattr(sp['loop'], 'idle'):      # line reaches it. The scene cut the drive at the stop; the board follows.
+                sp['loop'].idle(self.arm.now(), sp['read']())
         self.arm.step()
 
     def run(self, until, each=None):

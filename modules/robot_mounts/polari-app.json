@@ -63,7 +63,8 @@
    "tool_spindle_board_selftest",
    "tool_dock_board_selftest",
    "wire_route_selftest",
-   "tool_spindle_board_avr_selftest"
+   "tool_spindle_board_avr_selftest",
+   "tool_dock_board_avr_selftest"
   ],
   "custom": [
    "custom/arm_controllers",
