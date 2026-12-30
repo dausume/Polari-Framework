@@ -71,6 +71,37 @@ def torque_at_rest(fmap, nr, i, n_angles=121):
     return ths, one, two, helping
 
 
+def gang_hold(holds, stagger):
+    """several motors on one shaft held at rest. holds: one hold() answer per motor, in shaft order.
+    stagger 'alike': every rotor at the same angle, so their weakest angles coincide and the worsts add.
+    stagger 'spread': the rotors set evenly over one stroke (stroke / count apart), so where one is weak another is
+    not: the gang's worst is the least of the SUM of their torque-by-angle curves. Each motor commutates on its own
+    angle (one driver each), so spreading costs the running motor nothing in this model.
+    -> (worst N m, mean N m, basis) | (None, None, why)"""
+    if stagger == 'alike':
+        return (sum(h['hold_torque_worst_nm'] for h in holds), sum(h['hold_torque_mean_nm'] for h in holds),
+                'rotors set alike on the shaft: their weakest angles coincide')
+    if stagger != 'spread':
+        return None, None, 'rotor stagger %r is not alike or spread' % stagger
+    if any(not h.get('torque_by_angle') for h in holds):
+        return None, None, 'a motor\'s answer at rest holds no torque-by-angle curve: the rotors cannot be spread'
+    n, stroke = len(holds), holds[0]['stroke_deg']
+    grid = [stroke * i / 360.0 for i in range(360)]
+
+    def at(h, a):
+        A_, T_ = h['torque_by_angle']['angle_deg'], h['torque_by_angle']['torque_nm']
+        span = A_[-1] - A_[0]
+        a = A_[0] + (a - A_[0]) % span
+        j = max(i for i in range(len(A_)) if A_[i] <= a + 1e-12)
+        if j >= len(A_) - 1:
+            return T_[-1]
+        f = (a - A_[j]) / (A_[j + 1] - A_[j])
+        return T_[j] + f * (T_[j + 1] - T_[j])
+    total = [sum(at(h, a + k * stroke / n) for k, h in enumerate(holds)) for a in grid]
+    return min(total), sum(total) / len(total), ('rotors spread evenly over one stroke (%.4g deg apart): the least '
+                                                 'of the summed torque-by-angle curves' % (stroke / n))
+
+
 def hold(manager=None, motor_design='', bus_v='', patch=None, phases_on=1, **_):
     """the torque one motor of the design holds at rest without end -> dict"""
     from motors.custom import campaign_srm as C, srm_drive_sim as D
@@ -127,6 +158,11 @@ def hold(manager=None, motor_design='', bus_v='', patch=None, phases_on=1, **_):
                 hold_torque_worst_nm=series[k], worst_angle_deg=math.degrees(ths[k]),
                 hold_torque_mean_nm=sum(series) / len(series), hold_torque_best_nm=max(series),
                 phases_helping_at_worst=helping[k], rotor_teeth=g['nr'],
+                stroke_deg=360.0 / (g['nr'] * M_PHASES),
+                torque_by_angle=dict(angle_deg=[round(math.degrees(t), 4) for t in ths],
+                                     torque_nm=[round(x, 6) for x in series],
+                                     meaning='what is held at each rotor angle over one rotor tooth pitch, at the '
+                                             'current above'),
                 basis='SIMULATED: the design\'s flux map at rest, direct current in %d phase(s), hot spot by '
                       'campaign_srm.hot_spot with the loss in those coils only' % n_on,
                 not_modelled=['stepping between phases to spread the heat', 'heat from a heated coil to its cold '

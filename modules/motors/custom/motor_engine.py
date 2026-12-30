@@ -87,6 +87,62 @@ def open_motor(manager, design, conditions, patch=None, detail='card', winding=N
     return res, ask, None
 
 
+def open_kept(manager, kept, design, conditions, patch):
+    """a motor run that was simulated before and kept (a MechanicalMotorCandidate row's name, or the same values as
+    a dict), answered without running the model again. It stands for THIS question only if it was made for the same
+    design, supply and design changes: anything else is refused, not bent to fit.
+    -> (result, ask, None) | (None, None, why)"""
+    from motors.custom import spm_radial as S
+    from motors.custom.motor_engine_card import _interp, _reach
+    if isinstance(kept, str):
+        row = S.named(manager, 'MechanicalMotorCandidate', kept)
+        if row is None:
+            return None, None, 'no MechanicalMotorCandidate %r' % kept
+        res = dict(model=row['model_ref'], status=row['status'], design=row['design_ref'], topology=row['topology'],
+                   detail=row['detail'], rotor_inertia_kg_m2=row['rotor_inertia_kg_m2'], basis=row['basis'],
+                   **{k: S._j(row[k + '_json']) for k in ('patch', 'conditions', 'dims', 'masses', 'materials',
+                                                         'winding', 'limits', 'curve', 'gaps')})
+        name = kept
+    else:
+        res, name = json.loads(json.dumps(kept)), kept.get('kept_as') or 'a run given with the question'
+    bad = [f for f in FIELDS if f not in res]
+    if bad:
+        return None, None, 'kept run %s leaves out %s' % (name, sorted(bad))
+    if res['design'] != design:
+        return None, None, 'kept run %s is of %s, not %s' % (name, res['design'], design)
+    if conditions.get('bus_v') and res['conditions'].get('bus_v') != conditions['bus_v']:
+        return None, None, 'kept run %s was made at %s V, not %s V' % (name, res['conditions'].get('bus_v'),
+                                                                     conditions['bus_v'])
+    if (res.get('patch') or {}) != (patch or {}):
+        return None, None, 'kept run %s was made with design changes %s, not %s' % (
+            name, json.dumps(res.get('patch') or {}, sort_keys=True), json.dumps(patch or {}, sort_keys=True))
+    hold = res['limits'].get('hold') if isinstance(res['limits'].get('hold'), dict) else res.get('hold')
+    if hold:
+        res['hold'] = hold
+    pts = res['curve']
+    curve = [(p['speed_rad_s'], p['continuous_torque_nm']) for p in pts]
+    res['basis'] = '%s; KEPT RUN %s, not simulated again' % (res['basis'], name)
+
+    def ask(torque, w):
+        if w == 0:
+            cont = (hold or {}).get('hold_torque_worst_nm')
+            within = None if torque is None or cont is None else torque <= cont * (1 + 1e-9)
+            return dict(torque_nm=torque, speed_rad_s=0.0, current_a_peak=hold.get('current_a') if within else None,
+                        driver_ok=True if within else None, speed_reachable_rad_s=0.0 if within else None,
+                        heat_limited_torque_nm=cont, heat_note='held at rest, from the kept run' if cont is not None
+                        else 'the kept run holds no answer at rest')
+        inside = w is not None and curve[0][0] * (1 - 1e-9) <= w <= curve[-1][0] * (1 + 1e-9)
+        cont = _interp(curve, w) if inside else None
+        within = None if torque is None or cont is None else torque <= cont * (1 + 1e-9)
+        near = min(pts, key=lambda p: abs(p['speed_rad_s'] - (w or 0.0)))
+        return dict(torque_nm=torque, speed_rad_s=w, current_a_peak=near.get('current_a_peak') if within else None,
+                    driver_ok=True if within else None,
+                    speed_reachable_rad_s=_reach(curve, torque) if within else None, heat_limited_torque_nm=cont,
+                    heat_note='the kept run\'s continuous curve' if inside else
+                    'no speed stated' if w is None else 'outside the kept run\'s speeds: not modelled')
+    return res, ask, None
+
+
 def _fill(patch, n, gap):
     """a position's patch with the count and the gap put in"""
     if isinstance(patch, dict):
@@ -94,15 +150,20 @@ def _fill(patch, n, gap):
     return n if patch == '<n>' else gap if patch == '<gap>' else patch
 
 
-def open_gang(manager, design, conditions, count=1, cooling='', gap_mm=None, patch=None, detail='card', winding=None):
+def open_gang(manager, design, conditions, count=1, cooling='', gap_mm=None, patch=None, detail='card', winding=None,
+              kept=None, stagger='alike'):
     """several identical motors on one shaft, asked as ONE motor (Dustin 2026-12-28: ganging inside a drive unit, "as
     compact as possible while accounting for cooling differences"). How the units sit is a MechanicalMotorGangCooling
     row: the places a unit can have (all alike; or two ends and a middle) and what the motor's own model is told at
-    each. One motor run per place; a unit in a cooler place carries more. Torque, heat and mass add up over the
+    each. One motor run per place; a unit in a cooler place carries more. kept: {place: a kept run} ('alone' for a
+    single motor) answers a place from a run made before (open_kept) instead of running the model. Torque, heat and mass add up over the
     units; current is PER UNIT, each on its own driver. -> (result, ask, None) | (None, None, why)"""
     from motors.custom import spm_radial as S
     n = int(count or 1)
+    kept = kept or {}
     if n == 1:
+        if kept.get('alone'):
+            return open_kept(manager, kept['alone'], design, conditions, patch or {})
         return open_motor(manager, design, conditions, patch, detail, winding)
     C = S.named(manager, 'MechanicalMotorGangCooling', cooling)
     if C is None:
@@ -119,8 +180,11 @@ def open_gang(manager, design, conditions, count=1, cooling='', gap_mm=None, pat
             C['name'], ' or '.join(S._j(C['details_json'])), detail)
     runs = []
     for P, k in places:
-        r, a, why = open_motor(manager, design, conditions, dict(patch or {}, **_fill(P['patch'], n, gap)), detail,
-                               winding)
+        here = dict(patch or {}, **_fill(P['patch'], n, gap))
+        if kept.get(P['position']):
+            r, a, why = open_kept(manager, kept[P['position']], design, conditions, here)
+        else:
+            r, a, why = open_motor(manager, design, conditions, here, detail, winding)
         if why:
             return None, None, '%s unit: %s' % (P['position'], why)
         runs.append((P['position'], k, r, a))
@@ -146,13 +210,16 @@ def open_gang(manager, design, conditions, count=1, cooling='', gap_mm=None, pat
     res['limits'] = dict(res['limits'], rated_speed_rad_s=top['speed_rad_s'])
     holds = [(pos, k, r.get('hold')) for pos, k, r, _a in runs]
     if all(h and h.get('ok') for _pos, _k, h in holds):
-        res['hold'] = dict(ok=True, hold_torque_worst_nm=sum(k * h['hold_torque_worst_nm'] for _p, k, h in holds),
-                           hold_torque_mean_nm=sum(k * h['hold_torque_mean_nm'] for _p, k, h in holds),
+        from motors.custom import srm_standstill as SS
+        each = [h for _p, k, h in holds for _ in range(k)]
+        worst, mean, how = SS.gang_hold(each, stagger or 'alike')
+        if worst is None:
+            return None, None, how
+        res['hold'] = dict(ok=True, hold_torque_worst_nm=worst, hold_torque_mean_nm=mean, rotor_stagger=stagger or 'alike',
                            copper_loss_w=sum(k * h['copper_loss_w'] for _p, k, h in holds),
                            units=[dict(position=pos, count=k, hold_torque_worst_nm=h['hold_torque_worst_nm'],
                                        current_a=h['current_a'], limited_by=h['limited_by']) for pos, k, h in holds],
-                           basis='the units\' holds added: rotors set alike on the shaft, so their weakest angles '
-                                 'coincide; ' + holds[0][2]['basis'], not_modelled=holds[0][2]['not_modelled'])
+                           basis=how + '; ' + holds[0][2]['basis'], not_modelled=holds[0][2]['not_modelled'])
     elif any(h for _pos, _k, h in holds):
         res['hold'] = next(h for _pos, _k, h in holds if h and not h.get('ok')) if any(
             h and not h.get('ok') for _pos, _k, h in holds) else None
@@ -163,6 +230,13 @@ def open_gang(manager, design, conditions, count=1, cooling='', gap_mm=None, pat
 
     def gang_ask(torque, w):
         """the gang at one point: each place carries its share of the torque in proportion to what it can hold"""
+        if w == 0 and (res.get('hold') or {}).get('ok'):
+            cont = res['hold']['hold_torque_worst_nm']
+            within = None if torque is None else torque <= cont * (1 + 1e-9)
+            cur = [u['current_a'] for u in res['hold']['units']]
+            return dict(torque_nm=torque, speed_rad_s=0.0, current_a_peak=max(cur) if within else None,
+                        driver_ok=True if within else None, speed_reachable_rad_s=0.0 if within else None,
+                        heat_limited_torque_nm=cont, heat_note='held at rest: ' + res['hold']['basis'])
         caps = [(k, a(None, w)) for _pos, k, _r, a in runs]
         total = None if any(c.get('heat_limited_torque_nm') is None for _k, c in caps) else sum(
             k * c['heat_limited_torque_nm'] for k, c in caps)
@@ -189,9 +263,10 @@ def write_candidate(manager, res, name, request=''):
     vals = dict(design_ref=res['design'], request_ref=request, topology=res['topology'], model_ref=res['model'],
                 detail=res['detail'], status=res['status'], rotor_inertia_kg_m2=res['rotor_inertia_kg_m2'],
                 basis=res['basis'], is_prior=False, provenance_id='mdg-1',
-                **{k + '_json': json.dumps(res[k], default=float) for k in ('patch', 'conditions', 'dims', 'masses',
-                                                                           'materials', 'winding', 'limits', 'curve',
-                                                                           'gaps')})
+                **{k + '_json': json.dumps(dict(res[k], hold=res['hold']) if k == 'limits' and res.get('hold') else
+                                           res[k], default=float)
+                   for k in ('patch', 'conditions', 'dims', 'masses', 'materials', 'winding', 'limits', 'curve',
+                             'gaps')})
     row = next((r for r in manager.objectTables.get('MechanicalMotorCandidate', {}).values() if r.name == name), None)
     if row is None:
         MechanicalMotorCandidate(name=name, manager=manager, **vals)

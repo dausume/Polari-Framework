@@ -33,6 +33,22 @@ SEED_ENCODERS = [
     dict(name='enc-yh-jm2', display_name='YH-JM2 position sensing, two sensors on a 30 / 31 vernier',
          sensing_json=json.dumps(dict(
              sensors='2 x KTH7812', vernier_teeth=[30, 31], vernier_module_mm=0.5,
+             sensor_places=[
+                 dict(sensor='motor encoder (U10, SPI0)', part='KTH7812', variant=None, shaft='motor',
+                      turns_per_output_turn=[240, 7], direction=None,
+                      basis='README.en.md: SPI0 motor encoder U10; total gear ratio 240/7; position is accumulated '
+                            'by the motor-side encoder alone while running'),
+                 dict(sensor='vernier encoder (U8, SPI2)', part='KTH7812', variant=None, shaft='vernier gear beside '
+                      'the motor shaft', turns_per_output_turn=[7200, 217], direction=1,
+                      basis='README.en.md: SPI2 vernier encoder U8, 30/31-tooth pair resolving 31 motor turns, so '
+                            'this gear makes 30 turns in 31 of the motor: 240/7 x 30/31; firmware/App/config.h '
+                            'CFG_ENC2_DIR (1)')],
+             zero=dict(where='set by the SET_ZERO command at the current output position, kept in Flash',
+                       survives_power_cut=True, found_at_power_up='by the vernier pair, the turn nearest the saved '
+                       'zero, within +/-0.452 output turns', basis='README.en.md, Encoders and power-up homing'),
+             not_stated=dict(variant='the text files name KTH7812 without a suffix; the firmware reads one 16-bit '
+                                     'word per frame (firmware/Port/gd32f30x/encoder.c, GPL-3.0)',
+                             motor_encoder_direction='found by the unit\'s own calibration sweep, not a fixed figure'),
              basis='README: +/-0.452 output turns (+/-162.75 deg) span; gear files 30 x 0.5 / 31 x 0.5')),
          source_json=json.dumps(YH_SOURCE), is_prior=True, provenance_id='mdg-0'),
 ]

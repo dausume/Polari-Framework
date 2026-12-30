@@ -44,6 +44,8 @@
    "objects/variation/MechArmDriveArrangement",
    "objects/variation/MechArmSupplyRule",
    "objects/variation/MechArmTask",
+   "objects/variation/MechArmDrivePlanRule",
+   "objects/variation/MechArmJointDrive",
    "objects/wire/MechWireKind",
    "objects/wire/MechWireFeed",
    "objects/wire/MechWireStation"
@@ -65,7 +67,8 @@
    "custom/arm_arrangement",
    "custom/arm_supply",
    "custom/wire_feed",
-   "custom/arm_task"
+   "custom/arm_task",
+   "custom/arm_drive_plan"
   ]
  },
  "classes": [
@@ -80,6 +83,8 @@
   "MechArmDriveArrangement",
   "MechArmSupplyRule",
   "MechArmTask",
+  "MechArmDrivePlanRule",
+  "MechArmJointDrive",
   "MechWireKind",
   "MechWireFeed",
   "MechWireStation"
@@ -99,6 +104,8 @@
     "MechArmDriveArrangement",
     "MechArmSupplyRule",
     "MechArmTask",
+    "MechArmDrivePlanRule",
+    "MechArmJointDrive",
     "MechWireKind",
     "MechWireFeed",
     "MechWireStation",

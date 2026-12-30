@@ -59,13 +59,14 @@ def ratio_best_worst_point(curve, duty, rated, K):
         best[0], n + 1, lo, hi)
 
 
-def gang_planetary(manager, R, G, K, motor_design, count, cooling, bus, reduction=None, gap_mm=None, margin=None):
+def gang_planetary(manager, R, G, K, motor_design, count, cooling, bus, reduction=None, gap_mm=None, margin=None,
+                   kept=None):
     from motors.custom import motor_engine as ME, drive_couplings as DC
     from motors.custom.motor_engine_card import own_conditions
     from mech_gearbox.custom import gearbox as GB
     cooling = cooling or K['gang_cooling']
     motor, ask, why = ME.open_gang(manager, motor_design, own_conditions(bus), count, cooling, gap_mm,
-                                   detail=K['detail'])
+                                   detail=K['detail'], kept=kept, stagger=K.get('gang_rotor_stagger') or 'alike')
     if why:
         return dict(ok=False, refusal=why)
     duty = S._j(R['duty_json'])
@@ -165,6 +166,7 @@ def gang_planetary(manager, R, G, K, motor_design, count, cooling, bus, reductio
     return dict(ok=True, status=res['status'], unit=U, box=box, interconnect_rows=links, reduction=summary,
                 electrical=electrical,
                 gearbox=dict({k: pick.get(k) for k in ('ratio', 'ratio_error', 'outer_d_mm', 'length_mm', 'mass_kg',
+                                                       'inertia_at_input_kg_m2',
                                                        'efficiency', 'min_bending_margin', 'weakest')},
                              stages=pick['stages'], candidates=sz['counts'], gaps=sz['gaps']),
                 motor=motor, couplings=res, gaps=S._j(G['gaps_json']),
@@ -276,7 +278,8 @@ def one_of_several(R, n=''):
 
 def solve(manager=None, request='', motor_design='', motor_count='', gang_cooling='', bus_v='', generator='',
           reduction='', gang_gap_mm='', fatigue_margin='', save_as='', drum_turns_per_joint_turn='', drum_turns='',
-          passed_cord_loads='', units_on_joint='', carried_loads='', duty='', gear_space='', **_):
+          passed_cord_loads='', units_on_joint='', carried_loads='', duty='', gear_space='', motor_runs='',
+          gang_rotor_stagger='', **_):
     """analysis motors-own-drive-unit-solve"""
     R = S.named(manager, 'MechanicalDriveRequest', request or 'mdr-own-arm-shoulder-on-base')
     if R is None:
@@ -309,13 +312,19 @@ def solve(manager=None, request='', motor_design='', motor_count='', gang_coolin
     if not bus:
         return dict(ok=False, refusal='%s leaves the supply open: give bus_v' % R['name'])
     K = {k: v['default'] for k, v in S._j(G['parameters_json']).items()}
+    kept = (S._j(motor_runs) if isinstance(motor_runs, str) else motor_runs) if motor_runs else None
+    if kept is not None and not isinstance(kept, dict):
+        return dict(ok=False, refusal='motor_runs: {place: kept run}, places alone | end | middle')
     if gear_space:
         K['gear_space'] = gear_space
+    if gang_rotor_stagger:
+        K['gang_rotor_stagger'] = gang_rotor_stagger
     mod, fn = G['model_ref'].split(':')
     out = getattr(importlib.import_module(mod), fn)(manager, R, G, K, motor_design, int(motor_count or 1),
                                                     gang_cooling or '', bus, float(reduction) if reduction else None,
                                                     float(gang_gap_mm) if gang_gap_mm not in ('', None) else None,
-                                                    float(fatigue_margin) if fatigue_margin else None)
+                                                    float(fatigue_margin) if fatigue_margin else None,
+                                                    **({'kept': kept} if kept else {}))
     out.update(request=R['name'], generator=G['name'], bus_v=bus)
     if cord:
         out['cord'] = cord

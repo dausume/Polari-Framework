@@ -47,7 +47,7 @@ def duty_hold_and_reach(S, inertia, K):
     """the 'hold anywhere, reach speed in a set time' rule. Per joint:
       hold   that same torque at rest, without end (a motor may hold less still than turning);
       rated  torque = the most weight puts on it at any pose (it may be held there without end), at the task's
-             joint speed (never above the joint's stated speed limit);
+             joint speed (the joint's own where the task states one; never above its stated limit);
       peak   that + the torque to bring the inertia it turns (at its worst pose) to that speed in the reach time,
              for the peak time."""
     T = np.abs(np.asarray(S['torques']))
@@ -56,7 +56,8 @@ def duty_hold_and_reach(S, inertia, K):
     for i, j in enumerate(S['joints']):
         hold, turn = float(T[:, i].max()), float(I[:, i].max())
         v = j.get('velocity_rad_s')
-        speed = K['joint_speed_rad_s'] if v is None else min(K['joint_speed_rad_s'], v)
+        asked = (K.get('joint_speeds_rad_s') or {}).get(j['name'], K['joint_speed_rad_s'])   # a joint's own, else all
+        speed = asked if v is None else min(asked, v)
         acc = None if speed is None else turn * speed / K['reach_time_s']
         duty = [dict(point='hold', output_torque_nm=hold, output_speed_rad_s=0.0, seconds=None,
                      basis='TASK: the most weight puts on the joint at any sampled pose, held still without end'),

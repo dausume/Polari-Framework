@@ -531,6 +531,83 @@ SEED_ARM_TASKS = [dict(
           'needs"; payload 1 kg is the value the pose sets were made with',
     is_prior=True, provenance_id='mpl-9')]
 
+
+def _measured_task(name, label, text, move_s, speeds, source):
+    """a task as the movement side commands and measures it: every joint's own peak speed, reached in half a move"""
+    base = SEED_ARM_TASKS[0]
+    K = json.loads(base['parameters_json'])
+    K['joint_speed_rad_s'] = _knob(max(speeds), 'the speed of a joint the task states none for',
+                                   'the fastest joint of the task: ' + source)
+    K['joint_speeds_rad_s'] = _knob({'joint%d' % (i + 1): v for i, v in enumerate(speeds)},
+                                    'each joint\'s own peak speed over the task, rad/s',
+                                    'MEASURED ON THE MODEL (MuJoCo, the maker\'s torque motors, not ours): ' + source)
+    K['reach_time_s'] = _knob(move_s / 2.0, 'time to reach that speed from rest',
+                              'a smooth move (speed zero at both ends, peak 1.5 x the average at mid-move): the peak '
+                              'comes after half the move, %.3g s' % move_s)
+    return dict(base, name=name, label=label, description=text, parameters_json=json.dumps(K), is_default=False,
+                basis='isle 2026-12-29/30 (robot_mounts tool_task on the OpenArm v2 scene): ' + source,
+                provenance_id='mpl-10')
+
+
+SEED_ARM_TASKS += [
+    _measured_task('mat-openarm-driver-dock-3s-smooth', 'Screwdriver task at the dock, 3 s smooth moves',
+                   'Take the head from the rack, move to the dock, work with the arm let go, return; 1 kg payload '
+                   'and a 0.31 kg driver; every move 3.0 s.', 3.0, [0.20, 0.12, 0.67, 0.12, 0.49, 0.06, 0.25],
+                   'task openarm-driver-dock-3s-smooth, 12.08 s without lock and seat dwells (not stated)'),
+    _measured_task('mat-openarm-driver-dock-1p5s-smooth', 'Screwdriver task at the dock, 1.5 s smooth moves',
+                   'The same task with every move 1.5 s.', 1.5, [0.40, 0.24, 1.35, 0.18, 0.99, 0.13, 0.27],
+                   'task openarm-driver-dock-1p5s-smooth, 7.80 s without lock and seat dwells (not stated)'),
+    _measured_task('mat-openarm-long-reach-3s', 'Longest reaches of the shoulder, 3 s smooth moves',
+                   'The envelope: joint 1 over its whole travel (4.89 rad) and joint 2 over its longest unloaded '
+                   'travel (3.49 rad), each in 3.0 s; the other joints as in the 3 s dock task.', 3.0,
+                   [2.50, 1.76, 0.67, 0.12, 0.49, 0.06, 0.25],
+                   'long reaches of joints 1 and 2 (isle/work 235792e1 and the joint-2 runs); a corner pose pair, the '
+                   'model applies no joint speed limit'),
+    _measured_task('mat-openarm-long-reach-1p5s', 'Longest reaches of the shoulder, 1.5 s smooth moves',
+                   'The same envelope with every move 1.5 s.', 1.5, [4.93, 3.52, 1.35, 0.18, 0.99, 0.13, 0.27],
+                   'long reaches of joints 1 and 2 at 1.5 s; a corner pose pair, the model applies no joint speed '
+                   'limit; the arm settled 0.003-0.005 rad off its target')]
+
+
+SEED_DRIVE_PLAN_RULES = [dict(
+    name='mdpr-own-srm-fewest-motors', label='Our own reluctance motor, the fewest motors that keep the margin',
+    description='Every driven joint gets our own axial reluctance motor in a gang behind planetary stages. Motor '
+                'counts are tried from the smallest; the first whose unit holds the asked margin at every duty '
+                'point (held at rest, rated, peak) is taken. Gears are looked for in each space in turn.',
+    plan_ref='mech_pulleys.custom.arm_drive_plan:plan_far_to_base',
+    parameters_json=json.dumps({
+        'motor_design': _knob('srx6-srm-axial-torque-s1', 'MotorDesignDefinition every unit uses',
+                              'the axial torque leader of the srx-6 search (pure reluctance, no magnets); the one '
+                              'the arm\'s units have been solved with'),
+        'supply_v': _knob(36.0, 'supply of the drives, V', 'the voltage class the arm\'s units were simulated at'),
+        'gang_cooling': _knob('mgc-spaced', 'MechanicalMotorGangCooling of a gang', 'units with an air gap between them'),
+        'motor_counts': _knob([1, 2, 3, 4, 6, 8], 'motor counts tried, smallest first',
+                              'KNOB: one motor up to the largest gang simulated (8)'),
+        'least_margin': _knob(1.3, 'what a unit must hold over what is asked, at every duty point',
+                              'PROVISIONAL: no figure of ours; the motor curve is simulated, not measured, and the '
+                              'task\'s speeds are provisional. Replace when a unit has been measured'),
+        'fatigue_margin': _knob(3.0, 'margin asked of gear teeth and shafts', 'as the arm\'s units were solved'),
+        'gear_spaces': _knob(['mgs-planetary-small', 'mgs-planetary-small-three-stage'],
+                             'MechanicalGearboxSpace rows looked in, in turn',
+                             'two stages first (fewer parts), three where the reduction is past them'),
+        'motor_runs': _knob(None, '{place: MechanicalMotorCandidate} kept motor runs used in place of simulating '
+                                  '(alone | end | middle)',
+                            'none named: every unit simulates its motors, which takes hours; name kept runs of the '
+                            'same design and supply')}),
+    requests_json=json.dumps({
+        'joint1': {'on-base': 'mdr-own-arm-shoulder-on-base'},
+        'joint2': {'on-joint': 'mdr-own-arm-shoulder-on-base', 'on-base': 'mdr-own-arm-shoulder-on-base'},
+        'joint4': {'by-cord': 'mdr-own-arm-elbow-by-cord', 'on-joint': 'mdr-own-arm-elbow-on-joint'},
+        'joint6': {'by-cord': 'mdr-own-arm-wrist-by-cord', 'on-joint': 'mdr-own-arm-wrist-on-joint'}}),
+    status='built', is_default=True,
+    not_modelled_json=json.dumps(['joints 3, 5 and 7 (no drive route stated for them)',
+                                  'a different motor or supply per joint', 'the unit\'s own inertia in the duty of '
+                                  'its joint', 'room for the unit at the joint (the envelope stays open)',
+                                  'position sensing over the joint\'s range', 'a brake', 'cord strength and loss']),
+    basis='Dustin 2026-12-29: ways of varying an arm per scenario; "making the capability for an overall assembly '
+          'orchestrator more robust"',
+    is_prior=True, provenance_id='mpl-10')]
+
 _A = [
     ('mech-arm-samples', 'mech_pulleys.custom.arm_samples:arm_samples',
      {'arm': 'MechArmDefinition (default mecharm-openarm-v2)',
@@ -638,6 +715,20 @@ _A = [
      'The duty of every joint from a task: rated = the most weight puts on it at any pose, at the task\'s joint '
      'speed; peak = that plus bringing the inertia it turns to that speed in the reach time. duty_for_solve[joint] '
      'goes to motors-own-drive-unit-solve as duty. STATICS + a point-mass inertia floor.'),
+    ('mech-arm-drive-plan', 'mech_pulleys.custom.arm_drive_plan:arm_drive_plan',
+     {'arm': 'MechArmDefinition (default the arrangement\'s, else mecharm-openarm-v2)',
+      'task': 'MechArmTask (default the default row)', 'rule': 'MechArmDrivePlanRule (default the default row)',
+      'arrangement': 'MechArmDriveArrangement row: which joints are driven and how mounted',
+      'joints': 'JSON arrangement entries instead of a row [{joint, mounting, units, ...}]; a by-cord entry may '
+                'state drum_turns_per_joint_turn and drum_turns, any entry cords_passing [{joint, share}]',
+      'payload_kg': 'the part carried, kg (default the task row\'s)',
+      'carried': 'JSON: what is fitted at the end (robot_mounts carried())',
+      'motor_runs': 'JSON {place: MechanicalMotorCandidate} kept motor runs (alone | end | middle)',
+      'knobs': 'JSON of rule knobs to change', 'task_knobs': 'JSON of task knobs to change',
+      'save_as': 'MechArmDriveArrangement row to write the planned arrangement as'},
+     'Every drive unit of an arm for a task, far end to base: per joint the fewest motors that keep the margin, its '
+     'reduction as whole numbers, size, mass, supply, the fastest the joint turns under its hold torque; totals. '
+     'MODEL, SIMULATED motors.'),
     ('mech-pulley-fit', 'mech_pulleys.custom.pulley_system:pulley_fit',
      {'systems': 'MechPulleySystem rows, comma-separated: cord drives of one arm',
       'clearance_mm': 'least gap asked between two pulleys (default 1)'},
@@ -670,7 +761,7 @@ SEED_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
 SEEDS = {'MechArmDefinition': SEED_ARMS, 'MechArmSampling': SEED_SAMPLINGS, 'MechPulleyRouting': SEED_ROUTINGS,
          'MechDriveBayLayout': SEED_BAY_LAYOUTS, 'MechArmVariationAxis': SEED_VARIATION_AXES,
          'MechArmSupplyRule': SEED_SUPPLY_RULES, 'MechWireKind': SEED_WIRE_KINDS,
-         'MechWireStation': SEED_WIRE_STATIONS, 'MechArmTask': SEED_ARM_TASKS}
+         'MechWireStation': SEED_WIRE_STATIONS, 'MechArmTask': SEED_ARM_TASKS, 'MechArmDrivePlanRule': SEED_DRIVE_PLAN_RULES}
 
 
 def _all(rows):
@@ -688,6 +779,7 @@ def _pairs():
             ('MechArmVariationAxis', b.MechArmVariationAxis, _all(SEED_VARIATION_AXES)),
             ('MechArmSupplyRule', b.MechArmSupplyRule, _all(SEED_SUPPLY_RULES)),
             ('MechArmTask', b.MechArmTask, _all(SEED_ARM_TASKS)),
+            ('MechArmDrivePlanRule', b.MechArmDrivePlanRule, _all(SEED_DRIVE_PLAN_RULES)),
             ('MechWireKind', b.MechWireKind, _all(SEED_WIRE_KINDS)),
             ('MechWireStation', b.MechWireStation, _all(SEED_WIRE_STATIONS)),
             ('AnalysisDefinition', AnalysisDefinition, SEED_ANALYSES),

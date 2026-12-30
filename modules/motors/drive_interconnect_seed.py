@@ -793,6 +793,11 @@ DRIVE_ANALYSES = [
                     '(it also follows the bends the cords pass)',
       'units_on_joint': 'how many equal units drive this joint together, each from its own side (default 1); this '
                         'unit is solved for its share',
+      'motor_runs': 'JSON {place: MechanicalMotorCandidate name}: motor runs made before and kept (motors-engine-'
+                    'motor with save_as), one per place a unit can have (alone | end | middle), used in place of '
+                    'running the motor model again; each must be of the same design, supply and design changes',
+      'gang_rotor_stagger': 'alike (default: every rotor of a gang at the same angle) | spread (rotors set evenly '
+                            'over one stroke, so the gang holds more at rest)',
       'gear_space': 'MechanicalGearboxSpace the stages are sized in, in place of the generator\'s',
       'duty': 'JSON duty points in place of the request\'s own: the duty of a task for this joint '
               '(mech-arm-task-duty, duty_for_solve); weight riding on the arm is then already in it',

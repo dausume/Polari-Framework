@@ -365,6 +365,76 @@ check('two halves either side of a joint add no weight torque to the joint befor
       near(tp['joint1']['hold_nm'], tj['joint1']['hold_nm'], 1e-6)
       and near(tp['joint1']['inertia_kg_m2'] - tj['joint1']['inertia_kg_m2'], 2 * 7.5 * 0.21 ** 2, 0.02),
       (tp['joint1'], tj['joint1']))
+from mech_pulleys.custom import arm_drive_plan as DP  # noqa: E402
+
+
+def _fake_solve(manager, request='', motor_count=1, units_on_joint=1, duty='', gear_space='', **kw):
+    """a unit answer in the solve's shape: each motor holds 0.07 N m at rest, 0.14 turning, behind 100 : 1"""
+    if gear_space == 'no-gears':
+        return dict(ok=False, refusal='no gearbox')
+    d_ = json.loads(duty)
+    n_ = int(motor_count)
+    items = [dict(quantity='continuous motor torque at %s' % p_['point'], status='ok',
+                  given=(0.07 if p_.get('output_speed_rad_s') == 0 else 0.14) * n_,
+                  needed=p_['output_torque_nm'] / 100.0 / int(units_on_joint)) for p_ in d_]
+    return dict(ok=True, gearbox=dict(ratio=100.0, efficiency=1.0, inertia_at_input_kg_m2=1e-6, stages=[
+        dict(sun_teeth=10, planet_teeth=40, ring_teeth=90, planets=3)] * 2),
+        box=dict(overall=dict(length_mm=100.0 + 40 * n_, across_mm=117.0)),
+        electrical=dict(rated_shaft_w=10.0 * n_, most_continuous_input_w=30.0 * n_),
+        motor=dict(curve=[dict(speed_rad_s=100.0, continuous_torque_nm=0.14 * n_),
+                          dict(speed_rad_s=400.0, continuous_torque_nm=0.05 * n_)], rotor_inertia_kg_m2=1e-5,
+                   hold=dict(hold_torque_worst_nm=0.07 * n_)),
+        couplings=dict(interconnects=[dict(kind=DP.HEAT, status='ok', items=items),
+                                      dict(kind='mdi-envelope-parts-case', status='unknown', why='room not stated',
+                                           items=[dict(quantity='mass_g', status='ok', given=1000.0 + 600 * n_,
+                                                       needed=1.0)])]))
+
+
+_Kp = dict(motor_design='x', supply_v=36.0, gang_cooling='c', motor_counts=[1, 2, 3, 4, 6, 8], least_margin=1.3,
+           fatigue_margin=3.0, gear_spaces=['no-gears', 'some-gears'])
+_Ep = [dict(joint='joint1', mounting='on-base', units=1),
+       dict(joint='joint2', mounting='on-joint', units=1, shaft_end_from_joint_mm=30.0),
+       dict(joint='joint6', mounting='on-joint', units=1, shaft_end_from_joint_mm=30.0),
+       dict(joint='joint5', mounting='on-joint', units=1, shaft_end_from_joint_mm=30.0)]
+_Rq = {'joint1': {'on-base': 'r1'}, 'joint2': {'on-joint': 'r2'}, 'joint6': {'on-joint': 'r6'}}
+_seen = []
+
+
+def _td(E_):
+    _seen.append([e_['joint'] for e_ in E_])
+    return AT.arm_task_duty(None, payload_kg=1.0, joints=json.dumps(E_) if E_ else '')
+
+
+_per, _Eo, _why = DP.plan_far_to_base(None, arm, _Ep, _td, _fake_solve, _Kp, _Rq, None)
+_pj = {p_['joint']: p_ for p_ in _per}
+check('an arm\'s drives planned from the far end to the base: each joint gets the fewest motors that keep the '
+      'margin at rest; a unit already picked is weighed for the joints before it, one not yet picked is not; a '
+      'joint with no request is named, not guessed; gears are looked for in each space in turn',
+      _why is None and _seen[0] == [] and _seen[-1] == ['joint2', 'joint6'] and not _pj['joint5']['met']
+      and all(_pj[j_]['met'] and _pj[j_]['least_margin'] >= 1.3 for j_ in ('joint1', 'joint2', 'joint6'))
+      and _pj['joint6']['motors'] < _pj['joint2']['motors'] and _pj['joint2']['gear_space'] == 'some-gears'
+      and _pj['joint2']['tried'][0].get('refusal') == 'no gearbox'
+      and (_pj['joint2']['motors'] - 1) * 0.07 * 100 < 1.3 * _pj['joint2']['duty'][0]['output_torque_nm'],
+      (_why, _seen, [(p_['joint'], p_.get('motors'), p_.get('least_margin')) for p_ in _per]))
+check('a reduction as two whole numbers: (10 + 90) / 10 twice is 100 to 1; a cord drum adds its own turns',
+      DP.whole_ratio([dict(sun_teeth=10, ring_teeth=90)] * 2) == [100, 1]
+      and DP.whole_ratio([dict(sun_teeth=22, ring_teeth=114), dict(sun_teeth=16, ring_teeth=56)]) == [306, 11])
+_jd = DP.joint_drive(_pj['joint2'], _Kp, next(e_ for e_ in _Eo if e_['joint'] == 'joint2'),
+                     next(j_ for j_ in A.chain(arm)[0] if j_['name'] == 'joint2'), 'p', arm['name'])
+_ns = json.loads(_jd['not_stated_json'])
+check('a planned joint as a row for the controller: torques at the joint, hold below rated, whole-number '
+      'reduction, inertia through the reduction squared, the unit\'s mass centre on the joint\'s axis; what '
+      'nothing gives is null with its reason, never zero',
+      _jd['reduction_num'] == 100 and _jd['reduction_den'] == 1
+      and near(_jd['hold_torque_nm'], 0.07 * _pj['joint2']['motors'] * 100)
+      and near(_jd['rated_torque_nm'], 2 * _jd['hold_torque_nm'])
+      and near(_jd['reflected_inertia_kg_m2'], (_pj['joint2']['motors'] * 1e-5 + 1e-6) * 100 ** 2)
+      and json.loads(_jd['com_m_json']) is not None and _jd['direction'] is None and _jd['backlash_rad'] is None
+      and all(k_ in _ns for k_ in ('direction', 'command', 'encoder', 'backlash_rad', 'coulomb_nm'))
+      and json.loads(_jd['command_json'])['command_kind'] is None, _jd)
+check('the plan refuses without knowing which joints are driven, and an unknown rule or knob',
+      not DP.arm_drive_plan(None)['ok'] and not DP.arm_drive_plan(None, rule='nope', joints='[]')['ok']
+      and not DP.arm_drive_plan(None, joints=json.dumps(_Ep), knobs='{"nope": 1}')['ok'])
 check('the drawing names every unit', bay['svg'].startswith('<svg') and all(n in bay['svg'] for n in by))
 
 n_ok = sum(1 for _, ok in CHECKS if ok)

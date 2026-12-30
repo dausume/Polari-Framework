@@ -37,6 +37,16 @@ def _fn(ref):
     return getattr(importlib.import_module(mod), fn)
 
 
+def _inertia(run):
+    """the rotor inertia a campaign run reports, wherever its adapter puts it; None when it reports none"""
+    for where in (run, run.get('margins') or {}):
+        if where.get('inertia_kg_m2') is not None:
+            return float(where['inertia_kg_m2'])
+        if where.get('rotor_inertia_g_cm2') is not None:
+            return float(where['rotor_inertia_g_cm2']) * 1e-7
+    return None
+
+
 def open_motor(manager, row, conditions, patch, gen):
     from motors.custom import spm_radial as S
     from motors.custom.motor_engine_card import _interp, _reach
@@ -135,7 +145,7 @@ def open_motor(manager, row, conditions, patch, gen):
                   end_turn_basis='the campaign\'s derived case'),
         masses=dict(active_kg=mass, magnet_kg=None if mag else 0.0, copper_kg=None, stator_steel_kg=None,
                     rotor_steel_kg=None, basis='the campaign\'s derived values; what is None it does not report'),
-        rotor_inertia_kg_m2=None,
+        rotor_inertia_kg_m2=_inertia(first),
         materials=dict(magnet=mag, conductor=None, stator=design.get('steel'), former=design.get('former'),
                        potting=design.get('potting'), reference_only=bool(mprops and mprops.get('reference_only')),
                        magnet_grade_stated=None),

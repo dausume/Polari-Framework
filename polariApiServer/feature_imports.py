@@ -1062,7 +1062,7 @@ FEATURE_IMPORT_BLOCKS = (
         ('mech_pulleys.mech_pulleys_basis', (
             'MechArmDefinition', 'MechArmSampling', 'MechArmSampleSet', 'MechPulleyRouting', 'MechPulleySystem',
             'MechDriveBayLayout', 'MechDriveBay', 'MechArmVariationAxis', 'MechArmDriveArrangement',
-            'MechArmSupplyRule', 'MechArmTask', 'MechWireKind', 'MechWireFeed', 'MechWireStation',
+            'MechArmSupplyRule', 'MechArmTask', 'MechArmDrivePlanRule', 'MechArmJointDrive', 'MechWireKind', 'MechWireFeed', 'MechWireStation',
             'MECH_PULLEYS_CLASSES',
         )),
         ('mech_pulleys.mech_pulleys_seed', ('MECH_PULLEYS_SEED_PAIRS',)),

@@ -1,0 +1,289 @@
+"""
+@module mech_pulleys.custom.arm_drive_plan
+
+Arc mpl (mpl-10): every drive unit of an arm picked for a task in one pass. The task gives each joint its duty
+(mech-arm-task-duty: hold at rest, rated, peak); the unit solve (motors-own-drive-unit-solve) is asked for each joint
+with the fewest motors that keep the margin the rule row asks; joints are taken from the far end to the base, and a
+unit that rides on the arm goes into the weight the joints before it are asked to carry.
+"""
+import json
+from fractions import Fraction
+from math import gcd
+
+from mech_pulleys.custom import arm_samples as A
+
+HEAT, GEARS, DRIVER = 'mdi-heat-motor-case', 'mdi-shaft-motor-gearbox', 'mdi-electrical-driver-motor'
+
+
+def whole_ratio(stages):
+    """the reduction of ring-fixed planetary stages as two whole numbers: each stage (sun + ring) / sun"""
+    num = den = 1
+    for st in stages:
+        num, den = num * (st['sun_teeth'] + st['ring_teeth']), den * st['sun_teeth']
+    g = gcd(num, den)
+    return [num // g, den // g]
+
+
+def judge(res, least):
+    """one unit answer against the margin asked -> (ok, least margin found, what fell short)"""
+    short, margins = [], []
+    for i in res['couplings']['interconnects']:
+        if i['kind'] not in (HEAT, GEARS, DRIVER):
+            continue
+        for x in i['items']:
+            if x.get('given') is None or x.get('needed') is None:
+                if i['kind'] == HEAT:           # a torque the motor's model cannot answer is a shortfall;
+                    short.append('%s: not known' % x['quantity'])
+                continue                        # a speed or current nobody asked for is not
+            if i['kind'] == HEAT and x['needed'] > 0:
+                m = x['given'] / x['needed']
+                margins.append(m)
+                if m < least:
+                    short.append('%s: holds %.3g of what is asked, %.3g wanted' % (x['quantity'], m, least))
+            elif x['status'] != 'ok':
+                short.append('%s: gives %.4g, needs %.4g' % (x['quantity'], x['given'], x['needed']))
+    return not short and bool(margins), (min(margins) if margins else None), short
+
+
+def speed_limit(res, hold_nm, units):
+    """the fastest the joint turns while the unit still carries the joint's hold torque without end: the motor
+    curve through the reduction and the gear loss -> rad/s at the joint | None"""
+    ratio, eff = res['gearbox']['ratio'], res['gearbox'].get('efficiency') or 1.0
+    need = hold_nm / units / ratio / eff
+    fast = [p['speed_rad_s'] for p in res['motor']['curve'] if (p['continuous_torque_nm'] or 0.0) >= need]
+    return max(fast) / ratio if fast else None
+
+
+def one_joint(manager, solve, K, E, request, duty, kept, extra):
+    """the fewest motors that keep the margin, gears looked for in each space in turn -> (entry of the plan, tried)"""
+    tried, best = [], None
+    for n in K['motor_counts']:
+        for space in K['gear_spaces']:
+            res = solve(manager, request=request, motor_design=K['motor_design'], motor_count=n,
+                        gang_cooling=K['gang_cooling'], bus_v=K['supply_v'], fatigue_margin=K['fatigue_margin'],
+                        units_on_joint=E.get('units') or 1, duty=json.dumps(duty), gear_space=space,
+                        motor_runs=kept or '', **extra)
+            if res.get('ok'):
+                break
+            tried.append(dict(motors=n, gear_space=space, refusal=res.get('refusal')))
+        if not res.get('ok'):
+            continue
+        ok, least, short = judge(res, K['least_margin'])
+        tried.append(dict(motors=n, gear_space=space, least_margin=least, short=short))
+        best = (n, space, res, least, short)
+        if ok:
+            break
+    if best is None:
+        return None, tried
+    n, space, res, least, short = best
+    hold = next((p['output_torque_nm'] for p in duty if p.get('output_speed_rad_s') == 0), None)
+    return dict(motors=n, gear_space=space, met=not short, least_margin=least, short=short,
+                reduction=res['gearbox']['ratio'], reduction_whole=whole_ratio(res['gearbox']['stages']),
+                stages=[[s['sun_teeth'], s['planet_teeth'], s['ring_teeth'], s['planets']]
+                        for s in res['gearbox']['stages']],
+                gear_efficiency=res['gearbox'].get('efficiency'),
+                length_mm=res['box']['overall']['length_mm'], across_mm=res['box']['overall']['across_mm'],
+                mass_kg=next((x['given'] / 1000.0 for i in res['couplings']['interconnects']
+                              for x in i['items'] if x['quantity'] == 'mass_g'), None),
+                electrical={k: v for k, v in (res.get('electrical') or {}).items() if k != 'basis'},
+                speed_limit_rad_s=None if hold is None else speed_limit(res, hold, E.get('units') or 1),
+                open=[dict(interconnect=i['kind'], status=i['status'], why=i.get('why'))
+                      for i in res['couplings']['interconnects']
+                      if i['kind'] not in (HEAT, GEARS, DRIVER) and i['status'] != 'ok'],
+                hold=(res['motor'].get('hold') or {}).get('hold_torque_worst_nm'),
+                motor_torque_given={x['quantity'].rsplit(' at ', 1)[-1]: x['given'] for i in
+                                    res['couplings']['interconnects'] if i['kind'] == HEAT for x in i['items']},
+                rotor_inertia_kg_m2=res['motor'].get('rotor_inertia_kg_m2'),
+                gear_inertia_at_input_kg_m2=res['gearbox'].get('inertia_at_input_kg_m2')), tried
+
+
+NOT_STATED = dict(
+    direction='which way the motor turns against the joint is set when the unit is laid out at the joint: not done',
+    viscous_nm_s_per_rad='no friction model of the unit beyond tooth sliding loss; needs a measured unit',
+    coulomb_nm='no friction model of the unit beyond tooth sliding loss; needs a measured unit',
+    backlash_rad='the gear check gives no backlash; needs tolerances of the made gears',
+    stiffness_nm_per_rad='no stiffness model of teeth, shafts and case',
+    command='the unit\'s driver is not designed; a reluctance motor\'s torque is set by a current loop with '
+            'commutation by rotor angle, not by a duty figure',
+    encoder='where the unit\'s sensor sits is not designed (the generator names an encoder row only)',
+    supply_w_peak='peak draw and driver loss are not modelled',
+    peak_seconds='the peak here is what the motors hold without end at their best speed: short-time rating not '
+                 'modelled, so no time limit applies and none is gained',
+    rest_rule='every torque here is held without end, so nothing makes the unit rest; a short-time rating would')
+
+
+def joint_drive(p, K, entry, joint, plan_name, arm):
+    """one planned joint as a MechArmJointDrive row's values. Torques are at the JOINT, of all its units together"""
+    rho = Fraction(entry.get('drum_turns_per_joint_turn') or 1).limit_denominator(1000) if \
+        p['mounting'] == 'by-cord' else Fraction(1)
+    num, den = p['reduction_whole'][0] * rho.numerator, p['reduction_whole'][1] * rho.denominator
+    g = gcd(num, den)
+    out_per_motor = p['reduction'] * (p.get('gear_efficiency') or 1.0) * float(rho) * p['units']
+    T = {k: v * out_per_motor for k, v in p['motor_torque_given'].items() if v is not None}
+    rated = next((d for d in p['duty'] if d['point'] == 'rated'), {})
+    peak = next((d for d in p['duty'] if d['point'] == 'peak'), {})
+    Jr, Jg = p.get('rotor_inertia_kg_m2'), p.get('gear_inertia_at_input_kg_m2')
+    why = dict(NOT_STATED)
+    inertia = None
+    if Jr is None or Jg is None:
+        why['reflected_inertia_kg_m2'] = 'the %s reports no inertia' % ('motor run' if Jr is None else 'gear set')
+    else:
+        inertia = (p['motors'] * Jr + Jg) * (p['reduction'] * float(rho)) ** 2 * p['units']
+    com = None
+    if p['mounting'] == 'on-joint' and entry.get('shaft_end_from_joint_mm') is not None:
+        ax = [float(x) for x in joint['axis']]
+        n = sum(x * x for x in ax) ** 0.5
+        off = (entry['shaft_end_from_joint_mm'] + p['length_mm'] / 2.0) / 1e3
+        com = [x / n * off for x in ax]
+    else:
+        why['com_m'] = 'the unit does not ride on the arm (%s): it sits at the base, placed by a drive bay' % p['mounting']
+    if T.get('hold') is None:
+        why['hold_torque_nm'] = 'the task stated no point at rest, or the motor has no model at rest'
+    if p['speed_limit_rad_s'] is None:
+        why['speed_limit_rad_s'] = 'no simulated speed carries the hold torque'
+    return dict(
+        name='majd-%s-%s' % (plan_name, p['joint']), plan_ref=plan_name, arm_ref=arm, joint_ref=p['joint'],
+        mounting=p['mounting'], units=p['units'], drive_unit_ref='', motor_design_ref=K['motor_design'],
+        motors_per_unit=p['motors'], reduction_num=num // g, reduction_den=den // g, direction=None,
+        hold_torque_nm=T.get('hold'), rated_torque_nm=T.get('rated'), rated_speed_rad_s=rated.get('output_speed_rad_s'),
+        peak_torque_nm=T.get('peak'), peak_seconds=None,
+        speed_limit_rad_s=None if p['speed_limit_rad_s'] is None else p['speed_limit_rad_s'] / float(rho),
+        reflected_inertia_kg_m2=inertia, viscous_nm_s_per_rad=None, coulomb_nm=None, backlash_rad=None,
+        stiffness_nm_per_rad=None,
+        command_json=json.dumps(dict(command_kind=None, command_full_scale=None, output_nm_at_full_scale=None,
+                                     inner_loop_hz=None)),
+        encoder_json=json.dumps(dict(part=None, variant=None, shaft=None, turns_num=None, turns_den=None,
+                                     direction=None, zero=None, zero_survives_power_cut=None)),
+        supply_v=K['supply_v'],
+        supply_w_continuous=None if p['electrical'].get('most_continuous_input_w') is None else
+        p['electrical']['most_continuous_input_w'] * p['units'], supply_w_peak=None,
+        mass_kg=p['mass_kg'], com_m_json=json.dumps(com),
+        box_json=json.dumps(dict(length_mm=p['length_mm'], across_mm=p['across_mm'])), rest_rule_json='null',
+        asked_json=json.dumps(dict(duty=p['duty'], least_margin=p['least_margin'], wanted=K['least_margin'],
+                                   cords_passing=p.get('cords_passing') or [], peak_asked_seconds=peak.get('seconds'))),
+        not_stated_json=json.dumps(why), status='met' if p['met'] else 'not-met',
+        basis='MODEL, SIMULATED motors: mech-arm-drive-plan %s; torques at the joint of %d unit(s) together, the '
+              'gear loss of turning charged also at rest' % (plan_name, p['units']),
+        is_prior=False, provenance_id='mpl-10')
+
+
+def write_joint_drives(manager, rows):
+    from mech_pulleys.objects.variation.MechArmJointDrive import MechArmJointDrive
+    done = {}
+    for vals in rows:
+        r = next((x for x in manager.objectTables.get('MechArmJointDrive', {}).values() if x.name == vals['name']), None)
+        if r is None:
+            MechArmJointDrive(manager=manager, **vals)
+            done[vals['name']] = 'created'
+        else:
+            for k, v in vals.items():
+                setattr(r, k, v)
+            done[vals['name']] = 'updated'
+    return done
+
+
+
+def plan_far_to_base(manager, arm, entries, task_duty, solve, K, requests, kept):
+    """the plan: joints from the far end to the base -> (per joint, entries as solved)"""
+    order = [j['name'] for j in A.chain(arm)[0]]
+    E = [dict(e) for e in entries]
+    out, solved = [], []                # only units already picked are weighed: they sit beyond the joint in hand
+    for e in sorted(E, key=lambda e: -order.index(e['joint'])):
+        req = (requests.get(e['joint']) or {}).get(e['mounting'])
+        if not req:
+            out.append(dict(joint=e['joint'], mounting=e['mounting'], met=False,
+                            why='no drive request stands for this joint mounted this way (rule requests)'))
+            continue
+        td = task_duty([x for x in E if x['joint'] in solved])
+        if not td.get('ok'):
+            return None, None, td.get('refusal')
+        mine = next(j for j in td['joints'] if j['joint'] == e['joint'])
+        extra = {}
+        if e['mounting'] == 'by-cord':
+            extra = dict(drum_turns_per_joint_turn=e.get('drum_turns_per_joint_turn') or '',
+                         drum_turns=e.get('drum_turns') or '')
+        passing = [dict(name='cord of %s passing, %.3g of its peak' % (c['joint'], c['share']),
+                        torque_nm=c['share'] * max(p['output_torque_nm'] for p in next(
+                            j for j in td['joints'] if j['joint'] == c['joint'])['duty'] if p.get('output_torque_nm')))
+                   for c in e.get('cords_passing') or []]
+        if passing:
+            extra['carried_loads'] = json.dumps(passing)
+        got, tried = one_joint(manager, solve, K, e, req, mine['duty'], kept, extra)
+        row = dict(joint=e['joint'], mounting=e['mounting'], units=e.get('units') or 1, request=req,
+                   duty=mine['duty'], cords_passing=passing, tried=tried)
+        if got is None:
+            out.append(dict(row, met=False, why='no motor count tried gives a unit'))
+            continue
+        out.append(dict(row, **got))
+        solved.append(e['joint'])
+        e.update(motors=got['motors'], mass_kg=got['mass_kg'], length_mm=got['length_mm'],
+                 across_mm=got['across_mm'], box='planned-%d' % got['motors'],
+                 rated_shaft_w=got['electrical'].get('rated_shaft_w'),
+                 most_continuous_input_w=got['electrical'].get('most_continuous_input_w'))
+    out.sort(key=lambda r: order.index(r['joint']))
+    return out, E, None
+
+
+def arm_drive_plan(manager=None, arm='', task='', rule='', arrangement='', joints='', payload_kg='', carried='',
+                   motor_runs='', knobs='', task_knobs='', save_as='', **_):
+    """analysis mech-arm-drive-plan"""
+    from mech_pulleys.custom import arm_task as AT
+    from motors.custom import drive_unit_solve as DS
+    Rl = A.row(manager, 'MechArmDrivePlanRule', rule) if rule else next(
+        (x for x in A.rows(manager, 'MechArmDrivePlanRule') if x.get('is_default')), None)
+    if Rl is None or Rl.get('status') != 'built':
+        return dict(ok=False, refusal='no built MechArmDrivePlanRule %r' % rule)
+    K = {k: v['default'] for k, v in A._j(Rl['parameters_json']).items()}
+    extra = A._j(knobs) if knobs else {}
+    unknown = sorted(set(extra) - set(K))
+    if unknown:
+        return dict(ok=False, refusal='%s: not knobs of %s (%s)' % (unknown, Rl['name'], sorted(K)))
+    K.update(extra)
+    saved = A.row(manager, 'MechArmDriveArrangement', arrangement) if arrangement else None
+    if arrangement and saved is None:
+        return dict(ok=False, refusal='no MechArmDriveArrangement %r' % arrangement)
+    entries = A._j(joints) if joints else (A._j(saved['joints_json']) if saved else None)
+    if not entries:
+        return dict(ok=False, refusal='give an arrangement row or joints: which joints are driven and how mounted')
+    arm = arm or (saved or {}).get('arm_ref') or 'mecharm-openarm-v2'
+    row = A.row(manager, 'MechArmDefinition', arm)
+    if row is None:
+        return dict(ok=False, refusal='no MechArmDefinition %r' % arm)
+    kept = (A._j(motor_runs) if isinstance(motor_runs, str) else motor_runs) if motor_runs else K.get('motor_runs')
+
+    def task_duty(E):
+        return AT.arm_task_duty(manager, arm=arm, task=task, joints=json.dumps(E) if E else '', payload_kg=payload_kg,
+                                carried=carried, knobs=task_knobs)
+
+    per, E, why = A.call(Rl['plan_ref'])(manager, row, entries, task_duty, DS.solve, K,
+                                         A._j(Rl['requests_json']), kept)
+    if why:
+        return dict(ok=False, refusal=why)
+    done = [p for p in per if p.get('motors')]
+    by_joint = {j['name']: j for j in A.chain(row)[0]}
+    drives = [joint_drive(p, K, next(e for e in E if e['joint'] == p['joint']), by_joint[p['joint']],
+                          save_as or 'unsaved', arm) for p in done]
+    riding = [e for e in E if e['mounting'] == 'on-joint']
+    out = dict(ok=True, arm=arm, rule=Rl['name'], knobs=K, task=task or 'the default task', met=all(p.get('met') for p in per),
+               joints=per, arrangement=E, joint_drives=drives,
+               totals=dict(motors=sum(p['motors'] * p['units'] for p in done),
+                           units=sum(p['units'] for p in done),
+                           drive_mass_kg=sum((p['mass_kg'] or 0.0) * p['units'] for p in done),
+                           riding_on_the_arm_kg=sum((e.get('mass_kg') or 0.0) * (e.get('units') or 1) for e in riding),
+                           supply_at_least_w=sum((p['electrical'].get('rated_shaft_w') or 0.0) * p['units'] for p in done),
+                           supply_at_most_continuous_w=sum((p['electrical'].get('most_continuous_input_w') or 0.0)
+                                                           * p['units'] for p in done)),
+               not_driven=[j['name'] for j in A.chain(row)[0] if j['name'] not in {e['joint'] for e in E}],
+               basis='MODEL: mech-arm-task-duty for each joint, motors-own-drive-unit-solve for each unit, the fewest '
+                     'motors of %s that keep %.3g of what is asked at every duty point; SIMULATED motors'
+                     % (K['motor_counts'], K['least_margin']),
+               not_modelled=A._j(Rl['not_modelled_json']))
+    if save_as:
+        if manager is None:
+            return dict(ok=False, refusal='nowhere to save %r: no manager' % save_as)
+        from mech_pulleys.custom import arm_arrangement as AR
+        w = AR.arrangement_loads(manager, arm=arm, joints=json.dumps(E), payload_kg=payload_kg, carried=carried,
+                                 save_as=save_as)
+        out['written'] = dict(arrangement=w.get('written') if w.get('ok') else 'not written: %s' % w.get('refusal'),
+                              joint_drives=write_joint_drives(manager, drives))
+    return out

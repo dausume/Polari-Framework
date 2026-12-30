@@ -340,6 +340,39 @@ check('a point held at rest is judged by what the motor holds still: holding a q
       'reduction chosen is higher than without the point',
       _r_hold > _r_free * 1.5, (_r_hold, _r_free))
 
+from motors.custom import motor_engine as _ME  # noqa: E402
+_run = dict(design='d1', topology='t', model='m', detail='drive', status='ok', conditions=dict(bus_v=36.0), dims={},
+            masses={}, rotor_inertia_kg_m2=1e-5, materials={}, winding={}, limits={}, gaps=[], basis='made up',
+            patch={'gang': {'faces': 1, 'gap_mm': 8.0}},
+            curve=[dict(speed_rad_s=100.0, continuous_torque_nm=0.2, current_a_peak=2.0),
+                   dict(speed_rad_s=400.0, continuous_torque_nm=0.1, current_a_peak=2.0)],
+            hold=dict(ok=True, hold_torque_worst_nm=0.07, hold_torque_mean_nm=0.12, current_a=2.1))
+_kr, _ka, _kw = _ME.open_kept(None, _run, 'd1', dict(bus_v=36.0), {'gang': {'faces': 1, 'gap_mm': 8.0}})
+check('a kept motor run answers without simulating: its curve between its speeds, its hold at rest, nothing '
+      'outside its speeds', _kw is None and abs(_ka(None, 250.0)['heat_limited_torque_nm'] - 0.15) < 1e-9
+      and _ka(None, 0)['heat_limited_torque_nm'] == 0.07 and _ka(None, 500.0)['heat_limited_torque_nm'] is None
+      and _ka(0.05, 0)['driver_ok'] is True and _ka(0.08, 0)['driver_ok'] is None, _kw)
+check('a kept run of another design, another supply or other design changes is refused, not bent to fit',
+      all(_ME.open_kept(None, _run, d, dict(bus_v=v), pt)[2] for d, v, pt in (
+          ('d2', 36.0, _run['patch']), ('d1', 24.0, _run['patch']), ('d1', 36.0, {}),
+          ('d1', 36.0, {'gang': {'faces': 2, 'gap_mm': 8.0}})))
+      and _ME.open_kept(None, 'mmc-no-such-row', 'd1', dict(bus_v=36.0), {})[2])
+_ang = [90.0 * i / 120 for i in range(121)]
+
+
+def _hd(amp):
+    t_ = [amp * max(math.sin(math.radians(4 * (a_ - k_ * 30))) for k_ in range(3)) for a_ in _ang]
+    return dict(hold_torque_worst_nm=min(t_), hold_torque_mean_nm=sum(t_) / len(t_), stroke_deg=30.0,
+                torque_by_angle=dict(angle_deg=_ang, torque_nm=t_))
+
+
+_al, _sp = _SS.gang_hold([_hd(1.0)] * 2, 'alike'), _SS.gang_hold([_hd(1.0)] * 2, 'spread')
+check('two rotors set alike hold twice one motor\'s worst; spread half a stroke apart they hold more, and never '
+      'more than their means added; without a torque-by-angle curve spreading is refused',
+      abs(_al[0] - 1.0) < 1e-6 and _al[0] * 1.3 < _sp[0] <= _sp[1] + 1e-9 and abs(_sp[1] - _al[1]) < 0.01
+      and _SS.gang_hold([dict(hold_torque_worst_nm=1, hold_torque_mean_nm=1)] * 2, 'spread')[0] is None
+      and _SS.gang_hold([_hd(1.0)], 'sideways')[0] is None, (_al[:2], _sp[:2]))
+
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))
 sys.exit(0 if n_ok == len(CHECKS) else 1)
