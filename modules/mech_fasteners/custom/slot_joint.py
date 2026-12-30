@@ -9,7 +9,8 @@ room taken off, in any material held for post, nut and screw.
            nut      a beam from lip to lip, weakest across the hole
            thread   shorn off, or the nut split
            screw    its core
-  end    the thread in the post's bore: shorn off, or the core split; and the screw
+  end    the thread in the post's bore: shorn off, or the core split; the post itself, pulled layer from layer past the screw; and the screw
+  through  a stud right through the bore with a nut at either end: the post is only pressed, so the stud alone counts
 
 A printed post stands: its layers lie across it, so lips and core are loaded in the layers, which is the better way. MODEL, NOT MEASURED. mm, N, MPa.
 """
@@ -55,8 +56,8 @@ def slot_joint(manager=None, profile='', at='', size_mm='', screws='', pitch_mm=
     if why or p is None:
         return dict(ok=False, refusal=why or 'no MechSlotProfile %r: %s' % (profile, ', '.join(_g(x, 'name') for x in _rows(manager, 'MechSlotProfile'))))
     at, d, Y = at or 'slot', _f(size_mm), _f(years) or 0.0
-    if at not in ('slot', 'end') or d not in COARSE:
-        return dict(ok=False, refusal='at is slot or end; size_mm one of %s' % ', '.join('%g' % x for x in COARSE))
+    if at not in ('slot', 'end', 'through') or d not in COARSE:
+        return dict(ok=False, refusal='at is slot, end or through; size_mm one of %s' % ', '.join('%g' % x for x in COARSE))
     names = dict(post=post or 'mgr-pla-printed', nut=nut or 'mgr-pla-printed')
     names['screw'] = screw or (names['nut'] if at == 'slot' else 'mgr-pla-printed')
     G = {}
@@ -77,7 +78,10 @@ def slot_joint(manager=None, profile='', at='', size_mm='', screws='', pitch_mm=
     core = math.pi / 4.0 * t['root'] ** 2
     F = {'the screw breaks': room / (S['m'] * used(S['T'], S['W'], S['notch'], core, t['root'], 1.0, 0.0, 0.0, 0, 0, S['printed']))}
     out = dict(profile=_g(p, 'name'), at=at, size='M%gx%g' % (d, pt), materials=names, years=Y)
-    if at == 'end':
+    if at == 'through':
+        need = d + 0.6
+        out.update(bore_needed_mm=need, core_needed_mm=need + 4.0, fits_as_it_is=_f(_g(p, 'bore_mm')) >= need, make='mech-stud with a nut at each end; the post\'s bore opened to %.3g mm with 2 mm of wall round it' % need)
+    elif at == 'end':
         e, D = _f(engaged_mm) or 2.0 * d, _f(_g(p, 'core_d_mm'))
         if t['nut_minor'] < _f(_g(p, 'bore_mm')) - 0.35:
             return dict(ok=False, refusal='the bore of %.3g mm is wider than the core of an M%g thread: it takes the next size' % (_f(_g(p, 'bore_mm')), d))
@@ -86,6 +90,8 @@ def slot_joint(manager=None, profile='', at='', size_mm='', screws='', pitch_mm=
         except ValueError as x:
             return dict(ok=False, refusal=str(x))
         F.update({k: v * room / A['m'] for k, v in h['forces'].items()})
+        # past the screw's tip its pull must cross from layer to layer; only the solid round the bore is counted on, the ties to the walls are not
+        F['the post pulls apart past the screw'] = A['T']['layers'] * math.pi / 4.0 * (D ** 2 - _f(_g(p, 'bore_mm')) ** 2) * room / A['m']
         out.update(engaged_mm=e, wall_mm=h['wall_mm'], make='the thread printed or tapped in the bore; ream the bore to %.3g mm first' % t['nut_minor'])
     else:
         n = int(_f(screws) or 2)
@@ -113,6 +119,7 @@ def slot_joint(manager=None, profile='', at='', size_mm='', screws='', pitch_mm=
     load = _f(load_n)
     out.update(ok=True, holds_n=F[least], gives_way_first=least, ways=F, load_n=load, enough=None if load is None else load <= F[least],
                advice=[a for a in ('Let weight rest on solid material, never on the nut\'s grip: a printed slot loses its clamp.' if at == 'slot' else '',
+                                   'The post is pulled layer from layer: a stud right through it (at=through) only presses it.' if at == 'end' and A['printed'] else '',
                                    'For years the lips carry only this little: use the slot to place things, not to hang them.' if at == 'slot' and A['printed'] and Y > 0 else '') if a],
                basis='MODEL: lips as cantilevers, the nut as a beam, thread shear and a thick ring; margin %g and room %g taken off' % (S['m'], room),
                not_modelled=['the nut turning in the slot', 'the screw as a lever', 'a chain of screws sharing unevenly'])

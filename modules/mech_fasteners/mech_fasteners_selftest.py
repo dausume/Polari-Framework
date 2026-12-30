@@ -521,9 +521,10 @@ check('aluminium lips by hand: two cantilevers 2 mm thick, %.2f mm arm, at 145 M
 yr_, mi_ = sj_(years=10), sj_()
 check('a printed slot holds a few newtons for ten years though a hundred for minutes, and says to rest weight on solid material', yr_['holds_n'] < 10 < 80 < mi_['holds_n'] and 'solid' in yr_['advice'][0] and len(yr_['advice']) == 2, (
     yr_['holds_n'], mi_['holds_n']))
-en_ = sj_(at='end', size_mm=8, engaged_mm=20, years=10, load_n=24)
-check('an M8 in the end of a printed post: the screw gives first, at three quarters of its ten-year allowance, so 24 N is carried and 48 is not', near(en_['holds_n'], 0.75 * PQ.printed_screw(M, d_mm=8)[
-    'allowed_pull_years_n'], 1e-6) and en_['enough'] and not sj_(at='end', size_mm=8, engaged_mm=20, years=10, load_n=48)['enough'], en_)
+en_, th_ = (sj_(at=a_, size_mm=8, engaged_mm=20, years=10, load_n=24) for a_ in ('end', 'through'))
+check('an M8 screwed into the end of a printed post pulls it layer from layer, so it does not carry 24 N for ten years; a stud right through only presses it and does', en_[
+    'gives_way_first'] == 'the post pulls apart past the screw' and not en_['enough'] and th_['enough'] and near(th_['holds_n'], 0.75 * PQ.printed_screw(M, d_mm=8)['allowed_pull_years_n'], 1e-6)
+      and not th_['fits_as_it_is'] and not sj_(at='through', size_mm=8, years=10, load_n=48)['enough'], (en_['ways'], th_['holds_n']))
 check('refused: M6 in a bore for M8, no such profile, a wooden slotted post, PETG for years', not any(r_['ok'] for r_ in (sj_(at='end', size_mm=6), sj_(profile='x'), sj_(post='mgr-yellow-birch'), sj_(post='mgr-petg-printed', years=5))))
 from mech_fasteners.custom import holder_solid as HD, stud_pin as SD
 sd_ = SD.stud(M, d_mm=8, length_mm=60, file='yes', bed_flat='no')

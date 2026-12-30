@@ -56,6 +56,8 @@ In `mech_axis_specs`: `mas-coupling-seat` takes a condition for balls and pins a
   gives way first: core, screw thread, nut thread or the seat under the head.
 - `mech-stud`, `mech-pin`: studs and plain or headed pins, drawn, weighed and judged in any material held. `mech-holder`: the devices that hold bits, as solids for the CAD
   worker (sockets, ball lock, collet with nut and seat, set-screw holder, keyed hub); a bought chuck is refused: its inside is not open.
+- `mech-slot-joint` (`MechSlotProfile`): a screw in a slotted post: a bar nut in the slot, a thread in the end, or a stud right through. A printed slot holds a few newtons
+  for ten years, a printed end 19 N (its layers part), a through stud 29 N since the post is only pressed: rest weight on solid material.
 - `mech-print-lay`: from the stresses at a part's critical points, the best way to lay it and its strands (along, crossed as slicers
   do, following the outline), and what tilting would add. `mech-print-angle-curve`: strength against angle beside measured bars.
 - `mech-screw-clocking`: two slots in the head's rim, in the plane of its layers, set the screw's axis: turn it to two holes in the
