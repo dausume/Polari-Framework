@@ -10,7 +10,7 @@ import math
 from mech_fasteners.custom import printed_screw as P
 from mech_fasteners.custom.fasteners import _f, _g, _j, _rows, _solid, _yes, row, settings
 
-COARSE = {5.0: 0.8, 6.0: 1.0, 8.0: 1.25, 10.0: 1.5, 12.0: 1.75}           # ISO coarse pitches, as the catalogue screws' rows
+COARSE = {5.0: 0.8, 6.0: 1.0, 8.0: 1.25, 10.0: 1.5, 12.0: 1.75, 16.0: 2.0}           # ISO coarse pitches, as the catalogue screws' rows
 HOURS = 8766.0
 
 
@@ -69,6 +69,21 @@ def steady_stress(manager, years, warmest_c, plastic=''):
                            'no figure'))
 
 
+def leaning(manager, K, plastic, lean_deg, T):
+    """strength along a screw whose axis stands lean_deg up from the bed, and its notch: the rule at that angle with the strands lying
+    the worst way (short lines round a small section), the notch between its lying and standing values. Never taken as better than
+    standing from 45 degrees on: no open test of a tilted printed thread was found, and the one study that has any warns of them"""
+    from mech_fasteners.custom import layer_angle as L
+    import numpy as np
+    a = math.radians(lean_deg)
+    ax = np.array([math.cos(a), 0.0, math.sin(a)])
+    pull = min(1.0 / L.share(np.outer(ax, ax), (0, 0, 1), s, T) for s in range(0, 180, 15))
+    notch = K['notch_lying'] + (K['notch_standing'] - K['notch_lying']) * math.sin(a) ** 2
+    if lean_deg >= 45.0 and pull / notch > T['layers'] / K['notch_standing']:
+        pull, notch = T['layers'], K['notch_standing']
+    return pull, notch
+
+
 def _screw(K, d, pitch, way, say):
     s = {k: K[k] if say.get(k) in (None, '') else float(say[k]) for k in ('walls', 'infill')}
     gap = K['gap_mm'] if say.get('gap_mm') in (None, '') else float(say['gap_mm'])
@@ -85,9 +100,26 @@ def judge(manager, K, d, pitch, way, engaged, plastic, years, warm, say):
     s = _screw(K, d, pitch, way, say)
     m = {k: v[0] for k, v in got.items()}
     m.update(notch=K['notch_' + way], mu=K['friction'])
+    lean = say.get('lean_deg')
+    if lean is not None:
+        from mech_fasteners.custom.print_layout import grain
+        T, _who, why = grain(manager, plastic)
+        if why:
+            raise ValueError(why)
+        m['pull'], m['notch'] = leaning(manager, K, plastic, lean, T)
     flat = strengths(manager, steady.get('whose') or '', 'lying')['pull'][0]
     m['long_share'] = None if steady['stress_mpa'] is None or not flat else min(1.0, steady['stress_mpa'] / flat)
     r = P.holds(s, m, engaged)
+    if (lean is not None or way == 'standing') and steady['stress_mpa'] is not None:  # the grain counts for more under steady load
+        from mech_fasteners.custom import layer_angle as L
+        from mech_fasteners.custom.print_layout import grain
+        T, _who, why = grain(manager, plastic)
+        if why:
+            raise ValueError(why)
+        a = K['grain_steady']
+        U, _k = L.steady(T, min(1.0, steady['stress_mpa'] / T['along']), (a['along_h'] / a['at_45_h']) ** (1.0 / steady['power']))
+        q, w = leaning(manager, K, plastic, 90.0 if lean is None else lean, U)
+        r['long_n'] = r['core']['area'] * q / w
     least = P.least_engagement(s, m)
     div = lambda v, by: None if v is None else v / by  # noqa: E731
     seen = [t for t in _rows(manager, 'MechPrintedScrewTest') if abs((_f(_g(t, 'd_mm')) or 0) - d) < 1e-6 and _g(t, 'way') == way
@@ -114,7 +146,7 @@ WHY = dict(
                   'how well the thread is printed'])
 
 
-def printed_screw(manager=None, d_mm='', pitch_mm='', length_mm='', engaged_mm='', recess_mm='', pull_n='', file='', form='', detail='',
+def printed_screw(manager=None, d_mm='', pitch_mm='', length_mm='', engaged_mm='', recess_mm='', pull_n='', lean_deg='', bed_flat='', file='', form='', detail='',
                   plastic='', way='', walls='', infill='', gap_mm='', years='', warmest_c='', rule='', **_):
     """analysis mech-printed-screw"""
     K, why = globals()['rule'](manager, rule)
@@ -135,10 +167,39 @@ def printed_screw(manager=None, d_mm='', pitch_mm='', length_mm='', engaged_mm='
         return dict(ok=False, refusal='no MechPrintedPlastic %r' % plastic)
     Y, W = _f(years) or K['years'], _f(warmest_c) if warmest_c not in (None, '') else K['warmest_c']
     E = _f(engaged_mm) or K['engaged_of_size'] * d
+    lean = _f(lean_deg)
+    if lean is not None:
+        if not 0 <= lean <= 90:
+            return dict(ok=False, refusal='lean_deg is the angle between the screw and the bed, 0 to 90, not %g' % lean)
+        way = 'standing' if lean == 90 else 'lying'
+        lean = None if lean in (0, 90) else lean
     try:
-        out, s = judge(manager, K, d, p, way, E, plastic, Y, W, dict(walls=walls, infill=infill, gap_mm=gap_mm, recess_mm=recess_mm))
+        out, s = judge(manager, K, d, p, way, E, plastic, Y, W, dict(
+            walls=walls, infill=infill, gap_mm=gap_mm, recess_mm=recess_mm, lean_deg=lean))
     except ValueError as e:
         return dict(ok=False, refusal=str(e))
+    if lean is not None:
+        out.update(way='tilted', lean_deg=lean, tilt='MODEL ONLY: no open test of a tilted printed thread was found; from 45 degrees up it is '
+                                                     'taken as no better than standing')
+    if bed_flat and _yes(bed_flat):
+        t_, r_ = P.thread_dims(d, p, s['gap']), (d - s['gap'] / 2.0) / 2.0
+        far = r_ - K['bed_flat_of_depth'] * (r_ - t_['root'] / 2.0)
+        lost = math.acos(far / r_) / math.pi
+        widest = min(s['recess']['s'], 2.0 * (far - K['recess_wall_lines'] * K['line_mm']))
+        bits = [_f(_j(_g(x, 'dims_json')).get('across_flats_mm')) for x in _rows(manager, 'MechDriveGeometry') if _g(x, 'kind') == 'hex']
+        fits = [b for b in bits if b <= widest + 1e-9]
+        if not fits:
+            return dict(ok=False, refusal='no hexagon bit held is small enough for a recess of %.3g mm' % widest)
+        s['recess']['s'] = max(fits)
+        s['recess']['depth'] = 0.7 * s['head_h']
+        crush = out['figures']['crush']['mpa']
+        rec = None if crush is None else crush * s['recess']['s'] ** 2 * s['recess']['depth'] / 4.0 * 1e-3
+        core = out['breaking_torque_nm']
+        T_ = None if rec is None or core is None else min(rec, core) / K['margin_short']
+        out.update(bed_flat=dict(from_axis_mm=far, width_mm=2 * math.sqrt(r_ ** 2 - far ** 2), core_cut=far < t_['root'] / 2.0,
+                                 thread_lost_share=lost, what='one flat along head and thread: the screw lies on the bed by itself, no '
+                                 'supports; its core is whole, only thread crests on that side go. The flat also shows where the layers lie'),
+                   allowed_torque_nm=T_, recess=dict(s['recess'], bit='mdg-hex-%g' % s['recess']['s']))
     F = _f(pull_n)
     if F is not None:
         a = out['allowed_pull_years_n']
@@ -151,9 +212,10 @@ def printed_screw(manager=None, d_mm='', pitch_mm='', length_mm='', engaged_mm='
         L = _f(length_mm) or E + d
         q = dict(d=d - s['gap'] / 2.0, P=p, L=L, thread_length=L, fade_pitches=G['thread_fade_pitches'],
                  head=dict(form='cap', dk=s['head_d'], k=s['head_h'], chamfer=0.1 * d),
-                 drive=dict(kind='hex', across_flats_mm=s['recess']['s'], end_cone_deg=None), drive_depth=s['recess']['depth'])
+                 drive=dict(kind='hex', across_flats_mm=s['recess']['s'], end_cone_deg=None), drive_depth=s['recess']['depth'],
+                 flat=(out.get('bed_flat') or {}).get('from_axis_mm'))
         try:
-            solid = _solid(W_.screw_rings(q, G['points_round'], G['rings_per_pitch']), 'printed-M%gx%g-%s' % (d, L, way), 'printed screw',
+            solid = _solid(W_.screw_rings(q, G['points_round'], G['rings_per_pitch']), 'printed-M%gx%g-%s' % (d, L, 'bed-flat' if out.get('bed_flat') else way), 'printed screw',
                            manager, 'pla', '', G, [], True, form=form or 'glb')
         except ValueError as e:
             return dict(ok=False, refusal=str(e))

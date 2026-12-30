@@ -153,6 +153,8 @@ def screw_rings(p, n, per_pitch):
         up, side, start = 0.0, [], 0.0
     else:
         raise ValueError('no head of form %r' % form)
+    if p.get('flat'):                                       # one flat along the whole screw, for lying on the bed (towards +x)
+        side = [flat_cut(q, p['flat']) for q in side]
     inner = []
     if drive:
         depth = p['drive_depth']
@@ -170,6 +172,8 @@ def screw_rings(p, n, per_pitch):
         if z_t > start + 1e-9:
             shank.append(ring(d / 2, z_t, n))
     shank += thread_rings(d, P, z_t, L, per_pitch, n, fade0=fade, chamfer1=True, chamfer0=form == 'none')
+    if p.get('flat'):
+        shank = [flat_cut(q, p['flat']) for q in shank]
     if form == 'none' and inner and (inner[-1]['r'] >= shank[0]['r']).any():
         raise ValueError('the drive is wider than the end of the screw')
     if inner:
@@ -177,6 +181,13 @@ def screw_rings(p, n, per_pitch):
         if wall <= 0:
             raise ValueError('the drive breaks through the screw: %.3g mm of wall at its thinnest' % wall)
     return inner + side + shank
+
+
+def flat_cut(q, far):
+    """a ring with everything beyond a plane `far` from the axis, on the +x side, cut away (a hexagon recess has
+    a side there, not a corner)"""
+    c = np.cos(q['th'])
+    return dict(q, r=np.where(c > 1e-9, np.minimum(q['r'], far / np.maximum(c, 1e-9)), q['r']))
 
 
 def thinnest_wall(inner, outer):

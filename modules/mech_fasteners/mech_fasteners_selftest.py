@@ -360,6 +360,18 @@ check('room: 0.92 of the allowance holds but leaves too little; the same load on
       'easier and has room', fw['z', 'along']['holds'] and not fw['z', 'along']['has_room'] and f1['has_room']
       and near(f1['used'], fw['z', 'along']['used'] / 24 ** (1 / 3.7746), 1e-3), f1)
 nu = PL.printed_nut(M, d_mm=8)
+lean_ = {a_: PQ.printed_screw(M, d_mm=6, lean_deg=a_) for a_ in (0, 30, 45, 60, 90)}
+yr_ = {a_: v_['allowed_pull_years_n'] for a_, v_ in lean_.items()}
+check('a screw printed at an angle: 0 and 90 degrees are lying and standing; from 45 up it is taken as no better than standing; at 45 it '
+      'carries under a fifth of a lying one for years', near(yr_[0], PQ.printed_screw(M, d_mm=6)['allowed_pull_years_n'])
+      and near(yr_[90], PQ.printed_screw(M, d_mm=6, way='standing')['allowed_pull_years_n']) and yr_[0] > yr_[30] > yr_[45]
+      and yr_[45] <= yr_[90] * 1.0001 and yr_[45] < 0.2 * yr_[0], yr_)
+bf_ = PQ.printed_screw(M, d_mm=6, bed_flat='yes', file='yes', length_mm=18)
+fr_ = 2.925 - 0.6 * (2.925 - 2.3835)
+check('a bed flat on an M6 takes 0.6 of the thread depth: 2.60 mm from the axis, 2.68 wide, the core (2.38) whole; the recess takes the '
+      'largest bit that leaves a wall; it is drawn closed', near(bf_['bed_flat']['from_axis_mm'], fr_, 1e-3)
+      and near(bf_['bed_flat']['width_mm'], 2 * math.sqrt(2.925 ** 2 - fr_ ** 2), 1e-3) and not bf_['bed_flat']['core_cut']
+      and bf_['recess']['s'] == 4.0 and bf_['file']['bytes'] > 1000 and near(bf_['allowed_pull_years_n'], yr_[0]), bf_.get('bed_flat'))
 nf = PL.printed_nut(M, d_mm=6, outer_mm=10, height_mm=7.5, file='yes', form='stl', detail='print')
 raw_ = base64.b64decode(nf['file']['contentBase64'])
 H6 = math.sqrt(3) / 2

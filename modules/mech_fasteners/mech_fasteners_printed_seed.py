@@ -111,6 +111,9 @@ SEED_RULES = [dict(
         'nut_flats_of_size': _knob(2.0, 'a printed nut\'s width across flats as a multiple of the thread', 'KNOB: leaves a wall of about '
                                    'half the thread size'),
         'nut_height_of_size': _knob(1.25, 'its height', 'KNOB: more than twice what equals the screw\'s core'),
+        'bed_flat_of_depth': _knob(0.6, 'how much of the thread\'s depth a bed flat takes off', 'KNOB: wide enough to stick to the bed (2.6 mm on '
+                                   'an M6), and the core stays whole'),
+        'recess_wall_lines': _knob(1.5, 'lines of plastic between the recess and a bed flat', 'KNOB'),
         'peg_of_size': _knob(0.375, 'a locking peg\'s diameter as a multiple of the thread', 'KNOB: 3 mm for M8, about seven lines'),
         'peg_depth_of_head': _knob(0.8, 'how deep a peg sits along the head, as a share of its height', 'KNOB'),
         'rim_slots': _knob(2, 'slots in the head\'s rim, evenly round it', 'Dustin 2026-12-30: "just have 2 slots so you ensure the axis you '
@@ -208,6 +211,8 @@ ANALYSES = [
     ('mech-printed-screw', 'printed_screws:printed_screw', dict({
         'd_mm': 'thread size, e.g. 8', 'pitch_mm': 'pitch (blank = coarse)', 'length_mm': 'length under the head', 'engaged_mm': 'thread '
         'engaged in the nut', 'recess_mm': 'hexagon recess across flats', 'pull_n': 'steady pull it must carry (optional)',
+        'lean_deg': 'printed with its axis this far up from the bed, 0 to 90 (blank = by way)', 'bed_flat': 'yes: one flat along head and '
+        'thread so that it prints lying with no supports',
         'file': 'yes | no (default): with a file of the screw', 'form': 'glb (default) | stl, in mm', 'detail': 'preview | fine | print'}, **_COMMON),
      'A screw printed in plastic: the torque it may be tightened to, the pull it takes for minutes and for years, how it gives way, '
      'the thread it must engage, the bit that turns it, and which figures were borrowed from another product. Clamp force is never '
