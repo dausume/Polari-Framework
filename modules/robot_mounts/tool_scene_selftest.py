@@ -272,7 +272,8 @@ check('a whole task measured (gripper down, driver up, to the dock, drive the sc
          T0['spindle']['running_s'], T0['spindle']['peak_speed_rad_s']),
       all((r['answer'] == 'applied') if r['step'][0] == 'move' else r['answer']['ok'] for r in T0['steps']) and all(r['settled'] for r in mv)
       and T0['lower_bound'] and any('lock' in m for m in T0['not_stated']) and wk_['seated'] and ts0.changer.on_arm == 'drv'
-      and abs(ja['moving_s'] + ja['holding_s'] - T0['time_s']) < 1e-9 and 3.0 < ja['moving_s'] < 6.0 and ja['peak_speed_rad_s'] > 0.3
+      and abs(ja['moving_s'] + ja['holding_s'] - T0['time_s']) < 1e-9
+      and 0 < ja['longest_still']['seconds'] <= ja['holding_s'] + 1e-9 and ja['longest_still']['mean_abs_torque_nm'] <= ja['longest_still']['peak_torque_nm'] + 1e-12 and 3.0 < ja['moving_s'] < 6.0 and ja['peak_speed_rad_s'] > 0.3
       and 4.0 < ja['rms_torque_nm'] < 9.0 and abs(sum(r['seconds'] for r in T0['steps']) - T0['time_s']) < 1e-9
       and T0['spindle']['peak_torque_nm'] == 0.6, (T0['time_s'], T0['not_stated'], ja))
 n_lock = 8                # put_down, take, work with the arm letting go, finish: a lock and an unlock each

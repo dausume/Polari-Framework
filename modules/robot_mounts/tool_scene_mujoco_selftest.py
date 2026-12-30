@@ -364,6 +364,7 @@ if os.environ.get('TOOL_TASK_REPORT'):
         rep['runs'].append(dict(move_s=move_s, profile=prof, time_s=round(T['time_s'], 3), all_ok=all((r['answer'] == 'applied' and r['settled']) if r['step'][0] == 'move'
                                                                                       else r['answer']['ok'] for r in T['steps']),
                                 task={k: [round(T['joints'][j][k], 3) for j in JOINTS] for k in ('moving_s', 'holding_s', 'peak_speed_rad_s', 'rms_torque_nm', 'peak_torque_nm')},
+                                longest_still_seconds_mean_peak_from=[None if T['joints'][j]['longest_still'] is None else [round(T['joints'][j]['longest_still'][k_], 3) for k_ in ('seconds', 'mean_abs_torque_nm', 'peak_torque_nm', 'from_s')] for j in JOINTS],
                                 rack_to_dock={k: [round(mv['joints'][j][k], 3) for j in JOINTS] for k in ('peak_speed_rad_s', 'peak_speed_after_s', 'rms_torque_nm', 'peak_torque_nm', 'moved_rad')},
                                 rack_to_dock_seconds=round(mv['seconds'], 3), spindle={k: round(v, 3) for k, v in T['spindle'].items()}))
     # the long reach: two sample poses where one joint turns a large inertia and does most of the travel
@@ -507,7 +508,8 @@ if os.environ.get('TOOL_TASK_REPORT'):
             out['runs'].append(dict(tool_speed_m_s=speed, time_s=round(T['time_s'], 3), lower_bound=bool(missing), not_stated=missing,
                                     all_settled=all(r_['settled'] for r_ in T['steps']), stretch_seconds=[round(r_['seconds'], 3) for r_ in T['steps']],
                                     tool_speed_peak_m_s=round(float(sp_.max()), 4), tool_off_route_max_m=round(dev, 5),
-                                    joints={k_: [round(T['joints'][j][k_], 3) for j in JOINTS] for k_ in ('peak_speed_rad_s', 'rms_torque_nm', 'peak_torque_nm', 'moved_rad')}))
+                                    joints={k_: [round(T['joints'][j][k_], 3) for j in JOINTS] for k_ in ('peak_speed_rad_s', 'rms_torque_nm', 'peak_torque_nm', 'moved_rad')},
+                                    longest_still_seconds_mean_peak_from=[None if T['joints'][j]['longest_still'] is None else [round(T['joints'][j]['longest_still'][k_], 3) for k_ in ('seconds', 'mean_abs_torque_nm', 'peak_torque_nm', 'from_s')] for j in JOINTS]))
         rep['wire_route'] = out
     print('REPORT ' + json.dumps(rep))
 
