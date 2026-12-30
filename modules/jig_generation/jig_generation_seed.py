@@ -15,6 +15,7 @@ import json
 
 from polariNoCode import graph_builder as gb
 
+from jig_generation.custom.arm_tools import ARM_TOOL, VERSION as ARM_TOOL_VERSION
 from jig_generation.custom.fasten_station import STATION, VERSION as STATION_VERSION
 from jig_generation.objects.jig._shared import PROV
 
@@ -216,6 +217,9 @@ SEED_OWN_KNOB_SETS = [
     dict(name='knobs:STATION@' + STATION_VERSION, set_name='STATION', version=STATION_VERSION, knobs_json=_j(STATION),
          basis='knob (stated). arm_miss_mm 3 and arm_tilt_deg 3 are isle\'s design targets, 2026-12-30, not measurements; entry_runs and turn_catch_deg are isle\'s MuJoCo runs, 2026-12-30; the reaction factor is D-mfc-1',
          supersedes_ref='', is_prior=True, provenance_id=PROV, notes='screw stations: socket, bush, dock, inserter'),
+    dict(name='knobs:ARM-TOOL@' + ARM_TOOL_VERSION, set_name='ARM-TOOL', version=ARM_TOOL_VERSION, knobs_json=_j(ARM_TOOL),
+         basis='the jaw: openarm_description of Enactic (Apache-2.0), its pinch gripper; reach, thickness and width: isle, 2026-12-30; the rest knobs (stated)',
+         supersedes_ref='', is_prior=True, provenance_id=PROV, notes='finger tips and driver head for an arm'),
     dict(name='knobs:ARBOR@' + ARBOR_VERSION, set_name='ARBOR', version=ARBOR_VERSION, knobs_json=_j(ARBOR),
          basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True, provenance_id=PROV,
          notes='ball-nut loading arbor (D-msr-4)')]
@@ -519,6 +523,13 @@ _A = (
      {'size_mm': 'screw size', 'head_d_mm': 'head', 'bore_d_mm': 'free hole', 'hand_miss_mm': 'how far a hand misses (optional)', 'hand_tilt_deg': 'and leans'},
      'A sleeve that rides on the bit of any hand drill and fits the same socket and dock: how far the bit must stand out, where it lets go of the screw, '
      'what it catches, and a test of whether the dock helps by hand.'),
+    ('jgn-grip-tips', 'grip_tips',
+     {'thickness_mm': 'JSON list of the plates to be held', 'holes_apart_mm': 'two sunk holes to hold a part by, spreading', 'hole_d_mm': 'their size', 'hole_deep_mm': 'their depth', 'mass_kg': 'heaviest part',
+      'offset_mm': 'its middle to the side of the pads', 'reach_beyond_mm': 'beyond the jaw\'s own point (90)', 'thick_mm': 'of a tip, pad included (6)', 'wide_mm': '(14)', 'material': 'of the bar', 'torque_nm': 'of the jaw\'s finger (its limit)'},
+     'A pair of long thin finger tips for a jaw that swings on two pivots: toed in, padded, with ends that also hold a part in two sunk holes; what they carry, how they bend, bar and saddle as solids.'),
+    ('jgn-driver-head', 'driver_head',
+     {'torque_nm': 'tightening torque', 'screw_breaks_at_nm': 'blank = a printed M6', 'motor': 'MotorCatalogEntry (blank = the lightest that will do)', 'slim_mm': 'across the front part', 'slim_long_mm': 'its length'},
+     'A screwdriver head for an arm: a small stepper whose current is its clutch, chosen so that even its full torque breaks no screw; its size and mass.'),
     ('jgn-pin-inserter', 'pin_inserter',
      {'size_mm': 'screw size of the station', 'kind': 'pegs (default) | pin', 'pin_d_mm': 'pin', 'pin_long_mm': 'pin', 'push_n': 'wanted push (blank = the knob)',
       'dock_on': 'yes: longer snout, through a dock', 'head_d_mm': 'head', 'bore_d_mm': 'free hole'},
@@ -540,7 +551,8 @@ SEED_JGN_ANALYSES = [dict(name=n, domain='jig_generation', callable_ref={'fold_c
                                                                     'clinch_cframe': 'jig_generation.custom.clinch_cframe:clinch_cframe',
                                                                     'toggle_press': 'jig_generation.custom.toggle_press:toggle_press',
                                                                     'unit_placement': 'jig_generation.custom.unit_placement:unit_placement',
-                                                                    **{f: 'jig_generation.custom.fasten_station:' + f for f in ('fasten_station', 'fasten_jig', 'pin_inserter', 'drill_adapter')}}
+                                                                    **{f: 'jig_generation.custom.fasten_station:' + f for f in ('fasten_station', 'fasten_jig', 'pin_inserter', 'drill_adapter')},
+                                                                    **{f: 'jig_generation.custom.arm_tools:' + f for f in ('grip_tips', 'driver_head')}}
                           .get(fn, 'jig_generation.custom.jig_checks:' + fn),
                           description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV,
                           notes='arc jgn') for n, fn, p, d in _A]

@@ -22,6 +22,11 @@ def check(label, cond, detail=''):
 
 
 M = SimpleNamespace(objectTables={k: {r['name']: r for r in v} for k, v in FS.SEEDS.items()})
+from mech.custom.material_core import core_seed_rows  # noqa: E402
+from mech.mech_material_seed import SEED_MECH_MATERIAL_OPTIONS as _O  # noqa: E402
+for _k, _v in core_seed_rows(_O).items():
+    M.objectTables.setdefault(_k, {}).update({x['name']: SimpleNamespace(**x) for x in _v})
+M.objectTables['MechMaterialOption'] = {x['name']: SimpleNamespace(**x) for x in _O}
 near = lambda a, b, t=1e-6: abs(a - b) <= t * max(1.0, abs(b))  # noqa: E731
 
 s6 = Z.fasten_station(M, size_mm=6, bore_d_mm=12.6)
@@ -68,6 +73,20 @@ dr = Z.drill_adapter(M, size_mm=6, bore_d_mm=12.6, hand_miss_mm=3, hand_tilt_deg
 check('drill sleeve: the bit ends 1 mm above a sunk head that is home, 26 + 13.3 - 1 = 38.3 mm out of the chuck, 17.3 more through the dock; one turn is left',
       near(dr['bit']['out_of_chuck_mm']['jig'], 38.3) and near(dr['bit']['out_of_chuck_mm']['dock'], 55.6) and near(dr['lets_go']['turns_left'], 1.0), dr['bit'])
 check('a hand 3 mm off and 2 degrees tilted, pushing 10 N, finds the dock, not the bare socket', dr['hand_entry']['dock'] and not dr['hand_entry']['bare_socket'], dr['hand_entry'])
+from jig_generation.custom import arm_tools as AT
+gt = AT.grip_tips(M, thickness_mm=[5, 12, 14, 28], holes_apart_mm=65, hole_d_mm=12.6, hole_deep_mm=6.6, mass_kg=0.45, offset_mm=15)
+ka = AT.ARM_TOOL
+sw = math.radians(gt['toe_deg'])
+check('finger tips: at the toe angle the inner faces stand 14 mm apart, by the jaw\'s own pivots', near(2 * (18 - 22 * math.cos(sw) + 160 * math.sin(sw)), 14, 1e-6), gt['toe_deg'])
+check('7 N m at 160 mm press with 43.75 N at most; the 14 x 4.5 bar bends by F L^3 / 3 E I with 58.1 mm free', near(gt['hold']['press_most_n'], 43.75) and near(gt['checks']['bar']['bends_mm'], 26.25 * 58.1 ** 3 / (
+    3 * 68900 * 14 * 4.5 ** 3 / 12), 0.01), gt['checks']['bar'])
+check('one pair holds 5 to 28 mm plates and a top by two holes; 0.45 kg may hang 22 mm to the side, not 40', gt['verdict'] == 'passes' and 20 < gt['hold']['side_offset_most_mm'] < 24 and AT.grip_tips(M, thickness_mm=[14], mass_kg=0.45,
+      offset_mm=40)['verdict'] == 'fails', gt['checks'])
+check('steel and 6063 will do as well; a material whose stiffness is not held is refused, printed PLA among them', all(AT.grip_tips(M, thickness_mm=[14], material=x)['checks']['bar']['verdict'] == 'passes' for x in (
+    'carbon-steel', 'aluminium-6063')) and not AT.grip_tips(M, thickness_mm=[14], material='pla')['ok'])
+dv = AT.driver_head(M, torque_nm=0.15)
+check('driver head: a motor that turns 0.15 N m and even at full current cannot break a printed M6; its current is the clutch', dv['ok'] and dv['clutch']['safe_even_then'] and dv['motor']['holding_nm'] < dv['clutch'][
+    'screw_breaks_at_nm'] and dv['motor']['current_a'] < dv['motor']['rated_a'] and dv['size_mm']['whole'] > 100 and not AT.driver_head(M)['ok'] and not AT.driver_head(M, torque_nm=0.38)['ok'], dv)
 from mech.custom.assembly_geometry import Worker, freecad_available  # noqa: E402
 ok, why = freecad_available()
 if not ok:
@@ -77,7 +96,7 @@ else:
     w = Worker()
     try:
         specs = {'jig': j['jigs'][0]['spec'], 'twin': tw['jigs'][1]['spec'], 'own': own['jigs'][0]['spec'], 'rail': rw['jigs'][0]['spec'], 'bush': s6['parts']['bush']['spec'], 'dock': s6['parts']['dock']['spec'],
-                 'peg': s6['parts']['lock-peg']['spec'], 'dockpeg': s6['parts']['dock-peg']['spec'], 'sleeve': dr['parts']['sleeve']['spec'], 'gauge': dr['parts']['gauge']['spec'],
+                 'peg': s6['parts']['lock-peg']['spec'], 'dockpeg': s6['parts']['dock-peg']['spec'], 'sleeve': dr['parts']['sleeve']['spec'], 'gauge': dr['parts']['gauge']['spec'], 'fingertip': gt['parts']['tip']['spec'], 'saddle': gt['parts']['saddle']['spec'],
                  **{'%s-%s' % (n, a): v['spec'] for n, p in P.items() for a, v in p['parts'].items()}}
         for d in (8, 12):
             specs.update({'%s%d' % (n, d): Z.fasten_station(M, size_mm=d)['parts'][n]['spec'] for n in ('bush', 'dock')})

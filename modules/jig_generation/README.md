@@ -59,6 +59,8 @@ Each runs as a solution named `jgn-run-*`.
   - `jgn-drill-sleeve`: the same nose riding on the bit of any hand drill. The bit slides out of the screw 1 mm before it is home, so the
     drill never tightens a printed screw; the last turn is by hand. With a test plan: does the dock help a hand?
   - Screws closer than 22.9 mm (M6) go to a second plate. Every part is checked on real solids in `fasten_station_selftest`.
+- `jgn-grip-tips`, `jgn-driver-head` (`custom/arm_tools.py`): what an arm needs to build a shelf. Finger tips for a jaw that swings on two pivots, toed in and
+  padded, that also hold a part by two sunk holes; a screwdriver head whose motor's current is its clutch. The jaw's figures are its maker's.
 - `jgn-knob-parity`: proves step 1 of the migration (below).
 
 ## Migration from mech's assembly_jigs (keep-old-code rule)

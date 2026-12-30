@@ -32,7 +32,8 @@
    "mech",
    "material_origami",
    "mech_screw",
-   "mech_fasteners"
+   "mech_fasteners",
+   "motors"
   ],
   "libraries": [],
   "engines": []
@@ -72,7 +73,8 @@
    "custom/unit_placement",
    "custom/toggle_press",
    "custom/seam_roll",
-   "custom/fasten_station"
+   "custom/fasten_station",
+   "custom/arm_tools"
   ]
  },
  "classes": [
