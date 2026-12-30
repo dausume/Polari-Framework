@@ -81,3 +81,6 @@ holds and the front changes. The view comes from the module `ornament` (part_gre
 
 `printed_unit_build.steps()` is the plan by which a robot builds the unit, standing on its face so that nothing is turned over until the end;
 `custom/freecad/printed_unit_steps.py` moves the solids along it and finds collisions. `python3 -m shelving.printed_unit_build_selftest`
+
+`printed_unit_kit.py`: the kit between making and assembling (Dustin 2026-12-30, two orchestrators): what it holds, how each part stands in it, the print plates and the
+bins. No bin is drawn yet. `python3 -m shelving.printed_unit_kit_selftest`
