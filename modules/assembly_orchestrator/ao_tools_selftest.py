@@ -347,7 +347,7 @@ check('a plan SEEN THROUGH under a stated policy (a stop that is not-seated or n
       'the arm, the %d steps left named. A plan that asks more torque than the dock holds: "%s", and nothing moved. A policy '
       'that leaves a kind out is refused'
       % (', '.join(V1['rounds'][0]['safe']['arm']), V2['result'], len(V2['left']), V3['result'], len(V3['left']), V4['result']),
-      V1['result'] == 'complete' and len(V1['rounds']) == 2 and k(V1)[0] == ['not-seated'] and V1['rounds'][0]['safe']['arm'] == ["safe: finish at 'dock'"]
+      V1['result'] == 'complete' and len(V1['rounds']) == 2 and k(V1)[0] == ['not-seated'] and V1['rounds'][0]['safe']['arm'] == ["safe: arm finish at 'dock'"]
       and V1['rounds'][1]['steps'] == [s['name'] for s in STEPS[1:]] and t1.changer.on_arm == 'nut'
       and V2['result'] == 'rounds used up' and len(V2['rounds']) == 3 and k(V2) == [['not-seated']] * 3 and len(V2['left']) == 9
       and (t2.changer.running, t2.changer.station_locked['dock'], t2.changer.on_arm) == (None, False, 'drv')
@@ -715,7 +715,7 @@ check('A JOINT\'S BOARD RESTARTS in the middle of a plan. In a move: the step en
       B1['result'] == 'complete' and len(B1['rounds']) == 2 and st1.get('to dock', '').startswith("fault: joint 'a' is not driven")
       and 0.0 < B1['rounds'][0]['waited_s'] < 0.05 and sb1['down_fell'] > 0.0
       and B2['result'] == 'complete' and len(B2['rounds']) == 2 and st2.get('drive screw', '').startswith("fault: joint 'a' is not driven")
-      and B2['rounds'][0]['safe']['arm'] == ["safe: finish at 'dock'"] and sb2['down_fell'] == 0.0 and sb2['fell'] < 1e-6 and tb2.changer.running is None
+      and B2['rounds'][0]['safe']['arm'] == ["safe: arm finish at 'dock'"] and sb2['down_fell'] == 0.0 and sb2['fell'] < 1e-6 and tb2.changer.running is None
       and B3['result'] == 'not made safe' and B3['rounds'][0]['not_driven'] == {'arm': {'a': 'its board is up with no controller running'}}
       and len(B3['rounds']) == 1, (B1['result'], st1, B1['rounds'][0].get('waited_s'), sb1, B2['result'], st2, B2['rounds'][0].get('safe'), sb2, B3['result'], B3['rounds'][0].get('not_driven')))
 

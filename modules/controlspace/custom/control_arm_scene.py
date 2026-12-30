@@ -143,13 +143,21 @@ class ArmScene:
         if pushing:
             lp.command(enable=True)
 
-    def unwind(self):
-        """Take the push off the loops, the arm not in a move (after a halt): a loop that pressed against something
-        keeps what its integral part gathered, and the joint lunges when the thing lets go. A guarded joint whose
-        holding torque the twin states (guard's load_of) is started again where it IS, carrying just that. A joint
-        the twin says nothing about is started again from rest only if its drive stands at its limit (it is pushing,
-        and what it carried is not known); otherwise it is left alone: its integral part is all that holds its load.
-        -> the joints eased."""
+    def unwind(self, after_move, off_rad):
+        """Called after a halt. after_move: a move was just ended by it. off_rad: how far from its setpoint a standing
+        joint may be and still count as held there by its loop (the caller's settled tolerance).
+        A move that was ended holds where the arm IS: every joint's setpoint is put where the joint is (where it was
+        last told lies further on, into whatever stopped it). A guarded joint whose holding torque the twin states
+        (guard's load_of) is then started again there carrying just that, which takes off whatever it had gathered
+        against the thing in its way.
+        Standing, a joint is touched only when its loop is NOT holding it where it was told: its drive stands at its
+        limit, or it stands further than off_rad from its setpoint (something holds it off, and the loop gathers a push
+        against that). Such a joint is started again where it is, carrying what the twin says it holds; with no twin
+        figure, a joint at its limit is started from rest (what it carried is not known) and one merely held off only
+        has its setpoint put where it is.
+        A standing joint AT its setpoint is left alone even if its drive differs from the twin's figure: the difference
+        may be a load the twin does not know of, and the loop's integral part is all that holds it.
+        -> the joints started again."""
         eased = []
         if self.ramp is not None:
             return eased
@@ -159,12 +167,12 @@ class ArmScene:
                 continue
             known = None if self.load_of is None or j not in self.follow_rad else self.load_of(j, self.pose())
             pushing = abs(lp.output) >= lp.drive_full * (1 - 1e-9)
-            if known is None and not pushing:
-                continue
-            if known is not None and abs(lp.output - known) <= 1e-9:
-                continue
-            self._restart_at(j, self.read(j), known, True)
-            eased.append(j)
+            off = abs(self.read(j) - lp.setpoint) > off_rad
+            if pushing or ((after_move or off) and known is not None):
+                self._restart_at(j, self.read(j), known, pushing)
+                eased.append(j)
+            elif after_move or off:
+                lp.command(setpoint=min(max(self.read(j), self.spec[j]['lower_rad']), self.spec[j]['upper_rad']))
         return eased
 
     def _guard(self, t):
@@ -177,10 +185,19 @@ class ArmScene:
             y = self.read(j)
             e = lp.setpoint - y
             pushing = abs(lp.output) >= lp.drive_full * (1 - 1e-9)
-            # a drive that STANDS at its limit is pushing on something, however near its setpoint the joint is held
-            stalled = pushing and t - self.full_since.setdefault(j, t) >= self.follow_for_s - 1e-12
-            if not pushing:
+            # a drive that stands at its limit while the joint does NOT move is pushing on something, however near its
+            # setpoint the joint is held. (A drive at its limit in a fast move, the joint turning, is only a fast move:
+            # the joint must have stayed within its allowed band of where it was when the drive reached its limit.)
+            # It is asked only once the move's own time is over: within it the following error is the guard, and a
+            # drive at its limit there is how a fast move begins.
+            standing_push = pushing and self.ramp is None
+            if standing_push:
+                _t_full, y_full = self.full_since.setdefault(j, (t, y))
+                if abs(y - y_full) > lim:
+                    self.full_since[j] = (t, y)
+            else:
                 self.full_since.pop(j, None)
+            stalled = standing_push and t - self.full_since[j][0] >= self.follow_for_s - 1e-12
             if abs(e) <= lim and not stalled:
                 self.over_since.pop(j, None)
                 continue

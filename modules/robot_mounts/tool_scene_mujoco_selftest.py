@@ -553,7 +553,7 @@ check('the plan SEEN THROUGH on this arm: the same 7 steps with no screw at the 
       % (QUICK_S, SEAT_S, ', '.join(kinds[0] or ['-']), ', '.join(V['rounds'][0].get('safe', {}).get('arm', []) or ['nothing']),
          (put_in[0] or tv0) - tv0, len(V['rounds']), len(V['rounds'][-1]['steps']), V['time_s']),
       QUICK_S < 5.0 and put_in[0] is not None and V['result'] == 'complete' and len(V['rounds']) == 2 and kinds[0] == ['not-seated']
-      and V['rounds'][0]['safe']['arm'] == ["safe: finish at 'dock'"] and V['rounds'][1]['run']['outcome']['complete']
+      and V['rounds'][0]['safe']['arm'] == ["safe: arm finish at 'dock'"] and V['rounds'][1]['run']['outcome']['complete']
       and tsv.changer.on_arm is None and tsv.changer.seated['rack'] == 'driver' and tsv.changer.running is None,
       (V['result'], kinds, [r.get('safe') for r in V['rounds']]))
 

@@ -12,7 +12,7 @@ second with nobody talking to the dock's board and then a new run_job call on th
     that is true (the plan is wrong on paper from the start, or a step under way at a death cannot simply be redone)
   7 nothing raises but the simulated death
 
-    AO_RANDOM_JOBS=<n>   how many jobs (default 30);  AO_RANDOM_SEED=<n>   the first seed (default 7001)
+    AO_RANDOM_JOBS=<n>   how many jobs (default 30);  AO_RANDOM_SEED=<n>   the first seed (default 7001);  AO_RANDOM_SHOW=1   print each broken rule as it is found
 
 Every number is a selftest choice. A job that breaks a rule is printed with its seed, plan, disturbance and deaths."""
 import json
@@ -185,6 +185,8 @@ def one(seed, tmp):
             r[0] += 1
             if not cond:
                 r[1].append(what)
+                if os.environ.get('AO_RANDOM_SHOW'):        # on request: each broken rule as it is found
+                    print('  seed %d broke rule %d: %s' % (seed, n, what), flush=True)
 
     def mortal():
         ts.step()
@@ -279,6 +281,10 @@ def one(seed, tmp):
              'first %s, again %s (refused %s; paper from the start ok %s; under way at a death %s)' % (
                  first['result'], J2['result'], last.get('refused'), paper0['ok'], sorted(interrupted)))
         out['again'] = J2['result']
+        if os.environ.get('AO_RANDOM_SHOW') and J2['result'] != 'complete':
+            for J_ in (first, J2):
+                for r_ in (J_['record'] or {}).get('rounds', []):
+                    print('    round: %s' % json.dumps({k: v for k, v in r_.items() if k not in ('steps',)}, default=str)[:1500], flush=True)
     for done_then, at in started_after:
         again = [n for k, n in LOG[at:] if k == 'start' and n in done_then]
         rule(2, bool(done_then), not again, 'done before a death, started again after it: %s' % again)

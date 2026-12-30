@@ -24,6 +24,7 @@ import hashlib
 import json
 import os
 
+from assembly_orchestrator.custom import ao_composite as CO
 from assembly_orchestrator.custom import ao_plan as PL
 from assembly_orchestrator.custom import ao_tools as AT
 
@@ -89,6 +90,8 @@ def take_job(lock_path, who, if_held):
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, lock_path)
+        if not mine(lock_path, token):                  # two took over at once: the one whose lock it is not stops here
+            raise Superseded("take_job: another orchestrator took the job at '%s' over in the same moment" % lock_path)
         return token
     with os.fdopen(fd, 'w') as f:
         f.write(body)
@@ -160,9 +163,23 @@ def run_job(label, steps, scenes, stated, advance, now, checkpoint_path, records
     if missing or extra:
         raise ValueError('run_job: state every one of %s%s%s' % (', '.join(STATED), '; missing: ' + ', '.join(missing) if missing else '',
                                                                '; not known: ' + ', '.join(extra) if extra else ''))
+    # every choice is looked at BEFORE anything is halted or moved (a recovery moves arms)
+    bad_policy = [k for k in AT.STOP_KINDS if stated['policy'].get(k) not in ('resume', 'give_up')]
+    bad_event = sorted(set(CO.EVENT_KINDS) - set(stated['on_event'])) + sorted(k for k, v in stated['on_event'].items() if v not in ('stop', 'pass'))
+    if bad_policy or bad_event:
+        raise ValueError("run_job: the policy states 'resume' or 'give_up' for every kind of stop (missing: %s) and on_event 'stop' or 'pass' "
+                         "for every event kind (missing or wrong: %s)" % (', '.join(bad_policy) or '-', ', '.join(bad_event) or '-'))
+    if not isinstance(stated['max_rounds'], int) or stated['max_rounds'] < 1:
+        raise ValueError('run_job: max_rounds is a whole number, 1 or more')
+    for ts in scenes.values():
+        AT.ToolStepper(ts, **stated['stepper'])            # the stepper's numbers, checked against each scene
     lock = '%s.lock' % checkpoint_path
     token = take_job(lock, stated['who'], stated['if_held'])
-    out = _run_job(label, steps, scenes, stated, advance, now, checkpoint_path, records_path, lock, token)
+    try:
+        out = _run_job(label, steps, scenes, stated, advance, now, checkpoint_path, records_path, lock, token)
+    except ValueError:
+        release(lock, token)            # a refusal (a checkpoint of another plan, a choice not stated): the job is not this one's
+        raise
     release(lock, token)                # let go only on a return, and only if it is still this one's: an orchestrator that
     return out                          # dies (or raises) leaves the lock, and the next must STATE that it takes over
 
@@ -190,9 +207,11 @@ def _run_job(label, steps, scenes, stated, advance, now, checkpoint_path, record
             # kept as every other run is: a recovery that could not make the scene safe is what a person must see first
             record = dict(label=label, plan=rec['left'], stated=_plain(stated), rounds=[], result='not made safe', time_s=0.0,
                           recovered=dict(recovered, not_safe=why))
+            still_mine()
             _append(records_path, record)
             return dict(result='not made safe', recovered=record['recovered'], record=record, left=[s['name'] for s in rec['left']])
         safe = {}
+        still_mine()                                        # before the first thing is sent to a device
         for d, ts in sorted(scenes.items()):
             AT.ToolStepper(ts, **stated['stepper']).halt()
         t_w = now()                                         # a board that was restarting when the last one died is waited for
@@ -210,13 +229,23 @@ def _run_job(label, steps, scenes, stated, advance, now, checkpoint_path, record
             if not any(s_['kind'] == 'move_to' for s_ in safe[d]):
                 safe[d] = safe[d] + [dict(s_, after=[x['name'] for x in safe[d]]) for s_ in AT.stand_again(ts, d, steps, snap['done'])]
         recovered['safe'] = {d: [s_['name'] for s_ in v] for d, v in safe.items()}
+        why = AT.safe_moves_refused(safe, rec['held'], scenes, stated['clear'])
+        if why:
+            return not_safe(why)
         todo = [s_ for v in safe.values() for s_ in v]
         if todo:
             r = AT.run_plan(PL.Orchestrator(todo, 'continue_independent'), {d: AT.ToolStepper(ts, **stated['stepper']) for d, ts in scenes.items()},
-                            advance, now, stated['max_s'])
+                            advance, now, stated['max_s'], fence=still_mine)
             if not r['outcome']['complete']:
                 return not_safe('; '.join('%s: %s' % kv for kv in sorted(r['outcome']['stopped'].items())))
         left, held = rec['left'], rec['held']
+    if not left:
+        # the earlier orchestrator died after the plan's last step, before it could say so: nothing is left to run
+        still_mine()
+        record = dict(label=label, plan=[], stated=_plain(stated), rounds=[], result='complete', time_s=0.0, recovered=recovered)
+        _append(records_path, record)
+        os.remove(checkpoint_path)
+        return dict(result='complete', recovered=recovered, record=record, left=[])
     watches = list(stated['watches'])
 
     def events():
@@ -226,9 +255,10 @@ def _run_job(label, steps, scenes, stated, advance, now, checkpoint_path, record
     sup = AT.supervise(left, stated['on_stop'], scenes, stated['stepper'], advance, now, stated['max_s'], stated['policy'], stated['max_rounds'],
                        stated['back'], events=events, on_event=stated['on_event'], whose=stated['whose'],
                        keep=lambda snap: (still_mine(), keep(dict(snap, plan_sha256=mark, done=before + [n for n in snap['done'] if n not in before])))[1],
-                       standing=stated['standing'], clear=stated['clear'], held=held, plan_all=steps, done_before=before)
+                       standing=stated['standing'], clear=stated['clear'], held=held, plan_all=steps, done_before=before, fence=still_mine)
     record = AT.record(label, left, sup, _plain(stated))
     record['recovered'] = recovered
+    still_mine()                                            # a run that was taken over is the other one's to record
     _append(records_path, record)
     if sup['result'] == 'complete' and os.path.exists(checkpoint_path) and mine(lock, token):
         os.remove(checkpoint_path)

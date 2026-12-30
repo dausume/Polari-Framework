@@ -55,6 +55,8 @@ class ToolStepper:
         for what, v in (('settle_s', settle_s), ('settled_rad', settled_rad), ('rest_s', rest_s), ('stalled_rad_s', stalled_rad_s)):
             if v is None or not v > 0:
                 raise ValueError('ToolStepper: state %s (above 0)' % what)
+        if not rest_s < settle_s:
+            raise ValueError('ToolStepper: rest_s %g is not shorter than settle_s %g: no move could ever count as done' % (rest_s, settle_s))
         if settled_rad > ts.tol:
             raise ValueError('ToolStepper: settled_rad %g is wider than the scene\'s station tolerance %g: a move would count as done '
                              'where a station does not yet count the arm as there' % (settled_rad, ts.tol))
@@ -101,15 +103,15 @@ class ToolStepper:
         if self.ts.changer.running is not None:
             self.ts.stop()
             did.append('spindle stopped')
-        arm = self.ts.arm
+        arm, was_moving = self.ts.arm, bool(self.ts.arm.ramp)
         if arm.ramp:
             arm.ramp = None
             if hasattr(arm, 'route'):
                 arm.route = None
-            did.append('move ended; the arm holds where it was last told')
-        # a joint whose loop has gathered a push (against a jam, or something in the way) would lunge when the thing
-        # lets go: the push is taken off, as far as the arm can tell the push from the load (ArmScene.unwind)
-        eased = arm.unwind() if hasattr(arm, 'unwind') else []
+            did.append('move ended; the arm holds where it is')
+        # a move that was ended holds where the arm IS, not where it was last told (which is further on, into whatever
+        # stopped it); a joint whose drive stands at its limit is pushing, and the push is taken off (ArmScene.unwind)
+        eased = arm.unwind(was_moving, self.settled_rad) if hasattr(arm, 'unwind') else []
         if eased:
             did.append('push taken off %s' % ', '.join(eased))
         if self.gen is not None:
@@ -203,7 +205,7 @@ class ToolStepper:
         return ('stopped', 'refused', "a tool scene does not carry out a '%s' step" % k)
 
 
-def run_plan(orch, steppers, advance, now, max_s, on_done=None, events=None, on_event=None, whose=None, keep=None):
+def run_plan(orch, steppers, advance, now, max_s, on_done=None, events=None, on_event=None, whose=None, keep=None, fence=None):
     """Carry `orch` (ao_plan.Orchestrator) out. steppers: {device: ToolStepper}; advance(): one step of the world
     (None on paper: nothing waits there); now(): the world's time; max_s: the time after which whatever still runs is
     stopped ('timeout'). on_done(step): called when a step is done.
@@ -212,6 +214,8 @@ def run_plan(orch, steppers, advance, now, max_s, on_done=None, events=None, on_
     a table the caller states); whose(event) -> the device it concerns, or None for every device. An event answered
     with stop ends that device's step as 'event' and bars the device: a step started on it afterwards is stopped at
     once with the same reason (the twin is not to be trusted there until somebody has looked).
+    fence(): called before ANYTHING is sent to a device (a start, a retry, a halt); it raises when this orchestrator may
+    send nothing more (ao_job: another has taken the job over), and nothing is then sent.
     keep(snapshot): called whenever a step starts, is done or stops, with where the plan stands as plain data (see
     checkpoint_to): a step is written as running BEFORE its device is told, and as done only after it is, so that
     an orchestrator that dies leaves behind at worst a step marked running that had not begun.
@@ -233,7 +237,12 @@ def run_plan(orch, steppers, advance, now, max_s, on_done=None, events=None, on_
             o = orch.outcome()
             keep(dict(time_s=now(), done=o['done'], running=o['running'], stopped=o['stopped'], held=o['held'], tries=dict(tries)))
 
+    def fenced():
+        if fence is not None:
+            fence()
+
     def stop(dev, name, kind, why):
+        fenced()
         did = steppers[dev].halt()
         if did:
             halted[dev] = did
@@ -264,6 +273,7 @@ def run_plan(orch, steppers, advance, now, max_s, on_done=None, events=None, on_
             if not no and orch.wrong(s['name']):                # the plan's own mistake: refused before the device is told
                 no = 'refused: ' + orch.wrong(s['name'])
             if no:
+                fenced()
                 for h in orch.stopped(s['name'], no):
                     did = steppers[h['device']].halt()
                     if did:
@@ -272,6 +282,7 @@ def run_plan(orch, steppers, advance, now, max_s, on_done=None, events=None, on_
                 kept()
                 continue
             kept()
+            fenced()
             steppers[s['device']].start(s)
             on[s['device']] = s
         running = False
@@ -290,6 +301,7 @@ def run_plan(orch, steppers, advance, now, max_s, on_done=None, events=None, on_
             elif r[1] in RETRIED and tries[s['name']] <= s['retry']:
                 tries[s['name']] += 1
                 orch.log.append((s['name'], 'tried again', '%s: %s' % (r[1], r[2])))
+                fenced()
                 steppers[dev].start(s)
                 running = True
             else:
@@ -432,9 +444,9 @@ def make_safe(ts, device, back_seconds, back_profile):
             raise ValueError("make_safe: no pose is stated for '%s'" % dock)
         if not back_seconds or not back_seconds > 0 or back_profile not in ('line', 'smooth'):
             raise ValueError("make_safe: the arm is away from '%s'; state back_seconds and back_profile for its way back" % dock)
-        steps.append(dict(name="safe: back to '%s'" % dock, device=device, kind='move_to',
+        steps.append(dict(name="safe: %s back to '%s'" % (device, dock), device=device, kind='move_to',
                           goal=dict(pose=dict(ts.station_pose[dock]), seconds=back_seconds, profile=back_profile)))
-    steps.append(dict(name="safe: finish at '%s'" % dock, device=device, kind='finish', goal=dict(station=dock),
+    steps.append(dict(name="safe: %s finish at '%s'" % (device, dock), device=device, kind='finish', goal=dict(station=dock),
                       after=[x['name'] for x in steps]))
     return steps
 
@@ -454,12 +466,36 @@ def stand_again(ts, device, steps, done):
     pose = g['pose'] if last['kind'] == 'move_to' else g['poses'][-1]
     if max(abs(ts.arm.loops[j].setpoint - pose[j]) for j in pose) <= ts.tol:
         return []
-    return [dict(name="safe: again to where '%s' left the arm" % last['name'], device=device, kind='move_to',
+    return [dict(name="safe: %s again to where '%s' left the arm" % (device, last['name']), device=device, kind='move_to',
                  goal=dict(pose=dict(pose), seconds=g['seconds'], profile=g['profile']))]
 
 
+def safe_moves_refused(safe, held, scenes, clear):
+    """The steps that make a scene safe are not the plan's: no shared place orders them and no screen has seen them. A
+    MOVE among them (an arm going back to a station, or to where a done move left it) is therefore refused, for a
+    person to look at, when it could meet another arm:
+      - a shared place is held by ANOTHER device (the plan kept the two apart by that place; the move knows nothing of it);
+      - a clearance check is stated and says the moves could meet another arm, moving or standing (ao_clear).
+    safe: {device: [steps]}; held: {place: device}; scenes: {device: tool scene}; clear: as screen's, or None.
+    -> '' when the moves may be made, else why not."""
+    movers = sorted(d for d, v in safe.items() if any(s['kind'] in ('move_to', 'path') for s in v))
+    for d in movers:
+        others = sorted('%s (held by %s)' % (p, h) for p, h in held.items() if h != d)
+        if others:
+            return "'%s' would have to move to be made safe while a shared place is held by another device: %s" % (d, ', '.join(others))
+    if movers and clear is not None and len(scenes) > 1:
+        from assembly_orchestrator.custom import ao_clear as CL
+        todo = [s for v in safe.values() for s in v]
+        idle = [dict(name='safe: %s stands' % d, device=d, kind='wait', goal=dict(seconds=1.0)) for d in sorted(scenes) if d in clear['reach'] and not safe.get(d)]
+        meet = CL.may_meet(PL.plan(todo + idle), clear['reach'], {d: ts.arm.pose() for d, ts in scenes.items() if d in clear['reach']},
+                           clear['clearance_m'], clear['samples'])
+        if not meet['ok']:
+            return 'the moves that would make the scene safe could meet another arm: %s' % (meet['may_meet'][:1] or meet['not_checked'][:1])
+    return ''
+
+
 def supervise(steps, on_stop, scenes, stepper_args, advance, now, max_s, policy, max_rounds, back, events=None, on_event=None, whose=None,
-              keep=None, standing=None, clear=None, held=None, plan_all=None, done_before=None):
+              keep=None, standing=None, clear=None, held=None, plan_all=None, done_before=None, fence=None):
     """A plan seen THROUGH: screened, run, and after a stop made safe and resumed, for as long as the stated policy
     says and no longer.
 
@@ -494,7 +530,7 @@ def supervise(steps, on_stop, scenes, stepper_args, advance, now, max_s, policy,
             return dict(result='refused on paper', rounds=rounds, left=left, time_s=now() - t0)
         orch = PL.Orchestrator(left, on_stop, held)
         rnd['run'] = run_plan(orch, {d: ToolStepper(ts, **stepper_args) for d, ts in scenes.items()}, advance, now, max_s,
-                              events=events, on_event=on_event, whose=whose,
+                              events=events, on_event=on_event, whose=whose, fence=fence,
                               keep=None if keep is None else (lambda snap, before=[s['name'] for s in steps if s['name'] not in rnd['steps']]:
                                                               keep(dict(snap, done=before + snap['done'], round=len(rounds)))))
         o = rnd['run']['outcome']
@@ -526,10 +562,14 @@ def supervise(steps, on_stop, scenes, stepper_args, advance, now, max_s, policy,
             again = stand_again(ts, d, plan_all, gone) if not any(s['kind'] == 'move_to' for s in safe[d]) else []
             safe[d] = safe[d] + [dict(s, after=[x['name'] for x in safe[d]]) for s in again]
         rnd['safe'] = {d: [s['name'] for s in v] for d, v in safe.items()}
+        why = safe_moves_refused(safe, o['held'], scenes, clear)
+        if why:
+            rnd['safe_refused'] = why
+            return dict(result='not made safe', rounds=rounds, left=resume(left, o), time_s=now() - t0)
         todo = [s for v in safe.values() for s in v]
         if todo:
             rnd['safe_run'] = run_plan(PL.Orchestrator(todo, 'continue_independent'), {d: ToolStepper(ts, **stepper_args) for d, ts in scenes.items()},
-                                       advance, now, max_s)
+                                       advance, now, max_s, fence=fence)
             if not rnd['safe_run']['outcome']['complete']:
                 return dict(result='not made safe', rounds=rounds, left=resume(left, o), time_s=now() - t0)
         left, held = resume(left, o), o['held']
@@ -554,7 +594,7 @@ class ForceWatch:
     stood, with its load unchanged, before it is looked at (the loops take a load change up over some time: right
     after a take or a release the command is still the old load's). for_s: how long a difference must last.
     Not looked at: while the arm moves, while a spindle runs (its reaction is on the arm or the dock, not in hold_of),
-    and before quiet_s. One event a standstill and joint: it is said once, not every step."""
+    and before quiet_s. An event is said once, and again every quiet_s for as long as the difference lasts."""
 
     def __init__(self, ts, device, hold_of, tol_nm, quiet_s, for_s):
         for k, v in (('quiet_s', quiet_s), ('for_s', for_s)):
@@ -565,7 +605,7 @@ class ForceWatch:
                 raise ValueError("ForceWatch: tol_nm for joint '%s': a joint of the arm, above 0" % j)
         self.ts, self.device, self.hold_of, self.tol, self.quiet_s, self.for_s = ts, device, hold_of, dict(tol_nm), quiet_s, for_s
         self.not_watched = [j for j in ts.arm.joints if j not in self.tol]
-        self.still_since, self.kg, self.over, self.said, self.worst = None, None, {}, set(), {j: 0.0 for j in self.tol}
+        self.still_since, self.kg, self.over, self.said_at, self.worst = None, None, {}, {}, {j: 0.0 for j in self.tol}
         self.looks = 0                      # world steps at which the arm was in fact looked at
 
     def poll(self):
@@ -573,7 +613,7 @@ class ForceWatch:
         ts, arm = self.ts, self.ts.arm
         t, kg = arm.now(), ts.carried_kg()
         if arm.ramp is not None or ts.changer.running is not None or kg != self.kg:
-            self.still_since, self.kg, self.over, self.said = (None if arm.ramp is not None or ts.changer.running is not None else t), kg, {}, set()
+            self.still_since, self.kg, self.over, self.said_at = (None if arm.ramp is not None or ts.changer.running is not None else t), kg, {}, {}
             return []
         if self.still_since is None:
             self.still_since = t
@@ -589,9 +629,9 @@ class ForceWatch:
                 self.worst[j] = max(self.worst[j], abs(d))
                 self.over.pop(j, None)
                 continue
-            if t - self.over.setdefault(j, t) >= self.for_s - 1e-12 and j not in self.said:
-                self.said.add(j)
-                out.append(CO.event('force_mismatch', "%s joint '%s'" % (self.device, j), t,
+            if t - self.over.setdefault(j, t) >= self.for_s - 1e-12 and t - self.said_at.get(j, -1e30) >= self.quiet_s - 1e-12:
+                self.said_at[j] = t                     # said again every quiet_s for as long as it lasts: a plan resumed
+                out.append(CO.event('force_mismatch', "%s joint '%s'" % (self.device, j), t,       # over it is stopped again
                                     'standing, its loop commands %.4g N m where the twin says %.4g N m holds what the scene believes it carries '
                                     '(%.3g kg); %.4g N m is allowed between them' % (arm.loops[j].output, want[j], kg, tol), magnitude=d))
         return out
