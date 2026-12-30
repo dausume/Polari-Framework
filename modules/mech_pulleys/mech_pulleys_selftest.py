@@ -583,6 +583,61 @@ check('the plan refuses without knowing which joints are driven, and an unknown 
       and not DP.arm_drive_plan(None, joints=json.dumps(_Ep), knobs='{"nope": 1}')['ok'])
 check('the drawing names every unit', bay['svg'].startswith('<svg') and all(n in bay['svg'] for n in by))
 
+# ---------------------------------------------------------------- the suite of open arms (mpl-11)
+from mech_pulleys.custom import arm_suite as SU  # noqa: E402
+_g0 = 9.80665
+_rod = dict(joints_json=json.dumps([dict(name='j1', parent='base', child='rod', origin_m=[0, 0, 0], rpy_rad=[0, 0, 0],
+                                         axis=[0, 1, 0], lower_rad=-math.pi, upper_rad=math.pi)]),
+            links_json=json.dumps([dict(name='rod', mass_kg=2.0, com_m=[0.25, 0, 0])]),
+            tip_json=json.dumps(dict(link='rod', at_m=[0.5, 0, 0])),
+            gravity_json=json.dumps(dict(direction=[0, 0, -1], g_m_s2=_g0)))
+_dr1 = {'j1': dict(joint_ref='j1', hold_torque_nm=13.0, units=1, mounting='on-base')}
+_h1, _w1 = SU.holds(None, _rod, _dr1, 1.3)
+check('a one-joint arm by hand: 13 / 1.3 = 10 N m less 2 kg at 0.25 m, over g x 0.5 m = 1.0394 kg at the level pose; the tool '
+      'point reaches 0.5 m', _w1 is None and near(_h1['load_everywhere_kg'], (10 - 2 * _g0 * 0.25) / (_g0 * 0.5), 2e-3)
+      and near(_h1['tool_point_reach_m'], 0.5) and _h1['limited_by'] == 'j1', _h1)
+_h2, _ = SU.holds(None, _rod, {'j1': dict(_dr1['j1'], hold_torque_nm=5.0)}, 1.3)
+_h3, _ = SU.holds(None, _rod, {}, 1.3)
+_h4, _ = SU.holds(None, _rod, {}, 1.3, '', {'j1': 0.0})
+check('a joint that cannot hold the arm itself gives no load and says so; one with no torque stated is unknown; a rigid one is '
+      'not a limit', _h2['load_everywhere_kg'] is None and _h2['holds_itself_everywhere'] is False
+      and _h3['load_everywhere_kg'] is None and 'no hold torque for j1' in _h3['why'] and _h4['load_everywhere_kg'] == math.inf,
+      (_h2, _h3, _h4))
+_two, _ride = SU.with_drives(_rod, {'j1': dict(mounting='on-joint', mass_kg=2.0, units=1, com_m_json='[0.05, 0, 0]')})
+_l2 = json.loads(_two['links_json'])[0]
+check('a drive that rides on a joint adds its weight there: 2 kg at 0.25 and 2 kg at 0.05 m are 4 kg at 0.15 m',
+      _ride == 2.0 and near(_l2['mass_kg'], 4.0) and near(_l2['com_m'][0], 0.15), _l2)
+_su = SU.arm_suite(None, builds='arm-openarm-b-dock, arm-openarm-b7-dock, arm-parol6-published, arm-so-101-published')
+_sb = {b_['build']: b_ for b_ in _su['builds']}
+check('the suite: a build with rigid roll joints and drives on its base holds more than the seven-joint one that carries '
+      '10.7 kg of drives; an arm whose maker states no torques has no figure; none is fully open yet, and it says which parts',
+      _sb['arm-openarm-b-dock']['load_everywhere_kg'] > 2 * _sb['arm-openarm-b7-dock']['load_everywhere_kg']
+      and near(_sb['arm-openarm-b7-dock']['drives_riding_kg'], 10.70, 1e-2)
+      and _sb['arm-so-101-published']['load_everywhere_kg'] is None and not _su['fully_open']
+      and _sb['arm-openarm-b-dock']['open']['not_known'] == ['encoder', 'motor driver', 'mounting']
+      and _sb['arm-parol6-published']['open']['not_open'] == ['motors'], _su)
+_st = {'arm-openarm-b-dock': [
+           dict(step='op-seat', seconds=3.0, joints={'joint2': dict(angle_rad=0.2, load_torque_nm=10.0, load_inertia_kg_m2=1.0,
+                                                                    end_hold_torque_nm=15.0)}),
+           dict(step='op-turn', seconds=3.0, joints={'joint3': dict(angle_rad=1.0, load_torque_nm=0.5, load_inertia_kg_m2=0.1)}),
+           dict(step='op-heavy', seconds=3.0, joints={'joint2': dict(end_hold_torque_nm=60.0)})],
+       'arm-openarm-b7-dock': [
+           dict(step='op-turn', seconds=3.0, joints={'joint3': dict(angle_rad=1.0, load_torque_nm=0.5, load_inertia_kg_m2=0.1)})]}
+_ma = SU.arm_suite_match(None, steps=json.dumps(_st), builds='arm-openarm-b-dock,arm-openarm-b7-dock', operations='op-seat,op-unasked')
+_mo = _ma['operations']
+check('steps against builds: a turn of a rigid joint is not for that build but is for the seven-joint one; 60 N m to hold is '
+      'over the joint; a step nobody gave figures for stays open',
+      _mo['op-turn'] == dict(can=['arm-openarm-b7-dock'], cannot=['arm-openarm-b-dock'], unknown=[], is_a_routing_operation=None)
+      and _mo['op-seat']['can'] == ['arm-openarm-b-dock'] and _mo['op-seat']['unknown'] == ['arm-openarm-b7-dock']
+      and _mo['op-heavy']['cannot'] == ['arm-openarm-b-dock'] and _ma['open_question'] == ['op-unasked', 'op-heavy'], _ma)
+check('the suite refuses an unknown build and steps that are not stated', not SU.arm_suite(None, builds='nope')['ok']
+      and not SU.arm_suite_match(None)['ok'] and not SU.arm_suite_match(None, steps='{"nope": []}')['ok'])
+check('every arm build names an arm, drives that exist for its own joints (or none), and only joints of that arm as rigid', all(
+    (lambda js, ds: b_['arm_ref'] in {a_['name'] for a_ in S.SEED_ARMS} and set(ds) <= js
+     and (bool(ds) or not b_['drives_ref']) and set(json.loads(b_['fixed_joints_json'])) <= js - set(ds))(
+         {j_['name'] for a_ in S.SEED_ARMS if a_['name'] == b_['arm_ref'] for j_ in json.loads(a_['joints_json'])},
+         SU.drives_of(None, b_)) for b_ in S.SEED_ARM_BUILDS))
+
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))
 sys.exit(0 if n_ok == len(CHECKS) else 1)

@@ -46,6 +46,7 @@
    "objects/variation/MechArmTask",
    "objects/variation/MechArmDrivePlanRule",
    "objects/variation/MechArmJointDrive",
+   "objects/variation/MechArmBuild",
    "objects/wire/MechWireKind",
    "objects/wire/MechWireFeed",
    "objects/wire/MechWireStation"
@@ -54,7 +55,8 @@
    "mech_pulleys_basis"
   ],
   "seed": [
-   "mech_pulleys_seed"
+   "mech_pulleys_seed",
+   "mech_pulleys_arms_seed"
   ],
   "selftests": [
    "mech_pulleys_selftest"
@@ -68,7 +70,8 @@
    "custom/arm_supply",
    "custom/wire_feed",
    "custom/arm_task",
-   "custom/arm_drive_plan"
+   "custom/arm_drive_plan",
+   "custom/arm_suite"
   ]
  },
  "classes": [
@@ -85,6 +88,7 @@
   "MechArmTask",
   "MechArmDrivePlanRule",
   "MechArmJointDrive",
+  "MechArmBuild",
   "MechWireKind",
   "MechWireFeed",
   "MechWireStation"
@@ -106,6 +110,7 @@
     "MechArmTask",
     "MechArmDrivePlanRule",
     "MechArmJointDrive",
+    "MechArmBuild",
     "MechWireKind",
     "MechWireFeed",
     "MechWireStation",

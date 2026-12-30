@@ -75,6 +75,99 @@ SEED_ARMS.append(dict(
     notes='The first row with the hand of the MuJoCo v2 model added past joint 7. Statics only.'))
 
 
+from mech_pulleys.mech_pulleys_arms_seed import ARMS as _ARMS, PLAN_DRIVES as _PLAN_DRIVES  # noqa: E402
+
+SEED_ARMS += [dict(name=a['name'], display_name=a['display_name'], description=a['description'],
+                   joints_json=json.dumps(a['joints']), links_json=json.dumps(a['links']), tip_json=json.dumps(a['tip']),
+                   gravity_json=json.dumps(a['gravity']), payload_json=json.dumps(a['payload']),
+                   source_json=json.dumps(a['source']), is_prior=True, provenance_id='mpl-11',
+                   notes=a['notes'] + ' Statics only.') for a in _ARMS]
+
+
+def _published(plan, arm_ref, joints, armature, basis):
+    """the joint limits a maker's model file states, as joint drive rows; what it does not state stays empty"""
+    return [dict(name='majd-%s-%s' % (plan, j['name']), plan_ref=plan, arm_ref=arm_ref, joint_ref=j['name'],
+                 mounting='in-link', units=1, hold_torque_nm=j['effort_nm'], speed_limit_rad_s=j.get('velocity_rad_s'),
+                 reflected_inertia_kg_m2=(armature or {}).get(j['name']),
+                 not_stated_json=json.dumps({'hold_torque_nm': 'the file gives one torque limit and does not say whether it is a '
+                                                               'peak or can be held: taken as held, the high side',
+                                             'mass_kg': 'in the link masses'}),
+                 status='published', basis=basis, is_prior=True, provenance_id='mpl-11') for j in joints]
+
+
+SEED_JOINT_DRIVES = [dict(d, is_prior=True, provenance_id='mpl-10') for d in _PLAN_DRIVES] + _published(
+    'openarm-published', 'mecharm-openarm-v2-with-hand', _OPENARM_JOINTS, None,
+    'joint limits of enactic/openarm_description (Apache-2.0)')
+for _a in _ARMS:
+    if all(j['effort_nm'] for j in _a['joints']):
+        SEED_JOINT_DRIVES += _published(_a['name'][8:] + '-published', _a['name'], _a['joints'], _a['armature'],
+                                        'force limits and rotor inertias of %s, %s (%s)' % (
+                                            _a['source']['repo'], _a['source']['files'], _a['source']['licence']))
+
+
+def _part(part, what, is_open, licence, basis):
+    return dict(part=part, what=what, open=is_open, licence=licence, basis=basis)
+
+
+def _own_parts():
+    return [_part('structure', 'OpenArm 2.0 links and joints', 'yes', 'Apache-2.0 / CERN-OHL-S-2.0', 'OPENARM_SOURCE; the '
+                  'maker\'s hardware repository'),
+            _part('motors', 'our axial reluctance motor srx6-srm-axial-torque-s1', 'yes', 'ours', 'motors module; SIMULATED, '
+                  'none built'),
+            _part('gears', 'planetary stages of mech_gearbox', 'yes', 'ours', 'teeth from rows; none made'),
+            _part('encoder', 'where the sensor sits and which it is', 'unknown', '', 'not designed for these units'),
+            _part('motor driver', 'the electronics that switch the windings', 'unknown', '', 'not designed'),
+            _part('mounting', 'how a unit sits in OpenArm\'s links', 'unknown', '', 'not designed; room at joints 3, 5 and 7 '
+                  'not checked')]
+
+
+def _maker_parts(structure, licence, motor, motor_open, motor_basis, driver, driver_open, driver_basis):
+    return [_part('structure', structure, 'yes', licence, 'the maker\'s repository'),
+            _part('motors', motor, motor_open, '', motor_basis), _part('motor driver', driver, driver_open, '', driver_basis)]
+
+
+_INSIDE = 'a bought servo: its inside is not published'
+_SURVEY = 'suite plan ROBOT_ARM_STANDARDS (2026-12-12)'
+
+
+def _arm_build(name, display, purpose, arm_ref, drives_ref, kind, parts, basis, notes='', fixed=()):
+    return dict(name=name, display_name=display, purpose=purpose, arm_ref=arm_ref, drives_ref=drives_ref, drives_kind=kind,
+                fixed_joints_json=json.dumps({j: 0.0 for j in fixed}), open_parts_json=json.dumps(parts), basis=basis,
+                is_prior=True, provenance_id='mpl-11', notes=notes)
+
+
+_OA = 'mecharm-openarm-v2-with-hand'
+SEED_ARM_BUILDS = [
+    _arm_build('arm-openarm-a-general', 'OpenArm, own drives, four joints, general moves', 'every driven joint to 1.3 rad/s in '
+               '1.5 s with 1 kg', _OA, 'openarm-a-general', 'own', _own_parts(), 'mech-arm-drive-plan, task mat-assembly-move',
+               'Joints 3, 5 and 7 are rigid: a step that turns them needs another build.', ('joint3', 'joint5', 'joint7')),
+    _arm_build('arm-openarm-b-dock', 'OpenArm, own drives, four joints, docked screwdriving', 'the screwdriver task at the dock, '
+               '1.5 s moves', _OA, 'openarm-b-dock', 'own', _own_parts(), 'mech-arm-drive-plan, task '
+               'mat-openarm-driver-dock-1p5s-smooth', 'The lightest own-drive build; joints 3, 5 and 7 are rigid.',
+               ('joint3', 'joint5', 'joint7')),
+    _arm_build('arm-openarm-b7-dock', 'OpenArm, own drives, all seven joints, docked screwdriving', 'the screwdriver task at the '
+               'dock, 1.5 s moves, any wrist direction', _OA, 'openarm-b7-dock', 'own', _own_parts(), 'mech-arm-drive-plan, '
+               'task mat-openarm-driver-dock-1p5s-smooth'),
+    _arm_build('arm-openarm-published', 'OpenArm 2.0 as its maker builds it', 'general two-handed work', _OA,
+               'openarm-published', 'as-published', _maker_parts('OpenArm 2.0', 'Apache-2.0 / CERN-OHL-S-2.0', 'Damiao geared '
+               'motors', 'no', _SURVEY + ': bought actuators', 'inside the actuators', 'no', _INSIDE), 'the maker\'s model files'),
+    _arm_build('arm-parol6-published', 'PAROL6 as its maker builds it', 'desktop pick, place and light machine tending',
+               'mecharm-parol6', 'parol6-published', 'as-published', _maker_parts('PAROL6', 'CERN-OHL-S-2.0', 'NEMA stepper '
+               'motors with printed and bought reducers', 'no', _SURVEY + ': bought stepper motors', 'PAROL6 control board',
+               'yes', 'firmware GPL-3.0, board under the hardware licence (repository README)'), 'the maker\'s model file'),
+    _arm_build('arm-so-arm-102-published', 'SO-ARM-102 as its maker builds it', 'light table-top handling, 300 g rated by its '
+               'maker', 'mecharm-so-arm-102', 'so-arm-102-published', 'as-published', _maker_parts('SO-ARM-102',
+               'CERN-OHL-P-2.0', 'Feetech STS servos', 'no', _INSIDE, 'inside the servos', 'no', _INSIDE), 'the maker\'s model '
+               'file; rated payload from its README'),
+    _arm_build('arm-so-101-published', 'SO-101 as its maker builds it', 'light table-top handling and teaching',
+               'mecharm-so-101', '', 'as-published', _maker_parts('SO-101', 'Apache-2.0', 'Feetech STS servos', 'no', _INSIDE,
+               'inside the servos', 'no', _INSIDE), 'the maker\'s model file, which states no joint torque'),
+    _arm_build('arm-openmanipulator-x-published', 'OpenMANIPULATOR-X as its maker builds it', 'light table-top handling, planar '
+               'reach', 'mecharm-openmanipulator-x', '', 'as-published', _maker_parts('OpenMANIPULATOR-X (simulation meshes)',
+               'Apache-2.0', 'Dynamixel XM430 servos', 'no', _INSIDE, 'inside the servos', 'no', _INSIDE), 'the maker\'s model '
+               'file, which states no joint torque')]
+
+
 def _knob(default, meaning, basis):
     return {'default': default, 'meaning': meaning, 'basis': basis}
 
@@ -792,6 +885,19 @@ _A = [
      'A movement plan\'s steps against the drives planned for the arm: per step and joint whether it can hold what '
      'the step ends with, whether it can make the move in the step\'s time, and the least time it needs; joints '
      'with no drive or a missing figure are named, never passed.'),
+    ('mech-arm-suite', 'mech_pulleys.custom.arm_suite:arm_suite',
+     {'builds': 'MechArmBuild names, comma between (blank = all)', 'least_margin': 'margin on every joint\'s hold torque '
+      '(default the plan rule\'s)', 'sampling': 'MechArmSampling (default: the default one)'},
+     'Every arm of the suite side by side: the load it holds at every pose and the joint that sets it, how far its tool '
+     'point gets, the drives it carries, and which of its parts are not open. STATICS; a build whose source states no joint '
+     'torque has no load figure.'),
+    ('mech-arm-suite-match', 'mech_pulleys.custom.arm_suite:arm_suite_match',
+     {'steps': 'JSON {build: [{step: RoutingOperation name, seconds, joints: as mech-arm-plan-step-check}]}: the figures of each '
+               'arm doing each step, from the movement side',
+      'builds': 'MechArmBuild names (blank = all)', 'operations': 'RoutingOperation names wanted (blank = those in steps)',
+      'least_margin': 'margin on every torque (default the plan rule\'s)'},
+     'Arms against process steps: which build can do which step, why another cannot, which steps nobody can do and which are '
+     'open because no figures were given. Never passes what is not stated. Choosing the arm is the orchestrator\'s.'),
     ('mech-arm-joint-move-time', 'mech_pulleys.custom.arm_drive_plan:joint_move_time',
      {'drive': 'MechArmJointDrive row', 'angle_rad': 'how far the joint turns',
       'load_torque_nm': 'the most the load puts on the joint during the move',
@@ -846,7 +952,8 @@ SEED_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
 SEEDS = {'MechArmDefinition': SEED_ARMS, 'MechArmSampling': SEED_SAMPLINGS, 'MechPulleyRouting': SEED_ROUTINGS,
          'MechDriveBayLayout': SEED_BAY_LAYOUTS, 'MechArmVariationAxis': SEED_VARIATION_AXES,
          'MechArmSupplyRule': SEED_SUPPLY_RULES, 'MechWireKind': SEED_WIRE_KINDS,
-         'MechWireStation': SEED_WIRE_STATIONS, 'MechArmTask': SEED_ARM_TASKS, 'MechArmDrivePlanRule': SEED_DRIVE_PLAN_RULES}
+         'MechWireStation': SEED_WIRE_STATIONS, 'MechArmTask': SEED_ARM_TASKS, 'MechArmDrivePlanRule': SEED_DRIVE_PLAN_RULES,
+         'MechArmJointDrive': SEED_JOINT_DRIVES, 'MechArmBuild': SEED_ARM_BUILDS}
 
 
 def _all(rows):
@@ -865,6 +972,8 @@ def _pairs():
             ('MechArmSupplyRule', b.MechArmSupplyRule, _all(SEED_SUPPLY_RULES)),
             ('MechArmTask', b.MechArmTask, _all(SEED_ARM_TASKS)),
             ('MechArmDrivePlanRule', b.MechArmDrivePlanRule, _all(SEED_DRIVE_PLAN_RULES)),
+            ('MechArmJointDrive', b.MechArmJointDrive, _all(SEED_JOINT_DRIVES)),
+            ('MechArmBuild', b.MechArmBuild, _all(SEED_ARM_BUILDS)),
             ('MechWireKind', b.MechWireKind, _all(SEED_WIRE_KINDS)),
             ('MechWireStation', b.MechWireStation, _all(SEED_WIRE_STATIONS)),
             ('AnalysisDefinition', AnalysisDefinition, SEED_ANALYSES),

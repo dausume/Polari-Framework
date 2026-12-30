@@ -152,3 +152,19 @@ provisional: it moves with the loop tuning).
 
 All seven OpenArm joints map to a drive request (the elbow requests stand for joints 3 and 4, the wrist requests
 for 5, 6 and 7); no cord route is laid out for the roll joints, so those are planned on-joint.
+
+## The suite of open arms (mpl-11)
+
+There is no single arm: "a suite of 'fully open source arms' that we can test composing with orchestrators to make it
+compatible with as many different assembly and/or sub-assembly processes as possible" (Dustin 2026-12-30).
+
+- `MechArmBuild`: an arm skeleton with one set of joint drives, the joints it holds rigid, its purpose, and how open each of its
+  parts is. A build is fully open only when every part is. Five open arms are held (`mech_pulleys_arms_seed`, read from the
+  makers' own model files); OpenArm also with three sets of our own drives.
+- `mech-arm-suite`: every build side by side: the load it holds at every pose, the joint that limits it, its tool point's
+  reach (a bound), the drives it carries, the parts not open.
+- `mech-arm-suite-match`: builds against process steps, keyed by `RoutingOperation` name. The joint figures of a step per arm
+  come from the movement side; a step without them is an open question, never a pass. Choosing the arm is the orchestrator's.
+
+A maker's model file gives one torque limit and does not say whether it can be held; it is taken as held, the high side.
+Placeholder limits (1000 N m, 10 N m on every joint) are not taken: those arms have no load figure.
