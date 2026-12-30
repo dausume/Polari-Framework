@@ -70,12 +70,14 @@ FIRST = dict(columns=2, inside_w=82.4, inside_d=69, inside_h=44, drawers=2, draw
 
 #: its screws and nuts, mm (econ 2026-12-30: nut 10 across flats x 7.5 high, slot 10.3 x 7.8, 4 mm of plate to the edge). Where the
 #: screws sit (x from the front face) is this layout's choice: three a side in the front sole, one in the rear sole, two in the top
-FIRST_SCREW = dict(d=6, length=18, tighten_nm=0.15, hole_d=6.6, sink_d=12.6, slot_af=10.3, slot_h=7.8, ledge=4, reach=14, sole_screws=[[-12, 'front'], [-50, 'front'], [-78, 'front'], [-97, 'rear']],
+#: the nut is SQUARE, and two ribs a slot, one on each side wall, are squeezed flat as it goes in and keep it (econ, computed): how proud, how wide, how long, how
+#: far their middle lies behind the inner face
+FIRST_SCREW = dict(crush=(0.3, 0.6, 2.0, 2.5), d=6, length=18, tighten_nm=0.15, hole_d=6.6, sink_d=12.6, slot_af=10.3, slot_h=7.8, ledge=4, reach=14, sole_screws=[[-12, 'front'], [-50, 'front'], [-78, 'front'], [-97, 'rear']],
                    top_screws=[-20, -85])
 
 #: a small old box of three by two drawers with framed fronts, after photographs (Dustin 2026-12-30: "just guess on measurements and/or adjust it to a size
 #: just large enough to where it is realistic for the printers"). Same construction as FIRST; shallower, so that the top may stand out over the fronts
-ANTIQUE = dict(FIRST, columns=3, inside_d=60)
+ANTIQUE = dict(FIRST, columns=3, inside_d=60, foot_lap=84, sole_at=(12, 50, 76))
 #: its fronts: separate plates that slide sideways onto a dovetail rail on the drawer, so that handle, label and looks can be changed (mm). The bar has the
 #: room behind it and the length that maker_kits.custom.handles asks for people, and the height a jaw closes on (20)
 FRONT = dict(plate_w=112, plate_h=46, plate_t=10, frame=13, sunk=3, mitre=0.8, rail_out=5, rail_mouth=12, rail_wide=20, rail_play=0.3, clear=32, bar_long=65, post=8, bar_t=8, bar_h=20,
@@ -84,6 +86,8 @@ FRONT = dict(plate_w=112, plate_h=46, plate_t=10, frame=13, sunk=3, mitre=0.8, r
 #: its room for fingers is LESS than the figures maker_kits.custom.handles holds for people (32 x 65 mm), so it is not shown to suit them
 FRONTS = {'full bar': FRONT, 'slim bar': dict(FRONT, clear=20, bar_long=50, post=6, bar_t=6, bar_h=10)}
 
+#: its screws: the rear one sits further forward than in the first unit, or its nut's slot would break into the channel of the back
+ANTIQUE_SCREW = dict(FIRST_SCREW, sole_screws=[[-12, 'front'], [-50, 'front'], [-76, 'front'], [-91.3, 'rear']])
 
 def unit(**u):
     """The stated sizes, checked. Every key of KEYS, nothing else."""
@@ -300,6 +304,23 @@ def fits_printer(u, room_mm):
     bx, by, bz = room_mm
     return {k: '' if z <= bz and ((x <= bx and y <= by) or (y <= bx and x <= by)) else
             '%.0f x %.0f x %.0f mm in %g x %g x %g mm' % (x, y, z, bx, by, bz) for k, (_, (x, y, z)) in parts(u).items()}
+
+
+def slots_clear(u, w, least_mm):
+    """What the screws' places run into, in words ([] = nothing): a nut's slot against the channel of the back, a sunk head against the joint between the two
+    soles or an edge, two slots against one another; each must leave least_mm of plastic."""
+    s, half, r = sizes(u), w['slot_af'] / 2.0, w['sink_d'] / 2.0
+    channel, out = -(s['drawer_l'] + u['end_gap']), []
+    if sorted(-x for x, who in w['sole_screws'] if who == 'front') != sorted(u['sole_at']):
+        out.append('the front sole\'s screws are not where sole_at puts them')
+    for x, who in w['sole_screws']:
+        lo, hi = (-u['foot_lap'], u['foot']) if who == 'front' else (-s['depth'], -u['foot_lap'])
+        if x - r < lo + least_mm - 1e-9 or x + r > hi - least_mm + 1e-9:
+            out.append('the head at %g comes within %g mm of the edge of the %s sole' % (x, least_mm, who))
+    for xs in ([x for x, _ in w['sole_screws']], list(w['top_screws'])):
+        out += ['the nut at %g comes within %g mm of the channel of the back' % (x, least_mm) for x in xs if x - half < channel + least_mm - 1e-9]
+        out += ['the nuts at %g and %g share their wall' % (a, b) for a, b in zip(sorted(xs), sorted(xs)[1:]) if b - a - 2 * half < least_mm]
+    return out
 
 
 def front_pull(f, rail_long, pull_n):

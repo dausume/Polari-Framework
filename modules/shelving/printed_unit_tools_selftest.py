@@ -93,6 +93,10 @@ for style, f in P.FRONTS.items():
 check('TWO HANDLES FOR ONE FRONT: the full bar stands %g mm out of its plate and suits people without pinching; the slim one stands %g mm out and is NOT shown to (%s)'
       % (pulls['full bar'][0], pulls['slim bar'][0], pulls['slim bar'][1]['people']['why'][0]), pulls['full bar'][1]['accessible'] and not pulls['slim bar'][1]['accessible']
       and pulls['slim bar'][0] < pulls['full bar'][0] and all(F.fits(both, (f['plate_w'], f['plate_h'], f['plate_t'] + f['clear'] + f['bar_t'])) for f in P.FRONTS.values()), pulls)
+was = dict(P.FIRST_SCREW, sole_screws=P.FIRST_SCREW['sole_screws'][:3] + [[-93, 'rear']])
+old_way = P.slots_clear(P.unit(**dict(P.ANTIQUE, foot_lap=86, sole_at=(12, 50, 78))), was, 0.7)
+check('EVERY SCREW HAS ITS PLASTIC in both units, 0.7 mm or more; the old box as it was first drawn had not: %s' % '; '.join(old_way), P.slots_clear(u, P.FIRST_SCREW, 0.7) == [] and P.slots_clear(old, P.ANTIQUE_SCREW, 0.7) == []
+      and any('channel' in x for x in old_way), (P.slots_clear(u, P.FIRST_SCREW, 0.7), P.slots_clear(old, P.ANTIQUE_SCREW, 0.7), old_way))
 # for a moment, margin 2 and the 0.75 of the plan: 14.5 MPa between layers (Caminero 2019, by econ), 35 MPa across them and 39 along (Bambu PLA Basic, the lowest held)
 SHORT = dict(shear_mpa=0.375 * 14.5, bend_mpa=0.375 * 39.0, plate_mpa=0.375 * 39.0, post_mpa=0.375 * 35.0)
 least = {}

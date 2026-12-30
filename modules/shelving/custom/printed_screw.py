@@ -162,10 +162,16 @@ def screw(f, length, n, dz):
     return _flat(rings, f['flat_at']) if 'flat_at' in f else rings
 
 
-def nut(f, n, dz):
+def nut(f, n, dz, square=False):
+    """square: four-sided, as econ's nuts for the slots of the printed unit are (2026-12-30): no angle to find, and its flat fills the slot to the inner face,
+    where a six-sided one would stand out corner first. n is then a multiple of 24."""
+    if square and n % 24:
+        raise ValueError('nut: n a multiple of 24 keeps the corners of a square one')
     a = _angles(n)
+    corner = f['nut_af'] * math.sqrt(2) - 1.0 if square else f['nut_corner_d']
     h, c, m = f['nut_h'], f['nut_chamfer'], f['nut_mouth_d'] / 2.0
-    out, cut = _hexagon(f['nut_af'], a, f['nut_corner_d']), f['nut_corner_d'] / 2.0 - c
+    flat = f['nut_af'] / 2.0 / np.cos((a + math.pi / 4) % (math.pi / 2) - math.pi / 4) if square else None
+    out, cut = np.minimum(flat, corner / 2.0) if square else _hexagon(f['nut_af'], a, corner), corner / 2.0 - c
     low = np.minimum(out, cut)
     rings = [_ring(low, a, 0.0)] + [_ring(np.minimum(out, cut + z), a, z) for z in (c / 2, c)]
     rings += [_ring(np.minimum(out, cut + h - z), a, z) for z in (h - c, h - c / 2)] + [_ring(low, a, h)]

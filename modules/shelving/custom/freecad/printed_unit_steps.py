@@ -47,7 +47,8 @@ def main(sizes, plan, out):
                 bad[q['name']] = 'no room for the driver: %s' % ', '.join(hit) if hit else 'there is nothing to screw yet'
         elif q['kind'] == 'nut':
             s = parts[q['into']]
-            n = Part.makeBox(9.9, 9.9, 7.5, V(q['at'][0] - 4.95, q['at'][1] - 4.95, q['at'][2] - 3.75))
+            proud = (given['screw'].get('crush') or (0,))[0]             # the ribs give way to the nut: they are left out here
+            n = Part.makeBox(10.0 - 2 * proud, 10.0, 7.5, V(q['at'][0] - 5.0 + proud, q['at'][1] - 5.0, q['at'][2] - 3.75))
             free = max(_moved(n, way * (-q['travel_mm'] * k / 10.0)).common(s).Volume for k in range(11))
             if free > 1e-3:
                 bad[q['name']] = '%.1f mm3 of the nut runs into the upright' % free

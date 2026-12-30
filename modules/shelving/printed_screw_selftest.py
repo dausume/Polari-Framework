@@ -99,5 +99,11 @@ check('THE FLAT IS A CHOICE: on (%.2f mm from the axis), off, or at a plane of o
       and all(abs(S.FLAT[k][0] - (g['screw_major'] / 2 - 0.6 * g['depth'])) < 0.006 for k, g in S.SIZES.items()) and all(S.open_edges(S.mesh(S.screw(v, 18, 120, 0.1), False)) == 0 for v in r.values())
       and refused('M6', 'standing', True) and refused('M6', 'tilted 30', 2.6) and refused('M6', 'lying', 2.3) and refused('M6', 'lying', 3.0) and refused('M6', 'lying', True, gap=0)
       and abs(wide['nut_major'] - wide['screw_major'] - 0.4) < 1e-9 and wide['screw_major'] == S.M6['screw_major'] and S.open_edges(S.mesh(S.nut(wide, 120, 0.1), True)) == 0, r)
+sq = S.nut(f, 120, 0.05, square=True)
+q4 = S.mesh(sq, True)
+wide = q4.reshape(-1, 3)
+check('THE SQUARE NUT for the unit\'s slots: closed, %.2f mm across both ways, the same thread and height; in its slot it ends 0.15 mm inside the panel\'s face' % (wide[:, 0].max() - wide[:, 0].min()),
+      S.open_edges(q4) == 0 and abs(wide[:, 0].max() - 5.0) < 1e-6 and abs(wide[:, 1].max() - 5.0) < 1e-6 and abs(wide[:, 2].max() - f['nut_h']) < 1e-9 and S.volume(q4) > S.volume(nt)
+      and abs(w['slot_af'] / 2.0 - 5.0 - 0.15) < 1e-9)
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

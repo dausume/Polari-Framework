@@ -102,8 +102,13 @@ def column(u, w):
     holes = [(p['x'], 'low') for p in below] + [(x, 'high') for x in w['top_screws']]
     for x, end in holes:
         a, b = ((zs + w['ledge'], zs + w['ledge'] + w['slot_h']) if end == 'low' else (zt - w['ledge'] - w['slot_h'], zt - w['ledge']))
-        corner = w['slot_af'] / math.sqrt(3)
-        side = side.cut(box(x - corner, x + corner, yi - 1, yi + w['slot_af'], a, b))
+        half = w['slot_af'] / 2.0
+        side = side.cut(box(x - half, x + half, yi - 1, yi + w['slot_af'], a, b))
+        if w.get('crush'):
+            proud, wide, long_, back = w['crush']
+            for sx in (1, -1):
+                p, r = sorted((x + sx * (half + 0.01), x + sx * (half - proud)))
+                side = side.fuse(box(p, r, yi + back - long_ / 2.0, yi + back + long_ / 2.0, (a + b - wide) / 2.0, (a + b + wide) / 2.0))
         side = side.cut(cyl(x, ny, zs - 1, zs + w['reach'], w['hole_d']) if end == 'low' else cyl(x, ny, zt - w['reach'], zt + 1, w['hole_d']))
     parts['side left'], parts['side right'] = side, mirror(side)
     # ---- soles and top

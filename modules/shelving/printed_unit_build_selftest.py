@@ -45,6 +45,6 @@ tw = {q['part']: B.twist_kg_mm(u, q) for q in plan if q['kind'] == 'place'}
 most = max(tw, key=tw.get)
 check('NO PART TURNS IN THE JAW: the worst, %s, has %.1f kg mm of the 9.9 that econ\'s finger tips bear (0.45 kg, 22 mm; computed, friction 0.5 assumed)' % (most, tw[most]), tw[most] < 9.9 and tw['middle 1'] < 0.1, tw)
 old = P.unit(**P.ANTIQUE)
-check('the old box makes a plan too: %d steps' % len(B.in_order(B.steps(old, w))), len(B.steps(old, w)) == 36 + 36 + 4 + 6 + 6 + 3 + 3 + 3 + 1)
+check('the old box makes a plan too: %d steps' % len(B.in_order(B.steps(old, P.ANTIQUE_SCREW))), len(B.steps(old, P.ANTIQUE_SCREW)) == 36 + 36 + 4 + 6 + 6 + 3 + 3 + 3 + 1)
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
