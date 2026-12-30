@@ -224,6 +224,24 @@ from resources.tools_basis import NodeInstalledTool
 from resources.tools_seed import (
     SEED_RESOURCES_TOOL_ANALYSES, SEED_RESOURCES_TOOL_SOLUTIONS,
 )
+# AI capacity (aic-1): a compute reading per device, read there by the
+# CLI; the core AI maximum and the cluster equivalent come from the rows.
+from resources.compute_basis import (NodeComputeReading, ComputeOffer, TrainingPlan, AcceleratorBenchmark,
+                                     TrainingPlanEvaluation, TrainingPlanOption)
+from resources.resources_page import SEED_RESOURCES_PAGE_DISPLAYS, SEED_RESOURCES_GRAPHS
+# Measured rates (aic-8): a device's torch-engines /benchmark, kept as a row.
+from resources.benchmark_seed import (
+    SEED_RESOURCES_BENCHMARK_ANALYSES, SEED_RESOURCES_BENCHMARK_SOLUTIONS,
+)
+from resources.compute_seed import (
+    SEED_RESOURCES_COMPUTE_ANALYSES, SEED_RESOURCES_COMPUTE_SOLUTIONS,
+)
+# Rent or buy (aic-4): offers of more compute, read with their sources.
+from resources.compute_offers_seed import (
+    SEED_COMPUTE_OFFERS, SEED_RESOURCES_OFFER_ANALYSES,
+    SEED_RESOURCES_OFFER_SOLUTIONS, SEED_TRAINING_PLANS,
+    SEED_RESOURCES_PLAN_ANALYSES, SEED_RESOURCES_PLAN_SOLUTIONS,
+)
 # Schema stabilization: per-class trust state + captured OOPS events
 # (stat-freezing for object schemas; typing work exits the tree).
 from polariDataTyping.schema_stability_basis import (
@@ -1290,6 +1308,12 @@ class polariServer(treeObject):
             ModuleResourceProfile,
             # Installed tools per device (iwd-7a).
             NodeInstalledTool,
+            NodeComputeReading,
+            ComputeOffer,
+            TrainingPlan,
+            AcceleratorBenchmark,
+            TrainingPlanEvaluation,
+            TrainingPlanOption,
             # XR settings cascade + interface variants (xr-1).
             XrGlobalSettings, XrTypeDefault, XrInterfaceVariant,
             # Schema stabilization (freeze/oops/adapt).
@@ -3713,6 +3737,40 @@ class polariServer(treeObject):
              SEED_RESOURCES_TOOL_ANALYSES),
             ('SolutionDefinition', SolutionDefinition,
              SEED_RESOURCES_TOOL_SOLUTIONS),
+            # AI capacity (aic-1): the table registers empty (a row is a
+            # reading); its three analyses and solutions are rows.
+            ('NodeComputeReading', NodeComputeReading, []),
+            ('AnalysisDefinition', AnalysisDefinition,
+             SEED_RESOURCES_COMPUTE_ANALYSES),
+            ('SolutionDefinition', SolutionDefinition,
+             SEED_RESOURCES_COMPUTE_SOLUTIONS),
+            # Rent or buy (aic-4): the offers read so far (each with its
+            # source and day), and the two analyses as solutions.
+            ('ComputeOffer', ComputeOffer, SEED_COMPUTE_OFFERS),
+            ('AnalysisDefinition', AnalysisDefinition,
+             SEED_RESOURCES_OFFER_ANALYSES),
+            ('SolutionDefinition', SolutionDefinition,
+             SEED_RESOURCES_OFFER_SOLUTIONS),
+            # Training plans (aic-6): one example plan to copy, and the
+            # estimate / list / record analyses as solutions.
+            ('TrainingPlan', TrainingPlan, SEED_TRAINING_PLANS),
+            ('AnalysisDefinition', AnalysisDefinition,
+             SEED_RESOURCES_PLAN_ANALYSES),
+            ('SolutionDefinition', SolutionDefinition,
+             SEED_RESOURCES_PLAN_SOLUTIONS),
+            # Measured rates (aic-8): the table registers empty (a row is a
+            # measurement); record / list as solutions.
+            ('AcceleratorBenchmark', AcceleratorBenchmark, []),
+            # The training-plans page (aic-9): its answers are rows (empty until
+            # a plan is evaluated), its graph and its page are seeded.
+            ('TrainingPlanEvaluation', TrainingPlanEvaluation, []),
+            ('TrainingPlanOption', TrainingPlanOption, []),
+            ('GraphDefinition', GraphDefinition, SEED_RESOURCES_GRAPHS),
+            ('DisplayDefinition', DisplayDefinition, SEED_RESOURCES_PAGE_DISPLAYS),
+            ('AnalysisDefinition', AnalysisDefinition,
+             SEED_RESOURCES_BENCHMARK_ANALYSES),
+            ('SolutionDefinition', SolutionDefinition,
+             SEED_RESOURCES_BENCHMARK_SOLUTIONS),
             # XR cascade (xr-1): the global singleton + category type
             # defaults (Q9 seeds — suggestions made durable, editable).
             ('XrGlobalSettings', XrGlobalSettings,

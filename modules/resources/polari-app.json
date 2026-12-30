@@ -31,11 +31,18 @@
  "files": {
   "objects": [
    "objects/profile/ModuleResourceProfile",
-   "objects/inventory/NodeInstalledTool"
+   "objects/inventory/NodeInstalledTool",
+   "objects/inventory/NodeComputeReading",
+   "objects/inventory/ComputeOffer",
+   "objects/inventory/TrainingPlan",
+   "objects/inventory/AcceleratorBenchmark",
+   "objects/inventory/TrainingPlanEvaluation",
+   "objects/inventory/TrainingPlanOption"
   ],
   "basis": [
    "profile_basis",
-   "tools_basis"
+   "tools_basis",
+   "compute_basis"
   ],
   "api": [
    "admission_api",
@@ -44,7 +51,11 @@
   ],
   "seed": [
    "profile_seed",
-   "tools_seed"
+   "tools_seed",
+   "compute_seed",
+   "compute_offers_seed",
+   "benchmark_seed",
+   "resources_page"
   ],
   "selftests": [
    "admission_selftest",
@@ -52,16 +63,27 @@
    "node_resources_selftest",
    "profiles_selftest",
    "tool_lookup_selftest",
-   "tools_selftest"
+   "tools_selftest",
+   "ai_capacity_selftest",
+   "compute_offers_selftest",
+   "training_plan_selftest",
+   "benchmarks_selftest",
+   "plan_evaluation_selftest"
   ],
   "custom": [
    "custom/admission_advisor",
+   "custom/ai_capacity",
+   "custom/ai_units",
+   "custom/benchmarks",
+   "custom/compute_offers",
+   "custom/training_plan",
    "custom/node_resources",
    "custom/profile_analysis",
    "custom/profile_measure",
    "custom/cost_meter",
    "custom/installed_tools",
-   "custom/tool_lookup"
+   "custom/tool_lookup",
+   "custom/plan_evaluation"
   ]
  },
  "classes": [
@@ -74,7 +96,9 @@
  "imports": [],
  "endpoints": null,
  "seedPairs": null,
- "pages": [],
+ "pages": [
+  "resources.resources_page:SEED_RESOURCES_PAGE_DISPLAYS"
+ ],
  "derivedSeeds": false,
  "initialData": false,
  "selftests": [
@@ -83,7 +107,12 @@
   "node_resources_selftest",
   "profiles_selftest",
   "tools_selftest",
-  "tool_lookup_selftest"
+  "tool_lookup_selftest",
+  "ai_capacity_selftest",
+  "compute_offers_selftest",
+  "training_plan_selftest",
+  "benchmarks_selftest",
+  "plan_evaluation_selftest"
  ],
  "security": {
   "profile": "web-app",
