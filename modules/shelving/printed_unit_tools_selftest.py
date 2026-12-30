@@ -74,10 +74,11 @@ SMALL = dict(P.FIRST)
 u = P.unit(**SMALL)
 s, k, m = P.sizes(u), P.checks(u, 1.0, PLAN), P.masses(u)
 flat = P.against(P.unit(**dict(SMALL, side_print='lying', land_t=9)), both['room_mm'], 1.0, PLAN)
-check('ONE UNIT FOR BOTH PRINTERS: every part fits, two drawers of 82 x 69 x 44 mm inside, at most %.2f kg of steel each, %.0f x %.0f x %.0f mm and a %g mm foot, %.2f kg of PLA; '
-      'nothing held speaks against it, the sag is open. With the sides printed lying and only 9 mm under the lowest groove the land is over in bending and in shear: %s' % (P.loads(u)['contents_kg'], s['width'], s['depth'], s['height'],
-                                                                                                     u['foot'], sum(m.values()) + m['drawer'], flat),
-      P.against(u, both['room_mm'], 1.0, PLAN) == [] and all(F.fits(both, size) for _, size in P.parts(u).values()) and k['stands']['value'] > 1.5
+all_kg = u['columns'] * (sum(m.values()) + m['drawer'] * (u['drawers'] - 1))
+check('ONE UNIT FOR BOTH PRINTERS: every part fits, %d drawers on %d layers, each of 82 x 69 x 44 mm inside, at most %.2f kg of steel each, %.0f x %.0f x %.0f mm and a %g mm foot, %.2f kg of PLA; '
+      'nothing held speaks against it, the sag is open. With the sides printed lying and only 9 mm under the lowest groove the land is over in bending and in shear: %s' % (u['columns'] * u['drawers'], u['drawers'], P.loads(u)['contents_kg'], u['columns'] * s['width'], s['depth'], s['height'],
+                                                                                                     u['foot'], all_kg, flat),
+      P.against(u, both['room_mm'], 1.0, PLAN) == [] and all(F.fits(both, size) for _, size in P.parts(u).values()) and k['stands']['value'] > 1.5 and k['stands, all out']['value'] > 1.2 and u['columns'] * u['drawers'] >= 4
       and k['floor sag']['verdict'] == 'open' and [x.split(':')[0] for x in flat] == ['groove stress', 'groove shear'] and set(P.parts(u)) < set(P.PRINT_AS), P.against(u, both['room_mm'], 1.0, PLAN))
 for name, (n, size) in P.parts(u).items():
     print('  %d x %-7s %.0f x %.0f x %.0f mm' % (n, name, *size))

@@ -33,6 +33,23 @@ def mirror(s):
 
 
 def build(u, w):
+    """All columns: one column's parts set side by side, each pair of neighbours' sides made one middle. -> as column()"""
+    one, bolts, at = column(u, w)
+    n, step = int(u['columns']), u['inside_w'] + 2 * (u['drawer_wall'] + u['play_side'] + u['side_t'])
+    parts, screws = {}, []
+    move = lambda s, k: (lambda c: (c.translate(V(0, (k - (n - 1) / 2.0) * step, 0)), c)[1])(s.copy())
+    for k in range(n):
+        for name, s in one.items():
+            if not name.startswith('side'):
+                parts['%s, column %d' % (name, k + 1)] = move(s, k)
+        screws += [move(s, k) for s in bolts]
+        if k:
+            parts['middle %d' % k] = move(one['side left'], k - 1).fuse(move(one['side right'], k)).removeSplitter()
+    parts['side right'], parts['side left'] = move(one['side right'], 0), move(one['side left'], n - 1)
+    return parts, screws, at
+
+
+def column(u, w):
     """-> (parts {name: solid in place, everything shut}, screws [solids], places). w: the screw and nut as stated."""
     box_w = u['inside_w'] + 2 * u['drawer_wall']
     box_l = u['inside_d'] + u['drawer_front'] + u['drawer_wall']
@@ -101,9 +118,9 @@ def overlap(a, b):
 def lay(name, s):
     """As it is printed: turned and set down at 0, 0, 0."""
     s = s.copy()
-    if name.startswith('side'):
+    if name.startswith(('side', 'middle')):
         s.rotate(V(0, 0, 0), V(0, 1, 0), 90)                # front edge down, the drawer's way up
-    elif name == 'back':
+    elif name.startswith('back'):
         s.rotate(V(0, 0, 0), V(0, 1, 0), 90)
     b = s.BoundBox
     s.translate(V(-b.XMin, -b.YMin, -b.ZMin))
@@ -121,7 +138,7 @@ def main(sizes, out):
         s = lay(n, parts[n])
         b = s.BoundBox
         mesh = MeshPart.meshFromShape(Shape=s, LinearDeflection=0.05, AngularDeflection=0.2)
-        mesh.write('%s/%s.stl' % (out, n.replace(' ', '_')))
+        mesh.write('%s/%s.stl' % (out, n.replace(',', '').replace(' ', '_')))
         x, y = sorted((b.XLength, b.YLength), reverse=True)
         rep['parts'][n] = dict(size_mm=[b.XLength, b.YLength, b.ZLength], volume_mm3=s.Volume, valid=s.isValid(), solids=len(s.Solids), closed_mesh=mesh.isSolid(),
                                fits=x <= room[0] + 1e-6 and y <= room[1] + 1e-6 and b.ZLength <= room[2] + 1e-6)
@@ -129,7 +146,7 @@ def main(sizes, out):
     c['shut: parts overlap'] = {'%s | %s' % (a, b): overlap(parts[a], parts[b]) for i, a in enumerate(names) for b in names[i + 1:] if overlap(parts[a], parts[b]) > 1e-6}
     c['screws overlap plates'] = {n: sum(overlap(parts[n], s) for s in screws) for n in names if sum(overlap(parts[n], s) for s in screws) > 1e-6}
     still = Part.makeCompound([parts[n] for n in names if not n.startswith('drawer')])
-    nob = Part.makeCompound([parts[n] for n in names if not n.startswith('drawer') and n not in ('back', 'top')])
+    nob = Part.makeCompound([parts[n] for n in names if not n.startswith('drawer') and not n.startswith(('back', 'top'))])
     for n in [n for n in names if n.startswith('drawer')]:
         def moved(dx, dz=0.0, dy=0.0):
             s = parts[n].copy()
@@ -145,7 +162,7 @@ def main(sizes, out):
             'goes in from behind, worst overlap': max(overlap(moved(-at['depth'] * k / 20.0), nob) for k in range(21))}
         # the same drawer pulled out drooping as far as its play lets it: does the step still catch?
         s = moved(go + 1.0)
-        s.rotate(V(0, 0, at['lows'][int(n.split()[1]) - 1]), V(0, 1, 0), math.degrees(math.atan2(2 * u['play_up'], u['tail'])))
+        s.rotate(V(0, 0, at['lows'][int(n.split()[1].strip(',')) - 1]), V(0, 1, 0), math.degrees(math.atan2(2 * u['play_up'], u['tail'])))
         c[n]['overlap 1 mm past the stop, drooping'] = overlap(s, still)
     wrong = [n for n, p in rep['parts'].items() if not (p['valid'] and p['solids'] == 1 and p['closed_mesh'] and p['fits'])]
     wrong += [k for k in ('shut: parts overlap', 'screws overlap plates') if c[k]]
@@ -155,11 +172,13 @@ def main(sizes, out):
     comp = Part.makeCompound([parts[n] for n in names] + screws)
     comp.exportStep(out + '/unit.step')
     shown = {n: parts[n] for n in names}
-    out2 = parts['drawer %d' % len(at['lows'])].copy()
-    out2.translate(V(at['box_l'], 0, 0))
-    shown['drawer %d' % len(at['lows'])] = out2
+    for k, n in enumerate([n for n in names if n.startswith('drawer')]):      # one of the top layer right out, one of the lower half way
+        share = {len(at['lows']) * int(u['columns']) - 1: 1.0, 0: 0.5}.get(k, 0.0)
+        s = parts[n].copy()
+        s.translate(V(at['box_l'] * share, 0, 0))
+        shown[n] = s
     for n, s in shown.items():
-        MeshPart.meshFromShape(Shape=s, LinearDeflection=0.1, AngularDeflection=0.3).write('%s/shown_%s.stl' % (out, n.replace(' ', '_')))
+        MeshPart.meshFromShape(Shape=s, LinearDeflection=0.1, AngularDeflection=0.3).write('%s/shown_%s.stl' % (out, n.replace(',', '').replace(' ', '_')))
     with open(out + '/report.json', 'w') as f:
         json.dump(rep, f, indent=1)
     print('wrong: %s' % wrong if wrong else 'all %d parts and their checks pass' % len(names))
