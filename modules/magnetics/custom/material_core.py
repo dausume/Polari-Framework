@@ -43,6 +43,16 @@ CORE_NAMES = {
     'opt-hexaferrite-pm-ring': 'hexaferrite-sintered', 'opt-alumina': 'alumina-ceramic',
     'opt-ptfe-graphite-pad': 'ptfe-graphite', 'opt-galvanized-bio-steel': 'galvanized-bio-steel',
     'opt-brass-cuzn': 'brass-cuzn',
+    # pms-1 (2026-12-22): measured rows from open papers
+    'opt-fe16n2-sps-bulk': 'fe16n2', 'opt-sfo-bonded-aligned': 'hexaferrite-polymer-bonded',
+    'opt-sfo-fe-dipolar-bonded': 'hexaferrite-iron-bonded',
+    # pms-4 (2026-12-22): advanced SRM cores and nanocomposite conductors
+    'opt-go-steel-hi-b': 'grain-oriented-steel', 'opt-fesi-6p5': 'silicon-steel-6p5', 'opt-feco-49-2v': 'iron-cobalt-49',
+    'opt-amorphous-fesib': 'amorphous-fesib', 'opt-nanomet': 'nanocrystalline-fecosibpcu',
+    'opt-finemet-type': 'nanocrystalline-fesibnbcu', 'opt-smc-iron-epoxy': 'soft-magnetic-composite',
+    'opt-no20-thin-steel': 'non-oriented-steel-0p2', 'opt-anisotropic-smc': 'anisotropic-smc',
+    'opt-cu-cnt-cucr-bulk': 'cu-cnt-composite', 'opt-cu-graphene-wire': 'graphene-coated-copper',
+    'opt-cu-cnt-wire-commercial': 'cu-cnt-composite',
 }
 
 #: reused cores whose identity row another DOMAIN module seeds (magnetics may not import it): always conditioned.
@@ -93,6 +103,38 @@ NEW_CORES = {
     'fired-ceramic': ('Fired ceramic (structural rung)', 'composite', 'structural', ['ceramic', 'structural'],
                       'Fired ceramic body (Table 8.8 structural rung).'),
     'ptfe-graphite': ('PTFE / graphite', 'composite', 'composite', ['polymer', 'composite', 'tribology'], 'Dry-slide pad compound.'),
+    'hexaferrite-polymer-bonded': ('Hexaferrite, polymer-bonded (injection-moulded, aligned)', 'composite', 'composite',
+                                   ['composite', 'ferrite', 'hard-magnetic'], 'SrFe12O19 powder in a polymer binder, '
+                                   'field-aligned while moulded.'),
+    'hexaferrite-iron-bonded': ('Hexaferrite + iron particles, polymer-bonded (hard-soft hybrid)', 'composite',
+                                'composite', ['composite', 'ferrite', 'hard-magnetic', 'soft-magnetic', 'hybrid'],
+                                'SrFe12O19 with 10 vol% Fe particles, aligned and polymer-bonded; dipolar, not '
+                                'exchange-coupled.'),
+    'grain-oriented-steel': ('Grain-oriented electrical steel (Goss texture)', 'mixture', 'structural',
+                             ['metal', 'steel', 'soft-magnetic', 'anisotropic'], 'Fe-3Si sheet with its easy axis along '
+                             'the rolling direction.'),
+    'silicon-steel-6p5': ('High-silicon steel, 6.5 % Si', 'mixture', 'structural', ['metal', 'steel', 'soft-magnetic'],
+                          'CVD-siliconised thin sheet; high resistivity.'),
+    'iron-cobalt-49': ('Iron-cobalt Fe-49Co-2V', 'mixture', 'structural', ['metal', 'soft-magnetic', 'cobalt'],
+                       'The highest-saturation soft alloy.'),
+    'amorphous-fesib': ('Amorphous Fe-Si-B ribbon', 'mixture', 'structural', ['metal', 'soft-magnetic', 'amorphous'],
+                        'Melt-spun glassy ribbon.'),
+    'nanocrystalline-fecosibpcu': ('Nanocrystalline Fe-Co-Si-B-P-Cu ribbon (NANOMET type)', 'mixture', 'structural',
+                                   ['metal', 'soft-magnetic', 'nanocrystalline'], 'Annealed ribbon, high saturation.'),
+    'nanocrystalline-fesibnbcu': ('Nanocrystalline Fe-Si-B-Nb-Cu ribbon (FINEMET type)', 'mixture', 'structural',
+                                  ['metal', 'soft-magnetic', 'nanocrystalline'], 'Annealed ribbon, high frequency.'),
+    'soft-magnetic-composite': ('Soft magnetic composite (insulated iron powder)', 'composite', 'composite',
+                                ['composite', 'metal', 'soft-magnetic', 'pressed'], 'Iron powder with an insulating '
+                                'binder, pressed and cured.'),
+    'non-oriented-steel-0p2': ('Thin non-oriented electrical steel (0.20 mm)', 'mixture', 'structural',
+                               ['metal', 'steel', 'soft-magnetic'], 'Thin-gauge lamination steel.'),
+    'anisotropic-smc': ('Field-aligned iron-powder composite (anisotropic SMC)', 'composite', 'composite',
+                        ['composite', 'metal', 'soft-magnetic', 'anisotropic', 'theoretical'],
+                        'SMC aligned by field pulses before pressing.'),
+    'cu-cnt-composite': ('Copper-carbon nanotube composite', 'composite', 'composite', ['composite', 'metal',
+                         'conductor', 'carbon'], 'Copper with dispersed or infiltrated carbon nanotubes.'),
+    'graphene-coated-copper': ('Graphene-coated copper wire', 'composite', 'composite', ['composite', 'metal',
+                               'conductor', 'carbon'], 'CVD graphene on copper wire.'),
     'brass-cuzn': ('Brass (Cu-Zn, clock-pinion alloy)', 'mixture', 'structural', ['metal', 'brass'],
                    'Copper-zinc brass of clock pinions (the hardness note names cold-worked CuZn37).'),
 }

@@ -175,7 +175,63 @@ def faults():
         c['rule_ref'] == 'mfd-rule:thermal-fit' for c in r['candidates']))
 
 
+def fins():
+    """arc tsc-fin: the general fin law, the motor cards' numbers kept, and a part wrapped with fins solved."""
+    print('fins (arc tsc-fin)')
+    from materialsScience.engines import fin_array as FA
+    d = dict(fin_height_m=0.015, fin_thickness_m=0.0015, pitch_m=0.005)
+    c = FA.cell('straight', 20.0, 154.0, d)
+    m = math.sqrt(2 * 20.0 / (154.0 * 0.0015))
+    check('straight fin: eta = tanh(m Lc) / (m Lc)', abs(c['eta'] - math.tanh(m * 0.01575) / (m * 0.01575)) < 1e-12)
+    big = FA.cell('annular', 20.0, 154.0, dict(d, base_radius_m=10.0))['eta']
+    check('annular fin on a huge radius tends to the straight fin', abs(big - c['eta']) < 1e-4, '%.6f vs %.6f'
+          % (big, c['eta']))
+    small = FA.cell('annular', 20.0, 154.0, dict(d, base_radius_m=0.01))['eta']
+    check('annular fin on a small radius is less efficient than straight', small < c['eta'])
+    k, t = FA.k_layered([(154.0, 0.0001), (0.182, 0.0012), (154.0, 0.0001)])
+    check('layered fin: k_eff = sum(k t) / sum(t)', abs(k - (2 * 154 * 0.0001 + 0.182 * 0.0012) / 0.0014) < 1e-12
+          and abs(t - 0.0014) < 1e-15)
+    lg = FA.cell('straight', 20.853113176264184, 154.0, d, 'legacy-area')
+    check('legacy tip keeps the srx-6 fan case (h_eff 137.88 W/m2K)', abs(20.853113176264184 * lg['multiplier']
+                                                                          - 137.88083676659252) < 1e-6)
+    from motors.custom import axf_thermal as AT
+    R, si = AT.sink_resistance(0.01, 0.05, lambda hf, p: 2 * hf / p, {'material': 'al-6061'}, 20.0)
+    check('motor sink_resistance goes through the fin law', abs(R - 1 / (20.0 * 0.01 * FA.cell(
+        'straight', 20.0, AT.k_of('al-6061'), d, 'legacy-area')['multiplier'])) < 1e-12)
+    r = S.solve(CORE, 'thermal:example-finned-board', write='no')
+    fin = [x for x in r['cases'][0].get('resolved', r.get('resolved', [])) if x.get('key') == 'fins-still'] \
+        if isinstance(r.get('cases'), list) and r['cases'] else []
+    check('finned board solves at both ambients', r.get('ok') and len(r['cases']) == 2, str(r.get('error', '')))
+    hot = r['cases'][-1]['temps_C']['board'] if r.get('ok') else None
+    check('a 10 W board with 15 mm fins in still air stays well under 100 C', hot is not None and hot < 100,
+          '%.1f C at the hot ambient' % (hot or -1))
+    b = S.build(CORE, 'thermal:example-finned-board', 35.0)
+    rs = [x for x in b['resolved'] if x['key'] == 'fins-still']
+    check('the still-air finned surface says it is an upper bound', rs and rs[0]['h_note'].startswith('UPPER BOUND'))
+    so = D.fin_gap_optimum(D.air(25.0)['k'] and 55.0, 25.0, 0.1)
+    check('fin-channel optimum gap 2.714 L Ra_L^-1/4 is millimetres at L = 100 mm, dT 30 K (paper: 7.52 mm)',
+          0.005 < so < 0.010, '%.2f mm' % (so * 1e3))
+    el_small = D.h_fin_channel_vertical(55.0, 25.0, 0.06, 0.0005)
+    el_wide = D.h_fin_channel_vertical(55.0, 25.0, 0.06, 0.05)
+    plate = D.h_natural_vertical(55.0, 25.0, 0.06)
+    check('fin channel: a choked gap sheds far less than a plate, a wide gap approaches it', el_small < 0.2 * plate
+          and abs(el_wide / plate - 1) < 0.35, 'h %.2f / %.2f vs plate %.2f' % (el_small, el_wide, plate))
+    rc = S.solve(CORE, 'thermal:example-finned-board-channel', write='no')
+    hc = rc['cases'][-1]['temps_C']['board'] if rc.get('ok') else None
+    check('counting the fin channel runs the board hotter than the plate upper bound', hc is not None and hc > hot,
+          '%.1f C vs %.1f C' % (hc or -1, hot or -1))
+    wrap = S._by(CORE, 'ThermalFinWrap', 'thermal-fin-wrap:example-motor-housing')
+    fc = S.fin_field_check(CORE, wrap)
+    check('fins in a magnetic field: each layer\'s permeability and resistivity read or flagged unknown',
+          fc['near_field'] == 'magnetic' and fc['layers'] and fc['flags'], '; '.join(fc['flags']))
+    bad = dict(S._by(CORE, 'ThermalFinArray', 'thermal-fins:al-h15-t1.5-p5'), name='thermal-fins:x',
+               layers_json='[{"material": "no-such-material", "thickness_m": 0.001}]')
+    lay, _r, why = S.fin_layers(CORE, bad)
+    check('a fin layer without k is unknown, never assumed', lay is None and 'k' in why, why)
+
+
 if __name__ == '__main__':
+    fins()
     engine()
     data()
     press()

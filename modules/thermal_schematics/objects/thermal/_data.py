@@ -20,6 +20,14 @@ CORRELATIONS  h(Ta, Tb, L, v) in W/m2K at the film temperature (Ta + Tb) / 2:
   forced-plate             laminar flat plate, average: Nu_L = 0.664 Re_L^(1/2) Pr^(1/3), Pr >= 0.6, Re_L <= 1e5 as
                            stated in Guo, Kaneko, Le Bris, Patera, arXiv:2511.07138 (2025) p.51 (CC BY 4.0); above
                            that Re the law raises (turbulent form not held standalone).
+  natural-fin-channel-vertical  (arc tsc-fin) vertical parallel-plate fins in still air, Bar-Cohen & Rohsenow (J. Heat
+                           Transf. 106:116, 1984) as restated in Kirincic, Fadiga, Delac, Appl. Sci. 15:11410 (2025)
+                           (CC BY 4.0) Eqs. (31)-(33): Nu_s = [576 / El^2 + 2.873 / El^0.5]^-0.5, El = Ra_s s / L,
+                           Ra_s = g beta dT s^3 / (nu alpha), h = Nu_s k / s; s = gap between fins, L = fin length
+                           up the plate. Stated for symmetric isothermal plates (zero thickness, infinitely wide); the
+                           paper's finite 3 mm fins agreed within 0.4-4 % (T_base 42-60 C). Optimum gap, its Eq. (40):
+                           s_opt = 2.714 L Ra_L^(-1/4) - the 1/4 power is not printed but the paper's stated result
+                           (7.52 mm at L = 100 mm) needs it.
   Ra = g beta dT L^3 / (nu alpha), alpha = nu / Pr, g = 9.80665 m/s2 (standard gravity, exact by definition).
   At dT = 0 (a solve's first guess) each formula gives its Ra -> 0 value (the conduction term), never 0 W/K.
 EMISSIVITY  normal emittance at room temperature: Henninger, NASA RP-1121 (1984) (public domain); untreated wood:
@@ -106,6 +114,20 @@ def h_forced_plate(ta, tb, L, v, clamp=False):
     if re > 1e5:
         raise ValueError('forced plate Re = %.3g beyond the held laminar range (<= 1e5)' % re)
     return 0.664 * re ** 0.5 * p['Pr'] ** (1 / 3) * p['k'] / L
+
+
+def h_fin_channel_vertical(ta, tb, L, s, clamp=False):
+    """h on the faces of vertical parallel-plate fins with gap s (m), fins L (m) tall: Bar-Cohen & Rohsenow."""
+    p = air((ta + tb) / 2.0, clamp)
+    el = max(_ra(p, ta - tb, s) * s / L, 1e-12)
+    nu = (576.0 / el ** 2 + 2.873 / el ** 0.5) ** -0.5
+    return nu * p['k'] / s
+
+
+def fin_gap_optimum(ta, tb, L, clamp=False):
+    """Bar-Cohen & Rohsenow optimum gap of vertical parallel plates, s_opt = 2.714 L Ra_L^(-1/4) (m)."""
+    p = air((ta + tb) / 2.0, clamp)
+    return 2.714 * L * max(_ra(p, ta - tb, L), 1e-12) ** -0.25
 
 
 CORRELATIONS = {

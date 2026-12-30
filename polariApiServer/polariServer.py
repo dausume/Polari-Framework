@@ -2957,6 +2957,8 @@ class polariServer(treeObject):
             ('MaterialProcessDefinition', MaterialProcessDefinition,
              SEED_PROCESS_DEFINITIONS
              + (SEED_CMC_PROCESS_DEFINITIONS or [])
+             # pms-3: powder consolidation by press tier
+             + (SEED_CONSOLIDATION_PROCESS_DEFINITIONS or [])
              + (SEED_FOOD_PROCESSES or [])),
             # fsp-0: the food domain contracts (the one new class).
             ('FoodDomainContract', FoodDomainContract,
@@ -3548,8 +3550,9 @@ class polariServer(treeObject):
             ('MaterialUseRole', MaterialUseRole, SEED_USE_ROLES),
             ('MagneticPowderDefinition', MagneticPowderDefinition,
              SEED_MAGNETIC_POWDERS),
+            # pms-1: the section (family) is code-owned, so a re-filed row reaches existing DBs
             ('MagneticMaterialOption', MagneticMaterialOption,
-             SEED_MATERIAL_OPTIONS),
+             [dict(o, _converge=('family',)) for o in SEED_MATERIAL_OPTIONS]),
             # mag-3: circuits before nodes/elements that name them.
             ('MagneticCircuitDefinition', MagneticCircuitDefinition,
              SEED_MAGNETIC_CIRCUITS),
@@ -3750,6 +3753,9 @@ class polariServer(treeObject):
           + (list(MATERIAL_STANDARDS_SEED_PAIRS or []) if _module_enabled('material_standards') else []) \
           + (list(MATERIAL_ORIGAMI_SEED_PAIRS or []) if _module_enabled('material_origami') else []) \
           + (list(MECH_SCREW_SEED_PAIRS or []) if _module_enabled('mech_screw') else []) \
+          + (list(MECH_GEARBOX_SEED_PAIRS or []) if _module_enabled('mech_gearbox') else []) \
+          + (list(MECH_ENCODERS_SEED_PAIRS or []) if _module_enabled('mech_encoders') else []) \
+          + (list(MECH_PULLEYS_SEED_PAIRS or []) if _module_enabled('mech_pulleys') else []) \
           + (list(MECH_PROTECTION_SEED_PAIRS or []) if _module_enabled('mech_protection') else []) \
           + (list(MECH_FAULTS_SEED_PAIRS or []) if _module_enabled('mech_faults') else []) \
           + (list(MECH_PRESS_SEED_PAIRS or []) if _module_enabled('mech_press') else []) \

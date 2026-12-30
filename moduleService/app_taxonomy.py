@@ -93,6 +93,12 @@ DEFAULTS = {
     'material_standards': ('polari', ['making-mechanics'], ['materials', 'standards', 'food-contact', 'compliance']),
     # material_origami: cut-and-fold sheets, fold-line patterns, joint types with their basis; fold / joint checks (arc mor)
     'material_origami': ('polari', ['making-mechanics'], ['materials', 'sheet-metal', 'plywood', 'folding', 'joining', 'origami']),
+    # mech_gearbox: gearboxes as rows, checked and sized; the gear generator page (arc mdg)
+    'mech_gearbox': ('polari', ['making-mechanics'], ['mechanical', 'gears', 'gearbox', 'planetary', 'actuator']),
+    # mech_encoders: position sensing as rows - range, turn count, resolution, magnet field (arc mdg)
+    'mech_encoders': ('polari', ['making-mechanics'], ['mechanical', 'encoder', 'position sensing', 'actuator']),
+    # mech_pulleys: arm skeletons, pose samples, cord and pulley systems solved against them (arc mpl)
+    'mech_pulleys': ('polari', ['making-mechanics'], ['mechanical', 'pulley', 'cord', 'arm', 'pose samples']),
     # mech_screw: threads, lead / ball screws, nuts and their expired-patent mechanisms; screw-axis checks (arc msr)
     'mech_screw': ('polari', ['making-mechanics'], ['mechanical', 'threads', 'lead-screw', 'ball-screw', 'gantry']),
     # mech_protection: machine fault protection - guard kinds, fitted guards, trip order, shear-pin sizing (arc mpr)

@@ -82,6 +82,70 @@ MOTORS_SEED_PAIRS += MOTOR_CARD_SEED_PAIRS
 # arc axf: coreless axial-flux designs, their equations and the model-card analyses
 from motors.axial_flux_seed import AXF_SEED_PAIRS  # noqa: E402
 MOTORS_SEED_PAIRS += AXF_SEED_PAIRS
+# arc srx (2026-12-22): radial SRM design rows beside the axial ones, and the motors-rsrm-card analysis
+from motors.rsrm_seed import SEED_RSRM_DESIGNS, SEED_DSPM_DESIGNS, RSRM_ANALYSES  # noqa: E402
+from motors.objects.motor.MotorDesignDefinition import MotorDesignDefinition as _MDD  # noqa: E402
+from motors.motor_design_campaign_seed import _rows as _srx_rows  # noqa: E402
+_SRX_AN, _SRX_SO = _srx_rows(RSRM_ANALYSES)
+for _a in _SRX_AN:
+    _a['provenance_id'] = 'srx-1'
+MOTORS_SEED_PAIRS += [('MotorDesignDefinition', _MDD,
+                       [dict(r, _converge=('params_json', 'drive_json', 'description', 'notes', 'motor_kind'))
+                        for r in SEED_RSRM_DESIGNS + SEED_DSPM_DESIGNS]),
+                      ('AnalysisDefinition', AnalysisDefinition, _SRX_AN), ('SolutionDefinition', SolutionDefinition,
+                                                                           _SRX_SO)]
+# arc mdu (2026-12-27): YHorizon-JM reference drive units, their radial surface-PM motors, variant axes, analyses
+from motors.spm_radial_seed import (SEED_SPM_DESIGNS, SEED_DRIVE_UNITS, SEED_SPM_VARIANT_AXES,  # noqa: E402
+                                    SPM_ANALYSES, PROV as _MDU_PROV)
+from motors.objects.drive_unit.MechanicalDriveUnitDefinition import MechanicalDriveUnitDefinition  # noqa: E402
+from motors.objects.motor_variant.MotorVariantAxis import MotorVariantAxis as _MVA  # noqa: E402
+_MDU_AN, _MDU_SO = _srx_rows(SPM_ANALYSES)
+for _a in _MDU_AN:
+    _a.update(provenance_id=_MDU_PROV, notes='arc mdu: YHorizon-JM drive units')
+MOTORS_SEED_PAIRS += [('MotorDesignDefinition', _MDD,
+                       [dict(r, _converge=('params_json', 'drive_json', 'description', 'notes', 'motor_kind'))
+                        for r in SEED_SPM_DESIGNS]),
+                      ('MechanicalDriveUnitDefinition', MechanicalDriveUnitDefinition,
+                       [dict(r, _converge=('gearbox_ref', 'encoder_ref', 'request_ref', 'gear_stages_json', 'encoder_json', 'electronics_json', 'materials_json',
+                                           'measured_json', 'source_json', 'thermal_json', 'description', 'notes'))
+                        for r in SEED_DRIVE_UNITS]),
+                      ('MotorVariantAxis', _MVA, [dict(r, _converge=('options_json', 'topologies_json', 'description'))
+                                                  for r in SEED_SPM_VARIANT_AXES]),
+                      ('AnalysisDefinition', AnalysisDefinition, _MDU_AN),
+                      ('SolutionDefinition', SolutionDefinition, _MDU_SO)]
+# arc mdg (mdg-0): the interconnects and requests of the drive units (gearboxes: mech_gearbox, sensing: mech_encoders)
+from motors.drive_interconnect_seed import (SEED_INTERCONNECT_KINDS, SEED_INTERCONNECTS,  # noqa: E402
+                                            SEED_DRIVE_REQUESTS, DRIVE_ANALYSES, PROV as _MDG_PROV,
+                                            SEED_MOTOR_GENERATORS, SEED_STATOR_TOOTH_GENERATORS,
+                                            SEED_DRIVE_PURPOSES, SEED_MOTOR_MATERIAL_ROLES,
+                                            SEED_MOTOR_SHAPE_PARAMETERS, SEED_CAMPAIGN_LEADER_DESIGNS,
+                                            SEED_GANG_COOLINGS, SEED_DRIVE_MOUNTINGS,
+                                            SEED_DRIVE_UNIT_GENERATORS)
+from motors.objects.drive_unit import (MechanicalDriveInterconnectKind,  # noqa: E402
+                                       MechanicalDriveInterconnect,
+                                       MechanicalDriveRequest, MechanicalMotorGenerator,
+                                       MechanicalStatorToothGenerator, MechanicalDrivePurpose,
+                                       MechanicalMotorMaterialRole, MechanicalMotorShapeParameter,
+                                       MechanicalMotorGangCooling, MechanicalDriveMounting, MechanicalDriveUnitGenerator)
+_MDG_AN, _MDG_SO = _srx_rows(DRIVE_ANALYSES)
+for _a in _MDG_AN:
+    _a.update(provenance_id=_MDG_PROV, notes='arc mdg: mechanical drive generator')
+MOTORS_SEED_PAIRS += [(_c.__name__, _c, [dict(r, _converge=tuple(k for k in r if k not in ('name', 'provenance_id',
+                                                                                        'is_prior'))) for r in _r])
+                      for _c, _r in ((MechanicalDriveInterconnectKind, SEED_INTERCONNECT_KINDS),
+                                     (MechanicalDriveInterconnect, SEED_INTERCONNECTS),
+                                     (MechanicalDriveRequest, SEED_DRIVE_REQUESTS),
+                                     (MechanicalMotorGenerator, SEED_MOTOR_GENERATORS),
+                                     (MechanicalStatorToothGenerator, SEED_STATOR_TOOTH_GENERATORS),
+                                     (MechanicalDrivePurpose, SEED_DRIVE_PURPOSES),
+                                     (MechanicalMotorMaterialRole, SEED_MOTOR_MATERIAL_ROLES),
+                                     (MechanicalMotorShapeParameter, SEED_MOTOR_SHAPE_PARAMETERS),
+                                     (_MDD, SEED_CAMPAIGN_LEADER_DESIGNS),
+                                     (MechanicalMotorGangCooling, SEED_GANG_COOLINGS),
+                                     (MechanicalDriveMounting, SEED_DRIVE_MOUNTINGS),
+                                     (MechanicalDriveUnitGenerator, SEED_DRIVE_UNIT_GENERATORS))]
+MOTORS_SEED_PAIRS += [('AnalysisDefinition', AnalysisDefinition, _MDG_AN),
+                      ('SolutionDefinition', SolutionDefinition, _MDG_SO)]
 # cea-4 (2026-12-09): the /api/motors door's routes as rows (backend-first)
 from motors.motors_read_seed import MOTORS_READ_SEED_PAIRS  # noqa: E402
 MOTORS_SEED_PAIRS = list(MOTORS_SEED_PAIRS) + MOTORS_READ_SEED_PAIRS
@@ -92,3 +156,31 @@ MOTORS_SEED_PAIRS = list(MOTORS_SEED_PAIRS) + MOTOR_DESIGN_CAMPAIGN_SEED_PAIRS
 from motors.objects.solenoid_task.SolenoidTaskDefinition import SolenoidTaskDefinition  # noqa: E402
 from motors.solenoid_task_data import SEED_SOLENOID_TASKS  # noqa: E402
 MOTORS_SEED_PAIRS = list(MOTORS_SEED_PAIRS) + [('SolenoidTaskDefinition', SolenoidTaskDefinition, SEED_SOLENOID_TASKS)]
+# arc cjg (2026-12-22): the cells a clock runs from directly and its no-microcontroller drives, every value cited;
+# the motors-clock-battery-life analysis (motors.custom.clock_power)
+from motors.objects.clock_power.ClockCellDefinition import ClockCellDefinition  # noqa: E402
+from motors.objects.clock_power.ClockDriverCircuitDefinition import ClockDriverCircuitDefinition  # noqa: E402
+from motors.clock_power_data import SEED_CLOCK_CELLS, SEED_CLOCK_DRIVERS  # noqa: E402
+from motors.motor_design_campaign_seed import _rows as _mdc_rows  # noqa: E402
+_CJG_AN, _CJG_SO = _mdc_rows([
+    ('motors-clock-battery-life', 'motors.custom.clock_power:clock_battery_life',
+     {'cell': 'ClockCellDefinition name (default cell:er14505-bobbin)',
+      'driver': 'ClockDriverCircuitDefinition name (default drv:lavet-hc-hbridge)',
+      'coil_r20_ohm': 'the coil resistance at 20 C (required)', 'temp_c': 'winding temperature (default 20)',
+      'label': 'free text carried into the result',
+      'pulse_ms': 'pulse length (default: the driver row\'s)'},
+     'How long a clock runs DIRECTLY from one cell through a discrete-logic drive with no microcontroller: coil '
+     'current behind the cited transistor drop, base drive, cell current limit, standing current the datasheets '
+     'bound (the oscillator bias and uncited chips named, so the life is an UPPER bound), life over the maker\'s '
+     'capacity range with self-discharge.'),
+    ('motors-clock-build', 'motors.custom.clock_build:clock_build',
+     {'clock': 'lavet or solenoid (default lavet)', 'write': 'true to write the assembly routing rows'},
+     'The hand-build clock as a complete assembly (arc cjg): printable train solved against time, arbor layout, '
+     'hands drivable by the motor, motor corners, battery life on one cell through the no-microcontroller drive, part '
+     'life, the jigs paired around their steps, and feasibility for one person vs an assembly microfactory.')])
+for _a in _CJG_AN:
+    _a['provenance_id'] = 'cjg-power'
+MOTORS_SEED_PAIRS = list(MOTORS_SEED_PAIRS) + [
+    ('ClockCellDefinition', ClockCellDefinition, SEED_CLOCK_CELLS),
+    ('ClockDriverCircuitDefinition', ClockDriverCircuitDefinition, SEED_CLOCK_DRIVERS),
+    ('AnalysisDefinition', AnalysisDefinition, _CJG_AN), ('SolutionDefinition', SolutionDefinition, _CJG_SO)]

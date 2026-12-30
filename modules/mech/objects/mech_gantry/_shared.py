@@ -212,6 +212,11 @@ SEED_MECH_AXIS_DRIVETRAINS = [
            'lift-belt-mgn12', 'z', 'moons:ms17hd6p4200', 5.0, vertical=True, accel=1.0, notes=_LOAD),
     _train('lift-planetary16', 'Belt lift through a 16:1 planetary: same motor, same load', 'lift-belt-mgn12', 'z',
            'moons:ms17hd6p4200', 5.0, vertical=True, accel=1.0, stages=[_PLANETARY16], notes=_LOAD),
+    _train('lift-yh-jm1-8', 'Belt lift through the published YH-JM1 8:1 planetary stage: same motor, same load',
+           'lift-belt-mgn12', 'z', 'moons:ms17hd6p4200', 5.0, vertical=True, accel=1.0,
+           stages=[dict(drive_ref='mech-drive:planetary', gearbox_ref='gbx-yh-jm1')],
+           notes=_LOAD + '. The reducer is a MechanicalGearboxDefinition row: its ratio, efficiency, tooth margin and '
+                         'inertia come from mech-gearbox-check, not from a stated figure.'),
     _train('lift-cycloidal15', 'Belt lift through a 15:1 cycloidal: same motor, same load', 'lift-belt-mgn12', 'z',
            'moons:ms17hd6p4200', 5.0, vertical=True, accel=1.0, stages=[_CYCLOIDAL15], notes=_LOAD),
 ]

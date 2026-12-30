@@ -179,6 +179,15 @@ def gates(design, fixed):
     out.append(_gate('sourcing', not nl, 'not locally reproducible: %s' % nl if nl else
                      'every part\'s recipe is local-stock / local-make / commercial-order'))
     i_cold = float(task['supply_v']) / wf['r_20c_ohm']
+    if task.get('driver_ref'):                        # arc cjg: the cited cell through the no-microcontroller drive
+        from motors.custom import clock_power as CP
+        cl, drv = CP.cell(task['cell_ref']), CP.driver(task['driver_ref'])
+        v_hi = float(cl['ocv_v'] if cl['ocv_v'] > 0 else cl['ccv_high_v'])
+        pz = CP.pulse(drv, cl, v_hi, wf['r_20c_ohm'], 20.0, float(d['pulse_on_ms']))
+        i_cold = pz['i_coil_a']
+        for g in pz['gates']:
+            out.append(_gate(g['gate'], g['ok'], g['why'] + ' (at the open-circuit voltage)'))
+        der.update(cell=cl, driver=drv)
     imax = float(task['supply_i_max_a'])
     out.append(_gate('controller / supply', imax < 0 or i_cold <= imax,
                      'cold current %.3f A vs %s' % (i_cold, '%.2f A' % imax if imax >= 0 else 'not stated')))
@@ -272,6 +281,7 @@ def _run(design, der, fixed, corner, fidelity):
     if not ok_f:
         return dict(ok=False, error='field table too coarse: interpolated force < 0 at (x mm, I A, F N) %s' % bad_f)
     v = float(corner.get('supply_v', task['supply_v']))
+    v_cell, drop, drv, cl = v, 0.0, der.get('driver'), der.get('cell')
     t_amb = float(corner.get('ambient_c', task['ambient_low_c']))
     load = float(corner.get('load_N', task['load_low_n']))
     on_s, period = 1e-3 * float(d['pulse_on_ms']), float(task['actuation_period_s'])
@@ -285,6 +295,10 @@ def _run(design, der, fixed, corner, fidelity):
     sp['thermal']['T_amb_K'] = t_amb + 273.15
     net = thermal_network(sp)
     duty = on_s / period
+    if drv:                                           # the coil sees the cell less the switch drop (solved with i)
+        from motors.custom import clock_power as CP
+        _i, drop, _inside = CP.coil_current(v_cell, r20 * (1 + alpha * (t_amb - 20.0)), drv)
+        v = v_cell - drop
     st = net.steady(lambda tw: duty * v * v / (r20 * (1 + alpha * (tw - 293.15))), t_amb + 273.15)
     if st is None:
         return dict(ok=False, error='thermal runaway: no steady balance')
@@ -333,7 +347,22 @@ def _run(design, der, fixed, corner, fidelity):
         limits.append('region-mean B > 1.6 T (saturating): %s' % sat)
     ok_perf = seated and (m_th is None or m_th >= 0)
     life = float(task['life_actuations'])
-    return dict(ok=True, score=(1.0 / e_act if (ok_perf and e_act) else 0.0),
+    cell_out = {}
+    if drv:
+        bd = CP.base_drive(drv, i_ss)
+        q_cell = (e_act / v) * (1 + bd['extra_supply_a'] / i_ss) if v > 0 and i_ss > 0 else 0.0
+        e_cell = v_cell * q_cell
+        sb, unstated = CP.standing_ua(drv, v_cell)
+        i_mean = q_cell / period + sb * 1e-6
+        cell_out = dict(cell_v=v_cell, coil_v=v, switch_drop_v=drop, energy_per_actuation_from_cell_j=e_cell,
+                        mean_current_ua=i_mean * 1e6, standing_bound_ua=sb, life_years=CP.life(cl, i_mean),
+                        pulse_share=(q_cell / period) / i_mean if i_mean > 0 else None)
+        limits.append('battery life is an upper bound: the standing current omits %d unstated item(s) (oscillator '
+                      'bias, uncited chips)' % len(unstated))
+        e_score = e_cell
+    else:
+        e_score = e_act
+    return dict(ok=True, score=(1.0 / e_score if (ok_perf and e_score) else 0.0), **cell_out,
                 margins=dict({k: round(v_, 4) for k, v_ in (('static_pull_in', m_static), ('pull_in_time', m_pull),
                                                             ('thermal', m_th)) if v_ is not None}),
                 limits=limits, static_force_at_rest_n=round(f_rest, 5), force_required_at_rest_n=need,
@@ -351,7 +380,7 @@ def _run(design, der, fixed, corner, fidelity):
                 energy_consistency_rel=tab.get('energyConsistencyRel'),
                 balance_error_rel=res['nominal']['summary'].get('balanceErrorRel'),
                 evidence='simulated', qualification=der['qualification'], task=task['name'],
-                score_basis='actuations per joule at the nominal corner, 0 when it fails to pull in at the worst '
+                score_basis='actuations per joule (from the cell when the task names one) at the nominal corner, 0 when it fails to pull in at the worst '
                             'corner or overheats')
 
 

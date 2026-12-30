@@ -69,11 +69,14 @@ def main():
     print('== mat-3 magnetics: rows ==')
     created = sorted({c for c in mc.CORE_NAMES.values() if c in mc.NEW_CORES})
     reused = sorted({c for c in mc.CORE_NAMES.values() if c not in mc.NEW_CORES})
-    check('33 options, every one names its core material', len(OPTIONS) == 33
+    check('48 options, every one names its core material', len(OPTIONS) == 48
           and all(o['msci_material_ref'] == mc.CORE_NAMES[o['name']] for o in OPTIONS))
     print('   core materials: %d created by magnetics, %d reused (%s)' % (len(created), len(reused), ', '.join(reused)))
-    check('created + reused cover all 33 options (24 options -> 23 new cores; the PM ring shares sintered hexaferrite)',
-          len(created) == 23 and len(reused) == 9 and sum(1 for c in mc.CORE_NAMES.values() if c in mc.NEW_CORES) == 24)
+    # pms-1: +3 options (Fe16N2 SPS bulk shares fe16n2; two new bonded-ferrite cores)
+    # pms-4: +12 options (9 SRM cores, 3 conductors) -> 11 new cores (the two Cu-CNT rows share one)
+    check('created + reused cover all 48 options (39 options -> 36 new cores; the PM ring shares sintered hexaferrite, '
+          'the SPS bulk shares Fe16N2, the two Cu-CNT rows share cu-cnt-composite)',
+          len(created) == 36 and len(reused) == 9 and sum(1 for c in mc.CORE_NAMES.values() if c in mc.NEW_CORES) == 39)
     check('the reused cores exist as identities of their owners', all(mv.resolve(M, c) is not None for c in reused),
           [c for c in reused if mv.resolve(M, c) is None])
     for opt, (old, new, why) in mc.CORRECTED_REFS.items():
@@ -127,7 +130,7 @@ def main():
         numeric, conversions, text, na))
     check('every numeric value reads back converted, with its basis, prior flag and source; facet_value gives the old '
           'number and provenance exactly', not bad, bad[:5])
-    check('counts: 33 options hold %d property entries' % (numeric + text + na),
+    check('counts: 48 options hold %d property entries' % (numeric + text + na),
           numeric + text + na == sum(len(json.loads(o['properties_json'])) for o in OPTIONS))
 
     print('== two contributors, one default state ==')
@@ -164,7 +167,7 @@ def main():
         print('   %-22s %s' % (p, ', '.join('%s %d' % kv for kv in sorted(tally[p].items()))))
     cl = cov.evaluate(M, 'opt-electrical-steel', 'core-loss')
     check('core loss is invalid for every option, naming the Steinmetz coefficients as the gap',
-          tally['core-loss'] == {'invalid': 33} and cl['missing'][0]['property'] == 'steinmetzCoefficient', cl)
+          tally['core-loss'] == {'invalid': 48} and cl['missing'][0]['property'] == 'steinmetzCoefficient', cl)
     check('copper wire: electrical conduction provisional (conductivity stands in for resistivity, a prior)',
           cov.evaluate(M, 'opt-copper-magnet-wire', 'electrical-conduction')['status'] == 'provisional')
     check('no option is "valid" for any magnetics physics: every value is an uncited prior',

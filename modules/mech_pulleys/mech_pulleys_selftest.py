@@ -1,0 +1,371 @@
+"""
+@module mech_pulleys.mech_pulleys_selftest
+
+Arc mpl (mpl-1): arm rows and pose samples, the taut cord path against closed forms, and a cord drive laid out and
+checked at every pose.
+Run: PYTHONPATH=.:modules:polariApiServer python3 modules/mech_pulleys/mech_pulleys_selftest.py
+"""
+import importlib
+import json
+import math
+import sys
+
+import numpy as np
+
+CHECKS = []
+
+
+def check(name, ok, extra=''):
+    CHECKS.append((name, bool(ok)))
+    print(('PASS ' if ok else 'FAIL ') + name + ((' :: ' + str(extra)) if extra and not ok else ''), flush=True)
+
+
+from mech_pulleys.custom import arm_samples as A, cord_path as C, pulley_system as PS  # noqa: E402
+from mech_pulleys import mech_pulleys_seed as S  # noqa: E402
+
+near = lambda a, b, tol=1e-6: abs(a - b) <= tol  # noqa: E731
+
+bad = []
+for n, c, rows in S.MECH_PULLEYS_SEED_PAIRS:
+    for r in rows:
+        o = c(**{k: v for k, v in r.items() if not k.startswith('_')})
+        bad += [(n, r['name'], k) for k in r if not k.startswith('_') and getattr(o, k) != r[k]]
+check('every seed row constructs', not bad and {'MechArmDefinition', 'MechArmSampling', 'MechPulleyRouting',
+                                               'AnalysisDefinition'} <= {n for n, _c, _r in S.MECH_PULLEYS_SEED_PAIRS}, bad)
+man = json.load(open('modules/mech_pulleys/polari-app.json'))
+reg = json.load(open('modules/polari-modules.json'))['modules']
+check('manifest and module register list it', set(man['classes']) == {c.__name__ for c in importlib.import_module(
+    'mech_pulleys.mech_pulleys_basis').MECH_PULLEYS_CLASSES} and reg['mech_pulleys']['path'] == 'modules/mech_pulleys')
+check('the analysis callables resolve', all(callable(A.call(a[1])) for a in S._A))
+
+# ---- arm samples
+one = dict(name='t', joints_json=json.dumps([dict(name='j', parent='a', child='b', origin_m=[0, 0, 0], rpy_rad=[0, 0, 0],
+                                                  axis=[0, 1, 0], lower_rad=-1.0, upper_rad=1.0, effort_nm=10,
+                                                  velocity_rad_s=1)]),
+           links_json=json.dumps([dict(name='a', mass_kg=0, com_m=[0, 0, 0]), dict(name='b', mass_kg=2.0, com_m=[0.3, 0, 0])]),
+           tip_json=json.dumps({'link': 'b', 'at_m': [0.5, 0, 0]}), gravity_json=json.dumps({'down': [0, 0, -1], 'g': 9.80665}),
+           payload_json='{}')
+joints, links = A.chain(one)
+t0 = A.gravity_torques(joints, links, [0.0], np.array([0, 0, -1.0]), 9.80665, 0.0, A._j(one['tip_json']))[0]
+t1 = A.gravity_torques(joints, links, [0.5], np.array([0, 0, -1.0]), 9.80665, 1.0, A._j(one['tip_json']))[0]
+check('one link: weight torque = m g x arm, and with a load at the tip, at an angle',
+      near(abs(t0), 2 * 9.80665 * 0.3) and near(abs(t1), (2 * 0.3 + 1 * 0.5) * 9.80665 * math.cos(0.5)), (t0, t1))
+r = A.arm_samples(None)
+check('OpenArm: 512 inside poses + 128 corners, every joint inside its stated effort with no load',
+      r['ok'] and r['n_poses'] == 640 and all(j['share_of_effort'] < 1 for j in r['joints']), r.get('refusal'))
+check('the sampling is deterministic', [j['worst_abs_nm'] for j in A.arm_samples(None)['joints']]
+      == [j['worst_abs_nm'] for j in r['joints']])
+check('an unknown arm or sampling is refused', not A.arm_samples(None, arm='nope')['ok']
+      and not A.arm_samples(None, sampling='nope')['ok'])
+
+# ---- taut path against closed forms
+rr = 0.02
+P = [dict(c=[0, 0, 0], axis=[0, 0, 1], r=rr, sense=1, fixed=math.pi), dict(c=[0.2, 0, 0], axis=[0, 0, 1], r=rr, sense=1, fixed=0.0)]
+s = C.solve(C.ready(P))
+check('two equal pulleys, open side: the span is the centre distance', s['ok'] and near(s['spans_m'][0], 0.2))
+s2 = C.solve(C.ready([P[0], dict(P[1], fixed=0.5)]))
+check('turning the end pulley by an angle takes radius x angle of cord', near(s2['length_m'] - s['length_m'], rr * 0.5))
+s6 = C.solve(C.ready([P[0], dict(P[1], sense=-1)]))
+check('crossed pair: span = sqrt(d^2 - (2 r)^2)', s6['ok'] and near(s6['spans_m'][0], math.sqrt(0.2 ** 2 - (2 * rr) ** 2)))
+s3 = C.solve(C.ready([P[0], dict(c=[0.1, -0.03, 0], axis=[0, 0, 1], r=0.01, sense=-1), P[1]]))
+s4 = C.solve(C.ready([P[0], dict(c=[0.1, 0.2, 0], axis=[0, 0, 1], r=0.01, sense=-1), P[1]]))
+check('an idler the straight cord misses is reported as left; one pressed in holds a wrap',
+      s3['pulleys'][1]['left'] and not s4['pulleys'][1]['left'] and s4['pulleys'][1]['wrap_rad'] > 1)
+s5 = C.solve(C.ready([P[0], dict(c=[0.1, 0.2, 0.01], axis=[0, 0, 1], r=0.01, sense=-1), P[1]]))
+check('an idler out of plane gives a fleet angle', s5['pulleys'][1]['fleet_rad'] > 0.01 and s4['pulleys'][1]['fleet_rad'] < 1e-9)
+g = C.solve(C.ready([dict(c=[0, 0, 0], axis=[0, 0, 1], r=0.0, fixed=0.0), dict(c=[0.1, 0, 0], axis=[0, 0, 1], r=0.03, sense=1, fixed=0.0)]))
+check('an eyelet to a pulley: the tangent from a point, length sqrt(d^2 - r^2)', g['ok'] and near(g['spans_m'][0], math.sqrt(0.01 - 0.0009)))
+
+# ---- a cord drive laid out and checked
+few = json.dumps({'count': 24, 'corners': True})
+arm = A.row(None, 'MechArmDefinition', 'mecharm-openarm-v2')
+K = {k: v['default'] for k, v in A._j(S.SEED_ROUTINGS[0]['parameters_json']).items()}
+lay, why = PS.route_full_turn(arm, 'joint4', K)
+check('joint 4 is reached past a twist, a bend and a twist', why is None and [k['kind'] for k in lay['joints_passed']]
+      == ['twist', 'bend', 'twist'] and len(lay['cords']) == 2)
+Sm, _ = A.samples(None, 'mecharm-openarm-v2', knobs=A._j(few), payload_kg=1.0)
+
+
+def system(lay_, joint, lim=None, ten=None):
+    R = S.SEED_ROUTINGS[0]
+    return dict(driven_joint=joint, cords_json=json.dumps(lay_['cords']), limits_json=lim or R['limits_json'],
+                tensioner_json=ten or R['tensioner_json'])
+
+
+c4 = PS.check(None, system(lay, 'joint4'), Sm)
+check('the elbow drive is valid at every pose, its lever is the joint pulley radius',
+      c4['ok'] and c4['status'] == 'valid' and near(c4['lever_mm']['min'], 25.0, 1e-3) and near(c4['lever_mm']['max'], 25.0, 1e-3), c4)
+jr = next(j for j in Sm['joints'] if j['name'] == 'joint4')
+j2 = next(j for j in Sm['joints'] if j['name'] == 'joint2')
+check('the drum follows the driven joint (x 25 / 20) AND the bend the cords pass (x 15 / 20)',
+      near(c4['drum']['turns'] * 2 * math.pi, ((jr['upper_rad'] - jr['lower_rad']) * 25
+                                               + (j2['upper_rad'] - j2['lower_rad']) * 15) / 20, 2e-3), c4['drum'])
+worst = max(abs(t[3]) for t in Sm['torques'])
+check('the largest cord tension = pretension + worst weight torque / lever', near(c4['tension_n']['max'], 20 + worst / 0.025, 0.5),
+      (c4['tension_n'], worst))
+check('the bend it passes is loaded by tension difference x idler radius: 15 / 25 of the elbow torque',
+      near(next(x['worst'] for x in c4['load_on_other_joints_nm'] if x['joint'] == 'joint2'), worst * 15 / 25, 0.02))
+lay6, _ = PS.route_full_turn(arm, 'joint6', K)
+c6 = PS.check(None, system(lay6, 'joint6'), Sm)
+check('the wrist bend drive, past two bends and three twists, is valid at every pose', c6['status'] == 'valid', c6.get('not_valid_because'))
+tight = PS.check(None, system(lay, 'joint4', ten=json.dumps({'travel_mm': 0.5, 'pretension_n': 20.0})), Sm)
+check('a tensioner with too little travel makes poses not valid, with the reason counted',
+      tight['status'] == 'not-valid' and 'slack beyond the tensioner travel' in tight['not_valid_because'])
+lay0, _ = PS.route_full_turn(arm, 'joint4', dict(K, idler_turns=0))
+c0 = PS.check(None, system(lay0, 'joint4'), Sm)
+check('without the whole turn the cord leaves an idler at some poses: found, not hidden',
+      c0['status'] == 'not-valid' and 'cord leaves an idler' in c0['not_valid_because'], c0.get('not_valid_because'))
+check('the first joint, no joint and an unknown knob are refused, with the reason',
+      not PS.pulley_route(None, driven_joint='joint1')['ok'] and not PS.pulley_route(None)['ok']
+      and not PS.pulley_route(None, driven_joint='joint4', knobs='{"nope": 1}')['ok'])
+
+# ---- twist joints, drives side by side, the size search
+check('joints are sorted into twists and bends; joint 7, sitting on joint 6, is a bend',
+      [x['kind'] for x in PS.joint_kinds(arm, K)] == ['twist', 'bend', 'twist', 'bend', 'twist', 'bend', 'bend'])
+check('each rule refuses the other kind of driven joint, and the default rule follows the joint',
+      PS.route_full_turn(arm, 'joint5', K)[0] is None and PS.routing(None, '', arm, 'joint5')[0]['name']
+      == 'mpr-quarter-turn-twist' and PS.routing(None, '', arm, 'joint4')[0]['name'] == 'mpr-full-turn')
+Rt = A.row(None, 'MechPulleyRouting', 'mpr-quarter-turn-twist')
+Kt = {k: v['default'] for k, v in A._j(Rt['parameters_json']).items()}
+for jt in ('joint3', 'joint5'):
+    layt, whyt = PS.route_quarter_turn_twist(arm, jt, Kt)
+    ct = PS.check(None, dict(driven_joint=jt, cords_json=json.dumps(layt['cords']), limits_json=Rt['limits_json'],
+                             tensioner_json=Rt['tensioner_json']), Sm)
+    red = [p for c in ct['cords'] for p in c['pulleys'] if p['kind'] == 'redirect']
+    check('twist %s: valid at every pose, the redirect idlers hold a quarter turn, no fleet angle, lever = pulley radius' % jt,
+          ct['status'] == 'valid' and all(near(p['wrap_min_deg'], 90, 0.2) and near(p['wrap_max_deg'], 90, 0.2)
+                                          and p['fleet_max_deg'] < 0.01 for p in red)
+          and near(ct['lever_mm']['min'], 25.0, 1e-3), (ct.get('not_valid_because'), red))
+d = lay['cords'][0]['drum'], lay['cords'][1]['drum']
+check('the two drums of a drive stand on one shaft, a cord spacing apart',
+      d[0]['one_shaft'] and d[0]['axis'] == d[1]['axis'] and near(float(np.linalg.norm(
+          np.cross(np.array(d[0]['center_m']) - np.array(d[1]['center_m']), np.array(d[0]['axis'])))), 0.0, 1e-9)
+      and near(float(np.linalg.norm(np.array(d[0]['center_m']) - np.array(d[1]['center_m']))), 0.006, 1e-9))
+same, _n = PS.fit([('elbow', lay['cords']), ('wrist', lay6['cords'])])
+la, _ = PS.route_full_turn(arm, 'joint4', dict(K, lane_offset_mm=-7.0))
+lb, _ = PS.route_full_turn(arm, 'joint6', dict(K, lane_offset_mm=7.0))
+apart, n_pairs = PS.fit([('elbow', la['cords']), ('wrist', lb['cords'])])
+check('two drives in the same lane clash on the axes they share; 14 mm apart they fit',
+      same and any('joint2' in c['a'] and 'joint2' in c['b'] for c in same) and not apart and n_pairs > 10, apart[:3])
+cb = PS.check(None, system(lb, 'joint6'), Sm)
+Kn = dict(K, lane_offset_mm=5.5, guide_setback_mm=45.0, cord_offset_mm=2.5, pulley_width_mm=4.0)
+ln, _ = PS.route_full_turn(arm, 'joint6', Kn)
+le, _ = PS.route_full_turn(arm, 'joint4', dict(Kn, lane_offset_mm=-5.5))
+cn = PS.check(None, system(ln, 'joint6'), Sm)
+check('a lane costs slack: 7 mm off the twist axes the cords go slack together (found, not hidden); narrower '
+      'pulleys in 5.5 mm lanes with eyelets 45 mm from the twists stay valid and still fit',
+      cb['status'] == 'not-valid' and set(cb['not_valid_because']) == {'slack beyond the tensioner travel'}
+      and cn['status'] == 'valid' and not PS.fit([('elbow', le['cords']), ('wrist', ln['cords'])])[0],
+      (cb.get('not_valid_because'), cn.get('not_valid_because'), PS.fit([('elbow', le['cords']), ('wrist', ln['cords'])])[0][:2]))
+Dm = dict(joints=[dict(name='x%d' % i, lower_rad=j['lower_rad'], upper_rad=j['upper_rad']) for i, j in enumerate(Sm['joints'])],
+          poses=Sm['poses'], torques=[[2 * t for t in row_] for row_ in Sm['torques']], payload_kg=1.0, model={'kind': 'made-up'})
+ld = A.sample_set_load(None, name='t', set_json=json.dumps(Dm))
+check('a set made elsewhere loads by joint order, keeps its origin, and is compared with the static model at its '
+      'own poses; another arm\'s limits are refused',
+      ld['ok'] and ld['origin'] == 'made-up' and ld['against_static'][3]['sign'] == 'same'
+      and near(ld['against_static'][3]['a_worst_nm'], 2 * ld['against_static'][3]['b_worst_nm'], 1e-6)
+      and not A.sample_set_load(None, name='t', set_json=json.dumps(dict(Dm, joints=[dict(j, upper_rad=j['upper_rad'] + 0.1)
+                                                                                  for j in Dm['joints']])))['ok'])
+hand = A.arm_samples(None, arm='mecharm-openarm-v2-with-hand', payload_kg='1')
+check('the arm row with the hand: 16.4 and 16.8 N m on the shoulder joints at 1 kg, as the MuJoCo v2 statics give',
+      near(hand['joints'][0]['worst_abs_nm'], 16.36, 0.05) and near(hand['joints'][1]['worst_abs_nm'], 16.77, 0.05),
+      [j['worst_abs_nm'] for j in hand['joints']])
+sr = PS.pulley_search(None, driven_joint='joint4', candidates='{"joint_pulley_radius_mm": [25, 40], "idler_radius_mm": [12]}',
+                      joint_peak_nm='27', sampling='mechsample-halton-corners', payload_kg='1',
+                      drum_turns_max='1.0')
+check('the search tries every combination, ranks the valid ones by load on the passed joints, and drops what turns '
+      'the drum too far', sr['ok'] and sr['tried'] == 2 and sr['valid'] == 1 and sr['best']['knobs']['joint_pulley_radius_mm'] == 25
+      and near(sr['best']['load_share_on_passed_joints'], 12 / 25, 1e-3)
+      and near(sr['best']['tension_at_peak_n'], 20 + 27 / 0.025, 0.5) and sr['not_valid'][0]['inside_drum_turns'] is False, sr)
+
+# ---- the drive bay
+from mech_pulleys.custom import drive_bay as B  # noqa: E402
+Cc = dict(cord_offset_mm=2.5, pulley_width_mm=4, guide_setback_mm=45, drum_setback_mm=60, drum_radius_mm=20, across_mm=117)
+Ub = dict(joint1=dict(name='j1', length_mm=465.0, across_mm=117, mass_kg=10.0),
+          joint2_half=dict(name='j2 half', length_mm=311.0, across_mm=117, mass_kg=6.0),
+          cords=[dict(Cc, name='elbow', joint='joint4', lane_mm=-5.5, length_mm=255.0, mass_kg=5.0),
+                 dict(Cc, name='wrist', joint='joint6', lane_mm=5.5, length_mm=248.0, mass_kg=5.0)])
+bay = B.drive_bay(None, units=json.dumps(Ub))
+by = {x['name']: x for x in bay['boxes']}
+check('the bay: three units on the gantry, two riding; nothing meets; up is against gravity',
+      bay['ok'] and bay['status'] == 'clear' and sum(x['rests_on'] == 'gantry' for x in bay['boxes']) == 3
+      and bay['frame']['u'][2] > 0.99 and by['j1']['center_mm'][2] > 0, bay.get('clashes'))
+check('the cord units lie across the arm on the drum line, one each side; the first joint\'s unit stands a unit\'s '
+      'height above the axis', by['elbow']['center_mm'][0] < 0 < by['wrist']['center_mm'][0]
+      and by['elbow']['center_mm'][1] == 105.0 and near(by['j1']['center_mm'][2], 127.0)
+      and near(bay['final_pair_centres_mm'], 127.0))
+ad = bay['added_to_joints']
+check('two equal halves balance about the first joint: no weight torque, inertia = 2 m (L^2/12 + w^2/12 + c^2)',
+      near(ad['weight_torque_worst_nm'], 0.0, 1e-9) and near(ad['inertia_kg_m2'], 2 * 6.0 * (
+          (0.311 ** 2 + 0.117 ** 2) / 12 + (0.030 + 0.1555) ** 2), 1e-6), ad)
+check('the riding units sweep a disc in front of the gantry: radius to their far corner',
+      near(bay['swing']['radius_mm'], math.hypot(30 + 311, 58.5), 1e-6) and bay['swing']['along_axis_mm'][1] < 20
+      and bay['gantry_envelope_mm']['ranges'][1][0] == 20.0)
+one = B.bay_shoulder_direct(arm, dict(Ub, joint2_half=dict(Ub['joint2_half'])), {k: v['default'] for k, v in A._j(
+    S.SEED_BAY_LAYOUTS[0]['parameters_json']).items()})[0]
+one['boxes'] = [x for x in one['boxes'] if not x['name'].endswith('-b')]
+lone = B.check(one, dict(box_clearance_mm=10.0))['added_to_joints']
+check('one half alone is not balanced: its weight torque on the first joint is m g x its offset',
+      near(lone['weight_torque_worst_nm'], 6.0 * 9.80665 * (0.030 + 0.1555), 1e-6))
+close = B.drive_bay(None, units=json.dumps(Ub), knobs='{"joint1_front_gap_mm": -150}')
+check('a unit pushed into the swept disc is found; an unknown knob and missing units are refused',
+      close['status'] == 'clash' and any('swing' in c['b'] for c in close['clashes'])
+      and not B.drive_bay(None, units=json.dumps(Ub), knobs='{"nope": 1}')['ok'] and not B.drive_bay(None)['ok']
+      and not B.drive_bay(None, units=json.dumps(dict(joint1=Ub['joint1'])))['ok'])
+two = B.drive_bay(None, units=json.dumps(dict(Ub, joint1=dict(Ub['joint2_half'], name='same box', count=2))))
+tb = [x for x in two['boxes'] if x['drives'] == 'joint1']
+check('two equal units on the first joint stand above and below the axis; the bay stays clear and grows upward only',
+      two['status'] == 'clear' and len(tb) == 2 and near(tb[0]['center_mm'][2], -tb[1]['center_mm'][2])
+      and near(two['gantry_envelope_mm']['up'], 2 * 127 + 117) and not B.drive_bay(None, units=json.dumps(
+          dict(Ub, joint1=dict(Ub['joint1'], count=3))))['ok'], two.get('clashes'))
+Pc = dict(Cc, length_mm=152.0, mass_kg=2.5, count=2, shaft_d_mm=10.0)
+pair = B.drive_bay(None, units=json.dumps(dict(Ub, cords=[
+    dict(Pc, name='elbow', joint='joint4', lane_mm=-5.5),
+    dict(Pc, name='wrist', joint='joint6', lane_mm=5.5, drum_setback_mm=187, drum_radius_mm=32)])))
+pb = {x['name']: x for x in pair.get('boxes', [])}
+ps = (pair.get('cords_passing_shafts') or [{}])[0]
+tight = B.drive_bay(None, units=json.dumps(dict(Ub, cords=[
+    dict(Pc, name='elbow', joint='joint4', lane_mm=-5.5),
+    dict(Pc, name='wrist', joint='joint6', lane_mm=5.5, drum_setback_mm=187)])))
+check('a paired cord drive is two equal units either side of its drums, placed alike; a drive behind it passes its '
+      'shaft at drum radius x the share of the way from the eyelet, and too near is found',
+      pair['ok'] and pair['status'] == 'clear' and near(pb['elbow-a']['center_mm'][0], -pb['elbow-b']['center_mm'][0])
+      and near(pb['elbow-b']['center_mm'][0], 5.5 + 2.5 + 2 + 10 + 76) and pb['wrist-a']['center_mm'][1] == 232.0
+      and near(ps.get('cord_off_axis_mm'), 32 * 60 / 187, 1e-2) and near(ps.get('apart_mm'), 32 * 60 / 187 - 5, 1e-2)
+      and tight['status'] == 'clash' and any('shaft' in c['what'] for c in tight['clashes'])
+      and not B.drive_bay(None, units=json.dumps(dict(Ub, cords=[dict(Pc, name='e', joint='joint4', lane_mm=-5.5,
+                                                                      shaft_d_mm=None)])))['ok'], pair.get('clashes'))
+from mech_pulleys.custom import arm_arrangement as AR  # noqa: E402
+_E = [dict(joint='joint4', mounting='on-joint', units=2, box='b2', motors=2, mass_kg=2.5, length_mm=150.0, across_mm=117,
+           shaft_end_from_joint_mm=30.0),
+      dict(joint='joint6', mounting='by-cord', units=1, box='b2', motors=2, mass_kg=2.5, length_mm=150.0, across_mm=117),
+      dict(joint='joint1', mounting='on-base', units=2, box='b6', motors=6, mass_kg=7.5, length_mm=360.0, across_mm=117)]
+ar = AR.arrangement_loads(None, joints=json.dumps(_E))
+ld = {x['joint']: x for x in ar.get('loads', [])}
+one_side = AR.arrangement_loads(None, joints=json.dumps([dict(_E[0], units=1)]))
+l1 = {x['joint']: x for x in one_side['loads']}
+check('an arrangement: only units in a joint ride on the arm; they load the joints before theirs and no other; '
+      'motors and box designs are counted',
+      ar['ok'] and near(ar['totals']['riding_mass_kg'], 5.0) and ar['totals']['motors'] == 2 * 2 + 2 + 12
+      and ar['totals']['box_designs'] == ['b2', 'b6'] and near(ar['totals']['off_arm_mass_kg'], 2.5 + 15.0)
+      and ld['joint2']['carried_nm'] > 1.0 and near(ld['joint4']['carried_nm'], 0.0, 1e-9)
+      and near(ld['joint6']['carried_nm'], 0.0, 1e-9) and ld['joint2']['carries'] == ['joint4'], ar.get('refusal'))
+check('two halves on a joint weigh on the joints before as one mass at the joint; one unit to a side hangs off the '
+      'axis, and half the mass is half the load',
+      near(l1['joint2']['carried_nm'] , ld['joint2']['carried_nm'] / 2, 0.15 * ld['joint2']['carried_nm'])
+      and l1['joint3']['carried_nm'] > ld['joint3']['carried_nm'] + 0.5
+      and not AR.arrangement_loads(None, joints=json.dumps([dict(_E[0], mounting='nope')]))['ok']
+      and not AR.arrangement_loads(None, joints=json.dumps([dict(_E[0], shaft_end_from_joint_mm=None)]))['ok']
+      and not AR.arrangement_loads(None)['ok'], (l1['joint2'], ld['joint2'], l1['joint3'], ld['joint3']))
+check('every variation axis says what it drags along, and the mountings name which ride on the arm',
+      all(A._j(r['drags_json']) and r['status'] in ('built', 'partly', 'proposed') for r in S.SEED_VARIATION_AXES)
+      and sum(bool(v.get('rides_on_arm')) for v in A._j(S.SEED_VARIATION_AXES[0]['values_json'])) == 1)
+from mech_pulleys.custom import arm_supply as SU  # noqa: E402
+drv = AR.arrangement_loads(None, joints=json.dumps(_E), carried=json.dumps(
+    dict(on_link='link7', loads=[dict(what='driver', mass_kg=0.31, on_link_m=[0.0, 0.0, -0.1])])))
+dl = {x['joint']: x for x in drv.get('loads', [])}
+check('an attachment\'s masses ride on the last link and load every joint before it; one with no mass is refused',
+      drv['ok'] and near(drv['totals']['carried_mass_kg'], 0.31) and dl['joint2']['carried_nm'] > ld['joint2']['carried_nm']
+      and dl['joint6']['carried_nm'] > 0.01 and not AR.arrangement_loads(None, joints=json.dumps(_E), carried=json.dumps(
+          [dict(what='x', link='link7', at_m=[0, 0, 0])]))['ok'], drv.get('refusal'))
+_Es = [dict(_E[0], rated_shaft_w=20.0, most_continuous_input_w=72.0), dict(_E[1], rated_shaft_w=10.0, most_continuous_input_w=50.0),
+       dict(_E[2], rated_shaft_w=40.0, most_continuous_input_w=200.0)]
+su = SU.arm_supply(None, joints=json.dumps(_Es), attachment='{"supply_v": 36.0, "continuous_w": 18.0, "peak_w": 72.0}')
+lm = {x['to']: x for x in su.get('harness', [])}
+none = SU.arm_supply(None, joints=json.dumps(_Es), attachment='{"signals": 2}')
+check('the supply of an arm: units x each drive between least and most, plus the attachment; a supply pair to each '
+      'unit riding on the arm and to the attachment, sized by current density or voltage drop',
+      su['ok'] and near(su['arm_at_least_w'], 2 * 20 + 10 + 2 * 40 + 18) and near(su['arm_at_most_continuous_w'], 2 * 72 + 50 + 400 + 18)
+      and su['complete'] and len(su['harness']) == 3 and near(lm['attachment']['amps'], 2.0)
+      and near(lm['attachment']['area_mm2'], max(2.0 / 4.0, 1.7241e-8 * 2 * lm['attachment']['length_m'] * 2.0 / (0.02 * 36) * 1e6))
+      and near(lm['unit of joint4']['amps'], 2.0), su.get('refusal'))
+check('an attachment that states no power is not counted and the total says so; drives without figures stay unknown',
+      none['ok'] and not none['complete'] and none['harness'][-1]['area_mm2'] is None and near(none['arm_at_least_w'], 130.0)
+      and SU.arm_supply(None, joints=json.dumps(_E))['arm_at_least_w'] is None and not SU.arm_supply(None)['ok']
+      and not SU.arm_supply(None, joints=json.dumps(_Es), knobs='{"nope": 1}')['ok'])
+from mech_pulleys.custom import wire_feed as WF  # noqa: E402
+wf = WF.wire_feed_route(None, past_joint='joint4', wire='mwk-copper-enamelled', wire_diameter_mm=0.64)
+idl = [e for e in wf.get('elements', []) if e['kind'] == 'idler']
+check('a wire fed from the gantry past the elbow stays on its idlers at every pose; the length in the arm changes '
+      'by idler radius x the change of wrap, summed; the bends are judged against the wire\'s least radius',
+      wf['ok'] and wf['status'] == 'valid' and len(idl) == 2 and wf['elements'][0]['kind'] == 'gantry guide'
+      and near(wf['take_up_mm'], sum(15.0 * math.radians(e['wrap_max_deg'] - e['wrap_min_deg']) for e in idl), 0.2)
+      and wf['bend']['judged'] is True and wf['bend']['ok'] is True and len(wf['stations']) == 6
+      and wf['for_heads']['stripped'] is True and wf['for_heads']['needs_swivel'] is True and near(wf['for_heads']['diameter_m'], 0.00064)
+      and near(wf['for_heads']['least_bend_radius_m'], 1.5 * 0.00064) and wf['for_heads']['ends_on_link'] == 'link4'
+      and [s['station'] for s in sorted((s for s in wf['stations'] if s.get('in_series')), key=lambda s: s['in_series'])]
+      == ['end guide', 'stripper', 'cutter'] and len(wf['sequence']) == 3, wf.get('refusal'))
+_ln, _S = wf['line'], A.samples(None, 'mecharm-openarm-v2', '', None, knobs=dict(count=8))[0]
+_lim = A._j(next(r for r in S.SEED_ROUTINGS if r['name'] == 'mpr-feed-through')['limits_json'])
+check('a wire with a stated least bend radius is judged against the smallest idler; unknown wire, joint and knob '
+      'are refused',
+      WF.check(_ln, _S, _lim, dict(name='w', min_bend_radius_per_diameter=10.0), 1.0)['bend']['ok'] is True
+      and WF.check(_ln, _S, _lim, dict(name='w', min_bend_radius_per_diameter=10.0), 2.0)['bend']['ok'] is False
+      and not WF.wire_feed_route(None, wire='nope')['ok'] and not WF.wire_feed_route(None, past_joint='nope')['ok']
+      and not WF.wire_feed_route(None, knobs='{"nope": 1}')['ok'])
+check('every wire kind says what it carries, and none holds a figure without a source',
+      all(A._j(w['carries_json']) and (w['resistivity_ohm_m'] is None or 'resistivity_density' in A._j(w['source_json']))
+          and (w['min_bend_radius_per_diameter'] is None or 'statement' in A._j(w['source_json']).get('bend', {}))
+          for w in S.SEED_WIRE_KINDS))
+_wk = dict(name='w', min_bend_radius_per_diameter=10.0, friction_on_guide=0.2, max_twist_rad_per_m=50.0, density_kg_m3=8890.0)
+_ck = WF.check(_ln, _S, _lim, _wk, 1.0, wf['joints_passed'])
+check('the wire slides round the eyelets: pull grows by e^(friction x angle turned); the twist joints passed twist '
+      'it by the sum of their angles; without the figures neither is judged',
+      near(_ck['sliding']['pull_out_over_pull_in'], math.exp(0.2 * _ck['sliding']['turning_at_eyelets_max_rad']))
+      and _ck['sliding']['turning_at_eyelets_max_rad'] > 0.1 and _ck['twist']['twist_over_poses_rad'] > 1.0
+      and _ck['twist']['ok'] is True and wf['sliding']['pull_out_over_pull_in'] is None and wf['twist']['ok'] is None)
+gy = WF.wire_feed_gantry(None, wire='mwk-copper-bare', wire_diameter_mm=1.0, take_up_mm=112.6)
+gs = {s['station']: s for s in gy.get('stations', [])}
+check('the gantry side: a spool holds layers x turns of wire and its copper mass; the dancer travels the change of '
+      'length x margin / falls; the feed drive is not built and says so',
+      gy['ok'] and gs['spool']['layers'] == 25 and gs['spool']['turns_per_layer'] == 40
+      and near(gs['spool']['wire_length_m'], sum(math.pi * (30 + 2 * n + 1) * 40 for n in range(25)) / 1e3)
+      and near(gs['spool']['wire_mass_kg'], 8890.0 * math.pi * 0.0005 ** 2 * gs['spool']['wire_length_m'])
+      and near(gs['take-up']['travel_mm'], 112.6 * 1.2 / 2) and gs['feed drive']['ok'] is None
+      and gs['spool']['core_bend']['judged'] is False and WF.wire_feed_gantry(
+          None, wire='mwk-glass-fibre', wire_diameter_mm=2.0, take_up_mm=100)['stations'][0]['core_bend']['ok'] is False and not WF.wire_feed_gantry(None, wire='nope')['ok']
+      and not WF.wire_feed_gantry(None, wire='mwk-copper-bare', wire_diameter_mm=1.0, knobs='{"mws-spool-flanged": {"nope": 1}}')['ok'],
+      gy.get('refusal'))
+class _Kept:                                                  # a kept row handing its figures back as text
+    name, density_kg_m3, min_bend_radius_per_diameter, strip_json = 'kept', '8890.0', '1.5', '{}'
+    resistivity_ohm_m = working_pull_n_per_mm2 = max_twist_rad_per_m = friction_on_guide = None
+
+
+class _Mgr:
+    objectTables = {'MechWireKind': {1: _Kept()}}
+
+
+_kw = WF.wire_row(_Mgr(), 'kept')
+check('figures of a kept wire row come back as numbers', _kw['density_kg_m3'] == 8890.0
+      and _kw['min_bend_radius_per_diameter'] == 1.5 and _kw['friction_on_guide'] is None)
+from mech_pulleys.custom import arm_task as AT  # noqa: E402
+td = AT.arm_task_duty(None, payload_kg=1.0)
+tj = {x['joint']: x for x in td.get('joints', [])}
+t0 = {x['joint']: x for x in AT.arm_task_duty(None, payload_kg=0.0)['joints']}
+tr = {x['joint']: x for x in AT.arm_task_duty(None, payload_kg=1.0, joints=json.dumps(_E))['joints']}
+check('the duty of a task: rated = the most weight torque, peak = that + inertia x speed / reach time; a heavier '
+      'load and units riding on the arm ask more; the duty is in the shape a unit solve takes',
+      td['ok'] and near(tj['joint2']['duty'][0]['output_torque_nm'], tj['joint2']['hold_nm'])
+      and near(tj['joint2']['duty'][1]['output_torque_nm'],
+               tj['joint2']['hold_nm'] + tj['joint2']['inertia_kg_m2'] * 1.3 / 1.5)
+      and tj['joint2']['hold_nm'] > t0['joint2']['hold_nm'] and tj['joint2']['inertia_kg_m2'] > t0['joint2']['inertia_kg_m2']
+      and tr['joint2']['hold_nm'] > tj['joint2']['hold_nm'] + 1.0 and near(tr['joint6']['hold_nm'], tj['joint6']['hold_nm'])
+      and [p['point'] for p in json.loads(td['duty_for_solve']['joint4'])] == ['rated', 'peak']
+      and not AT.arm_task_duty(None, task='nope')['ok'] and not AT.arm_task_duty(None, knobs='{"nope": 1}')['ok'],
+      td.get('refusal'))
+_pt = AT.inertia_about(*A.chain(dict(arm, links_json=json.dumps([dict(name=A.chain(arm)[0][-1]['child'], mass_kg=2.0, com_m=[0.0, 0.0, 0.0])]))),
+                       [0.0] * len(A.chain(arm)[0]))
+check('the inertia a joint turns is mass x distance from its axis squared; a mass on the axis adds none',
+      near(_pt[-1], 0.0, 1e-12) and _pt[0] >= 0.0)
+_pair = [dict(joint='joint2', mounting='on-joint', units=2, box='h', motors=6, mass_kg=7.5, length_mm=360.0, across_mm=117,
+              shaft_end_from_joint_mm=30.0)]
+tp = {x['joint']: x for x in AT.arm_task_duty(None, payload_kg=1.0, joints=json.dumps(_pair))['joints']}
+check('two halves either side of a joint add no weight torque to the joint before, but both add inertia to it',
+      near(tp['joint1']['hold_nm'], tj['joint1']['hold_nm'], 1e-6)
+      and near(tp['joint1']['inertia_kg_m2'] - tj['joint1']['inertia_kg_m2'], 2 * 7.5 * 0.21 ** 2, 0.02),
+      (tp['joint1'], tj['joint1']))
+check('the drawing names every unit', bay['svg'].startswith('<svg') and all(n in bay['svg'] for n in by))
+
+n_ok = sum(1 for _, ok in CHECKS if ok)
+print('%d/%d checks passed' % (n_ok, len(CHECKS)))
+sys.exit(0 if n_ok == len(CHECKS) else 1)

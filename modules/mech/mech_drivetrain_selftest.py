@@ -101,7 +101,18 @@ def main():
     check('a motor with no published curve is refused, not estimated', not r['ok'] and 'no published' in r['error'])
     check('an unknown drivetrain is refused', not MD.drivetrain_check(m, 'nope')['ok'])
     a = MD.all_drivetrains(_mgr())
-    check('all six sample drivetrains report', len(a['comparison']) == 6, len(a['comparison']))
+    check('all seven sample drivetrains report', len(a['comparison']) == 7, len(a['comparison']))
+    j = MD.drivetrain_check(_mgr(), 'mech-train:lift-yh-jm1-8')
+    st = j['mech_stages'][0] if j.get('mech_stages') else (j.get('stages') or [{}])[0]
+    check('a gearbox ROW as the reducer: ratio 8 from its teeth, efficiency and tooth margin computed',
+          near(st.get('ratio'), 8.0) and 0.95 < st.get('efficiency', 0) < 1 and st.get('bending_margin', 0) > 1
+          and not any('torque rating' in g for g in j['gaps']), (st, j.get('errors')))
+    check('its inertia is in the reflected mass, and what the gearbox model leaves out is listed',
+          j['load']['reflected_rotor_mass_kg'] > d['load']['reflected_rotor_mass_kg'] * 64
+          and any('backlash' in g for g in j['gaps']), j['load'])
+    m2 = _mgr([dict(bad[0], name='t-nogbx', mech_stages_json='[{"drive_ref": "mech-drive:planetary", '
+                                                             '"gearbox_ref": "gbx-none"}]')])
+    check('an unknown gearbox row is refused', any('gbx-none' in e for e in MD.drivetrain_check(m2, 't-nogbx')['errors']))
     print('%d/%d checks passed' % (sum(R), len(R)))
     return all(R)
 

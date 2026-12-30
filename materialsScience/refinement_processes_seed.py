@@ -67,6 +67,11 @@ SEED_REFINEMENT_PHYSICS = [
         'cathode (Hall-Heroult for alumina in cryolite)', t=(940, 980), source='to cite'),
     _ph('co-disproportionation', 'CO disproportionation', '2 CO -> C + CO2 on a metal catalyst (Boudouard)',
         decision='D-orl-27'),
+    # pms-3 (2026-12-22): the Fe16N2 magnet powder route (oxide -> iron -> alpha''-Fe16N2)
+    _ph('hydrogen-reduction', 'Hydrogen reduction of a metal oxide', 'MOx + x H2 -> M + x H2O', 'none',
+        source='class statement; windows per process'),
+    _ph('gas-nitriding', 'Low-temperature gas nitriding', 'Fe + NH3 -> Fe-N interstitial phase + H2 (surface '
+        'decomposition of NH3, N diffuses in)', 'none', source='class statement; windows per process'),
     _ph('biomining', 'Biomining (abstract)', 'microbes or plants mobilise or concentrate a metal', abstract=True,
         decision='D-mfr-8', notes='Abstract for now (D-mfr-8): no sub-mechanisms, processes or machines worked out. '
         'Existing BiomineSystemDefinition rows are referenced as implementations when a process is added.'),
@@ -171,8 +176,40 @@ SEED_ROUTE_PROCESSES = [
           notes='The localizable-anywhere CNT route; CoMoCAT stays a partly commercial route (D-orl-30).'),
 ]
 
+FE_RED = 'hydrogen-reduction:iron-oxide-powder->iron-powder'
+FE16N2 = 'gas-nitriding:iron-powder->fe16n2'
+_AIP_ABS = ('AIP Advances 6, 125104 (2016) "Synthesis of fine alpha\'\'-Fe16N2 powders by low-temperature nitridation '
+            'of alpha-Fe from magnetite nanoparticles" (journal CC BY; ABSTRACT only, full text not fetched: unverified)')
+SEED_ROUTE_PROCESSES += [
+    _proc(FE_RED, 'Hydrogen reduction of fine iron oxide to iron powder', 'hydrogen-reduction',
+          [{'ref': 'magnetite / hematite nanopowder', 'kind': 'text', 'role': 'feed'},
+           {'ref': 'hydrogen', 'kind': 'text', 'role': 'reagent'}],
+          [_out('iron powder (fine, reactive)', 'product'), _out('water vapour', 'by-product', fate='non-harmful')],
+          'lab', chem='Fe3O4 + 4 H2 -> 3 Fe + 4 H2O', decision='pms-3', source=_AIP_ABS,
+          notes='The first step of the published Fe16N2 powder route. Temperature, time and yield not held from an '
+                'open full text (unknown); particles coalesce if reduced hot (the review line in the same literature). '
+                'Unreacted hydrogen closure: not declared.'),
+    _proc(FE16N2, "Low-temperature ammonia nitriding of iron powder to alpha''-Fe16N2", 'gas-nitriding',
+          [{'ref': 'iron powder (fine, reactive)', 'kind': 'text', 'role': 'feed'},
+           {'ref': 'ammonia', 'kind': 'text', 'role': 'reagent'}],
+          [_out('fe16n2', 'product', 'material'), _out('hydrogen (from NH3)', 'by-product'),
+           _out('unreacted ammonia', 'by-product')],
+          'lab', chem="16 Fe + 2 NH3 -> Fe16N2 + 3 H2", grade_out="alpha''-Fe16N2 (partial phase fraction)",
+          decision='pms-3', source=_AIP_ABS + '; Crystals 15 (2025) 969 (CC BY 4.0): gas-atomised powder, nitrided, '
+                                              '57 % alpha\'\' phase',
+          notes='Reported nitriding about 110-180 C (abstracts; unverified, so temperature_c stays 0 = unknown). The '
+                'phase forms only in fine particles (a 10-15 nm surface layer per one abstract). By-product closure of '
+                'the hydrogen and unreacted ammonia: NOT declared (undeclared = unqualified, never a pass). Then '
+                'consolidate: pspp consolidation-p4 (as published) or -p2 (untested).'),
+]
+
 #: isle's openmachines rows (ose-3): referenced by name, never imported
 SEED_ROUTE_IMPLEMENTATIONS = [
+    # pms-3: no open machine named yet; equipment classes until isle-core's rows exist
+    _impl(FE_RED, 'equipment-class', 'tube furnace with hydrogen flow', source='pms-3',
+          notes='Hydrogen handling: see the gas-handling plan (openmachines gas roles).'),
+    _impl(FE16N2, 'equipment-class', 'low-temperature tube furnace with ammonia flow', source='pms-3',
+          notes='Ammonia handling and closure owed.'),
     _impl(HALL, 'commercial-service', 'buy primary aluminium', source='D-orl-27',
           notes='The commercial fallback: the metal is bought, no local process.'),
     _impl(HALL, 'manufacturing-capability', 'ose-aluminum-extractor', licence='CC BY-SA 4.0 (OSE wiki)',

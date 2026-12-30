@@ -389,3 +389,10 @@ SEED_GEAR_MESHES = [
      'center_distance_mm_override': None, 'is_internal': False,
      'is_prior': True, 'provenance_id': PROV, 'notes': ''},
 ]
+
+# arc cjg (2026-12-22): the printable hand-build clock trains (gears.clock_build_gear_seed)
+from gears import clock_build_gear_seed as _cjg  # noqa: E402
+SEED_GEAR_TRAINS = SEED_GEAR_TRAINS + _cjg.SEED_TRAINS
+SEED_SHAFT_NODES = SEED_SHAFT_NODES + _cjg.SEED_SHAFTS
+SEED_GEARS = SEED_GEARS + _cjg.SEED_GEARS
+SEED_GEAR_MESHES = SEED_GEAR_MESHES + _cjg.SEED_MESHES

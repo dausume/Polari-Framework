@@ -26,7 +26,9 @@
   "requires": {
     "modules": [
       "composition",
-      "magnetics"
+      "magnetics",
+      "mech_encoders",
+      "mech_gearbox"
     ],
     "libraries": [],
     "engines": []
@@ -60,6 +62,20 @@
       "objects/scale_goals/ClockScaleDefinition",
       "objects/scale_goals/MotorGoalSpec",
       "objects/scale_goals/_shared",
+      "objects/drive_unit/MechanicalDriveUnitDefinition",
+      "objects/drive_unit/MechanicalDriveInterconnectKind",
+      "objects/drive_unit/MechanicalDriveInterconnect",
+      "objects/drive_unit/MechanicalDriveRequest",
+      "objects/drive_unit/MechanicalMotorCandidate",
+      "objects/drive_unit/MechanicalMotorGenerator",
+      "objects/drive_unit/MechanicalStatorToothGenerator",
+      "objects/drive_unit/MechanicalDrivePurpose",
+      "objects/drive_unit/MechanicalMotorMaterialRole",
+      "objects/drive_unit/MechanicalMotorShapeParameter",
+      "objects/drive_unit/MechanicalMotorShapeTrend",
+      "objects/drive_unit/MechanicalMotorGangCooling",
+      "objects/drive_unit/MechanicalDriveMounting",
+      "objects/drive_unit/MechanicalDriveUnitGenerator",
       "objects/motor_variant/MotorFamilyDefinition",
       "objects/motor_variant/MotorGangDefinition",
       "objects/motor_variant/MotorVariantAxis",
@@ -115,6 +131,8 @@
       "axf_page"
     ],
     "selftests": [
+      "campaign_purpose_selftest",
+      "conductor_swap_selftest",
       "m1_selftest",
       "m2_selftest",
       "motors_selftest",
@@ -129,7 +147,10 @@
       "axf_page_selftest",
       "motors_read_selftest",
       "motor_campaign_selftest",
-      "solenoid_task_selftest"
+      "solenoid_task_selftest",
+      "spm_radial_selftest",
+      "drive_couplings_selftest",
+      "motor_engine_selftest"
     ],
     "custom": [
       "custom/bench_campaign",
@@ -204,6 +225,20 @@
     "MotorCatalogEntry",
     "MotorControllerProfile",
     "MotorDesignDefinition",
+    "MechanicalDriveUnitDefinition",
+    "MechanicalDriveInterconnectKind",
+    "MechanicalDriveInterconnect",
+    "MechanicalDriveRequest",
+    "MechanicalMotorCandidate",
+    "MechanicalMotorGenerator",
+    "MechanicalStatorToothGenerator",
+    "MechanicalDrivePurpose",
+    "MechanicalMotorMaterialRole",
+    "MechanicalMotorShapeParameter",
+    "MechanicalMotorShapeTrend",
+    "MechanicalMotorGangCooling",
+    "MechanicalDriveMounting",
+    "MechanicalDriveUnitGenerator",
     "MotorFamilyDefinition",
     "MotorGangDefinition",
     "MotorFieldRender",
@@ -348,7 +383,10 @@
     "motor_card_selftest",
     "motors_read_selftest",
     "motor_campaign_selftest",
-    "solenoid_task_selftest"
+    "solenoid_task_selftest",
+    "spm_radial_selftest",
+    "drive_couplings_selftest",
+    "motor_engine_selftest"
   ],
   "security": {
     "profile": "web-app",

@@ -75,13 +75,14 @@ def gauge_sweep(manager, scale):
 MOVEMENT_SLOTS = [
     {'slot': 'stator', 'archetype': 'at-bobbin',
      'roles': ['static-structural', 'flux-carrying'],
-     'families': ['soft-magnetic']},
+     # pms-1: sections are a filing, never a gate: every flux-carrying section is in the pool, the roles judge
+     'families': ['soft-magnetic', 'switched-reluctance-core', 'hybrid-magnetic']},
     {'slot': 'rotor-magnet', 'archetype': 'at-magnet-rotor',
      'roles': ['moving', 'torque-magnet-active'],
      # Family narrows the CANDIDATE POOL (a mortar is not a magnet
      # and should not appear as an "unassessed rotor"); the roles
      # still do the judging.
-     'families': ['hard-magnetic']},
+     'families': ['hard-magnetic', 'hybrid-magnetic']},
     {'slot': 'coil-conductor', 'archetype': 'at-coil-winding',
      'roles': ['current-carrying'], 'wire_slot': True,
      'families': ['electric-conductor']},

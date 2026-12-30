@@ -21,6 +21,21 @@ Force on a body (cells of given regions): the weighted Maxwell-stress shell in 2
     F_i = - d integral_layer T_ij dg/dx_j dA  (+ the Lorentz term on coil cells inside the layer)
 with g = 1 on the body's nodes, 0 elsewhere, T = (B B - B^2 I / 2) / mu0 in the non-magnetic layer around the body.
 Boundary: A = 0 on every box edge (flux kept inside the box; make the box large, or use the warning).
+
+Radial machines (arc srx, 2026-12-22): coords='log-polar' solves the r-theta cross-section of a radial machine
+EXACTLY on the same rectangle mesh, by the conformal map x = ln(r / r_ref), y = theta. 2-D magnetostatics is
+conformally invariant except for two metric factors, both applied here per quadrature point:
+    |B| = |grad_xy A| / r          (the B-H curve sees the physical flux density)
+    dA_phys = r^2 dx dy            (the energy density and the magnet term carry r^2 / r; J needs nothing: a coil's
+                                    ampere-turns over its mapped area is J_phys r^2 averaged over the coil)
+so an annular sector (r0..r1, theta0..theta1) is the rectangle (ln r0/r_ref .. ln r1/r_ref, theta0 .. theta1):
+wedge (radial-sided) teeth, slots and gaps are exact rectangles. depth = the stack length. periodic_y=True ties the
+y = 0 and y = height edges (height = 2 pi: the whole machine, any rotor angle) instead of A = 0 there.
+Magnets: magnets=[{x0, y0, x1, y1, br_x, br_y, mu_r}] are linear (recoil mu_r) regions with remanence Br, the term
+-integral nu B . Br in the energy; in log-polar the Br components are (radial, tangential).
+Torque (log-polar): torque_band=(x0, x1), a band of air inside the gap: Arkkio's band integral
+    T = depth / (mu0 (x1 - x0)) integral_band (dA/dy)(-dA/dx) dx dy   (= depth / mu0 closed-integral r^2 B_r B_theta)
+on everything inside the band, in +theta. The Maxwell-shell body force is cartesian only (refused in log-polar).
 """
 import math
 
@@ -76,7 +91,8 @@ def shell_force_xy(p, t, b, owner, j, members, magnetic_owners):
 
 def solve_planar_magnetostatic_nl(width, height, depth, coils=(), regions=(), turns=1.0, current=1.0, refine=6,
                                   mesh_focus=None, include_field=False, a_start=None, max_newton=60,
-                                  force_bodies=None):
+                                  force_bodies=None, coords='cartesian', r_ref=None, periodic_y=False, magnets=(),
+                                  torque_band=None):
     """width x height box (m) in the sheet plane, stack depth (m). regions: [{x0, y0, x1, y1, mu_r | bh (+ mu_ri, stack)}]
     (last match wins); coils: [{x0, y0, x1, y1, sign: +1 | -1, turns?}].
     -> {'ok', 'fluxLinkageWb' (whole depth), 'energyJ', 'bodyForceN' {name: (fx, fy)}, 'peakBT', 'regionMeanBT',
@@ -93,12 +109,38 @@ def solve_planar_magnetostatic_nl(width, height, depth, coils=(), regions=(), tu
         width, height, depth = float(width), float(height), float(depth)
         turns, current = float(turns), float(current)
         coils = _rects_xy(coils, 'coils')
+        magnets = _rects_xy(magnets, 'magnets')
         regions = _rects_xy([dict(r, mu_r=r.get('mu_r', 1.0)) for r in regions or ()], 'regions')
-    except (TypeError, ValueError) as e:
-        return {'ok': False, 'error': str(e)}
+        for m in magnets:
+            m['br_x'], m['br_y'], m['mu_r'] = float(m.get('br_x', 0.0)), float(m.get('br_y', 0.0)), float(m['mu_r'])
+    except (TypeError, ValueError, KeyError) as e:
+        return {'ok': False, 'error': 'magnets need x0, y0, x1, y1, br_x, br_y, mu_r: %s' % e
+                if isinstance(e, KeyError) else str(e)}
+    if coords not in ('cartesian', 'log-polar'):
+        return {'ok': False, 'error': "coords must be 'cartesian' or 'log-polar'"}
+    polar = coords == 'log-polar'
+    if polar and not (r_ref and float(r_ref) > 0):
+        return {'ok': False, 'error': 'log-polar needs r_ref > 0 (m): x = ln(r / r_ref)'}
+    if force_bodies and polar:
+        return {'ok': False, 'error': 'the Maxwell-shell body force is cartesian only; use torque_band in log-polar'}
+    # torque_band: one (x0, x1) band, or several (x0, x1[, weight]) summed with their weights (an axial machine's
+    # rotor force = lower-gap band - upper-gap band: each band gives the force on everything beyond it). In
+    # log-polar it gives the torque (N m); in cartesian the same Maxwell-stress band integral gives the force along
+    # y on everything at larger x than the band (N), reported as bandForceN (srx-4: the unrolled axial machine)
+    bands = None
+    if torque_band:
+        tb_ = list(torque_band)
+        bands = [tuple(float(v) for v in b) for b in tb_] if tb_ and isinstance(tb_[0], (list, tuple)) else \
+            [tuple(float(v) for v in tb_)]
+        bands = [(b[0], b[1], b[2] if len(b) > 2 else 1.0) for b in bands]
+    r_ref = float(r_ref) if polar else 1.0
+    n_mag_regions = len(magnets)
+    # magnets are linear regions too (last match wins: they are laid after the iron)
+    regions = regions + [dict(x0=m['x0'], y0=m['y0'], x1=m['x1'], y1=m['y1'], mu_r=m['mu_r'], magnet=True)
+                         for m in magnets]
     if depth <= 0:
         return {'ok': False, 'error': 'depth must be > 0 (m)'}
-    if current == 0 or not coils:
+    if (current == 0 or not coils) and not magnets:
         return {'ok': False, 'error': 'no coil current'}
     if abs(sum(float(c.get('sign', 1.0)) * float(c.get('turns', turns)) for c in coils)) > 1e-9:
         return {'ok': False, 'error': 'planar coils must close: sum of sign x turns over the coil sides is not 0 '
@@ -126,11 +168,13 @@ def solve_planar_magnetostatic_nl(width, height, depth, coils=(), regions=(), tu
     centres = p[:, t].mean(axis=1)
     owner = np.full(t.shape[1], -2, dtype=np.int64)
     j_vec = np.zeros(t.shape[1])
+    j_dir = np.zeros(t.shape[1])                       # turns density with sign (the linkage weight, no current)
     for c in coils:
         inside = (centres[0] >= c['x0']) & (centres[0] <= c['x1']) & (centres[1] >= c['y0']) & (centres[1] <= c['y1'])
         owner[inside] = -1
-        j_vec[inside] = float(c.get('sign', 1.0)) * float(c.get('turns', turns)) * current / (
+        j_dir[inside] = float(c.get('sign', 1.0)) * float(c.get('turns', turns)) / (
             (c['x1'] - c['x0']) * (c['y1'] - c['y0']))
+        j_vec[inside] = j_dir[inside] * current
     nu_lin = np.full(t.shape[1], 1.0 / MU0)
     mat = np.zeros(t.shape[1])
     for i, reg in enumerate(regions):
@@ -140,7 +184,16 @@ def solve_planar_magnetostatic_nl(width, height, depth, coils=(), regions=(), tu
         mat[inside] = mat_of_region[i]
         nu_lin[inside] = 1.0 / (MU0 * float(reg['mu_r'])) if not mat_of_region[i] else \
             1.0 / (MU0 * curves[mat_of_region[i] - 1].mu_ri)
+    br_x, br_y, nu_mag = np.zeros(t.shape[1]), np.zeros(t.shape[1]), np.zeros(t.shape[1])
+    for k, m in enumerate(magnets):
+        inside = ((centres[0] >= m['x0']) & (centres[0] <= m['x1']) & (centres[1] >= m['y0'])
+                  & (centres[1] <= m['y1']))
+        br_x[inside], br_y[inside], nu_mag[inside] = m['br_x'], m['br_y'], 1.0 / (MU0 * m['mu_r'])
     w_nu_lin, w_mat, w_j = p0.interpolate(nu_lin), p0.interpolate(mat), p0.interpolate(j_vec)
+    w_brx, w_bry, w_num = p0.interpolate(br_x), p0.interpolate(br_y), p0.interpolate(nu_mag)
+
+    def r2_of(w):
+        return (r_ref * np.exp(w.x[0])) ** 2 if polar else 1.0
 
     def material(w, b2):
         nu = w['nul'].value.copy()
@@ -157,33 +210,76 @@ def solve_planar_magnetostatic_nl(width, height, depth, coils=(), regions=(), tu
     @BilinearForm
     def jac(u, v, w):
         ga = grad(w['a'])
-        nu, dnu = material(w, dot(ga, ga))
-        return nu * dot(grad(u), grad(v)) + 2.0 * dnu * dot(ga, grad(u)) * dot(ga, grad(v))
+        r2 = r2_of(w)
+        nu, dnu = material(w, dot(ga, ga) / r2)
+        return nu * dot(grad(u), grad(v)) + 2.0 * dnu / r2 * dot(ga, grad(u)) * dot(ga, grad(v))
 
     @LinearForm
     def resid(v, w):
         ga = grad(w['a'])
-        nu, _ = material(w, dot(ga, ga))
+        nu, _ = material(w, dot(ga, ga) / r2_of(w))
         return nu * dot(ga, grad(v)) - w['j'] * v
 
     @Functional
     def energy(w):
         ga = grad(w['a'])
-        b = np.sqrt(dot(ga, ga))
-        out = 0.5 * b * b * w['nul'].value
+        r2 = r2_of(w)
+        b_w = np.sqrt(dot(ga, ga))
+        out = 0.5 * b_w * b_w * w['nul'].value
         m = w['mat'].value
+        b = b_w / np.sqrt(r2) if polar else b_w
         for k, c in enumerate(curves, start=1):
             sel = np.abs(m - k) < 0.5
             if np.any(sel):
-                out[sel] = c.w(b[sel])
+                out[sel] = c.w(b[sel]) * (r2[sel] if polar else 1.0)
         return out
 
     @LinearForm
     def source(v, w):
         return w['j'] * v
 
-    dirichlet = mesh.boundary_nodes()
+    @LinearForm
+    def magnet_source(v, w):
+        # integral nu B . Br dA: B = (dA/dy, -dA/dx) [/ r], dA [r^2]  ->  nu r^k (br_x dv/dy - br_y dv/dx), k = 1 polar
+        gv = grad(v)
+        rk = np.sqrt(r2_of(w)) if polar else 1.0
+        return w['num'] * rk * (w['brx'] * gv[1] - w['bry'] * gv[0])
+
+    @LinearForm
+    def link(v, w):
+        return w['jd'] * v
+
     f = asm(source, basis, j=w_j)
+    if magnets:
+        f = f + asm(magnet_source, basis, num=w_num, brx=w_brx, bry=w_bry)
+    f_link = asm(link, basis, jd=p0.interpolate(j_dir))
+    # boundary: A = 0 on every edge, or on the x edges only with the y edges tied (periodic)
+    n_full = p.shape[1]
+    if periodic_y:
+        import scipy.sparse as sp
+        tol = 1e-12 * max(height, 1.0)
+        bot = np.where(np.abs(p[1] - 0.0) < tol)[0]
+        top = np.where(np.abs(p[1] - height) < tol)[0]
+        bot, top = bot[np.argsort(p[0, bot])], top[np.argsort(p[0, top])]
+        if len(bot) != len(top) or np.max(np.abs(p[0, bot] - p[0, top])) > 1e-9 * max(width, 1.0):
+            return {'ok': False, 'error': 'periodic_y needs matching nodes on y = 0 and y = height'}
+        keep = np.ones(n_full, bool)
+        keep[top] = False
+        red = -np.ones(n_full, np.int64)
+        red[keep] = np.arange(int(keep.sum()))
+        red[top] = red[bot]
+        P = sp.csr_matrix((np.ones(n_full), (np.arange(n_full), red)), shape=(n_full, int(keep.sum())))
+        xb = np.where((np.abs(p[0]) < 1e-12 * max(width, 1.0)) | (np.abs(p[0] - width) < 1e-12 * max(width, 1.0)))[0]
+        dirichlet_red = np.unique(red[xb])
+    else:
+        P = None
+        dirichlet_red = mesh.boundary_nodes()
+
+    def _solve(K, rhs):
+        if P is None:
+            return solve(*condense(K, rhs, D=dirichlet_red))
+        return P @ solve(*condense((P.T @ K @ P).tocsr(), P.T @ rhs, D=dirichlet_red))
+    dirichlet = mesh.boundary_nodes() if P is None else np.where(np.isin(np.arange(n_full), xb))[0]
 
     def total_energy(a):
         fa = basis.interpolate(a)
@@ -196,14 +292,16 @@ def solve_planar_magnetostatic_nl(width, height, depth, coils=(), regions=(), tu
         @BilinearForm
         def k_lin(u, v, w):
             return w['nul'] * dot(grad(u), grad(v))
-        a = solve(*condense(asm(k_lin, basis, nul=w_nu_lin), f, D=dirichlet))
+        a = _solve(asm(k_lin, basis, nul=w_nu_lin), f)
     e_old = total_energy(a)
     its, converged, history, flat, how = 0, False, [], 0, ''
     for its in range(1, max_newton + 1):
         fa = basis.interpolate(a)
         K = asm(jac, basis, a=fa, nul=w_nu_lin, mat=w_mat)
         R = asm(resid, basis, a=fa, nul=w_nu_lin, mat=w_mat, j=w_j)
-        da = solve(*condense(K, -R, D=dirichlet))
+        if magnets:
+            R = R - asm(magnet_source, basis, num=w_num, brx=w_brx, bry=w_bry)
+        da = _solve(K, -R)
         step, e_new = 1.0, None
         for _ in range(30):
             e_try = total_energy(a + step * da)
@@ -235,11 +333,26 @@ def solve_planar_magnetostatic_nl(width, height, depth, coils=(), regions=(), tu
     d1, d2 = a[tt[:, 1]] - a[tt[:, 0]], a[tt[:, 2]] - a[tt[:, 0]]
     ga_x, ga_y = (d1 * e2[:, 1] - d2 * e1[:, 1]) / det, (e1[:, 0] * d2 - e2[:, 0] * d1) / det
     b_x, b_y = ga_y, -ga_x
-    b_mag = np.hypot(b_x, b_y)
     area = 0.5 * np.abs(det)
+    if polar:                                       # physical (B_r, B_theta) and area
+        r_cell = r_ref * np.exp(centres[0])
+        b_x, b_y = b_x / r_cell, b_y / r_cell
+        area = area * r_cell ** 2
+    b_mag = np.hypot(b_x, b_y)
     region_mean = [float((b_mag[owner == i] * area[owner == i]).sum() / area[owner == i].sum())
                    if np.any(owner == i) else None for i in range(len(regions))]
-    flux = depth * float(f @ a) / current
+    flux = depth * float(f_link @ a)
+    torque = band_force = None
+    if bands:
+        tot = 0.0
+        for u0, u1, wt in bands:
+            band = (centres[0] > u0) & (centres[0] < u1) & (j_vec == 0) & (mat == 0) & \
+                (np.abs(nu_lin * MU0 - 1.0) < 1e-12)
+            tot += wt * depth / (MU0 * (u1 - u0)) * float(np.sum(ga_y[band] * (-ga_x[band]) * 0.5 * np.abs(det[band])))
+        if polar:
+            torque = tot
+        else:
+            band_force = tot
     w_field = depth * float(energy.assemble(basis, a=basis.interpolate(a), nul=w_nu_lin, mat=w_mat))
     warnings = ['2-D: end turns and the field beyond the stack ends are not modelled (stack infinitely long)']
     allr = coils + regions
@@ -256,7 +369,11 @@ def solve_planar_magnetostatic_nl(width, height, depth, coils=(), regions=(), tu
             body_force[name] = None if fxy is None else (fxy[0] * depth, fxy[1] * depth)
             if why:
                 body_refused[name] = why
-    out = {'ok': True, 'fluxLinkageWb': flux, 'energyJ': w_field, 'bodyForceN': body_force,
+    if polar:
+        warnings.append('log-polar: the section is r-theta (x = ln(r / %.6g m), y = theta); depth = stack length' % r_ref)
+    out = {'ok': True, 'fluxLinkageWb': flux, 'energyJ': w_field, 'bodyForceN': body_force, 'torqueNm': torque,
+           'bandForceN': band_force,
+           'coords': coords,
            'bodyForceRefused': body_refused, 'peakBT': float(b_mag.max()), 'regionMeanBT': region_mean,
            'newtonIterations': its, 'newtonStop': how, 'dofs': int(a.shape[0]), 'elements': int(t.shape[1]),
            'a': a, 'curves': [c.describe() for c in curves], 'warnings': warnings, 'depthM': depth,

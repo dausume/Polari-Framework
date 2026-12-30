@@ -519,8 +519,10 @@ SEED_JGN_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
 
 
 def tables():
-    return {'JigFamily': SEED_JIG_FAMILIES,
-            'JigStrategy': _registry_rows() + SEED_PLANNED_STRATEGIES + SEED_SUPPORT_STRATEGIES,
+    from jig_generation import clock_jig_seed as cjg, motor_jig_seed as mjg
+    return {'JigFamily': SEED_JIG_FAMILIES + [cjg.FAMILY, mjg.FAMILY],
+            'JigStrategy': _registry_rows() + SEED_PLANNED_STRATEGIES + SEED_SUPPORT_STRATEGIES + cjg.strategy_rows()
+            + mjg.strategy_rows(),
             'JigKnobSet': _knob_rows() + SEED_OWN_KNOB_SETS, 'JigWorkSupport': SEED_WORK_SUPPORTS,
             'JigMountInterface': SEED_MOUNT_INTERFACES}
 

@@ -47,6 +47,77 @@ import json
 from experiment_optimization.objects.experiment._shared import MAX_BLOCK, PARAMETER_ROLES, loads
 
 
+# ---- run control (Dustin 2026-12-21: a 12 h solenoid run returned nothing until the end: "constrained to run smaller
+# sets and return them when they get solved and constrain how long they should try and run while returning when they
+# quit what checkpoints if any they had"). A RunControl is optional; without one evaluate behaves as before.
+class RunStopped(Exception):
+    """raised inside a design's solve when its time cap or a stop request (SIGTERM) arrives"""
+
+
+class RunControl:
+    """Bounds and checkpoints for one evaluate pass.
+
+    checkpoint   {input_version: candidate} already solved (read from a .jsonl file); those designs are reused,
+                 not re-solved, so a stopped run resumes where it stopped
+    on_done      callback(candidate) after each newly solved design (the CLI appends it to the checkpoint file)
+    deadline     time.time() after which no new design starts (the run returns what it has)
+    design_s     wall cap per design in seconds (main thread only: SIGALRM); a design over it is recorded as
+                 'timed-out' with the corners it finished, never silently dropped
+    batch        at most this many NEW designs solved in this pass; the rest are reported as not run
+    """
+
+    def __init__(self, checkpoint=None, on_done=None, deadline=None, design_s=None, batch=None):
+        self.checkpoint = dict(checkpoint or {})
+        self.on_done = on_done
+        self.deadline = deadline
+        self.design_s = float(design_s) if design_s else None
+        self.batch = int(batch) if batch else None
+        self.solved_new = 0
+        self.stop_reason = ''
+        self.stop_requested = False
+        self.not_run = []
+        self.reused = 0
+        self.busy = False            # a design is being solved (a stop request interrupts only then)
+
+    def may_start(self):
+        import time
+        if self.stop_requested:
+            self.stop_reason = self.stop_reason or 'stop requested (SIGTERM)'
+        elif self.deadline is not None and time.time() >= self.deadline:
+            self.stop_reason = 'run time limit reached'
+        elif self.batch is not None and self.solved_new >= self.batch:
+            self.stop_reason = 'batch of %d new designs done' % self.batch
+        else:
+            return True
+        return False
+
+    def arm(self):
+        """start this design's time cap -> disarm callable"""
+        import signal
+        import threading
+        self.busy = True
+
+        def _idle():
+            self.busy = False
+        if not self.design_s or threading.current_thread() is not threading.main_thread():
+            return _idle
+
+        def _alarm(_sig, _frm):
+            raise RunStopped('design time cap %.0f s reached' % self.design_s)
+        old = signal.signal(signal.SIGALRM, _alarm)
+        signal.setitimer(signal.ITIMER_REAL, self.design_s)
+
+        def disarm():
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, old)
+            self.busy = False
+        return disarm
+
+    def report(self):
+        return dict(stopped=bool(self.stop_reason), reason=self.stop_reason, solved_new=self.solved_new,
+                    reused_from_checkpoint=self.reused, not_run=len(self.not_run))
+
+
 def _g(r, k, d=''):
     return r.get(k, d) if isinstance(r, dict) else getattr(r, k, d)
 
@@ -208,7 +279,7 @@ def judge_run(c):
     # 'ok' True with a negative margin would be the adapter contradicting itself: the number is believed
     if failed or any(v < 0 for v in margins.values()):
         return 'completed', 'fails', margins
-    if any(g['ok'] is None for g in c['gates']) or c['status'] == 'failed-solve':
+    if any(g['ok'] is None for g in c['gates']) or c['status'] in ('failed-solve', 'timed-out'):
         return 'refused', 'unknown', margins
     return 'completed', ('meets' if any(not k.startswith('gate:') for k in margins) else 'unknown'), margins
 
@@ -230,39 +301,89 @@ def _screen_rejected(adapter, c, fixed, corner_list, numeric):
 
 
 def evaluate(adapter, designs, fixed, corner_list, numeric=None, promote_top=2, near_limit=0.15, refine=True,
-             controls=()):
-    """gate -> screen at every corner -> promote leaders + near-limit -> refine. -> list of candidate dicts"""
+             controls=(), control=None):
+    """gate -> screen at every corner -> promote leaders + near-limit -> refine. -> list of candidate dicts.
+    control: an optional RunControl (checkpoint reuse, per-design time cap, run deadline, batch size)."""
     numeric = dict(numeric or {})
     out = []
     for i, d in enumerate(list(controls) + list(designs)):
         is_control = i < len(controls)
         design = {k: v for k, v in d.items() if not k.startswith('_')}
-        gs, derived = gate(adapter, design, fixed)
-        failed = [dict(gate=g['gate'], why=g['why']) for g in gs if g['ok'] is not True]
-        c = dict(key=('control-' if is_control else '') + key_of(design), design=design, control=is_control,
-                 space_fill=bool(d.get('_space_fill')), gates=gs, derived=derived,
-                 rejection=failed, status='rejected' if failed else 'feasible', fidelity='gate', corners=[],
-                 score=None, limits=[], min_margin=None,
-                 input_version=input_version(design, fixed, numeric, adapter.VERSION))
-        if not failed:
-            worst, margins, limits, refused = None, [], [], None
-            for cn in corner_list:
-                r = adapter.screen(design, derived, fixed, cn, numeric)
-                c['corners'].append(dict(corner=cn, fidelity='screen', result=r))
-                if not r.get('ok'):
-                    refused = r.get('error', 'solve refused')
-                    break
-                worst = r['score'] if worst is None else min(worst, r['score'])
-                margins += list((r.get('margins') or {}).values())
-                limits += [x for x in r.get('limits') or () if x not in limits]
-            if refused:
-                c.update(status='failed-solve', rejection=[dict(gate='solve', why=refused)])
-            else:
-                c.update(status='screened', fidelity='screen', score=worst, limits=limits,
-                         min_margin=min(margins) if margins else None)
+        if control is not None:
+            iv = input_version(design, fixed, numeric, adapter.VERSION)
+            prev = control.checkpoint.get(iv)
+            if prev is not None:
+                prev = dict(prev, space_fill=bool(d.get('_space_fill')))
+                if prev.get('status') == 'promoted':          # promotion is re-decided over this pass
+                    prev['status'] = 'screened'
+                out.append(prev)
+                control.reused += 1
+                continue
+            if control.stop_reason or not control.may_start():
+                control.not_run.append(design)
+                continue
+            disarm = control.arm()
+            try:
+                c = _evaluate_one(adapter, design, d, is_control, fixed, corner_list, numeric)
+            except RunStopped as e:
+                c = _partial if _partial.get('design') is design else dict(
+                    key=('control-' if is_control else '') + key_of(design), design=design, control=is_control,
+                    space_fill=bool(d.get('_space_fill')), gates=[], derived={}, fidelity='gate', corners=[],
+                    score=None, limits=[], min_margin=None, input_version=iv)
+                c.update(status='timed-out', rejection=[dict(gate='time', why='%s after %d of %d corners'
+                                                                       % (e, len(c['corners']), len(corner_list)))])
+                if control.stop_requested:              # SIGTERM: this design is not finished, not a result
+                    control.stop_reason = 'stop requested (SIGTERM)'
+                    control.not_run.append(design)
+                    continue
+            finally:
+                disarm()
+            out.append(c)
+            control.solved_new += 1
+            if control.on_done:
+                control.on_done(c)
+            continue
+        out.append(_evaluate_one(adapter, design, d, is_control, fixed, corner_list, numeric))
+    return _promote_refine(adapter, out, fixed, corner_list, numeric, promote_top, near_limit, refine, control)
+
+
+_partial = {}
+
+
+def _evaluate_one(adapter, design, d, is_control, fixed, corner_list, numeric):
+    """gate and screen one design at every corner. The candidate under construction is kept in _partial so a time
+    cap that interrupts it still reports the corners already solved."""
+    global _partial
+    gs, derived = gate(adapter, design, fixed)
+    failed = [dict(gate=g['gate'], why=g['why']) for g in gs if g['ok'] is not True]
+    c = dict(key=('control-' if is_control else '') + key_of(design), design=design, control=is_control,
+             space_fill=bool(d.get('_space_fill')), gates=gs, derived=derived,
+             rejection=failed, status='rejected' if failed else 'feasible', fidelity='gate', corners=[],
+             score=None, limits=[], min_margin=None,
+             input_version=input_version(design, fixed, numeric, adapter.VERSION))
+    _partial = c
+    if not failed:
+        worst, margins, limits, refused = None, [], [], None
+        for cn in corner_list:
+            r = adapter.screen(design, derived, fixed, cn, numeric)
+            c['corners'].append(dict(corner=cn, fidelity='screen', result=r))
+            if not r.get('ok'):
+                refused = r.get('error', 'solve refused')
+                break
+            worst = r['score'] if worst is None else min(worst, r['score'])
+            margins += list((r.get('margins') or {}).values())
+            limits += [x for x in r.get('limits') or () if x not in limits]
+        if refused:
+            c.update(status='failed-solve', rejection=[dict(gate='solve', why=refused)])
         else:
-            _screen_rejected(adapter, c, fixed, corner_list, numeric)
-        out.append(c)
+            c.update(status='screened', fidelity='screen', score=worst, limits=limits,
+                     min_margin=min(margins) if margins else None)
+    else:
+        _screen_rejected(adapter, c, fixed, corner_list, numeric)
+    return c
+
+
+def _promote_refine(adapter, out, fixed, corner_list, numeric, promote_top, near_limit, refine, control=None):
     screened = [c for c in out if c['status'] == 'screened']
     leaders = sorted([c for c in screened if c['score'] > 0], key=lambda c: -c['score'])[:promote_top]
     near = [c for c in screened if c['min_margin'] is not None and 0 <= c['min_margin'] <= near_limit]
@@ -276,16 +397,26 @@ def evaluate(adapter, designs, fixed, corner_list, numeric=None, promote_top=2, 
         if not refine or not hasattr(adapter, 'refine'):
             c['refine_note'] = 'promoted: this adapter has no higher-fidelity stage yet (screening only)'
             continue
+        if control is not None and not control.may_start():
+            c['refine_note'] = 'promoted: refine not run (%s)' % control.stop_reason
+            continue
         worst, margins = None, []
-        for cn in corner_list:
-            r = adapter.refine(c['design'], c['derived'], fixed, cn, numeric)
-            c['corners'].append(dict(corner=cn, fidelity='refined', result=r))
-            if not r.get('ok'):
-                c['refine_error'] = r.get('error')
-                worst = None
-                break
-            worst = r['score'] if worst is None else min(worst, r['score'])
-            margins += list((r.get('margins') or {}).values())
+        disarm = control.arm() if control is not None else (lambda: None)
+        try:
+            for cn in corner_list:
+                r = adapter.refine(c['design'], c['derived'], fixed, cn, numeric)
+                c['corners'].append(dict(corner=cn, fidelity='refined', result=r))
+                if not r.get('ok'):
+                    c['refine_error'] = r.get('error')
+                    worst = None
+                    break
+                worst = r['score'] if worst is None else min(worst, r['score'])
+                margins += list((r.get('margins') or {}).values())
+        except RunStopped as e:
+            c['refine_error'] = 'refine stopped: %s' % e
+            worst = None
+        finally:
+            disarm()
         if worst is not None:
             c.update(fidelity='refined', refined_score=worst, refined_min_margin=min(margins) if margins else None)
     fin = sorted([c for c in promote if c.get('refined_score') is not None and 'leader' in c['promoted_because']],
@@ -351,8 +482,10 @@ def _rows(manager, cls):
     return list(t.values()) if isinstance(t, dict) else list(t)
 
 
-def run_campaign(manager, campaign, write=True, space_fill_n=0, seed=0, promote_top=2, refine=True, limit=None):
-    """the whole pipeline for one campaign's rows. -> summary + candidates (and rows written when write)"""
+def run_campaign(manager, campaign, write=True, space_fill_n=0, seed=0, promote_top=2, refine=True, limit=None,
+                 control=None):
+    """the whole pipeline for one campaign's rows. -> summary + candidates (and rows written when write).
+    control: an optional RunControl; the result then carries run_control (stopped?, why, solved, reused, not run)."""
     C = next((r for r in _rows(manager, 'ExperimentCampaign') if _g(r, 'name') == campaign), None)
     if C is None:
         return dict(ok=False, error='no ExperimentCampaign %r' % campaign)
@@ -379,12 +512,14 @@ def run_campaign(manager, campaign, write=True, space_fill_n=0, seed=0, promote_
     numeric = {_g(p, 'param'): _levels(p)[0] for p in roles['numeric']}
     cl, how = corners(roles['condition'])
     controls = list(getattr(adapter, 'CONTROLS', ()) or ())
-    cands = evaluate(adapter, designs, fixed, cl, numeric, promote_top=promote_top, refine=refine, controls=controls)
+    cands = evaluate(adapter, designs, fixed, cl, numeric, promote_top=promote_top, refine=refine, controls=controls,
+                     control=control)
     if space_fill_n:
-        feas = [c['design'] for c in cands if c['status'] not in ('rejected', 'failed-solve') and not c['control']]
+        feas = [c['design'] for c in cands if c['status'] not in ('rejected', 'failed-solve', 'timed-out')
+                and not c['control']]
         extra = space_fill(roles['design'], feas, int(space_fill_n), seed)
         if extra:
-            more = evaluate(adapter, extra, fixed, cl, numeric, promote_top=0, refine=False)
+            more = evaluate(adapter, extra, fixed, cl, numeric, promote_top=0, refine=False, control=control)
             for c in more:
                 c['space_fill'] = True
             cands += more
@@ -394,7 +529,9 @@ def run_campaign(manager, campaign, write=True, space_fill_n=0, seed=0, promote_
             _upsert(manager, r)
     return dict(ok=True, campaign=campaign, adapter='%s@%s' % (adapter.NAME, adapter.VERSION), fixed=fixed,
                 corners=cl, corner_rule=how, numeric=numeric, summary=summary(cands), candidates=cands,
-                rows_written=len(rows) if write else 0, evidence='simulated / derived - nothing here is measured')
+                rows_written=len(rows) if write else 0, evidence='simulated / derived - nothing here is measured',
+                run_control=control.report() if control is not None else None,
+                not_run=list(control.not_run) if control is not None else [])
 
 
 def feasible_designs(manager, campaign):

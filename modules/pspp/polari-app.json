@@ -279,6 +279,12 @@
       ]
     ],
     [
+      "pspp.consolidation_seed",
+      [
+        "SEED_CONSOLIDATION_PROCESS_DEFINITIONS"
+      ]
+    ],
+    [
       "pspp.exposure_scenarios_basis",
       [
         "ExposureScenario",

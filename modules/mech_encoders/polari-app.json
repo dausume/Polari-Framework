@@ -1,0 +1,95 @@
+{
+ "schema": "polari-app/1",
+ "id": "mech_encoders",
+ "package": "mech_encoders",
+ "title": "Mechanical encoders",
+ "description": "Position sensing of a mechanical drive as rows, checked and sized natively (arc mdg): a sensing set (angle sensors, magnet, vernier tooth pair) as a MechanicalEncoderDefinition row; a check against a need (absolute range through a reduction, how much sensor error the turn count survives, resolution and angle lag at the output, the magnet's field at the sensor, wander from an off-axis sensor, stray field); and a search over vernier tooth pairs for a range wanted. A sensor figure nobody states stays unknown. Reference rows: the two published YHorizon-JM actuators (CERN-OHL-S-2.0)",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "mechanical",
+   "encoder",
+   "position sensing",
+   "actuator"
+  ]
+ },
+ "requires": {
+  "modules": [],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/encoder/MechanicalEncoderDefinition",
+   "objects/encoder/MechanicalEncoderSpace",
+   "objects/encoder/MechanicalEncoderCandidate",
+   "objects/encoder/MechanicalEncoderGenerator"
+  ],
+  "basis": [
+   "mech_encoders_basis"
+  ],
+  "seed": [
+   "mech_encoders_seed"
+  ],
+  "selftests": [
+   "mech_encoders_selftest"
+  ],
+  "custom": [
+   "custom/encoder"
+  ]
+ },
+ "classes": [
+  "MechanicalEncoderDefinition",
+  "MechanicalEncoderSpace",
+  "MechanicalEncoderCandidate",
+  "MechanicalEncoderGenerator"
+ ],
+ "imports": [
+  [
+   "mech_encoders.mech_encoders_basis",
+   [
+    "MechanicalEncoderDefinition",
+    "MechanicalEncoderSpace",
+    "MechanicalEncoderCandidate",
+    "MechanicalEncoderGenerator",
+    "MECH_ENCODERS_CLASSES"
+   ]
+  ],
+  [
+   "mech_encoders.mech_encoders_seed",
+   [
+    "MECH_ENCODERS_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "seedPairs": "mech_encoders.mech_encoders_seed:MECH_ENCODERS_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "mech_encoders_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

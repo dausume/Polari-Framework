@@ -319,6 +319,49 @@ check('motor campaigns name an adapter except the measured cold-fit one; every g
       all((c['adapter'] == '') == (c['name'] == 'exp:cold-fit-grooved-vs-smooth') for c in SEED_MOTOR_CAMPAIGNS)
       and all(c['max_candidates'] > 0 for c in SEED_MOTOR_CAMPAIGNS if c['adapter']))
 
+# == 2026-12-21: run control (batch, checkpoint resume, per-design time cap, stop) ==
+print('== run control ==')
+_full = ds.run_campaign(mgr(_xt), _C, write=False, refine=False)
+_saved = []
+_c1 = ds.RunControl(on_done=_saved.append, batch=3)
+_r1 = ds.run_campaign(mgr(_xt), _C, write=False, refine=False, control=_c1)
+check('a batch of 3 solves 3 designs, reports the rest as not run and says why',
+      _r1['ok'] and _c1.solved_new == 3 and len(_saved) == 3 and _r1['run_control']['stopped']
+      and _r1['run_control']['not_run'] == len(_full['candidates']) - 3 and 'batch' in _r1['run_control']['reason'],
+      _r1.get('run_control'))
+_c2 = ds.RunControl(checkpoint={c['input_version']: c for c in _saved}, on_done=_saved.append)
+_r2 = ds.run_campaign(mgr(_xt), _C, write=False, refine=False, control=_c2)
+check('the next pass reuses the checkpoint (3) and solves only the rest; the union equals the one-pass run',
+      _c2.reused == 3 and _c2.solved_new == len(_full['candidates']) - 3 and not _r2['run_control']['stopped']
+      and sorted((c['key'], c['score']) for c in _r2['candidates'])
+      == sorted((c['key'], c['score']) for c in _full['candidates']), _r2.get('run_control'))
+import time as _time  # noqa: E402
+
+
+class _Slow(_Toy):
+    def screen(self, d, der, fixed, corner, numeric):
+        if d['material'] == 'oak' and d['w_mm'] >= 8.0:
+            _time.sleep(5)
+        return _Toy.screen(self, d, der, fixed, corner, numeric)
+
+
+ds.register_adapter('toy:slow', _Slow())
+_xs = dict(_xt, ExperimentCampaign=[dict(_xt['ExperimentCampaign'][0], adapter='toy:slow')])
+_c3 = ds.RunControl(design_s=0.5)
+_t3 = _time.time()
+_r3 = ds.run_campaign(mgr(_xs), _C, write=False, refine=False, control=_c3)
+_to = [c for c in _r3['candidates'] if c['status'] == 'timed-out']
+check('a design over its time cap is kept as timed-out (refused, unknown) with its reason; the run goes on',
+      _r3['ok'] and len(_to) >= 1 and all(c['run_status'] == 'refused' and c['design_verdict'] == 'unknown'
+                                          and 'time cap' in c['rejection'][0]['why'] for c in _to)
+      and _time.time() - _t3 < 4.5 and any(c['status'] == 'screened' for c in _r3['candidates']),
+      [(c['key'], c['status']) for c in _r3['candidates']])
+_c4 = ds.RunControl(deadline=_time.time() - 1)
+_r4 = ds.run_campaign(mgr(_xt), _C, write=False, refine=False, control=_c4)
+check('a run past its time limit starts nothing and returns every design as not run',
+      _r4['ok'] and _c4.solved_new == 0 and _r4['run_control']['reason'] == 'run time limit reached'
+      and len(_r4['not_run']) == len(_full['candidates']))
+
 n = len(_results)
 print('\n%d/%d checks passed' % (sum(_results), n))
 sys.exit(0 if all(_results) else 1)

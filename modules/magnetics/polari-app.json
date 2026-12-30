@@ -79,7 +79,9 @@
    "magnetics_selftest",
    "material_core_selftest",
    "magnetic_class_selftest",
-   "magnetics_read_selftest"
+   "magnetics_read_selftest",
+   "hybrid_bound_selftest",
+   "press_tiers_selftest"
   ],
   "custom": [
    "custom/field_views",
@@ -88,7 +90,9 @@
    "custom/realization_promotion",
    "custom/material_core",
    "custom/magnetic_composite",
-   "custom/magnetics_read"
+   "custom/magnetics_read",
+   "custom/hybrid_bound",
+   "custom/press_tiers"
   ]
  },
  "classes": [

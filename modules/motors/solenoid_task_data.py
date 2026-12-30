@@ -85,25 +85,97 @@ SEED_SOLENOID_TASKS = [
 # parameters. No envelope is stated: every result reports its housing radius and length, so the size against
 # energy-per-tick frontier is read from the run, not pre-judged.
 _CLOCK = SEED_SOLENOID_TASKS[1]
-_WIRE_AWG = {36: 0.1270, 34: 0.1601, 32: 0.2019, 30: 0.2546}   # motors.custom.motor_winding.AWG_DIAMETER_MM
+_WIRE_AWG = {40: 0.0799, 38: 0.1007, 36: 0.1270, 34: 0.1601}   # motors.custom.motor_winding.AWG_DIAMETER_MM
 SEED_SOLENOID_TASKS.append(dict(
     _CLOCK, name='sol-task:clock-minute-tick-3v5',
-    display_name='Impulse clock: one 6 mm tick per minute, 3.5 V direct, searched small',
-    supply_v=3.5,
+    display_name='Impulse clock: one 6 mm tick per minute, 3.5 V direct at small current, printed spool, searched small',
+    supply_v=3.5, supply_i_max_a=0.1, insulation_limit_c=50.0, family_ref='mfam-mpsrs',
+    reference_design_json=_ref(26.0),
     basis_json=json.dumps(dict(json.loads(_CLOCK['basis_json']), **{
-        'supply': 'knob: 3.5 V nominal (Dustin 2026-12-21: "a 3.5V powered engine directly for a clock"), -10 % '
-                  'sag as the other tasks (the source is not named: a cell or a regulator would state its own '
-                  'range), 2 A ceiling carried from the pilot (no driver or cell named)',
+        'supply': 'knob: 3.5 V nominal at "small amps" (Dustin 2026-12-21: "a 3.5V powered engine directly for a '
+                  'clock", "operate at 3.5 volt and be small amps"); -10 % sag as the other tasks (the source is not '
+                  'named); 0.1 A ceiling, a knob five times the M0 Lavet coil current (clock-lavet-m0 coil_amps '
+                  '0.02): every result reports its peak current, so a lower ceiling is read from the run',
+        'insulation_limit_c': 'cited: 50 C, the MPSRS family winding limit (motors.custom.motor_families '
+                              'mfam-mpsrs: printed PLA formers hold shape to about 50 C)',
+        'process': 'Dustin 2026-12-21: "a means to learn making custom motors using printed spools": a printed PLA '
+                   'spool (hence the 50 C limit) wound in contact without a groove (winding_process '
+                   'smooth-contact-wound). The printed groove (fdm-voron-0.2-grooved) needs the wire OD to span '
+                   'GROOVE_MIN_LAYERS 0.2 mm layers, which AWG 34 and finer do not (gate probe 2026-12-21); '
+                   'a finer-layer or resin groove is the route to a grooved fine-wire spool',
         'envelope': 'not stated: searched small; each result reports housing radius and length',
         'search_bounds': 'knob: plunger 1-3 mm and window 1.5-4 mm reach down to a 5.3 mm housing radius in the '
-                         'gate probe (2026-12-21); coil 8-18 mm; wire AWG 36-30 (thicker draws over 2 A at 3.5 V '
-                         'in the same probe); pulse half to all of the 26 ms ceiling'}), sort_keys=True),
+                         'gate probe (2026-12-21); coil 8-18 mm; wire AWG 40-34 (thicker draws far over 0.1 A at '
+                         '3.5 V); pulse half to all of the 26 ms ceiling'}), sort_keys=True),
     search_bounds_json=json.dumps({
         'plunger_r_mm': [1.0, 3.0, 'knob: small plungers, down to a 5.3 mm housing radius'],
         'window_depth_mm': [1.5, 4.0, 'knob: shallow to medium windows'],
         'coil_len_mm': [8.0, 18.0, 'knob: 8 mm (just over the 6 mm stroke) to the 18 mm reference'],
-        'wire_d_mm': {'levels': [_WIRE_AWG[k] for k in (36, 34, 32, 30)],
-                      'basis': 'AWG 36 / 34 / 32 / 30 bare diameters (motors.custom.motor_winding.AWG_DIAMETER_MM); '
-                               'AWG 28 and thicker draw over the 2 A ceiling at 3.5 V'}}, sort_keys=True),
+        'wire_d_mm': {'levels': [_WIRE_AWG[k] for k in (40, 38, 36, 34)],
+                      'basis': 'AWG 40 / 38 / 36 / 34 bare diameters (motors.custom.motor_winding.AWG_DIAMETER_MM); '
+                               'thicker wire draws far over the 0.1 A ceiling at 3.5 V; the M0 Lavet uses AWG 44'}}, sort_keys=True),
     notes='The clock tick at 3.5 V direct drive, searched small (arc srf step 2). Load and return are rough until '
           'sic-2, as the 12 V clock task.'))
+
+# arc srf step 3 (Dustin 2026-12-22, "sure" to a short-stroke lever version): the 3.5 V tick through a 4:1 lever. The
+# 64-design direct search (2026-12-22) failed everywhere: at a 6 mm start gap the best design pulled 0.0038 N against
+# 0.070 N. A lever trades stroke for force: the plunger moves 6 / 4 = 1.5 mm and carries 4x the tick load. Lever
+# friction and mass are ignored (stated). The return-spring preload is a knob, lowered from the latch's 0.05 N.
+_C35 = SEED_SOLENOID_TASKS[2]
+_LEVER = 4.0
+SEED_SOLENOID_TASKS.append(dict(
+    _C35, name='sol-task:clock-minute-tick-3v5-lever4',
+    display_name='Impulse clock: 6 mm tick through a 4:1 lever (1.5 mm plunger stroke), 3.5 V direct at small '
+                 'current, printed spool',
+    stroke_mm=6.0 / _LEVER, load_low_n=_C35['load_low_n'] * _LEVER, load_high_n=_C35['load_high_n'] * _LEVER,
+    reference_design_json=json.dumps(dict(json.loads(_ref(26.0)), preload_N=0.005), sort_keys=True),
+    basis_json=json.dumps(dict(json.loads(_C35['basis_json']), **{
+        'stroke_mm': 'derived: the 6 mm tick (as sol-task:clock-minute-tick) through a 4:1 lever: 1.5 mm at the '
+                     'plunger. Lever ratio a knob: the probe of 2:1 / 3:1 / 4:1 (2026-12-22) found 4:1 strongest',
+        'load_low_n': 'derived: the clock tick low load (1.9 mN estimate, see sol-task:clock-minute-tick) x 4 at the '
+                      'plunger; lever friction and lever mass ignored',
+        'load_high_n': 'derived: the 0.02 N knob of the clock tick x 4 at the plunger; lever friction ignored',
+        'preload_n': 'knob: 0.005 N return preload, a tenth of the latch\'s ASSUMED 0.05 N; the true pawl / click '
+                     'return force needs sic-2',
+        'search_bounds': 'knob: around the probe\'s strongest point (plunger 3 mm, window 4 mm, coil 18 mm, AWG '
+                         '34-36)'}), sort_keys=True),
+    search_bounds_json=json.dumps({
+        'plunger_r_mm': [2.0, 3.0, 'knob: the thick plungers the direct search and the lever probe favoured'],
+        'window_depth_mm': [2.5, 4.0, 'knob: medium windows'],
+        'coil_len_mm': [12.0, 18.0, 'knob: the longer coils (the 18 mm coil pulled 2.3x the 8 mm one in the probe)'],
+        'wire_d_mm': {'levels': [_WIRE_AWG[k] for k in (36, 34)],
+                      'basis': 'AWG 36 / 34: the two gauges that pulled most in the direct search inside 0.1 A'}},
+        sort_keys=True),
+    notes='The direct 3.5 V tick (sol-task:clock-minute-tick-3v5) failed at every design; this is the lever '
+          'variant. Load and return are rough until sic-2.'))
+
+
+# arc cjg (Dustin 2026-12-22: "how long they would last using the 3.5 volt batteries directly", "normal electronics
+# without needing a microcontroller"): the lever tick on the cited cell through the no-microcontroller drive. The supply
+# corners are the cell's stated closed-circuit range (3.0 to 3.4 V) instead of the 3.5 V knob and its 10 % sag; the coil
+# sees them less the switch drop; the pulse levels are the crystal drive's counter stages.
+for _t in SEED_SOLENOID_TASKS:
+    _t.setdefault('cell_ref', '')
+    _t.setdefault('driver_ref', '')
+_L4 = SEED_SOLENOID_TASKS[3]
+SEED_SOLENOID_TASKS.append(dict(
+    _L4, name='sol-task:clock-minute-tick-cell-lever4',
+    display_name='Impulse clock: 6 mm tick through a 4:1 lever, one 3.6 V lithium AA through a no-microcontroller '
+                 'drive, printed spool',
+    supply_v=3.4, supply_sag_frac=round(1 - 3.0 / 3.4, 6), pulse_max_ms=62.5, cell_ref='cell:er14505-bobbin',
+    driver_ref='drv:solenoid-hc-lowside-predriver',
+    reference_design_json=json.dumps(dict(json.loads(_L4['reference_design_json']), pulse_on_ms=62.5),
+                                     sort_keys=True),
+    basis_json=json.dumps(dict(json.loads(_L4['basis_json']), **{
+        'supply': 'cited: the cell row cell:er14505-bobbin, closed-circuit voltage "3.4 to 3.0V (temperature and '
+                  'load dependent)" (Ultralife UHE-ER14505-X): supply_v 3.4 and sag 1 - 3.0 / 3.4; the coil sees it '
+                  'less the switch drop of drv:solenoid-hc-lowside-predriver (cited VCE(sat)); 0.1 A ceiling kept '
+                  'as a knob beside the cell\'s pulse rating',
+        'pulse_max_ms': 'cited: the longest crystal-exact pulse of the drive, HC4060 Q12 (2^11 / 32768 s = 62.5 ms)',
+        'cell_ref / driver_ref': 'the rows the battery life and the drive gates read (motors.clock_power_data)'}),
+        sort_keys=True),
+    search_bounds_json=json.dumps(dict(json.loads(_L4['search_bounds_json']), pulse_on_ms={
+        'levels': [15.625, 62.5], 'unit': 'ms',
+        'basis': 'cited: the drive\'s crystal-exact pulses, HC4060 Q10 and Q12 (drv:solenoid-hc-lowside timing_json)'}),
+        sort_keys=True),
+    notes='The lever tick on the real cell and drive (arc cjg). Load and return are rough until sic-2.'))

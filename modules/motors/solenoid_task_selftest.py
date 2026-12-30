@@ -25,9 +25,24 @@ from motors.custom import campaign_solenoid as SOL1, campaign_solenoid_task as S
 
 print('== task rows ==')
 EST_KEYS = {'document', 'where', 'source', 'assumptions', 'why_estimate', 'replace_with', 'statement'}
-check('three tasks: the latch pilot, the clock minute tick and the 3.5 V small clock tick',
+check('five tasks: the latch pilot, the clock minute tick, the 3.5 V small clock tick, its 4:1 lever variant and the '
+      'lever on the cited cell + no-microcontroller drive',
       [t['name'] for t in SEED_SOLENOID_TASKS] ==
-      ['sol-task:latch-pilot', 'sol-task:clock-minute-tick', 'sol-task:clock-minute-tick-3v5'])
+      ['sol-task:latch-pilot', 'sol-task:clock-minute-tick', 'sol-task:clock-minute-tick-3v5',
+       'sol-task:clock-minute-tick-3v5-lever4', 'sol-task:clock-minute-tick-cell-lever4'])
+_cl4 = SEED_SOLENOID_TASKS[4]
+check('the cell lever task: supply corners are the cell\'s stated 3.0-3.4 V, it names the cell and the pre-driver '
+      'drive, its pulse levels are the crystal stages; the older tasks name no cell (unchanged behaviour)',
+      _cl4['supply_v'] == 3.4 and abs(_cl4['supply_v'] * (1 - _cl4['supply_sag_frac']) - 3.0) < 1e-6
+      and _cl4['cell_ref'] == 'cell:er14505-bobbin' and _cl4['driver_ref'] == 'drv:solenoid-hc-lowside-predriver'
+      and json.loads(_cl4['search_bounds_json'])['pulse_on_ms']['levels'] == [15.625, 62.5]
+      and all(t['cell_ref'] == '' for t in SEED_SOLENOID_TASKS[:4]))
+_lv, _c35 = SEED_SOLENOID_TASKS[3], SEED_SOLENOID_TASKS[2]
+check('the lever task: 1.5 mm plunger stroke, 4x the tick loads, a 0.005 N preload knob, each with its basis',
+      _lv['stroke_mm'] == 1.5 and abs(_lv['load_high_n'] - 4 * _c35['load_high_n']) < 1e-12
+      and abs(_lv['load_low_n'] - 4 * _c35['load_low_n']) < 1e-12
+      and json.loads(_lv['reference_design_json'])['preload_N'] == 0.005
+      and all(k in json.loads(_lv['basis_json']) for k in ('stroke_mm', 'load_low_n', 'load_high_n', 'preload_n')))
 ok_basis = True
 for t in SEED_SOLENOID_TASKS:
     b = json.loads(t['basis_json'])
@@ -61,7 +76,7 @@ _p35 = {p['name'].rsplit(':', 1)[1]: p for p in SEED_MOTOR_PARAMETERS
         if p['campaign_ref'] == 'exp:sol-task-clock-minute-tick-3v5-geometry'}
 check('a task with its own search_bounds_json searches coil length and wire gauge (3.5 V clock, step 2)',
       _p35['coil_len_mm']['kind'] == 'numerical-continuous' and _p35['wire_d_mm']['kind'] == 'numerical-discrete'
-      and json.loads(_p35['wire_d_mm']['values_json']) == [0.127, 0.1601, 0.2019, 0.2546]
+      and json.loads(_p35['wire_d_mm']['values_json']) == [0.0799, 0.1007, 0.127, 0.1601]
       and _p35['supply_v']['role'] == 'condition' and json.loads(_p35['supply_v']['values_json']) == [3.15, 3.5],
       sorted(_p35))
 _pl = [p['name'].rsplit(':', 1)[1] for p in sorted(SEED_MOTOR_PARAMETERS, key=lambda q: q['order'])

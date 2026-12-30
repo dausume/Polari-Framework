@@ -280,6 +280,9 @@ FEATURE_IMPORT_BLOCKS = (
             'SEED_CMC_PROCESS_DEFINITIONS', 'SEED_CMC_PROCESSING_STAGES',
             'SEED_CMC_PROPERTY_MEANINGS',
         )),
+        ('pspp.consolidation_seed', (
+            'SEED_CONSOLIDATION_PROCESS_DEFINITIONS',
+        )),
         ('pspp.exposure_scenarios_basis', (
             'ExposureScenario', 'SEED_EXPOSURE_SCENARIOS',
         )),
@@ -745,7 +748,7 @@ FEATURE_IMPORT_BLOCKS = (
     ('gears', (
         ('gears.gear_basis', (
             'GearDefinition', 'GearMeshDefinition', 'GearTrainDefinition',
-            'GearTypeDefinition', 'GearVerificationRun',
+            'GearTypeDefinition', 'GearVerificationRun', 'GearRatingBasis',
             'ShaftNodeDefinition',
         )),
         ('gears.gear_seed', (
@@ -1036,6 +1039,33 @@ FEATURE_IMPORT_BLOCKS = (
     ('model_regimes', (
         ('model_regimes.model_regimes_basis', ('PhysicsModelApplicability', 'MODEL_REGIMES_CLASSES')),
         ('model_regimes.model_regimes_seed', ('MODEL_REGIMES_SEED_PAIRS',)),
+    )),
+    # mech_gearbox / mech_encoders (arc mdg, Dustin 2026-12-27: gearbox and encoder work native in Polari, integrated with
+    # the gear modules): gearboxes checked and sized, the gear generator; position sensing checked and sized.
+    ('mech_gearbox', (
+        ('mech_gearbox.mech_gearbox_basis', (
+            'MechanicalGearboxDefinition', 'MechanicalGearboxSpace', 'MechanicalGearboxCandidate',
+            'MechanicalGearDrawing', 'MechanicalGearToothGenerator', 'MECH_GEARBOX_CLASSES',
+        )),
+        ('mech_gearbox.mech_gearbox_seed', ('MECH_GEARBOX_SEED_PAIRS',)),
+    )),
+    ('mech_encoders', (
+        ('mech_encoders.mech_encoders_basis', (
+            'MechanicalEncoderDefinition', 'MechanicalEncoderSpace', 'MechanicalEncoderCandidate',
+            'MechanicalEncoderGenerator',
+            'MECH_ENCODERS_CLASSES',
+        )),
+        ('mech_encoders.mech_encoders_seed', ('MECH_ENCODERS_SEED_PAIRS',)),
+    )),
+    # mech_pulleys (arc mpl, Dustin 2026-12-28): arm skeletons and pose samples, cord and pulley systems.
+    ('mech_pulleys', (
+        ('mech_pulleys.mech_pulleys_basis', (
+            'MechArmDefinition', 'MechArmSampling', 'MechArmSampleSet', 'MechPulleyRouting', 'MechPulleySystem',
+            'MechDriveBayLayout', 'MechDriveBay', 'MechArmVariationAxis', 'MechArmDriveArrangement',
+            'MechArmSupplyRule', 'MechArmTask', 'MechWireKind', 'MechWireFeed', 'MechWireStation',
+            'MECH_PULLEYS_CLASSES',
+        )),
+        ('mech_pulleys.mech_pulleys_seed', ('MECH_PULLEYS_SEED_PAIRS',)),
     )),
     # mech_screw (arc msr, Dustin 2026-12-10, D-msr-1): thread forms / sizes, screw shafts, nuts (plain, anti-backlash,
     # recirculating ball) with their expired-patent mechanisms; read-only screw-axis checks. Requires mech.

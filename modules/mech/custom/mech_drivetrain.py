@@ -65,6 +65,25 @@ def _lin_efficiency(drive_name, axis_out, manager=None):
     return eta, dict(info, basis=basis, source=src)
 
 
+def _gearbox_stage(manager, name, torque_nm, w_in):
+    """one MechanicalGearboxDefinition as a reducer stage: ratio, efficiency, margin, inertia, or {'error'}"""
+    try:
+        from mech_gearbox.custom import gearbox as GB
+    except ImportError:
+        return {'error': 'needs the mech_gearbox module'}
+    g = GB.row(manager, 'MechanicalGearboxDefinition', name)
+    if g is None:
+        return {'error': 'no MechanicalGearboxDefinition of that name'}
+    ans, why = GB.answer(manager, json.loads(g['stages_json']), torque_nm, w_in)
+    if why or ans['check']['status'] in ('refused',):
+        return {'error': why or ans['check'].get('why')}
+    c = ans['check']
+    if c['status'] != 'ok':
+        return {'error': 'its teeth cannot be checked (%s): no efficiency' % c.get('why')}
+    return dict(ratio=ans['ratio'], efficiency=c['efficiency'], margin=c['min_bending_margin'], why=c.get('why'),
+                inertia=ans['inertia_at_input_kg_m2'], gaps=ans['gaps'], torque_nm=torque_nm)
+
+
 def drivetrain_check(manager, drivetrain=''):
     """Join a catalogue motor to a gantry axis through optional mechanical reducers: carriage force / speed table,
     holding force, reflected mass, usable speed under the stated load, and what is not known."""
@@ -101,7 +120,7 @@ def drivetrain_check(manager, drivetrain=''):
     else:
         k = int(ax.get('motor_count') or 1)
     # mechanical reducer stages
-    stages, i, eta_r = [], 1.0, 1.0
+    stages, i, eta_r, j_reducers = [], 1.0, 1.0, 0.0
     for st in _j(tr, 'mech_stages_json', []):
         dk = _named(manager, 'MechDriveKind', st.get('drive_ref', ''))
         if dk is None:
@@ -111,6 +130,18 @@ def drivetrain_check(manager, drivetrain=''):
             errors.append('%s is not a mechanical speed reducer: only reducers go between the motor and the axis '
                           'drive' % dk.name)
             continue
+        rated = None
+        if st.get('gearbox_ref'):
+            # a real gearbox row (mech_gearbox): ratio from its teeth, efficiency and tooth margin from its check at
+            # the motor's highest curve torque, with the torque the earlier stages already multiplied
+            rated = _gearbox_stage(manager, st['gearbox_ref'], max(c[1] for c in curve) * i * eta_r,
+                                   max(c[0] for c in curve) * 2 * math.pi / i)
+            if rated.get('error'):
+                errors.append('%s: %s' % (st['gearbox_ref'], rated['error']))
+                continue
+            st = dict(st, ratio=rated['ratio'], efficiency=rated['efficiency'], basis='model',
+                      source='mech-gearbox-check on %s: tooth sliding loss only (an UPPER bound), bending margin %s at '
+                             '%.3g N m in' % (st['gearbox_ref'], rated['margin'], rated['torque_nm']))
         ratio, eff = float(st.get('ratio', 1)), float(st.get('efficiency', -1))
         if ratio <= 0 or not 0 < eff <= 1:
             errors.append('%s: ratio %s / efficiency %s not usable' % (dk.name, ratio, eff))
@@ -125,10 +156,23 @@ def drivetrain_check(manager, drivetrain=''):
         else:
             gaps.append('%s: no >= 1 week continuous endurance shown (%s)' % (
                 dk.name, endurance or 'no endurance test held'))
-        gaps.append('%s: no output torque rating held: the amplified torque below is NOT checked against what the '
-                    'reducer can carry' % dk.name)
-        gaps.append('%s: reducer inertia not held (left out of the reflected mass)' % dk.name)
-        stages.append(dict(st, mech_function=dk.mech_function, back_drivable=dk.back_drivable))
+        if rated is None:
+            gaps.append('%s: no output torque rating held: the amplified torque below is NOT checked against what the '
+                        'reducer can carry' % dk.name)
+            gaps.append('%s: reducer inertia not held (left out of the reflected mass)' % dk.name)
+        else:
+            if rated['margin'] is None:
+                gaps.append('%s: tooth bending margin unknown (%s)' % (st['gearbox_ref'], rated['why']))
+            elif rated['margin'] < 1.0:
+                errors.append('%s: tooth bending margin %.2f at the motor\'s highest curve torque: refused (long-term '
+                              'limits are hard)' % (st['gearbox_ref'], rated['margin']))
+            if rated['inertia'] is None:
+                gaps.append('%s: gearbox inertia not held (left out of the reflected mass)' % st['gearbox_ref'])
+            else:
+                j_reducers += rated['inertia'] / (i / ratio) ** 2
+            gaps += ['%s: not modelled: %s' % (st['gearbox_ref'], ', '.join(rated['gaps']))]
+        stages.append(dict(st, mech_function=dk.mech_function, back_drivable=dk.back_drivable,
+                           **({'bending_margin': rated['margin']} if rated else {})))
     # the axis's own mechanical drive
     eta_l, lin_info = _lin_efficiency(ax.get('mech_drive', ''), ax, manager)
     if eta_l is None:
@@ -136,7 +180,7 @@ def drivetrain_check(manager, drivetrain=''):
     # motor numbers
     steps_rev = 360.0 / float(motor.step_angle_deg) if float(getattr(motor, 'step_angle_deg', -1)) > 0 else None
     jr = float(getattr(motor, 'rotor_inertia_g_cm2', -1)) * 1e-7
-    m_refl = mech_eq('eq-mech-reflected-mass', manager, k=k, J=jr, i=i, s=s) if jr > 0 else None
+    m_refl = mech_eq('eq-mech-reflected-mass', manager, k=k, J=jr + j_reducers, i=i, s=s) if jr > 0 else None
     if m_refl is None:
         gaps.append('rotor inertia not stated: reflected mass left out')
     m = float(tr.moving_mass_kg)

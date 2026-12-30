@@ -105,6 +105,11 @@ SEED_MOTOR_KINDS = [
           'torque', 'electronic', 'inner-rotor',
           'Magnets and windings both in the stator; a plain toothed iron rotor switches the magnet flux between '
           'coils.', 'no design yet'),
+    _kind('doubly-salient-pm', 'Doubly-salient PM (DSPM)', 3, 'hybrid-pm-reluctance', 'radial', 'rotary-continuous',
+          'torque', 'electronic', 'inner-rotor',
+          'An SRM-like doubly-salient machine with magnets in the stator yoke: the salient rotor switches the magnet '
+          'flux linking each phase, so torque is i d(psi_pm)/d(theta) with a bipolar drive (US5304882).',
+          'dspm-6s4r-* (srx-2, model)'),
     _kind('polarised-latching-solenoid', 'Polarised (magnet-latching) solenoid', 1, 'hybrid-pm-reluctance', 'axial',
           'linear-stroke', 'force', 'alternating-pulse', 'plunger',
           'A plunger solenoid with a permanent magnet that holds the plunger at the end of stroke without current; '

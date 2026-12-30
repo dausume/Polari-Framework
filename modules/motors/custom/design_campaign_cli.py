@@ -40,12 +40,23 @@ def _fmt(v, n=4):
     return str(v)
 
 
+def _run_line(res):
+    rc = res.get('run_control')
+    if not rc:
+        return ''
+    return ('**Run: %s.** %d designs solved this pass, %d reused from the checkpoint, %d not run%s.\n'
+            % ('STOPPED - ' + rc['reason'] if rc['stopped'] else 'complete', rc['solved_new'],
+               rc['reused_from_checkpoint'], rc['not_run'],
+               ' (re-run the same command to continue from the checkpoint)' if rc['not_run'] else ''))
+
+
 def markdown(res):
     out = ['# %s' % res['campaign'], '',
            '**SIMULATED / DERIVED - nothing here is measured.** Adapter `%s`; corners: %s.' % (
                res['adapter'], res['corner_rule']), '',
            'Fixed: `%s`' % json.dumps(res['fixed'], sort_keys=True), '',
            'Counts: %s; rejections by gate: %s' % (res['summary']['counts'], res['summary']['rejection_gates']), '',
+           _run_line(res),
            '| key | design | status | worst-corner score | refined | min margin | corners passed | limits / reasons |',
            '|---|---|---|---|---|---|---|---|']
     for c in sorted(res['candidates'], key=lambda c: (-(c.get('refined_score') or c['score'] or -1),)):
@@ -67,6 +78,13 @@ def main(argv=None):
     ap.add_argument('--limit', type=int, default=None)
     ap.add_argument('--space-fill', type=int, default=0)
     ap.add_argument('--promote', type=int, default=2)
+    ap.add_argument('--batch', type=int, default=None, help='solve at most N new designs this pass, then return '
+                                                            '(the rest resume from the checkpoint next time)')
+    ap.add_argument('--time-limit', type=float, default=None, help='minutes: start no new design after this, '
+                                                                   'return what is solved')
+    ap.add_argument('--design-timeout', type=float, default=None, help='seconds: cap per design (recorded as '
+                                                                       'timed-out with the corners it finished)')
+    ap.add_argument('--fresh', action='store_true', help='ignore (and replace) the checkpoint file')
     ap.add_argument('--design', default=None, help='SRM design JSON for torque-speed / operating-envelope '
                                                      '(default: the first finalist of exp_srm-6-4-pilot.json in --out)')
     ap.add_argument('--ambient', type=float, default=40.0, help='operating-envelope ambient C')
@@ -159,15 +177,49 @@ def main(argv=None):
         open(os.path.join(a.out, stem + '.md'), 'w').write(md(out))
         print(md(out))
         return 0 if out.get('ok') else 1
-    from experiment_optimization.custom.design_space import run_campaign
+    from experiment_optimization.custom.design_space import run_campaign, RunControl, RunStopped
+    import signal
     t0 = time.time()
+    stem = a.campaign.replace(':', '_')
+    # checkpoint: one JSON line per solved design, written the moment it is solved (Dustin 2026-12-21)
+    ckpt = os.path.join(a.out, stem + '.ckpt.jsonl')
+    prev = {}
+    if os.path.exists(ckpt) and not a.fresh:
+        for line in open(ckpt):
+            try:
+                c = json.loads(line)
+                prev[c['input_version']] = c
+            except (ValueError, KeyError):
+                continue                               # a line cut short by a kill: that design is re-solved
+    elif a.fresh and os.path.exists(ckpt):
+        os.replace(ckpt, ckpt + '.old')
+    fh = open(ckpt, 'a')
+    n_done = [0]
+
+    def on_done(c):
+        fh.write(json.dumps(c, default=str) + '\n')
+        fh.flush()
+        n_done[0] += 1
+        print('[%5.0f s] %3d solved: %s %s score=%s %s' % (
+            time.time() - t0, n_done[0], c['key'], c['status'], c.get('score'),
+            '; '.join(r['why'] for r in c.get('rejection') or [])[:120]), flush=True)
+    ctl = RunControl(checkpoint=prev, on_done=on_done, batch=a.batch, design_s=a.design_timeout,
+                     deadline=(t0 + 60.0 * a.time_limit) if a.time_limit else None)
+
+    def on_term(_sig, _frm):                           # SIGTERM / Ctrl-C: stop, keep what is solved
+        ctl.stop_requested = True
+        if ctl.busy:                                   # interrupt the design being solved; otherwise the loop
+            raise RunStopped('stop requested')        # sees the flag before the next design
+    signal.signal(signal.SIGTERM, on_term)
+    signal.signal(signal.SIGINT, on_term)
+    print('checkpoint %s: %d designs already solved' % (ckpt, len(prev)), flush=True)
     res = run_campaign(manager(), a.campaign, write=True, space_fill_n=a.space_fill, promote_top=a.promote,
-                       refine=not a.no_refine, limit=a.limit)
+                       refine=not a.no_refine, limit=a.limit, control=ctl)
+    fh.close()
     if not res.get('ok'):
         print('refused:', res.get('error'))
         return 1
     res['wall_s'] = round(time.time() - t0, 1)
-    stem = a.campaign.replace(':', '_')
     json.dump(res, open(os.path.join(a.out, stem + '.json'), 'w'), indent=1, default=str)
     open(os.path.join(a.out, stem + '.md'), 'w').write(markdown(res))
     print(markdown(res))

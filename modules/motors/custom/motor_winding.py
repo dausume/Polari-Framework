@@ -69,6 +69,35 @@ ENAMEL_BUILD_MM = 0.025
 #: into COST through the mag-1 cited spools.
 RHO_CU_MASS = 8960.0
 
+
+def conductor_props(manager, ref):
+    """pms-4: a winding CONDUCTOR named by its MagneticMaterialOption row (live, else the seed): conductivity at 20 C,
+    temperature coefficient and density, each with its source. All three are needed (resistance, hot resistance,
+    mass): a row missing one is refused with the gap named, never filled with copper's value. -> (props, None) |
+    (None, why)"""
+    import json as _json
+    row = _named(manager, 'MagneticMaterialOption', ref) if manager is not None else None
+    if row is None:
+        from magnetics.magnet_seed import SEED_MATERIAL_OPTIONS
+        row = next((r for r in SEED_MATERIAL_OPTIONS if r['name'] == ref), None)
+    if row is None:
+        return None, 'no MagneticMaterialOption %r' % ref
+    pj = row.get('properties_json') if isinstance(row, dict) else getattr(row, 'properties_json', '')
+    props = _json.loads(pj) if isinstance(pj, str) and pj else (pj or {})
+
+    def v(k):
+        e = props.get(k)
+        return float(e['value']) if isinstance(e, dict) and e.get('value') is not None else None
+    out = dict(ref=ref, sigma_20c_s_m=v('sigma_s_m'), tcr_per_k=v('tcr_per_k'), density_kg_m3=v('density_kg_m3'),
+               basis={k: (props.get(k) or {}).get('note') or (props.get(k) or {}).get('provenance')
+                      for k in ('sigma_s_m', 'tcr_per_k', 'density_kg_m3')})
+    miss = [k for k, x in (('sigma_s_m', out['sigma_20c_s_m']), ('tcr_per_k', out['tcr_per_k']),
+                           ('density_kg_m3', out['density_kg_m3'])) if x is None]
+    if miss:
+        return None, '%s holds no %s: the winding resistance, its hot rise or its mass would be guessed' % (ref, miss)
+    return out, None
+
+
 #: Fill factor thresholds. Hand random-winding realistically
 #: reaches 0.5-0.6; machine orthocyclic winding reaches ~0.9;
 #: above 1.0 the copper does not fit the hole, full stop.

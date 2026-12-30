@@ -12,6 +12,8 @@ class MechAxisDriveTrain(treeObject):
       motor (a MotorCatalogEntry, its published pull-out curve)
         -> mech_stages_json: zero or more mechanical speed reducers, in order from the motor
            [{drive_ref: 'mech-drive:planetary', ratio: 16, efficiency: 0.78, basis: '...', source: '...'}]
+           or [{drive_ref: 'mech-drive:planetary', gearbox_ref: 'gbx-yh-jm1'}]: a MechanicalGearboxDefinition row
+           (module mech_gearbox), whose ratio, efficiency, tooth margin and inertia are then computed, not stated
         -> the gantry axis's own mechanical drive (belt / lead screw / ball screw), from the MechGantryDefinition
         -> the carriage: force (N = J per metre of travel) and speed (mm/s) at every curve point
 

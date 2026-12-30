@@ -1,0 +1,133 @@
+{
+ "schema": "polari-app/1",
+ "id": "mech_pulleys",
+ "package": "mech_pulleys",
+ "title": "Mechanical pulley systems",
+ "description": "Cord and pulley systems that carry a drive's motion to a joint further along an arm (arc mpl): the skeleton of an arm as a MechArmDefinition row, deterministic samplings of its poses through all its joint ranges with the torque weight puts on every joint (statics only; a simulation of the arm can stand in), and the cord paths solved against those samples. Reference arm: OpenArm 2.0 (Apache-2.0)",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "mechanical",
+   "pulley",
+   "cord",
+   "arm",
+   "pose samples"
+  ]
+ },
+ "requires": {
+  "modules": [],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/arm/MechArmDefinition",
+   "objects/arm/MechArmSampling",
+   "objects/arm/MechArmSampleSet",
+   "objects/pulley/MechPulleyRouting",
+   "objects/pulley/MechPulleySystem",
+   "objects/bay/MechDriveBayLayout",
+   "objects/bay/MechDriveBay",
+   "objects/variation/MechArmVariationAxis",
+   "objects/variation/MechArmDriveArrangement",
+   "objects/variation/MechArmSupplyRule",
+   "objects/variation/MechArmTask",
+   "objects/wire/MechWireKind",
+   "objects/wire/MechWireFeed",
+   "objects/wire/MechWireStation"
+  ],
+  "basis": [
+   "mech_pulleys_basis"
+  ],
+  "seed": [
+   "mech_pulleys_seed"
+  ],
+  "selftests": [
+   "mech_pulleys_selftest"
+  ],
+  "custom": [
+   "custom/arm_samples",
+   "custom/cord_path",
+   "custom/pulley_system",
+   "custom/drive_bay",
+   "custom/arm_arrangement",
+   "custom/arm_supply",
+   "custom/wire_feed",
+   "custom/arm_task"
+  ]
+ },
+ "classes": [
+  "MechArmDefinition",
+  "MechArmSampling",
+  "MechArmSampleSet",
+  "MechPulleyRouting",
+  "MechPulleySystem",
+  "MechDriveBayLayout",
+  "MechDriveBay",
+  "MechArmVariationAxis",
+  "MechArmDriveArrangement",
+  "MechArmSupplyRule",
+  "MechArmTask",
+  "MechWireKind",
+  "MechWireFeed",
+  "MechWireStation"
+ ],
+ "imports": [
+  [
+   "mech_pulleys.mech_pulleys_basis",
+   [
+    "MechArmDefinition",
+    "MechArmSampling",
+    "MechArmSampleSet",
+    "MechPulleyRouting",
+    "MechPulleySystem",
+    "MechDriveBayLayout",
+    "MechDriveBay",
+    "MechArmVariationAxis",
+    "MechArmDriveArrangement",
+    "MechArmSupplyRule",
+    "MechArmTask",
+    "MechWireKind",
+    "MechWireFeed",
+    "MechWireStation",
+    "MECH_PULLEYS_CLASSES"
+   ]
+  ],
+  [
+   "mech_pulleys.mech_pulleys_seed",
+   [
+    "MECH_PULLEYS_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "seedPairs": "mech_pulleys.mech_pulleys_seed:MECH_PULLEYS_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "mech_pulleys_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

@@ -11,6 +11,9 @@ from thermal_schematics.objects.thermal.ThermalNode import ThermalNode  # noqa: 
 from thermal_schematics.objects.thermal.ThermalElement import ThermalElement  # noqa: F401
 from thermal_schematics.objects.thermal.ThermalWindow import ThermalWindow  # noqa: F401
 from thermal_schematics.objects.thermal.ThermalRun import ThermalRun  # noqa: F401
+from thermal_schematics.objects.thermal.ThermalFinShape import ThermalFinShape  # noqa: F401
+from thermal_schematics.objects.thermal.ThermalFinArray import ThermalFinArray  # noqa: F401
+from thermal_schematics.objects.thermal.ThermalFinWrap import ThermalFinWrap  # noqa: F401
 
 THERMAL_SCHEMATICS_CLASSES = [ThermalElementKind, ThermalEnvironment, ThermalSchematic, ThermalNode, ThermalElement,
-                              ThermalWindow, ThermalRun]
+                              ThermalWindow, ThermalRun, ThermalFinShape, ThermalFinArray, ThermalFinWrap]

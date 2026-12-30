@@ -35,5 +35,6 @@ from gears.objects.gear.GearTypeDefinition import GearTypeDefinition  # noqa: F4
 from gears.objects.gear.GearDefinition import GearDefinition  # noqa: F401
 from gears.objects.gear.ShaftNodeDefinition import ShaftNodeDefinition  # noqa: F401
 from gears.objects.gear.GearMeshDefinition import GearMeshDefinition  # noqa: F401
+from gears.objects.gear.GearRatingBasis import GearRatingBasis  # noqa: F401
 from gears.objects.gear.GearTrainDefinition import GearTrainDefinition  # noqa: F401
 from gears.objects.gear.GearVerificationRun import GearVerificationRun  # noqa: F401

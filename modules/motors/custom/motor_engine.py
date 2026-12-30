@@ -1,0 +1,215 @@
+"""
+@module motors.custom.motor_engine
+
+Arc mdg (mdg-1, Dustin 2026-12-27: "independent engines for the 3"): the MOTOR engine of the mechanical drive generator.
+Whatever the family, a motor is asked the same way and answers in one shape (the fields of MechanicalMotorCandidate), so
+nothing downstream has to know which family it is looking at. It knows nothing of gears or encoders.
+
+  open_motor(manager, design, conditions, patch, detail, winding) -> (result, ask, None) | (None, None, why)
+    conditions  {thermal (a heat path, as a drive unit's thermal_json), cooling (a case name in it), bus_v}
+    patch       design params to change, as a MotorVariantAxis option patch
+    detail      card  = analytic, copper heat only, seconds
+                field = 2-D saturating field, steel loss counted, under a minute
+    winding     {} = the one the design states; {'copper_share', 'design_speed_rad_s'} = as many turns as the bus allows
+                there (field only)
+    ask(torque_nm, speed_rad_s) -> what that operating point takes: current, the speed the bus still reaches at that
+                torque, the torque heat allows there (either argument may be None)
+
+A family joins by a MechanicalMotorGenerator row (status built, model_ref). A design whose family has none, or one
+that is not joined yet, is refused by name, never approximated.
+
+@consumers motors.custom.drive_couplings, motors.drive_interconnect_seed (analysis motors-engine-motor)
+"""
+import importlib
+import json
+
+def generators(manager=None):
+    """the MechanicalMotorGenerator rows by topology: live rows over the seeds"""
+    from motors.drive_interconnect_seed import SEED_MOTOR_GENERATORS
+    out = {r['topology']: dict(r) for r in SEED_MOTOR_GENERATORS}
+    for r in ((getattr(manager, 'objectTables', {}) or {}).get('MechanicalMotorGenerator', {}) or {}).values() \
+            if manager is not None else ():
+        out[r.topology] = {k: getattr(r, k) for k in ('name', 'label', 'topology', 'motor_kind', 'model_ref',
+                                                      'own_model', 'status', 'basis', 'details_json',
+                                                      'stator_tooth_generators_json', 'parameters_json')}
+    return out
+
+#: every result carries exactly these; a value nobody can give is None and is named in gaps
+FIELDS = ('design', 'topology', 'model', 'detail', 'status', 'conditions', 'dims', 'masses', 'rotor_inertia_kg_m2',
+          'materials', 'winding', 'limits', 'curve', 'gaps', 'basis')
+POINT = ('speed_rad_s', 'continuous_torque_nm', 'limited_by', 'current_a_peak', 'heat_w', 'efficiency', 'peak_torque_nm')
+
+
+def unit_conditions(manager, unit, bus_v=None, cooling=''):
+    """(conditions, motor design, None) as a drive unit row gives them, or (None, None, why)"""
+    from motors.custom import spm_radial as S
+    U = S.named(manager, 'MechanicalDriveUnitDefinition', unit)
+    if U is None:
+        return None, None, 'no MechanicalDriveUnitDefinition %r' % unit
+    T = S._j(U.get('thermal_json'))
+    if not T:
+        return None, None, '%r holds no thermal_json' % unit
+    names = [c['name'] for c in T['cooling']]
+    cooling = cooling or next((c for c in names if 'fins' in c), names[0])      # fins are always fitted
+    return dict(thermal=T, cooling=cooling, bus_v=bus_v), U['motor_design_ref'], None
+
+
+def open_motor(manager, design, conditions, patch=None, detail='card', winding=None):
+    from motors.custom import spm_radial as S
+    row = S.named(manager, 'MotorDesignDefinition', design)
+    if row is None:
+        return None, None, 'no MotorDesignDefinition %r' % design
+    gens = generators(manager)
+    gen = gens.get(row.get('topology'))
+    built = sorted(t for t, g in gens.items() if g['status'] == 'built')
+    if gen is None:
+        return None, None, 'no motor model behind the engine yet for topology %r; have %s' % (row.get('topology'), built)
+    if gen['status'] != 'built':
+        return None, None, 'motor generator %s is %s: %s (own model: %s); have %s' % (
+            gen['name'], gen['status'], gen['basis'], gen['own_model'], built)
+    details = json.loads(gen.get('details_json') or '[]')         # the levels of detail a kind answers at: its row
+    if detail not in details:
+        return None, None, 'detail is %s for %s, not %r' % (' or '.join(details), gen['name'], detail)
+    if conditions['cooling'] not in [c['name'] for c in conditions['thermal']['cooling']]:
+        return None, None, 'no cooling case %r' % conditions['cooling']
+    mod, fn = gen['model_ref'].split(':')
+    res, ask, why = getattr(importlib.import_module(mod), fn)(manager, row, conditions, patch or {}, detail, winding or {})
+    if why:
+        return None, None, why
+    T = conditions['thermal']
+    # a model that uses its own heat path says so in conditions_own: those values are the ones that applied
+    res.update(design=design, topology=row['topology'], detail=detail, patch=patch or {}, conditions=dict(dict(
+        cooling=conditions['cooling'], bus_v=conditions['bus_v'], limit_c=T['limit_c'], ambient_c=T['ambient_c'],
+        case_d_mm=T['case_d_mm'], case_l_mm=T['case_l_mm']), **res.pop('conditions_own', {})))
+    bad = [f for f in FIELDS if f not in res] + ['curve.' + f for p in res['curve'] for f in POINT if f not in p]
+    if bad:
+        raise ValueError('%s leaves out %s' % (gen['model_ref'], sorted(set(bad))))
+    return res, ask, None
+
+
+def _fill(patch, n, gap):
+    """a position's patch with the count and the gap put in"""
+    if isinstance(patch, dict):
+        return {k: _fill(v, n, gap) for k, v in patch.items()}
+    return n if patch == '<n>' else gap if patch == '<gap>' else patch
+
+
+def open_gang(manager, design, conditions, count=1, cooling='', gap_mm=None, patch=None, detail='card', winding=None):
+    """several identical motors on one shaft, asked as ONE motor (Dustin 2026-12-28: ganging inside a drive unit, "as
+    compact as possible while accounting for cooling differences"). How the units sit is a MechanicalMotorGangCooling
+    row: the places a unit can have (all alike; or two ends and a middle) and what the motor's own model is told at
+    each. One motor run per place; a unit in a cooler place carries more. Torque, heat and mass add up over the
+    units; current is PER UNIT, each on its own driver. -> (result, ask, None) | (None, None, why)"""
+    from motors.custom import spm_radial as S
+    n = int(count or 1)
+    if n == 1:
+        return open_motor(manager, design, conditions, patch, detail, winding)
+    C = S.named(manager, 'MechanicalMotorGangCooling', cooling)
+    if C is None:
+        return None, None, 'no MechanicalMotorGangCooling %r for a gang of %d' % (cooling, n)
+    gap = C['gap_mm'] if gap_mm in (None, '') else float(gap_mm)
+    places, left = [], n
+    for P in S._j(C['positions_json']):
+        k = left if P['count'] in ('all', 'rest') else min(int(P['count']), left)
+        left -= k
+        if k:
+            places.append((P, k))
+    if any(P['patch'] for P, _k in places) and detail not in S._j(C['details_json']):
+        return None, None, 'gang cooling %s is answered at detail %s, not %r' % (
+            C['name'], ' or '.join(S._j(C['details_json'])), detail)
+    runs = []
+    for P, k in places:
+        r, a, why = open_motor(manager, design, conditions, dict(patch or {}, **_fill(P['patch'], n, gap)), detail,
+                               winding)
+        if why:
+            return None, None, '%s unit: %s' % (P['position'], why)
+        runs.append((P['position'], k, r, a))
+    res = json.loads(json.dumps(runs[0][2], default=float))
+    for i, p in enumerate(res['curve']):
+        each = [(pos, k, r['curve'][i]) for pos, k, r, _a in runs]
+        p['units'] = [dict(position=pos, count=k, continuous_torque_nm=c['continuous_torque_nm'],
+                           current_a_peak=c.get('current_a_peak'), hot_spot_c=c.get('hot_spot_c'),
+                           limited_by=c.get('limited_by'), gang=c.get('gang')) for pos, k, c in each]
+        for f in ('continuous_torque_nm', 'heat_w', 'peak_torque_nm'):
+            v = [c.get(f) for _pos, _k, c in each]
+            p[f] = None if any(x is None for x in v) else sum(k * x for (_pos, k, _c), x in zip(each, v))
+        cur = [c.get('current_a_peak') for _pos, _k, c in each if c.get('current_a_peak') is not None]
+        p['current_a_peak'] = max(cur) if cur else None
+        p['limited_by'] = '; '.join('%s: %s' % (pos, c.get('limited_by')) for pos, _k, c in each)
+    res['masses'] = {k: (n * v if isinstance(v, (int, float)) else v) for k, v in res['masses'].items()}
+    L = res['dims'].get('length_over_end_turns_mm')
+    res['dims'] = dict(res['dims'], unit_length_mm=L, gap_mm=gap,
+                       length_over_end_turns_mm=n * L + (n - 1) * gap if L is not None and gap is not None else None)
+    if res.get('rotor_inertia_kg_m2') is not None:
+        res['rotor_inertia_kg_m2'] *= n
+    top = max(res['curve'], key=lambda c: (c['continuous_torque_nm'] or 0.0) * c['speed_rad_s'])
+    res['limits'] = dict(res['limits'], rated_speed_rad_s=top['speed_rad_s'])
+    res['gang'] = dict(count=n, cooling=C['name'], gap_mm=gap, drivers=n, current='per unit, one driver each',
+                       positions=[dict(position=pos, count=k) for pos, k, _r, _a in runs], basis=C['basis'])
+    res['gaps'] = list(res['gaps']) + S._j(C['not_modelled_json'])
+    res['basis'] += '; GANG of %d, %s' % (n, C['label'])
+
+    def gang_ask(torque, w):
+        """the gang at one point: each place carries its share of the torque in proportion to what it can hold"""
+        caps = [(k, a(None, w)) for _pos, k, _r, a in runs]
+        total = None if any(c.get('heat_limited_torque_nm') is None for _k, c in caps) else sum(
+            k * c['heat_limited_torque_nm'] for k, c in caps)
+        out = None
+        for (k, c), (_pos, _k, _r, a) in zip(caps, runs):
+            share = None if torque is None else torque / n if not total else torque * c['heat_limited_torque_nm'] / total
+            one = a(share, w)
+            if out is None:
+                out = dict(one)
+                continue
+            for f in ('current_a_peak', 'speed_reachable_rad_s'):        # the worst place decides
+                pick = max if f == 'current_a_peak' else min
+                out[f] = None if one.get(f) is None or out.get(f) is None else pick(out[f], one[f])
+            out['driver_ok'] = None if one.get('driver_ok') is None or out.get('driver_ok') is None else (
+                one['driver_ok'] and out['driver_ok'])
+        out.update(torque_nm=torque, heat_limited_torque_nm=total)
+        return out
+    return res, gang_ask, None
+
+
+def write_candidate(manager, res, name, request=''):
+    """one MechanicalMotorCandidate row per name: written, or its values replaced"""
+    from motors.objects.drive_unit.MechanicalMotorCandidate import MechanicalMotorCandidate
+    vals = dict(design_ref=res['design'], request_ref=request, topology=res['topology'], model_ref=res['model'],
+                detail=res['detail'], status=res['status'], rotor_inertia_kg_m2=res['rotor_inertia_kg_m2'],
+                basis=res['basis'], is_prior=False, provenance_id='mdg-1',
+                **{k + '_json': json.dumps(res[k], default=float) for k in ('patch', 'conditions', 'dims', 'masses',
+                                                                           'materials', 'winding', 'limits', 'curve',
+                                                                           'gaps')})
+    row = next((r for r in manager.objectTables.get('MechanicalMotorCandidate', {}).values() if r.name == name), None)
+    if row is None:
+        MechanicalMotorCandidate(name=name, manager=manager, **vals)
+        return 'created'
+    for k, v in vals.items():
+        setattr(row, k, v)
+    return 'updated'
+
+
+def motor_analysis(manager=None, unit='', motor_design='', patch='', detail='', cooling='', bus_v='', torque_nm='',
+                   speed_rad_s='', copper_share='', design_speed_rad_s='', save_as='', **_):
+    """analysis motors-engine-motor"""
+    from motors.custom import spm_radial as S
+    cond, own, why = unit_conditions(manager, unit or 'mdu-yh-jm1', None, cooling)
+    if why:
+        return dict(ok=False, refusal=why)
+    design = motor_design or own
+    row = S.named(manager, 'MotorDesignDefinition', design)
+    cond['bus_v'] = float(bus_v) if bus_v else S._j((row or {}).get('drive_json')).get('bus_v')
+    if bool(copper_share) != bool(design_speed_rad_s):
+        return dict(ok=False, refusal='a free winding needs both copper_share and design_speed_rad_s')
+    wind = dict(copper_share=float(copper_share), design_speed_rad_s=float(design_speed_rad_s)) if copper_share else {}
+    res, ask, why = open_motor(manager, design, cond, S._j(patch) if patch else {}, detail or 'card', wind)
+    if why:
+        return dict(ok=False, refusal=why)
+    out = dict(ok=True, **res)
+    if torque_nm or speed_rad_s:
+        out['asked'] = ask(float(torque_nm) if torque_nm else None, float(speed_rad_s) if speed_rad_s else None)
+    if save_as:
+        if manager is None:
+            return dict(ok=False, refusal='nowhere to save %r: no manager' % save_as)
+        out['written'] = write_candidate(manager, res, save_as)
+    return out

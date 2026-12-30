@@ -602,6 +602,73 @@ check('prototype sheet: picks the finalist with the shortest plunger eddy time c
       and any('pole eddy' in x for x in _spec['cautions']) and 'nothing here is measured' in _spec['evidence'],
       _spec.get('cautions'))
 
+print('== Lavet clock stepper at 3.5 V on a printed spool (adapter lav-3, arc srf step 4 + cjg power) ==')
+from motors.custom import campaign_lavet as LAV  # noqa: E402
+from motors.custom import motor_designer as _MD  # noqa: E402
+from experiment_optimization.motor_campaign_seed import (SEED_MOTOR_CAMPAIGNS as _SMC,  # noqa: E402
+                                                         SEED_MOTOR_PARAMETERS as _SMP)
+_lc = next(c for c in _SMC if c['name'] == 'exp:lavet-clock-3v5')
+_lp = [q for q in _SMP if q['campaign_ref'] == _lc['name']]
+check('the Lavet campaign row names the lav-3 adapter; 8 design choices (3 x 3 x 3 x 2^5 = 864 = its cap) and 3 '
+      'condition axes, every one with a basis; the supply corners are the cell row\'s closed-circuit range',
+      _lc['adapter'] == 'motors.custom.campaign_lavet:ADAPTER' and _lc['max_candidates'] == 864
+      and json.loads(next(q for q in _lp if q['param'] == 'supply_v')['values_json']) == [3.0, 3.4]
+      and sum(q['role'] == 'design' for q in _lp) == 8 and sum(q['role'] == 'condition' for q in _lp) == 3
+      and all(q['bounds_basis'] for q in _lp))
+_lm0 = LAV._manager(LAV.base_params())
+_la = _MD._lavet_amplitudes(_lm0, LAV.base_params())[:2]
+_ln, _ldir, _ = LAV._steps(_la, 0.0)
+check('the M0 row through the adapter\'s stepper steps every pulse unloaded, as motor_designer.clock_sim does',
+      _ln == 4 and _ldir in (1, -1) and _MD.clock_sim(_lm0, '_campaign', pulses=4)['stepsTaken'] == 4)
+_ld = dict(wire_awg=42, coil_traverse_mm=12.0, coil_build_mm=1.0, gap_asym_mm=0.2, pulse_ms=30.0,
+           stator_material='opt-fired-ferrite-ceramic', rotor_material='opt-sintered-hexaferrite')
+_lgc = LAV.gates(dict(_ld, stator_material='opt-geopolymer-ferrite',
+                      rotor_material='opt-bonded-hexaferrite-geopolymer'), {})[0]
+check('the cast geopolymer stator and bonded rotor (the M0 castings) are refused by the part-life gate: mag-16 '
+      'fatigue over the 10-year duty, each part named with its safety factor',
+      any(x['gate'] == 'part life (fatigue)' and not x['ok'] and 'lavet-v2-stator' in x['why']
+          and 'lavet-v2-rotor-magnet' in x['why'] for x in _lgc), [x for x in _lgc if 'life' in x['gate']])
+_lg, _lder = LAV.gates(_ld, {})
+_lc1 = dict(supply_v=3.0, ambient_c=40.0, load_torque_nm=1e-6)
+_lr = LAV.screen(_ld, _lder, {}, _lc1, None)
+_tm = _lr['max_load_torque_nm']
+check('a printed-spool design steps at the high load; its largest stepping load is a true edge (0.9x steps every '
+      'pulse, 1.1x misses); the margin is that edge over the load',
+      all(x['ok'] for x in _lg) and _lr['steps_taken'] == 4 and _tm > 1e-6
+      and LAV._steps((_lr['detent_amp_j'], _lr['coil_amp_j']), 0.9 * _tm, _lr['step_direction'])[0] == 4
+      and LAV._steps((_lr['detent_amp_j'], _lr['coil_amp_j']), 1.1 * _tm, _lr['step_direction'])[0] < 4
+      and abs(_lr['margins']['load_torque'] - (_tm / 1e-6 - 1)) < 1e-3, (_tm, _lr.get('margins')))
+_lr15 = LAV.screen(dict(_ld, pulse_ms=15.0), _lder, {}, _lc1, None)
+check('energy per step scales with the pulse (the current settles in microseconds) and every result says the pulse '
+      'length is not validated by this quasi-static model',
+      1.95 < _lr['energy_per_step_j'] / _lr15['energy_per_step_j'] < 2.05
+      and any('pulse length not validated' in x for x in _lr['limits']))
+_ls = dict(_ld, wire_awg=44, coil_build_mm=3.0, stator_material='opt-electrical-steel')
+_lsr = LAV.screen(_ls, LAV.gates(_ls, {})[1], {}, dict(_lc1, load_torque_nm=5e-8), None)
+check('a design whose detent out-holds its coil is scored 0 with that reason, not a missing number',
+      _lsr['ok'] and _lsr['score'] == 0.0 and any('does not step even unloaded' in x for x in _lsr['limits']))
+_lgi = LAV.gates(dict(_ld, wire_awg=40), {'supply_i_max_a': 0.01})[0]
+check('the supply ceiling is a gate with its margin (AWG 40 at a 0.01 A ceiling is refused)',
+      any(x['gate'] == 'controller / supply' and not x['ok'] and x['margin'] < 0 for x in _lgi))
+
+check('the coil sees the cell voltage less the cited bridge drop, the score is per joule FROM THE CELL (base drive '
+      'included, so more than the coil\'s own energy), and the result carries a life on the cell, labelled an upper '
+      'bound',
+      abs(_lr['cell_v'] - 3.0) < 1e-12 and 0.4 < _lr['bridge_drop_v'] < 0.7
+      and abs(_lr['coil_v'] - (3.0 - _lr['bridge_drop_v'])) < 1e-12
+      and _lr['energy_per_step_from_cell_j'] > _lr['energy_per_step_j']
+      and _lr['life_years'].get('capacity_mah', 0) > 0
+      and any('upper bound' in x for x in _lr['limits']), (_lr.get('bridge_drop_v'), _lr.get('life_years')))
+_lgb = LAV.gates(dict(_ld, wire_awg=40, coil_traverse_mm=6.0, coil_build_mm=1.0), {})[0]
+check('a low-resistance coil is refused because its transistors would need more base current than a logic output '
+      'gives (the no-microcontroller drive), with the margin',
+      any(x['gate'].startswith('base drive') and not x['ok'] and x['margin'] < 0 for x in _lgb),
+      [x for x in _lgb if x['gate'].startswith('base')])
+_lgp = LAV.gates(dict(_ld, wire_awg=40, coil_traverse_mm=6.0, coil_build_mm=1.0,
+                      driver='drv:lavet-hc-hbridge-predriver'), {})[0]
+check('the same coil passes the base-drive gate on the pre-driver drive row (logic gives IC / 100)',
+      any(x['gate'].startswith('base drive') and x['ok'] for x in _lgp))
+
 # == end of sections ==
 n = len(_results)
 print('\n%d/%d checks passed' % (sum(_results), n))
