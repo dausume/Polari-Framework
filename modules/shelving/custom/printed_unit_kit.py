@@ -7,7 +7,7 @@ what one printed unit's kit holds, how each part STANDS in it so that the same j
 
   SOURCES                       where a part can be taken from
   contents(u, w)                -> [dict(part, count, print_mm (as it lies on the printer), stands_mm (as it stands in the kit), take: how it is held, mass_kg)]
-  plates(things, bed, gap_mm)   -> [[(name, x, y, size along x, along y)]]: what the printer makes, plate by plate, room left round each thing for finger tips
+  things(u, w, kits)            what the printer has to make, for printing_suite.custom.plate_plan, which packs it onto few plates; ALSO: which parts may stand on edge
   bins(u, w, tips_mm, room_mm, wall_mm)  -> [dict(name, kind, outer_mm, holds [(part, count)])]: one place a part, a finger's room beside each, each bin one print
 
 Counting and packing only: no bin is drawn, no print time is held. mm, kg; pure.
@@ -47,28 +47,21 @@ def contents(u, w):
     return out
 
 
-def plates(things, bed, gap_mm):
-    """things: [(name, (x, y, z))]. bed: (x, y, z) free on the printer. Rows of falling depth (next fit): a plain rule, not the fewest plates there could be. A thing may
-    turn a quarter. Refused if one does not fit the printer at all."""
-    (bx, by, bz), out, row = bed, [], None
-    laid = []
-    for name, (x, y, z) in things:
-        a, b = max(x, y), min(x, y)
-        ways = [(p, q) for p, q in ((a, b), (b, a)) if p <= bx + 1e-9 and q <= by + 1e-9]
-        if z > bz + 1e-9 or not ways:
-            raise ValueError('plates: %s (%.0f x %.0f x %.0f mm) does not fit the printer' % (name, x, y, z))
-        laid.append((name, *ways[0]))
-    laid.sort(key=lambda t: (-t[2], -t[1], t[0]))
-    for name, a, b in laid:
-        if row is not None and row['x'] + a <= bx + 1e-9:
-            pass
-        elif row is not None and row['y'] + row['deep'] + gap_mm + b <= by + 1e-9:
-            row = dict(x=0.0, y=row['y'] + row['deep'] + gap_mm, deep=b)
-        else:
-            out.append([])
-            row = dict(x=0.0, y=0.0, deep=b)
-        out[-1].append((name, row['x'], row['y'], a, b))
-        row['x'] += a + gap_mm
+#: how each part may lie on the printer besides the way it is drawn, and why that is allowed: only parts that carry no steady load that would then cross the layers
+ALSO = {'top': ('standing on edge', (0, 2, 1), 'nothing hangs on it for long; lifting the unit by it is a short pull; on so narrow a foot it also comes off the plate more easily (econ)'), 'back': ('standing on edge', (0, 2, 1), 'it carries nothing; thin and tall, so with a brim'),
+        'rear sole': ('standing on edge', (0, 2, 1), 'it is only pressed and carries its own weight')}
+
+
+def things(u, w, kits, with_='PLA'):
+    """Everything `kits` kits need, for printing_suite.custom.plate_plan: each thing with the ways it may lie."""
+    out = []
+    for k in range(kits):
+        for q in contents(u, w):
+            ways = [dict(way='as drawn', size_mm=q['print_mm'])]
+            if q['part'] in ALSO:
+                way, turn, _ = ALSO[q['part']]
+                ways.append(dict(way=way, size_mm=tuple(q['print_mm'][a] for a in turn)))
+            out += [dict(name='kit %d: %s %d' % (k + 1, q['part'], n + 1), ways=ways, with_=with_) for n in range(q['count'])]
     return out
 
 
@@ -100,7 +93,7 @@ def bins(u, w, tips_mm, room_mm, wall_mm):
                         outer_mm=(k * (d['stands_mm'][0] + 2.0) + (k + 1) * wall_mm, d['stands_mm'][1] + 2.0 + 2 * wall_mm, d['stands_mm'][2] - 25.0 + wall_mm)))
         left -= k
     out.append(dict(name='tops', kind='foot', outer_mm=(90.0, 90.0, 20.0), holds=[('top', c['top']['count'])]))
-    for p, (px, py) in (('screw', (18.0, 18.0)), ('nut', (18.0, 20.0))):
+    for p, (px, py) in (('screw', (18.0, 22.0)), ('nut', (18.0, 20.0))):      # econ's trays: the tips close across, the second way
         cols = int((rx - 2 * wall_mm + 1e-9) // px)
         rows, left = int((ry - 2 * wall_mm + 1e-9) // py), c[p]['count']
         while left > 0:

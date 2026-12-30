@@ -1,4 +1,5 @@
 """Selftest of shelving.custom.printed_unit_kit.  From modules/: PYTHONPATH=.:.. python3 -m shelving.printed_unit_kit_selftest"""
+import importlib
 import sys
 
 from shelving.custom import printed_unit as P
@@ -27,20 +28,29 @@ plan = B.steps(u, w)
 check('THE KIT HOLDS WHAT THE PLAN TAKES, no more and no less: %s' % ', '.join('%d %s' % (q['count'], q['part']) for q in c), K.missing(plan, u, w) == {} and sum(q['count'] for q in c) == 63
       and K.missing([q for q in plan if q['kind'] != 'nut'], u, w) == {'nut': (0, 24)} and K.missing(B.steps(P.unit(**P.FRAMED), P.FRAMED_SCREW), P.unit(**P.FRAMED), P.FRAMED_SCREW) == {})
 GAP, CORE, VORON = 10.0, (246, 216, 270), (116, 116, 115)          # a finger tip 6 thick and 2 of air a side; the printers less their margins (printed_unit_tools_selftest)
-things = [('%s %d' % (q['part'], k + 1), q['print_mm']) for q in c for k in range(q['count'])]
-pl, vo = K.plates(things, CORE, GAP), K.plates(things, VORON, GAP)
+PP = importlib.import_module('printing_suite.custom.plate_plan')
 
 
-def sound(sheets, bed):
-    names = [t[0] for s in sheets for t in s]
-    apart = all(a[1] + a[3] + GAP <= b[1] + 1e-6 or b[1] + b[3] + GAP <= a[1] + 1e-6 or a[2] + a[4] + GAP <= b[2] + 1e-6 or b[2] + b[4] + GAP <= a[2] + 1e-6
+def sound(sheets, want, bed):
+    apart = all(a['x'] + a['size'][0] + GAP <= b['x'] + 1e-6 or b['x'] + b['size'][0] + GAP <= a['x'] + 1e-6 or a['y'] + a['size'][1] + GAP <= b['y'] + 1e-6 or b['y'] + b['size'][1] + GAP <= a['y'] + 1e-6
                 for s in sheets for i, a in enumerate(s) for b in s[i + 1:])
-    return sorted(names) == sorted(n for n, _ in things) and apart and all(t[1] + t[3] <= bed[0] + 1e-6 and t[2] + t[4] <= bed[1] + 1e-6 for s in sheets for t in s)
+    return sorted(o['name'] for s in sheets for o in s) == sorted(t['name'] for t in want) and apart and all(o['x'] + o['size'][0] <= bed[0] + 1e-6 and o['y'] + o['size'][1] <= bed[1] + 1e-6 and o['size'][2] <= bed[2] for s in sheets for o in s)
 
 
-check('ALL OF IT IN %d PLATES on the Prusa CORE One, %d on the Voron 0.2, %g mm left between any two things for a robot\'s finger tips; a plain packing rule, fewer may be possible' % (len(pl), len(vo), GAP),
-      sound(pl, CORE) and sound(vo, VORON) and len(pl) < len(vo), (len(pl), len(vo)))
-check('a thing too large for the printer is refused', 'does not fit' in bad(lambda: K.plates([('x', (300, 10, 10))], CORE, GAP)))
+flat = [dict(t, ways=t['ways'][:1]) for t in K.things(u, w, 1)]
+table = {}
+for printer, bed in (('Voron 0.2', VORON), ('CORE One', CORE)):
+    table[printer] = [PP.plan(flat, bed, GAP, 60, 1), PP.plan(K.things(u, w, 1), bed, GAP, 60, 1), PP.plan(K.things(u, w, 3), bed, GAP, 20, 1)]
+    a, b, c3 = (len(p) for p in table[printer])
+    print('  %-10s one kit, all as drawn: %d plates; tops, backs and rear soles allowed on edge: %d (no plan below %d); three kits together: %d, %.1f a kit' % (printer, a, b, PP.least(K.things(u, w, 1), bed, GAP), c3, c3 / 3.0))
+check('PACKED BY ITSELF onto few prints, %g mm between things for a robot\'s finger tips; standing three kinds of part on edge saves plates, printing for several kits at once saves more' % GAP,
+      all(sound(p, t, b) for (n, b) in (('Voron 0.2', VORON), ('CORE One', CORE)) for p, t in zip(table[n], (flat, K.things(u, w, 1), K.things(u, w, 3))))
+      and all(len(t[1]) < len(t[0]) and len(t[2]) <= 3 * len(t[1]) and len(t[1]) >= PP.least(K.things(u, w, 1), b, GAP) for t, b in ((table['Voron 0.2'], VORON), (table['CORE One'], CORE))), {k: [len(p) for p in v] for k, v in table.items()})
+ways = {o['name'].split(': ')[1].rsplit(' ', 1)[0]: o['way'] for s in table['Voron 0.2'][1] for o in s}
+check('NO PART THAT CARRIES THE LOAD IS TURNED: sides, middle, front soles, drawers and screws lie as the strength figures ask', all(ways[p] == 'as drawn' for p in ('side', 'middle', 'front sole', 'drawer', 'screw', 'nut')), ways)
+two = PP.plan([dict(name='a', ways=[dict(way='x', size_mm=(20, 20, 5))], with_='red'), dict(name='b', ways=[dict(way='x', size_mm=(20, 20, 5))], with_='white')], VORON, GAP, 3, 1)
+check('two filaments do not share a plate; a thing too large is refused; without print hours none are made up', len(two) == 2 and 'does not fit' in bad(lambda: PP.plan([dict(name='x', ways=[dict(way='x', size_mm=(300, 10, 10))])], CORE, GAP, 1, 1))
+      and PP.worth(two, 1800, {})['print_h'] is None and PP.worth(two, 1800, {'a': 1.0, 'b': 2.0}) == dict(plates=2, changes_h=1.0, print_h=3.0, most_lost_h=2.0))
 for title, unit_, screw_ in (('two by two', u, w), ('framed six-drawer', P.unit(**P.FRAMED), P.FRAMED_SCREW)):
     b, want = K.bins(unit_, screw_, 10.0, VORON, 2.4), {q['part']: q['count'] for q in K.contents(unit_, screw_)}
     held = {}

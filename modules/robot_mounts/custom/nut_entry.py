@@ -12,6 +12,7 @@ The slot's crush rib is not here (its push, 6 to 19 N, comes on top), nor the fi
 import math
 
 NUT = (10.0, 7.5, 10.0)                        # along the panel, across, the way it goes in
+# The mouth must be SHALLOWER than LET_GO, so that the nut's end stands in the straight part before the tips open: with a mouth 6 deep it tipped over on the flank (run 2026-12-30).
 LET_GO = 4.5                                   # the tips hold the nut's upper 5.5 mm and end on the guide's top: so deep its end can be brought
 HOLD = (2000.0, 5.0)                           # N/m sideways, N m/rad against leaning, of the arm that holds it: a choice, no arm of ours is measured
 CHUTE = dict(wide=(10.3, 7.8), straight=11.0, mouth=3.0, slot=10.3)      # the straight part, a 45 degree mouth over it, the slot in the panel under it
