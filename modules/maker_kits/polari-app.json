@@ -41,6 +41,7 @@
    "objects/kit/MakerKitContainerPart",
    "objects/kit/KitHandler",
    "objects/kit/KitGripOption",
+   "objects/kit/KitSharedFeature",
    "objects/kit/_shared"
   ],
   "basis": [
@@ -51,12 +52,14 @@
   ],
   "selftests": [
    "handles_selftest",
-   "maker_kits_selftest"
+   "maker_kits_selftest",
+   "shared_features_selftest"
   ],
   "custom": [
    "custom/kit_derive",
    "custom/handles",
-   "custom/kit_handlers"
+   "custom/kit_handlers",
+   "custom/shared_features"
   ],
   "page": [
    "maker_kits_page"
@@ -67,7 +70,8 @@
   "MakerKitLine",
   "MakerKitContainerPart",
   "KitHandler",
-  "KitGripOption"
+  "KitGripOption",
+  "KitSharedFeature"
  ],
  "imports": [
   [
