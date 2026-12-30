@@ -80,6 +80,9 @@ SEED_RULES = [dict(
     parameters_json=json.dumps({
         'plastic': _knob('', 'MechPrintedPlastic (blank = the lowest of every figure held)', 'the safe side'),
         'way': _knob('lying', 'lying | standing', 'a lying M12 stood 3100 N where a standing one broke at 710: ' + ERALIEV),
+        'pin_gap_mm': _knob(0.2, 'a printed pin is made this much thinner than its hole, on the diameter', 'KNOB: slides in by hand; the first print will say'),
+        'pin_gap_cut_mm': _knob(0.05, 'the same for a turned pin', 'KNOB'),
+        'pin_tip_of_size': _knob(0.3, 'how much a pin tapers at its point / its size', 'KNOB: as the pegs of jgn-pin-inserter'),
         'gap_mm': _knob(0.3, 'gap between screw and nut on the diameter', 'KNOB: pins of eight brands went freely into holes 0.1 to '
                         '0.3 mm wider (' + BRANDS.replace('table 2', 'fit test') + '); no test of printed M6 or M8 threads was found'),
         'walls': _knob(99, 'lines round the infill (99 = solid)', 'KNOB: a screw this small should be solid'),

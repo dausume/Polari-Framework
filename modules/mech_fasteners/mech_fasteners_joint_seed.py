@@ -48,4 +48,13 @@ ANALYSES = [('mech-joint-fasteners', 'joint_choice:joint_fasteners', {
     'MechMaterialGrain (blank = the screw\'s own)', 'threads': 'JSON list of MechThreadKind (blank = all)', 'sizes': 'JSON list (blank = 6 to 16)',
     'detail': 'yes: every size and thread tried', 'rule': 'MechPrintedScrewRule (margins, room)'},
     'For one joint: which size, thread and height of nut each material needs, what gives way first, and what is not known. Screw core, both '
-    'threads and the seat under the head, each against its material\'s strength in that direction.')]
+    'threads and the seat under the head, each against its material\'s strength in that direction.'),
+    ('mech-stud', 'stud_pin:stud', {'d_mm': 'thread size', 'length_mm': 'whole length', 'thread_low_mm': 'threaded from one end (blank = twice the size, at most half)', 'thread_high_mm': 'and from the '
+     'other', 'pitch_mm': 'blank = coarse', 'bed_flat': 'yes | no (blank = the rule, for printed ones)', 'grain': 'MechMaterialGrain (blank = printed PLA)', 'load_n': 'load it must carry (optional)',
+     'load_angle_deg': '0 along it, 90 sideways', 'years': 'how long', 'file': 'yes: the solid', 'form': 'glb | stl', 'detail': 'of the generator', 'rule': 'MechPrintedScrewRule'},
+     'A stud, threaded from both ends, for two nuts and no head: drawn, weighed and, for a load, judged in any material held.'),
+    ('mech-pin', 'stud_pin:pin', {'d_mm': 'the hole it goes in', 'length_mm': 'its length under the head', 'head_d_mm': 'a head to stop it (blank = none)', 'head_h_mm': 'its height', 'fit_gap_mm': 'thinner than '
+     'its hole by (blank = the rule)', 'bed_flat': 'yes | no', 'grain': 'MechMaterialGrain (blank = printed PLA)', 'load_n': 'sideways load (optional)', 'years': 'how long', 'file': 'yes: the solid',
+     'form': 'glb | stl', 'detail': 'of the generator', 'rule': 'MechPrintedScrewRule'}, 'A plain pin with pointed ends that takes the sideways load off the screws: drawn, weighed and judged in any material held.'),
+    ('mech-holder', 'holder_solid:holder', {'holder': 'MechBitHolder', 'shank': 'MechBitShank it is drawn for (blank = the first that goes in)'}, 'The device that holds a bit, drawn as solids for the CAD worker after its row: '
+     'sockets, ball lock, collet with its nut and seat, set-screw holder, keyed hub.')]

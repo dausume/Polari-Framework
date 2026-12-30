@@ -68,6 +68,7 @@
    "custom/bit_solid",
    "custom/fasteners",
    "custom/hard_materials",
+   "custom/holder_solid",
    "custom/holding",
    "custom/joint_choice",
    "custom/layer_angle",
@@ -78,7 +79,8 @@
    "custom/ring_solid",
    "custom/screw_clock",
    "custom/screw_solid",
-   "custom/screw_suggest"
+   "custom/screw_suggest",
+   "custom/stud_pin"
   ]
  },
  "classes": [

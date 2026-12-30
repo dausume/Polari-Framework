@@ -453,7 +453,7 @@ def _call(ref_):
 check('every analysis (%d) resolves and takes the inputs it lists' % len(S.SEED_ANALYSES), all(
     set(json.loads(a_['params_json'])) <= set(inspect.signature(_call(a_['callable_ref'])).parameters)
     | (set(F._SAY) | {'material_ref', 'material_condition'} if a_['name'] == 'mech-bit-holder-check' else set())
-    for a_ in S.SEED_ANALYSES) and len(S.SEED_ANALYSES) == len(S.SEED_SOLUTIONS) == 16)
+    for a_ in S.SEED_ANALYSES) and len(S.SEED_ANALYSES) == len(S.SEED_SOLUTIONS) == 19)
 pr_ = PL.print_strategies(M)
 ps_ = pr_['strategies']
 check('strategies: the ones to use come first, every one with its source; what a patent may stand on is never offered, only named',
@@ -510,5 +510,66 @@ check('lifted by its top, a wooden nut needs to be higher than a printed one: it
 check('too much for every size: says so with the best it found; refused without a load, or for a name not held', not jc_(
     load_n=5000, load_angle_deg=0, years=10, screws=['mgr-pla-printed'])['answers'][0]['enough'] and not jc_()['ok'] and not jc_(case='x')['ok']
     and not jc_(load_n=5, load_angle_deg=0, years=0, screws=['x'])['ok'])
+from mech_fasteners.custom import holder_solid as HD, stud_pin as SD
+sd_ = SD.stud(M, d_mm=8, length_mm=60, file='yes', bed_flat='no')
+rt8_ = PS.thread_dims(8.0, 1.25, 0.3)
+check('a stud M8 x 60: closed, 60 long, two threads of 16 with 28 plain between; lighter than its cylinder, heavier than its core', sd_['ok'] and near(sd_['box_mm'][1][2] - sd_['box_mm'][0][2], 60, 1e-6) and near(
+    sd_['plain_mm'], 28) and math.pi / 4 * rt8_['root'] ** 2 * 60 < sd_['volume_mm3'] < math.pi / 4 * rt8_['d'] ** 2 * 60, sd_)
+check('threaded all along when short; with a bed flat it lies on its side', near(SD.stud(M, d_mm=8, length_mm=25)['plain_mm'], 0) and near(SD.stud(M, d_mm=8, length_mm=25)['box_mm'][1][0], SD.stud(M, d_mm=8, length_mm=25)['bed_flat_from_axis_mm'], 1e-6))
+cs_ = SD.stud(M, d_mm=6, length_mm=60, load_n=13, years=10)['carries']
+check('it carries what a screw of its size and grain carries', near(cs_['used'], sg_(grain='mgr-pla-printed', load_n=13, load_angle_deg=0, years=10, sizes=[6])['used'], 1e-9) and cs_['ok'], cs_)
+pn6_ = SD.pin(M, d_mm=6, length_mm=14, bed_flat='no')
+tp_ = 0.9
+r6_ = 2.9
+v6_ = math.pi * r6_ ** 2 * (14 - 2 * 1.5 * tp_) + 2 * math.pi * 1.5 * tp_ / 3 * (r6_ ** 2 + r6_ * (r6_ - tp_) + (r6_ - tp_) ** 2)
+check('a 6 x 14 pin is made 5.8 thick with two points: %.1f mm3' % v6_, near(pn6_['made_mm'], 5.8) and abs(pn6_['volume_mm3'] / v6_ - 1) < 0.005, pn6_['volume_mm3'])
+check('a birch pin fits closer and weighs by birch; a headed one is stopped', near(SD.pin(M, d_mm=6, length_mm=14, grain='mgr-yellow-birch')['made_mm'], 5.95) and near(SD.pin(M, d_mm=6, length_mm=14, head_d_mm=10)['box_mm'][0][2], -2.4))
+check('refused: no size, threads longer than the stud, a pin all point, a head thinner than its pin, an unknown material', not any(r_['ok'] for r_ in (SD.stud(M), SD.stud(M, d_mm=8, length_mm=20, thread_low_mm=15, thread_high_mm=15),
+    SD.pin(M, d_mm=6, length_mm=3), SD.pin(M, d_mm=6, length_mm=14, head_d_mm=5), SD.pin(M, d_mm=6, length_mm=14, grain='x'))))
+hd_ = {h_['name']: HD.holder(M, holder=h_['name']) for h_ in S.SEED_HOLDERS}
+check('every holder held is drawn but the bought chuck, which is refused with its reason', [n_ for n_, r_ in hd_.items() if not r_['ok']] == ['mbh-keyed-chuck-13'] and 'bought' in hd_['mbh-keyed-chuck-13']['refusal'], [
+    (n_, r_.get('refusal')) for n_, r_ in hd_.items() if not r_['ok']])
+bl_ = hd_['mbh-ball-lock-hex-6.35']['dims']
+check('the ball lock\'s ball reaches into the groove but not to its floor, and clears the shank when the sleeve is back', bl_['groove_floor_mm'] <= bl_['ball_reaches_mm'] < 6.35 / 2, bl_)
+try:
+    from mech.custom.assembly_geometry import Worker, freecad_available
+    can_, why_ = freecad_available()
+except ImportError as e_:
+    can_, why_ = False, str(e_)
+if not can_:
+    print('SKIP holder solids: %s' % why_)
+else:
+    import tempfile
+    w_ = Worker()
+    try:
+        sp_ = {'%s--%s' % (n_, k_): v_['spec'] for n_, r_ in hd_.items() if r_['ok'] for k_, v_ in r_['parts'].items()}
+        for n_, r_ in hd_.items():
+            if r_['ok']:
+                q_ = r_['shank']
+                sp_['shank-' + n_] = HD._poly(q_['size_mm'], 6 if q_['shape'] == 'hex' else 4, -r_['depth_mm'], 10.0) if q_['shape'] != 'round' else HD._cyl(q_['size_mm'] / 2.0, -r_['depth_mm'], 10.0)
+        with tempfile.TemporaryDirectory() as t_:
+            bd_ = w_('build', specs=sp_, cache_dir=t_)
+        bad_ = [n_ for n_, v_ in bd_.items() if not v_.get('valid') or v_.get('solids') != 1]
+        check('all %d pieces of the holders are one valid solid each' % len(sp_), not bad_, [(n_, bd_[n_].get('error')) for n_ in bad_])
+        I_ = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+        U_ = [[1, 0, 0], [0, -1, 0], [0, 0, -1]]
+        w_('place', bodies={k_: dict(key=k_, pos=[0, 0, 0], rot=U_ if k_.startswith('shank-mbh-collet') else I_) for k_ in sp_})
+        hits_ = []
+        for n_, r_ in hd_.items():
+            if r_['ok']:
+                for k_ in r_['parts']:
+                    if k_ in ('key', 'sleeve', 'nut'):
+                        continue
+                    v_ = w_('pairs', pairs=[['shank-' + n_, '%s--%s' % (n_, k_)]])[0]['common_mm3']
+                    if v_ > 0.01:
+                        hits_.append((n_, k_, v_))
+                for a_, b_ in (('collet', 'nut'), ('collet', 'body'), ('nut', 'body'), ('body', 'sleeve')):
+                    if a_ in r_['parts'] and b_ in r_['parts']:
+                        v_ = w_('pairs', pairs=[['%s--%s' % (n_, a_), '%s--%s' % (n_, b_)]])[0]['common_mm3']
+                        if v_ > (1e9 if (a_, b_) == ('nut', 'body') else 0.05):
+                            hits_.append((n_, a_, b_, v_))
+        check('each shank goes into its holder to full depth, and the pieces do not cut into each other (a nut and its thread aside)', not hits_, hits_)
+    finally:
+        w_.close()
 print('%d/%d checks passed' % (_n - _bad, _n))
 sys.exit(1 if _bad else 0)
