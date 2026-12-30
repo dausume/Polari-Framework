@@ -64,6 +64,12 @@ VOCAB = {
     'shearStrength': ('strength', 'Pa', True, {'shear_strength_mpa': 1e6}, 'Ultimate shear stress'),
     'elongationAtBreak': ('strength', '%', True, {'elongation_pct': 1, 'tensile_expansion_pct': 1}, 'Strain at break'),
     'enduranceLimitRatio': ('strength', '-', False, {'endurance_limit_ratio': 1}, 'Fatigue limit / UTS'),
+    # hard bodies pressed together (arc mfn, 2026-12-30): peak pressures of a round Hertz contact, 1.5 x the mean
+    'dentFreePressure': ('strength', 'Pa', False, {'dent_free_mpa': 1e6},
+                         'Highest peak contact pressure at which no permanent dent was measured'),
+    'dentLimitPressure': ('strength', 'Pa', False, {'dent_limit_mpa': 1e6},
+                          'Peak contact pressure that leaves the dent bearings allow (0.00005 x the ball diameter)'),
+    'caseDepth': ('strength', 'm', False, {'case_depth_mm': 1e-3}, 'Depth of a hardened skin (the condition says how made)'),
     'fatigueClass': ('strength', 'text', False, {'fatigue_class': 1}, 'Fatigue behaviour category'),
     # a detail category's fatigue resistance (the section condition names the category, e.g. 'aashto-detail-A'):
     # constant-amplitude threshold (stress RANGE; below it, infinite life) and the S-N constant A in N = A / S^3
@@ -84,6 +90,8 @@ VOCAB = {
     'frictionKineticSelf': ('tribology', '-', False, {'mu_kinetic_self': 1}, 'Kinetic (sliding) friction coefficient of '
                             'the material on itself (self-interaction, kind friction)'),
     'hardnessHV': ('tribology', 'HV', False, {'hardness_hv': 1}, 'Vickers hardness'),
+    'hardnessHRC': ('tribology', 'HRC', False, {'hardness_hrc': 1}, 'Rockwell C hardness'),
+    'hardnessHB': ('tribology', 'HB', False, {'hardness_hb': 1}, 'Brinell hardness'),
     'hardnessShoreA': ('tribology', 'Shore A', False, {'hardness_shore_a': 1}, 'Shore A'),
     'hardnessShoreD': ('tribology', 'Shore D', False, {'hardness_shore_d': 1}, 'Shore D'),
     'hardnessRockwellR': ('tribology', 'HRR', False, {'hardness_rockwell_r': 1}, 'Rockwell R'),

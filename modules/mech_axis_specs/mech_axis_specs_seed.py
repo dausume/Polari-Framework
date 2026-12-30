@@ -398,12 +398,26 @@ _A = [
       "acceleration_g": "how many g the carried masses are taken at: 1 standing still, more for a move",
       "directions": "steps over the half circle the load direction is swept in, e.g. 12",
       "groove_pin_d_mm": "each groove is two round pins of this diameter (blank: flat flanks)",
-      "ball_material": "MechMaterialOption of the balls", "groove_material": "MechMaterialOption of the grooves",
+      "ball_material": "material of the balls (an option row or a core material)",
+      "ball_condition": "the condition they are in, e.g. quenched-tempered-175C; blank = as the material row states",
+      "groove_material": "material of the grooves or pins", "groove_condition": "the condition they are in",
       "yield_onset_factor": "peak contact pressure at first yield over yield strength: 1.60 for a point contact "
                             "(Johnson, Contact Mechanics, 1985; as eq-mech-hertz-point-capacity)"},
      'A three-ball, three-groove tool seat under what it carries, in every direction the arm may hold it: the six '
      'contact forces, the least preload that keeps every contact shut (what the lock must give), and the contact '
-     'pressure at the heaviest contact against first yield. Frictionless; what is not stated stays unknown.'),
+     'pressure at the heaviest contact, each body against its own limit: the highest pressure at which no dent was '
+     'measured where its material states one, else first yield. Frictionless; what is not stated stays unknown.'),
+    ('mas-coupling-seat-materials', 'coupling_seat:seat_materials',
+     {"pairs": "JSON [[ball material, its condition, pin material, its condition], ...]; blank = every hard body of "
+               "mech_fasteners with itself",
+      "ball_d_mm": "ball diameters, a list", "groove_pin_d_mm": "pin diameters, a list",
+      "least_margin": "margin wanted at the contact (default 1: no dent)",
+      "ball_circle_mm": "as mas-coupling-seat", "groove_half_angle_deg": "as mas-coupling-seat",
+      "preload_n": "as mas-coupling-seat", "carried_json": "as mas-coupling-seat",
+      "extra_loads_json": "as mas-coupling-seat", "acceleration_g": "as mas-coupling-seat",
+      "directions": "as mas-coupling-seat", "yield_onset_factor": "as mas-coupling-seat"},
+     'One tool seat in several materials and ball and pin sizes: the contact pressure and the margin of each, and which '
+     'keep the margin wanted. A body with no stated limit is unknown, not passed.'),
     ('mas-coupling-ramp-lock', 'coupling_seat:coupling_ramp_lock',
      {"lock_torque_nm": "torque the lock's actuator turns the wedge plate with",
       "ramp_radius_mm": "radius the pin meets the ramp at", "ramp_angle_deg": "the ramp's helix angle",

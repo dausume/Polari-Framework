@@ -491,13 +491,13 @@ src = ''.join(open(os.path.join(dp, f)).read() for dp, _d, fs in os.walk(here) f
 check('no machine paths in the module source', not re.search(r'/home/|/tmp/', src))
 check('every formula is an equation row (no inline physics: the analyses call eq())',
       len(S.SEED_AXIS_EQUATION_ROWS) >= 14 and 'm * (' not in open(os.path.join(here, 'custom', 'axis_derive.py')).read())
-check('thirteen analyses with run solutions and a page',
+check('fourteen analyses with run solutions and a page',
       {a['name'] for a in S.SEED_MAS_ANALYSES} == {'mas-derive', 'mas-match', 'mas-lock-check', 'mas-route-plan',
                                                  'mas-limiter-check', 'mas-transfer-plan', 'mas-sequence-check',
                                                  'mas-drive-size', 'mas-scale-study', 'mas-member-check',
-                                                 'mas-lift-capability', 'mas-coupling-seat',
+                                                 'mas-lift-capability', 'mas-coupling-seat', 'mas-coupling-seat-materials',
                                                  'mas-coupling-ramp-lock'}
-      and len(S.SEED_MAS_SOLUTIONS) == 13
+      and len(S.SEED_MAS_SOLUTIONS) == 14
       and [n for n, _c, rows in S.MECH_AXIS_SPECS_SEED_PAIRS if n == 'DisplayDefinition' and rows])
 
 print('== review 2026-12-15: a stored option is derived-ok only when nothing it rests on is unknown ==')

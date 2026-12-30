@@ -1072,6 +1072,18 @@
    "description": "Mechanical Rails and Linear Guides (arc mrl-1, Dustin 2026-12-12: dedicated modules for belts, pulleys and rails, pulling in broad open standards): cited reference rows for linear guides: profile rails, shafts and bushings, supports, V-slot, slides with V/I/D/A evidence, and read-only checks. Page /display/mech-rails.",
    "tier": "optional"
   },
+  "mech_fasteners": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/mech_fasteners",
+   "repo": "",
+   "requires": [
+    "mech"
+   ],
+   "wave": 5,
+   "description": "Screws and screwdriver bits as rows, each linked to a material (with its condition: hardened, as rolled) and to a geometry, drawn on request (arc mfn): the drive shapes (hexagon, six-lobe, cross) shared by a screw's recess and a bit's tip, a generator that turns a catalogue screw or a bit into a closed solid with its volume, mass and a glTF file, the twist a bit carries in any material, and whether a bit fits and drives a screw. Nothing drawn is kept. A figure no open source gives stays unknown",
+   "tier": "optional"
+  },
   "mech_encoders": {
    "kind": "official",
    "downloaded": true,

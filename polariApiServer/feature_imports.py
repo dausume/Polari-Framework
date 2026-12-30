@@ -1057,6 +1057,14 @@ FEATURE_IMPORT_BLOCKS = (
         )),
         ('mech_encoders.mech_encoders_seed', ('MECH_ENCODERS_SEED_PAIRS',)),
     )),
+    # mech_fasteners (arc mfn, Dustin 2026-12-30): screws and driver bits linked to a material and a geometry, drawn on request.
+    ('mech_fasteners', (
+        ('mech_fasteners.mech_fasteners_basis', (
+            'MechDriveGeometry', 'MechScrewBuild', 'MechDriverBit', 'MechBitShank', 'MechFastenerGenerator',
+            'MECH_FASTENERS_CLASSES',
+        )),
+        ('mech_fasteners.mech_fasteners_seed', ('MECH_FASTENERS_SEED_PAIRS',)),
+    )),
     # mech_pulleys (arc mpl, Dustin 2026-12-28): arm skeletons and pose samples, cord and pulley systems.
     ('mech_pulleys', (
         ('mech_pulleys.mech_pulleys_basis', (

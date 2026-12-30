@@ -274,8 +274,11 @@ prints the statement.
 
 - `mas-coupling-seat` (`custom/coupling_seat.py`): a three-ball, three-groove seat under what it carries, swept
   over every direction the arm may hold it. Answers the six contact forces, the least preload that keeps every
-  contact shut (what the lock must give) and the Hertz pressure at the heaviest contact against first yield
-  (through `mech.custom.contact_forces`). Frictionless; materials not stated leave the contact unknown.
+  contact shut (what the lock must give) and the Hertz pressure at the heaviest contact (through
+  `mech.custom.contact_forces`), each body against its own limit in the condition it is in: the pressure at which no
+  dent was measured, else first yield. Frictionless; materials not stated leave the contact unknown.
+- `mas-coupling-seat-materials`: the same seat over materials and ball and pin sizes; blank pairs = the hard bodies of
+  `mech_fasteners` (hardened plain carbon steels, no chromium or molybdenum).
 - `mas-coupling-ramp-lock`: a twist lock (wedge plate): its force from its torque, whether it stays shut without
   power, the torque to open it, its margin over the seat's preload. The friction is the caller's to state.
 

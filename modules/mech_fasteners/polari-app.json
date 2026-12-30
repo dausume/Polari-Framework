@@ -1,0 +1,104 @@
+{
+ "schema": "polari-app/1",
+ "id": "mech_fasteners",
+ "package": "mech_fasteners",
+ "title": "Mechanical fasteners and driver bits",
+ "description": "Screws and screwdriver bits as rows, each linked to a material (with its condition: hardened, as rolled) and to a geometry, drawn on request (arc mfn): the drive shapes (hexagon, six-lobe, cross) shared by a screw's recess and a bit's tip, a generator that turns a catalogue screw or a bit into a closed solid with its volume, mass and a glTF file, the twist a bit carries in any material, and whether a bit fits and drives a screw. Nothing drawn is kept. A figure no open source gives stays unknown",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 5,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "mechanical",
+   "screw",
+   "driver bit",
+   "fastener",
+   "generator"
+  ]
+ },
+ "requires": {
+  "modules": [
+   "mech"
+  ],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/fastener/MechDriveGeometry",
+   "objects/fastener/MechScrewBuild",
+   "objects/fastener/MechDriverBit",
+   "objects/fastener/MechBitShank",
+   "objects/fastener/MechFastenerGenerator"
+  ],
+  "basis": [
+   "mech_fasteners_basis"
+  ],
+  "seed": [
+   "mech_fasteners_seed"
+  ],
+  "selftests": [
+   "mech_fasteners_selftest"
+  ],
+  "custom": [
+   "custom/fasteners",
+   "custom/profiles",
+   "custom/ring_solid",
+   "custom/screw_solid"
+  ]
+ },
+ "classes": [
+  "MechDriveGeometry",
+  "MechScrewBuild",
+  "MechDriverBit",
+  "MechBitShank",
+  "MechFastenerGenerator"
+ ],
+ "imports": [
+  [
+   "mech_fasteners.mech_fasteners_basis",
+   [
+    "MechDriveGeometry",
+    "MechScrewBuild",
+    "MechDriverBit",
+    "MechBitShank",
+    "MechFastenerGenerator",
+    "MECH_FASTENERS_CLASSES"
+   ]
+  ],
+  [
+   "mech_fasteners.mech_fasteners_seed",
+   [
+    "MECH_FASTENERS_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "seedPairs": "mech_fasteners.mech_fasteners_seed:MECH_FASTENERS_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "mech_fasteners_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

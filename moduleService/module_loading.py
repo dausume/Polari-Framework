@@ -56,6 +56,8 @@ FEATURE_MODULES = frozenset({
     # mech_gearbox / mech_encoders (arc mdg, 2026-12-28): gearboxes checked and sized, the gear generator; position
     # sensing checked and sized
     'mech_gearbox', 'mech_encoders',
+    # mech_fasteners (arc mfn, 2026-12-30): screws and driver bits linked to material and geometry, drawn on request
+    'mech_fasteners',
     # mech_pulleys (arc mpl, 2026-12-28): arm skeletons, pose samples, cord and pulley systems solved against them
     'mech_pulleys',
     # mech_protection (arc mpr, 2026-12-11): shear pins, crush fuses and the other machine fault guards
@@ -158,6 +160,8 @@ FEATURE_REQUIRES = {
     'dmvdata': ('scoring',),
     'magnetics': ('supplychain',),
     'motors': ('magnetics', 'mech_gearbox', 'mech_encoders'),
+    # arc mfn: a screw build names a catalogue screw of mech
+    'mech_fasteners': ('mech',),
     # arc mdg: gearbox rows rate their teeth through gears and draw them through mathshapes
     'mech_gearbox': ('gears', 'mathshapes'),
     # gr-1: gears imports nothing from mathshapes YET (the geometry

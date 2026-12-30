@@ -27,10 +27,10 @@ def _f(v):
     return None if v in (None, '') else float(v)
 
 
-def _prop(manager, ref, key):
+def _prop(manager, ref, key, condition=''):
     try:
         from composition.custom.data_refs import material_prop
-        return material_prop(manager, ref, key)
+        return material_prop(manager, ref, key, condition or '')
     except Exception:  # noqa: BLE001
         return None, ''
 
@@ -114,7 +114,8 @@ def seat(ball_circle_m, ball_d_m, half_angle_rad, preload_n, loads, balls=3):
 
 def coupling_seat(manager=None, ball_circle_mm='', ball_d_mm='', groove_half_angle_deg='', preload_n='',
                   carried_json='', extra_loads_json='', acceleration_g='', directions='', ball_material='',
-                  groove_material='', yield_onset_factor='', groove_pin_d_mm='', **_):
+                  groove_material='', yield_onset_factor='', groove_pin_d_mm='', ball_condition='', groove_condition='',
+                  **_):
     """analysis mas-coupling-seat: a three-ball seat under everything it carries, in every direction the arm may
     hold it. carried_json: [{what, mass_kg, com_m [x, y, z]}] in the coupling's frame. extra_loads_json:
     [{what, force_n [x, y, z], at_m, moment_nm}] (a driver's reaction torque, a wire's pull). acceleration_g: how
@@ -165,41 +166,108 @@ def coupling_seat(manager=None, ball_circle_mm='', ball_d_mm='', groove_half_ang
     out.update(holds=not worst[1]['lifts_off'], preload_margin=(P / worst[1]['preload_needed_n']
                                                                if worst[1]['preload_needed_n'] > 0 else None),
                heaviest_contact_n=heavy[1]['most_n'])
-    E1, _a = _prop(manager, ball_material, 'youngs_modulus_gpa')
-    n1, _a = _prop(manager, ball_material, 'poisson_ratio')
-    E2, _a = _prop(manager, groove_material, 'youngs_modulus_gpa')
-    n2, _a = _prop(manager, groove_material, 'poisson_ratio')
-    ys = [y for y in (_prop(manager, ball_material, 'yield_mpa')[0], _prop(manager, groove_material, 'yield_mpa')[0])
-          if y]
-    k = _f(yield_onset_factor)
-    gaps = [n_ for n_, v in (('ball modulus', E1), ('ball Poisson ratio', n1), ('groove modulus', E2),
-                             ('groove Poisson ratio', n2), ('a yield strength', ys or None),
-                             ('yield_onset_factor', k)) if v is None]
-    if gaps:
-        out.update(status='holds' if out['holds'] else 'lifts-off', contact='unknown',
-                   contact_why='not stated: %s' % ', '.join(gaps))
+    c = contact_at(manager, heavy[1]['most_n'], rb, _f(groove_pin_d_mm), (ball_material, ball_condition),
+                   (groove_material, groove_condition), _f(yield_onset_factor))
+    if c.get('why'):
+        out.update(status='holds' if out['holds'] else 'lifts-off', contact='unknown', contact_why=c['why'])
         return out
+    out.update(contact=c, status='lifts-off' if not out['holds'] else 'holds' if c['margin'] >= 1.0 else 'contact-yields')
+    return out
+
+
+def body_limit(manager, ref, condition, k):
+    """the peak contact pressure one body takes, MPa, and by which rule: the highest pressure at which no dent was
+    measured, when the material states one; else first yield, k x its yield strength -> dict | dict(why)"""
+    free, src = _prop(manager, ref, 'dent_free_mpa', condition)
+    y, ysrc = _prop(manager, ref, 'yield_mpa', condition)
+    dent, _s = _prop(manager, ref, 'dent_limit_mpa', condition)
+    what = '%s%s' % (ref, ' (%s)' % condition if condition else '')
+    y = y if y and y > 0 else None
+    out = dict(body=what, dent_limit_mpa=dent, first_yield_mpa=None if None in (y, k) else k * y)
+    if free is not None:
+        return dict(out, limit_mpa=free, rule='no dent measured up to this', source=src)
+    if out['first_yield_mpa'] is not None:
+        return dict(out, limit_mpa=out['first_yield_mpa'], rule='first yield, %g x its yield strength' % k, source=ysrc)
+    return dict(out, why='nothing states how hard %s may be pressed' % (what or 'a body with no material named'))
+
+
+def contact_at(manager, force_n, ball_r_m, pin_d_mm, ball, groove, k):
+    """one ball pressed on a flat flank or on a pin across it, each body judged by its own limit"""
     from mech.custom.contact_forces import hertz_point, combined_modulus
-    pin = _f(groove_pin_d_mm)
-    if pin:
-        es = combined_modulus(E1 * 1e9, n1, E2 * 1e9, n2)['E_star_pa']
-        hp = hertz_ball_on_pin(heavy[1]['most_n'], rb, pin / 2000.0, es)
+    P = {(n, key): _prop(manager, ref, key, cond)[0] for n, (ref, cond) in (('ball', ball), ('groove', groove))
+         for key in ('youngs_modulus_gpa', 'poisson_ratio')}
+    gaps = ['%s %s' % (n, key.replace('_', ' ')) for (n, key), v in P.items() if v is None]
+    L = [body_limit(manager, ref, cond, k) for ref, cond in (ball, groove)]
+    gaps += [b['why'] for b in L if b.get('why')]
+    if any(v is None for v in P.values()):
+        return dict(why='not stated: %s' % '; '.join(gaps))
+    E1, n1 = P['ball', 'youngs_modulus_gpa'] * 1e9, P['ball', 'poisson_ratio']
+    E2, n2 = P['groove', 'youngs_modulus_gpa'] * 1e9, P['groove', 'poisson_ratio']
+    if pin_d_mm:
+        hp = hertz_ball_on_pin(force_n, ball_r_m, pin_d_mm / 2000.0, combined_modulus(E1, n1, E2, n2)['E_star_pa'])
         hz = dict(status='evaluated', peak_pressure_pa=hp['peak_pressure_pa'], approach_m=hp['approach_m'],
                   contact_radius_m=(hp['half_axes_m'][0] * hp['half_axes_m'][1]) ** 0.5)
     else:
-        hz = hertz_point(heavy[1]['most_n'], rb, E1 * 1e9, n1, E2 * 1e9, n2)
+        hz = hertz_point(force_n, ball_r_m, E1, n1, E2, n2)
     if hz.get('status') != 'evaluated':
-        out.update(status='holds' if out['holds'] else 'lifts-off', contact='unknown', contact_why=str(hz.get('why')))
-        return out
-    lim = k * min(ys) * 1e6
-    out.update(contact=dict(peak_pressure_mpa=hz['peak_pressure_pa'] / 1e6, first_yield_at_mpa=lim / 1e6,
-                            margin=lim / hz['peak_pressure_pa'], contact_radius_mm=hz['contact_radius_m'] * 1000.0,
-                            approach_um=hz['approach_m'] * 1e6,
-                            basis='Hertz ball on %s at the heaviest contact; first yield of the softer body at '
-                                  '%g x its yield strength (the factor is a point contact\'s; an ellipse\'s is '
-                                  'within a few percent of it)' % ('a %g mm pin' % pin if pin else 'a flat flank', k)),
-               status='lifts-off' if not out['holds'] else 'holds' if lim >= hz['peak_pressure_pa'] else 'contact-yields')
-    return out
+        return dict(why=str(hz.get('why')))
+    peak = hz['peak_pressure_pa'] / 1e6
+    if any(b.get('why') for b in L):
+        return dict(why='not stated: %s' % '; '.join(gaps), peak_pressure_mpa=peak, bodies=L)
+    low = min(L, key=lambda b: b['limit_mpa'])
+    dents = [b['dent_limit_mpa'] for b in L]
+    deep = 0.48 * hz['contact_radius_m'] * 1000.0
+    case = [d for d in (_prop(manager, ref, 'case_depth_mm', cond)[0] for ref, cond in (ball, groove)) if d is not None]
+    return dict(peak_pressure_mpa=peak, limit_mpa=low['limit_mpa'], margin=low['limit_mpa'] / peak,
+                judged_by='%s: %s' % (low['body'], low['rule']), bodies=L,
+                margin_to_bearing_dent=None if None in dents else min(dents) / peak,
+                contact_radius_mm=hz['contact_radius_m'] * 1000.0, approach_um=hz['approach_m'] * 1e6,
+                worst_shear_depth_mm=deep, hard_skin_over_that_depth=min(case) / deep if case else None,
+                basis='Hertz ball on %s at the heaviest contact; each body by its own limit, the lower one counts '
+                      '(a point contact\'s factors; an ellipse\'s are within a few percent of them); the shear under a '
+                      'round contact is greatest 0.48 contact radii down' % (
+                          'a %g mm pin' % pin_d_mm if pin_d_mm else 'a flat flank'))
+
+
+def seat_materials(manager=None, pairs='', ball_d_mm='', groove_pin_d_mm='', least_margin='', **seat):
+    """analysis mas-coupling-seat-materials: the same seat in several materials and sizes. pairs: [[ball, condition,
+    pin, condition], ...]; none = every body tagged hard-contact-candidate (mech_fasteners) with itself. ball_d_mm and
+    groove_pin_d_mm: lists. The other inputs are those of mas-coupling-seat."""
+    def many(v):
+        v = _j(v)
+        return [] if v in (None, '') else [float(x) for x in (v if isinstance(v, list) else [v])]
+    P = _j(pairs)
+    if not P:
+        try:
+            from mech_fasteners.custom.hard_materials import SEAT_CANDIDATES
+        except ImportError:
+            return dict(ok=False, refusal='no pairs given, and the module that lists hard bodies (mech_fasteners) is absent')
+        P = [[a, c, a, c] for a, c in SEAT_CANDIDATES]
+    balls, pins = many(ball_d_mm), many(groove_pin_d_mm)
+    if not balls or not pins:
+        return dict(ok=False, refusal='ball_d_mm and groove_pin_d_mm not stated (one number or a list)')
+    want = _f(least_margin) or 1.0
+    out, first = [], None
+    for pr in P:
+        if len(pr) != 4:
+            return dict(ok=False, refusal='a pair is [ball, its condition, pin, its condition], not %r' % (pr,))
+        for b in balls:
+            for q in pins:
+                r = coupling_seat(manager, ball_d_mm=b, groove_pin_d_mm=q, ball_material=pr[0], ball_condition=pr[1],
+                                  groove_material=pr[2], groove_condition=pr[3], **seat)
+                if not r.get('ok'):
+                    return r
+                first = first or r
+                c = r.get('contact') if isinstance(r.get('contact'), dict) else {}
+                out.append(dict(ball=pr[0], ball_condition=pr[1], pin=pr[2], pin_condition=pr[3], ball_d_mm=b, pin_d_mm=q,
+                                status=r['status'] if c else 'unknown', peak_pressure_mpa=c.get('peak_pressure_mpa'),
+                                margin=c.get('margin'), margin_to_bearing_dent=c.get('margin_to_bearing_dent'),
+                                judged_by=c.get('judged_by') or r.get('contact_why'),
+                                enough=None if c.get('margin') is None else bool(r['holds']) and c['margin'] >= want))
+    best = [r for r in out if r['enough']]
+    return dict(ok=True, least_margin=want, preload_n=first.get('preload_n'), heaviest_contact_n=first.get('heaviest_contact_n'),
+                rows=out, enough=len(best), unknown=sum(r['enough'] is None for r in out),
+                basis='MODEL: mas-coupling-seat for each pair and size; a body with no stated limit is unknown, not passed')
 
 
 def _elliptic(m):
