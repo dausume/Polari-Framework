@@ -6,7 +6,7 @@ was read; what no open source gives is listed as not stated. The hard materials 
 """
 import json
 
-from mech_fasteners import mech_fasteners_printed_seed as printed
+from mech_fasteners import mech_fasteners_grain_seed as grains, mech_fasteners_printed_seed as printed
 from mech_fasteners.custom import hard_materials
 from polariNoCode import graph_builder as gb
 
@@ -374,7 +374,7 @@ _A = [
      'the exact least size at will, the smallest drive tip, and the holders that keep it.')]
 
 
-_A = [(n, 'fasteners:' + fn, p, d) for n, fn, p, d in _A] + printed.ANALYSES
+_A = [(n, 'fasteners:' + fn, p, d) for n, fn, p, d in _A] + printed.ANALYSES + grains.ANALYSES
 
 
 def _solution(name, params, desc):
@@ -400,7 +400,7 @@ SEED_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
 #: seed rows by class, for the analyses when no manager holds them
 SEEDS = {'MechDriveGeometry': SEED_DRIVES, 'MechCutterGeometry': SEED_CUTTERS, 'MechBitShank': SEED_SHANKS,
          'MechBitHolder': SEED_HOLDERS, 'MechToolBit': SEED_BITS,
-         'MechScrewBuild': SEED_BUILDS, 'MechFastenerGenerator': SEED_GENERATORS, **printed.SEEDS}
+         'MechScrewBuild': SEED_BUILDS, 'MechFastenerGenerator': SEED_GENERATORS, **printed.SEEDS, **grains.SEEDS}
 
 
 def _all(rows):

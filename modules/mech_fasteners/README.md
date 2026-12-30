@@ -49,6 +49,9 @@ In `mech_axis_specs`: `mas-coupling-seat` takes a condition for balls and pins a
   **Bed flat**, a setting: one flat along head and thread lets a headed screw print lying with no supports. On by the rule
   (`bed_flat`, `bed_flat_of_depth`), per screw by `bed_flat` = yes / no and `flat_depth`; on a catalogue screw by `bed_flat_mm`
   (`mech-screw-render`, `MechScrewBuild`).
+- `mech-screw-suggest`: for ANY material (`MechMaterialGrain`: strengths by direction; prints, woods, bamboo, metals) and any load angle,
+  the way the grain should run, the smallest size with room, what other angles cost, and the geometry suggested (`MechScrewAdvice`
+  rows, which test measures such as how much the grain matters, never a material's name), with inputs for the generator.
 - `mech-print-lay`: from the stresses at a part's critical points, the best way to lay it and its strands (along, crossed as slicers
   do, following the outline), and what tilting would add. `mech-print-angle-curve`: strength against angle beside measured bars.
 - `mech-screw-clocking`: two slots in the head's rim, in the plane of its layers, set the screw's axis: turn it to two holes in the

@@ -103,6 +103,8 @@ SEED_RULES = [dict(
         'use_at_most': _knob(0.75, 'share of the allowance a part may use where life matters: the rest is room, on top of the margin',
                              'Dustin 2026-12-30: "Give extra room to ensure longevity and to account for other situations". KNOB: a third more '
                              'load than planned before the margin is touched'),
+        'angle_gain_worth': _knob(1.2, 'an angle off the strong direction is suggested only if it uses this many times less than along it',
+                                   'KNOB: smaller gains are inside what the untested model can be wrong by'),
         'years': _knob(10.0, 'how long is long', 'KNOB: the life wanted of the furniture'),
         'warmest_c': _knob(30.0, 'the warmest the steady load is judged for', 'the temperature of the only tests to breaking: ' + MOLINA),
         'grain_steady': _knob(dict(along_h=52.84, at_45_h=5.57, stress_mpa=20.0), 'time to break under the same steady stress with '

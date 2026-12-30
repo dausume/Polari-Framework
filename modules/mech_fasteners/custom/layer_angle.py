@@ -26,10 +26,10 @@ PATTERNS = ('along', 'crossed', 'outline')
 
 
 def hill(T):
-    """T: {along, across, layers, shear_in, shear_between} MPa -> the rule's six numbers. The shear in the plane 2-3 was not
-    measured: taken as the lower of the two that were"""
+    """T: {along, across, layers, shear_in, shear_between} MPa -> the rule's six numbers. The shear in the plane 2-3
+    (shear_cross) is taken as the lower of the other two where it was not measured"""
     a, b, c = 1 / T['along'] ** 2, 1 / T['across'] ** 2, 1 / T['layers'] ** 2
-    s = min(T['shear_in'], T['shear_between'])
+    s = T.get('shear_cross') or min(T['shear_in'], T['shear_between'])
     return dict(F=(b + c - a) / 2, G=(c + a - b) / 2, H=(a + b - c) / 2, L=0.5 / s ** 2, M=0.5 / T['shear_between'] ** 2,
                 N=0.5 / T['shear_in'] ** 2)
 

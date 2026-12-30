@@ -453,11 +453,44 @@ def _call(ref_):
 check('every analysis (%d) resolves and takes the inputs it lists' % len(S.SEED_ANALYSES), all(
     set(json.loads(a_['params_json'])) <= set(inspect.signature(_call(a_['callable_ref'])).parameters)
     | (set(F._SAY) | {'material_ref', 'material_condition'} if a_['name'] == 'mech-bit-holder-check' else set())
-    for a_ in S.SEED_ANALYSES) and len(S.SEED_ANALYSES) == len(S.SEED_SOLUTIONS) == 14)
+    for a_ in S.SEED_ANALYSES) and len(S.SEED_ANALYSES) == len(S.SEED_SOLUTIONS) == 15)
 pr_ = PL.print_strategies(M)
 ps_ = pr_['strategies']
 check('strategies: the ones to use come first, every one with its source; what a patent may stand on is never offered, only named',
       ps_[0]['advice'].startswith('use') and ps_[-1]['advice'].startswith('avoid') and all(x_['source'] for x_ in ps_) and len(ps_) == 9
       and {x_['strategy'] for x_ in pr_['not_used_patented']} == {'mps-brick-layers', 'mps-stitching'}, [x_['strategy'] for x_ in ps_])
+from mech_fasteners.custom import screw_suggest as SG
+def sg_(**k):
+    return SG.screw_suggest(M, **k)
+lim_ = {d_: PQ.printed_screw(M, d_mm=d_)['allowed_pull_years_n'] for d_ in (6, 12)}
+check('one rule for every material: for printed PLA it gives the printed screw\'s own ten-year pull (used 1 at the allowance)', all(
+    near(sg_(grain='mgr-pla-printed', load_n=v_, load_angle_deg=0, years=10, sizes=[d_])['used'], 1.0, 1e-6) for d_, v_ in lim_.items()), lim_)
+st_ = sg_(grain='mgr-steel', load_n=2000, load_angle_deg=0, sizes=[8])
+rt_ = PS.thread_dims(8.0, 1.25, 0.0)['root']
+check('and for steel it is plain pull over the core, the same at every angle, with nothing special suggested', near(
+    st_['used'], 2000 / (math.pi / 4 * rt_ ** 2) / 370.0 * 2, 1e-6) and all(near(v_, 1.0, 1e-6) for v_ in st_['other_angles'].values())
+    and [x_['advice'] for x_ in st_['suggested']] == ['msa-no-grain'], st_)
+wd_ = sg_(grain='mgr-yellow-birch', load_n=100, load_angle_deg=0, years=10, sizes=[10])
+rb_ = PS.thread_dims(10.0, 1.5, 0.0)['root']
+check('birch, pulled along its fibres for ten years: 114 MPa x 0.6, thread 1.2, margin 2; along the grain is best and a split blank is '
+      'suggested, no bed flat', near(wd_['used'], 1.2 * 100 / (math.pi / 4 * rb_ ** 2) / (114 * 0.6) * 2, 1e-6) and wd_['lean_deg'] == 0
+      and 'msa-cut-blank' in [x_['advice'] for x_ in wd_['suggested']] and 'msa-bed-flat' not in [x_['advice'] for x_ in wd_['suggested']], wd_['used'])
+sd_ = {t_: sg_(grain='mgr-pla-printed', load_n=100, load_angle_deg=90, nut_can_turn=t_) for t_ in ('yes', 'no')}
+check('pushed sideways, the two slots are suggested when the nut can be turned; when not, the worst turn is what counts and more is used',
+      'msa-two-slots' in [x_['advice'] for x_ in sd_['yes']['suggested']] and 'msa-turn-marked' in [x_['advice'] for x_ in sd_['no']['suggested']]
+      and sd_['no']['sizes'][0]['used'] > sd_['yes']['sizes'][0]['used'], [sd_[t_]['sizes'][0] for t_ in sd_])
+mk_ = sg_(grain='mgr-pla-printed', load_n=13, axis_from_vertical_deg=0, years=10)
+dr_ = PQ.printed_screw(M, **mk_['make']['inputs'])
+check('what it suggests goes straight into the generator, flat and all; a weight on a standing screw also says head up', dr_['ok']
+      and dr_['bed_flat'] and 'msa-head-up' in [x_['advice'] for x_ in mk_['suggested']], mk_['make'])
+pn_ = sg_(grain='mgr-pla-printed', load_n=200, load_angle_deg=90, kind='pin')
+check('a small gain from an odd angle is not chased: a printed pin stays along its strands though 30 degrees uses a sixth less',
+      pn_['lean_deg'] == 0 and 0.8 < pn_['other_angles'][30] < 0.9, pn_['other_angles'])
+check('refused, not guessed: PETG for years (its creep is not held), a pin that is pulled, no load, no angle', not any(r_['ok'] for r_ in (
+    sg_(grain='mgr-petg-printed', load_n=10, load_angle_deg=0, years=5), sg_(grain='mgr-steel', load_n=10, load_angle_deg=0, kind='pin'),
+    sg_(grain='mgr-steel', load_angle_deg=0), sg_(grain='mgr-steel', load_n=10))))
+cp_ = sg_(compare='yes', load_n=200, load_angle_deg=0)
+check('the same load can be compared in every material held', cp_['ok'] and len(cp_['compare']) == len(SG._rows(M, 'MechMaterialGrain')) and all(
+    'used' in c_ for c_ in cp_['compare']))
 print('%d/%d checks passed' % (_n - _bad, _n))
 sys.exit(1 if _bad else 0)
