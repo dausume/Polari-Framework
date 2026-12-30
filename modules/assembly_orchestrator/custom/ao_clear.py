@@ -10,7 +10,8 @@ so "these two moves do not overlap" cannot be read off a schedule. What CAN be k
   two steps hold the same shared place (ao_plan `takes` / `frees`)      -> they are never under way together
 
 Everything the plan does not order may happen at the same time, and is compared: each device is a handful of SPHERES
-that the caller's own function gives for a pose (elbow, wrist, tool, what it carries), a move sweeps them along its
+or CAPSULES (a sphere drawn along a straight line: a link is long and thin, and a sphere round it is mostly air) that
+the caller's own function gives for a pose (elbow, wrist, tool, what it carries), a move sweeps them along its
 joint-space line (sampled), and a device that is not moving STANDS where its last step left it until its next step
 starts, which counts as much as a move (an arm parked in the way is in the way).
 
@@ -24,8 +25,8 @@ where it stands. Pure geometry and bookkeeping: no clock, no devices, no physics
 
 What makes "ok" hold BETWEEN the sampled poses and off the plan's line (an independent review built moves that passed
 through a standing arm between two samples):
-  - `lever_m` {device: {joint: m per rad}}: the most any sphere centre moves per radian of THAT joint (for a turning
-    joint: the farthest a sphere centre can be from its axis; a wrist joint's is small, the first joint's is the
+  - `lever_m` {device: {joint: m per rad}}: the most any sphere centre or capsule end moves per radian of THAT joint
+    (for a turning joint: the farthest such a point can be from its axis; a wrist joint's is small, the first joint's is the
     arm's reach). Between two neighbouring samples a centre then moves at most the sum over the joints of lever x the
     joint's step, so every point of its way is within HALF of that of one of the two samples: each sampled sphere of
     a move is grown by that half. Few samples give false alarms, never a false ok.
@@ -45,12 +46,52 @@ def _lerp(a, b, f):
     return {j: a[j] + (b[j] - a[j]) * f for j in a}
 
 
+def _seg(shape):
+    """A shape is a SPHERE ((x, y, z), r) or a CAPSULE (((x, y, z), (x, y, z)), r): everything within r of a point, or
+    of the straight line between two points. -> (end a, end b, r); a sphere is a line of no length."""
+    c, r = shape
+    if len(c) == 2 and hasattr(c[0], '__len__'):
+        return tuple(c[0]), tuple(c[1]), r
+    return tuple(c), tuple(c), r
+
+
+def _seg_dist(p1, q1, p2, q2):
+    """The least distance between two straight lines of finite length (each may have no length). The textbook closest-
+    points-of-two-segments method (clamp the parameter of one, then of the other)."""
+    d1 = [q1[k] - p1[k] for k in range(3)]
+    d2 = [q2[k] - p2[k] for k in range(3)]
+    r = [p1[k] - p2[k] for k in range(3)]
+    dot = lambda u, v: u[0] * v[0] + u[1] * v[1] + u[2] * v[2]
+    a, e, f = dot(d1, d1), dot(d2, d2), dot(d2, r)
+    tiny = 1e-18
+    if a <= tiny and e <= tiny:
+        s_, t_ = 0.0, 0.0
+    elif a <= tiny:
+        s_, t_ = 0.0, min(max(f / e, 0.0), 1.0)
+    else:
+        c = dot(d1, r)
+        if e <= tiny:
+            s_, t_ = min(max(-c / a, 0.0), 1.0), 0.0
+        else:
+            b = dot(d1, d2)
+            den = a * e - b * b
+            s_ = min(max((b * f - c * e) / den, 0.0), 1.0) if den > tiny else 0.0
+            t_ = (b * s_ + f) / e
+            if t_ < 0.0:
+                s_, t_ = min(max(-c / a, 0.0), 1.0), 0.0
+            elif t_ > 1.0:
+                s_, t_ = min(max((b - c) / a, 0.0), 1.0), 1.0
+    return sum((p1[k] + d1[k] * s_ - p2[k] - d2[k] * t_) ** 2 for k in range(3)) ** 0.5
+
+
 def _gap(sa, sb):
-    """The least distance between the surfaces of two sets of spheres [((x, y, z), r)]."""
+    """The least distance between the surfaces of two sets of shapes (spheres and capsules, see _seg)."""
     best = None
-    for (p, r) in sa:
-        for (q, t) in sb:
-            d = ((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2) ** 0.5 - r - t
+    for x in sa:
+        p1, q1, r1 = _seg(x)
+        for y in sb:
+            p2, q2, r2 = _seg(y)
+            d = _seg_dist(p1, q1, p2, q2) - r1 - r2
             if best is None or d < best:
                 best = d
     return best
@@ -58,8 +99,8 @@ def _gap(sa, sb):
 
 def may_meet(steps, reach, start_pose, clearance_m, samples, lever_m, stray_rad):
     """steps: the plan (ao_plan.plan's shape; device steps of kind move_to / path move the arm, the kinds of STANDS
-    leave it where it stands, any other kind is not checked). reach: {device: fn(pose) -> [((x, y, z) m, radius m),
-    ...]} in ONE frame for all devices; a device that is NOT in this space is stated as None; a device of the plan
+    leave it where it stands, any other kind is not checked). reach: {device: fn(pose) -> [((x, y, z) m, radius m)
+    or (((x, y, z), (x, y, z)) m, radius m), ...]} (spheres and capsules) in ONE frame for all devices; a device that is NOT in this space is stated as None; a device of the plan
     that is left out is named as not checked. start_pose: {device: pose} where each stands when the plan starts.
     clearance_m: the least distance to keep between any two devices' spheres. samples: how many poses a move is
     looked at between its ends (2 or more; more is finer, fewer is more cautious). lever_m, stray_rad: see the module's

@@ -115,6 +115,45 @@ check('what cannot be checked is named, not passed: a device whose own steps the
       and 'clearance_m' in bad(lambda: go(both_in, clearance=None)) and 'samples' in bad(lambda: go(both_in, samples=1))
       and 'at the start' in bad(lambda: go(both_in, start=dict(left=HOME))), (N, N1, N3, N4))
 
+# ---- capsules: a link is long and thin
+import random  # noqa: E402
+
+
+def arm_caps(base_x, side):
+    def caps(pose):
+        a, b = pose['a'], pose['b']
+        ex, ey = L * math.cos(a), L * math.sin(a)
+        tx, ty = ex + L * math.cos(a + b), ey + L * math.sin(a + b)
+        P0, P1, P2 = (base_x, 0.0, 0.0), (base_x + side * ex, ey, 0.0), (base_x + side * tx, ty, 0.0)
+        return [((P0, P1), R), ((P1, P2), R)]                  # the two links, each a capsule of the spheres' radius
+    return caps
+
+
+rnd = random.Random(11)                                       # selftest choice
+short, over = 0.0, 0
+for _ in range(2000):                                         # selftest choice: how many pairs of lines
+    Q = [[rnd.uniform(-1, 1) for _k in range(3)] for _p in range(4)]
+    if rnd.random() < 0.2:
+        Q[1] = Q[0]                                           # a line of no length: a sphere's centre
+    d_ = CL._seg_dist(*Q)
+    brute = min(math.dist([Q[0][k] + (Q[1][k] - Q[0][k]) * i / 40 for k in range(3)], [Q[2][k] + (Q[3][k] - Q[2][k]) * j / 40 for k in range(3)])
+                for i in range(41) for j in range(41))
+    over += d_ > brute + 1e-9
+    short = max(short, brute - d_)
+REACH_C = dict(left=arm_caps(0.0, 1), right=arm_caps(1.0, -1))
+FC, AC = go(far, reach=REACH_C), go(both_in, reach=REACH_C)
+# a thin thing between the elbow sphere and the mid-link sphere of the left arm: the three spheres do not cover the link there
+gap_pose = dict(a=0.0, b=0.0)
+quarter = (0.0 + L * 0.25, 0.0, 0.0)
+hole_s = CL._gap(REACH['left'](gap_pose), [(quarter, 0.01)])
+hole_c = CL._gap(REACH_C['left'](gap_pose), [(quarter, 0.01)])
+check('a device may be given as CAPSULES (a sphere drawn along a line) as well as spheres. The distance between two lines is never '
+      'above a 41 x 41 search along both (%d of 2000 random pairs above it; the search is at most %.4f m too long). The planar arm as two '
+      'capsules, one a link: the arms on their own sides pass and the shared spot is found, as with spheres. And capsules COVER a '
+      'link where three spheres leave holes: a 10 mm thing a quarter of the way along the first link is %.3f m clear of the '
+      'spheres and %.3f m INTO the capsule' % (over, short, hole_s, -hole_c),
+      over == 0 and short < 0.05 and FC['ok'] and not AC['ok'] and hole_s > 0 and hole_c < 0, (over, short, FC, AC['may_meet'][:1], hole_s, hole_c))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 if __name__ == '__main__':
     sys.exit(0 if all(ok) else 1)
