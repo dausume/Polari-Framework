@@ -6,9 +6,10 @@ The INDEX of mech_pulleys rows: classes live one-per-file under objects/; this f
 from mech_pulleys.objects.arm import MechArmDefinition, MechArmSampling, MechArmSampleSet  # noqa: F401
 from mech_pulleys.objects.pulley import MechPulleyRouting, MechPulleySystem  # noqa: F401
 from mech_pulleys.objects.bay import MechDriveBayLayout, MechDriveBay  # noqa: F401
-from mech_pulleys.objects.variation import MechArmVariationAxis, MechArmDriveArrangement, MechArmSupplyRule  # noqa: F401
-from mech_pulleys.objects.wire import MechWireKind, MechWireFeed  # noqa: F401
+from mech_pulleys.objects.variation import (MechArmVariationAxis, MechArmDriveArrangement,  # noqa: F401
+                                            MechArmSupplyRule, MechArmTask)
+from mech_pulleys.objects.wire import MechWireKind, MechWireFeed, MechWireStation  # noqa: F401
 
 MECH_PULLEYS_CLASSES = [MechArmDefinition, MechArmSampling, MechArmSampleSet, MechPulleyRouting, MechPulleySystem,
                         MechDriveBayLayout, MechDriveBay, MechArmVariationAxis, MechArmDriveArrangement,
-                        MechArmSupplyRule, MechWireKind, MechWireFeed]
+                        MechArmSupplyRule, MechArmTask, MechWireKind, MechWireFeed, MechWireStation]

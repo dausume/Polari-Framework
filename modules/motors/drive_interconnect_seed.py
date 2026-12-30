@@ -781,6 +781,8 @@ DRIVE_ANALYSES = [
                     '(it also follows the bends the cords pass)',
       'units_on_joint': 'how many equal units drive this joint together, each from its own side (default 1); this '
                         'unit is solved for its share',
+      'duty': 'JSON duty points in place of the request\'s own: the duty of a task for this joint '
+              '(mech-arm-task-duty, duty_for_solve); weight riding on the arm is then already in it',
       'carried_loads': 'JSON [{"name": ..., "torque_nm": ...}]: weight this joint carries beyond its request (drive '
                        'units riding on the arm past it), added to every duty point (mech-arm-arrangement-loads)',
       'passed_cord_loads': 'JSON [{"request": ..., "share": ...}]: cord drives that pass this joint; each adds share '

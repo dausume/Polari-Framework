@@ -18,7 +18,7 @@ class MechWireFeed(treeObject):
 
     @treeObjectInit
     def __init__(self, name='', display_name='', description='', arm_ref='', routing_ref='', wire_ref='',
-                 wire_diameter_mm=None, knobs_json='{}', line_json='{}', check_json='{}', stations_json='[]',
+                 wire_diameter_mm=None, knobs_json='{}', line_json='{}', check_json='{}', stations_json='[]', gantry_json='{}',
                  sample_set_ref='', status='', is_prior=False, provenance_id='', notes='', manager=None):
         self.name = name
         self.display_name = display_name
@@ -36,6 +36,8 @@ class MechWireFeed(treeObject):
         self.check_json = check_json
         #: [{station, place 'gantry' | 'end of arm', status, note}]: spool, feed, take-up, cutter, stripper.
         self.stations_json = stations_json
+        #: the gantry stations sized for this feed (mech-wire-feed-gantry).
+        self.gantry_json = gantry_json
         self.sample_set_ref = sample_set_ref
         #: 'valid' | 'not-valid' (the line at every pose); the bend judgement is in check_json.
         self.status = status

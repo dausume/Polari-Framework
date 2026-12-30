@@ -269,11 +269,18 @@ def one_of_several(R, n=''):
 
 def solve(manager=None, request='', motor_design='', motor_count='', gang_cooling='', bus_v='', generator='',
           reduction='', gang_gap_mm='', fatigue_margin='', save_as='', drum_turns_per_joint_turn='', drum_turns='',
-          passed_cord_loads='', units_on_joint='', carried_loads='', **_):
+          passed_cord_loads='', units_on_joint='', carried_loads='', duty='', **_):
     """analysis motors-own-drive-unit-solve"""
     R = S.named(manager, 'MechanicalDriveRequest', request or 'mdr-own-arm-shoulder-on-base')
     if R is None:
         return dict(ok=False, refusal='no MechanicalDriveRequest %r' % request)
+    task_duty = None
+    if duty not in ('', None):
+        # the duty of a task (mech-arm-task-duty) in place of the request's own, which holds the fitted actuator's
+        task_duty = S._j(duty) if isinstance(duty, str) else duty
+        if not isinstance(task_duty, list) or not all(isinstance(p, dict) and p.get('point') for p in task_duty):
+            return dict(ok=False, refusal='duty: a list of duty points [{point, output_torque_nm, output_speed_rad_s, seconds}]')
+        R = dict(R, duty_json=json.dumps(task_duty))
     R, cord = at_the_drum(manager, R, drum_turns_per_joint_turn, drum_turns)
     if isinstance(cord, str):
         return dict(ok=False, refusal=cord)
@@ -305,6 +312,8 @@ def solve(manager=None, request='', motor_design='', motor_count='', gang_coolin
         out['cord'] = cord
     if passed:
         out['passed_cord_loads'] = passed
+    if task_duty:
+        out['duty_given'] = task_duty
     if carried:
         out['carried_loads'] = carried
     if shared:

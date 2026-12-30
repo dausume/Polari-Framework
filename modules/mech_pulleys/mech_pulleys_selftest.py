@@ -287,12 +287,12 @@ from mech_pulleys.custom import wire_feed as WF  # noqa: E402
 wf = WF.wire_feed_route(None, past_joint='joint4', wire='mwk-copper-enamelled', wire_diameter_mm=0.64)
 idl = [e for e in wf.get('elements', []) if e['kind'] == 'idler']
 check('a wire fed from the gantry past the elbow stays on its idlers at every pose; the length in the arm changes '
-      'by idler radius x the change of wrap, summed; a wire with no stated bend radius is not judged',
+      'by idler radius x the change of wrap, summed; the bends are judged against the wire\'s least radius',
       wf['ok'] and wf['status'] == 'valid' and len(idl) == 2 and wf['elements'][0]['kind'] == 'gantry guide'
       and near(wf['take_up_mm'], sum(15.0 * math.radians(e['wrap_max_deg'] - e['wrap_min_deg']) for e in idl), 0.2)
-      and wf['bend']['judged'] is False and len(wf['stations']) == 6
-      and wf['for_heads']['stripped'] is True and near(wf['for_heads']['diameter_m'], 0.00064)
-      and wf['for_heads']['least_bend_radius_m'] is None and wf['for_heads']['ends_on_link'] == 'link4'
+      and wf['bend']['judged'] is True and wf['bend']['ok'] is True and len(wf['stations']) == 6
+      and wf['for_heads']['stripped'] is True and wf['for_heads']['needs_swivel'] is True and near(wf['for_heads']['diameter_m'], 0.00064)
+      and near(wf['for_heads']['least_bend_radius_m'], 1.5 * 0.00064) and wf['for_heads']['ends_on_link'] == 'link4'
       and [s['station'] for s in sorted((s for s in wf['stations'] if s.get('in_series')), key=lambda s: s['in_series'])]
       == ['end guide', 'stripper', 'cutter'] and len(wf['sequence']) == 3, wf.get('refusal'))
 _ln, _S = wf['line'], A.samples(None, 'mecharm-openarm-v2', '', None, knobs=dict(count=8))[0]
@@ -305,7 +305,65 @@ check('a wire with a stated least bend radius is judged against the smallest idl
       and not WF.wire_feed_route(None, knobs='{"nope": 1}')['ok'])
 check('every wire kind says what it carries, and none holds a figure without a source',
       all(A._j(w['carries_json']) and (w['resistivity_ohm_m'] is None or 'resistivity_density' in A._j(w['source_json']))
-          and w['min_bend_radius_per_diameter'] is None for w in S.SEED_WIRE_KINDS))
+          and (w['min_bend_radius_per_diameter'] is None or 'statement' in A._j(w['source_json']).get('bend', {}))
+          for w in S.SEED_WIRE_KINDS))
+_wk = dict(name='w', min_bend_radius_per_diameter=10.0, friction_on_guide=0.2, max_twist_rad_per_m=50.0, density_kg_m3=8890.0)
+_ck = WF.check(_ln, _S, _lim, _wk, 1.0, wf['joints_passed'])
+check('the wire slides round the eyelets: pull grows by e^(friction x angle turned); the twist joints passed twist '
+      'it by the sum of their angles; without the figures neither is judged',
+      near(_ck['sliding']['pull_out_over_pull_in'], math.exp(0.2 * _ck['sliding']['turning_at_eyelets_max_rad']))
+      and _ck['sliding']['turning_at_eyelets_max_rad'] > 0.1 and _ck['twist']['twist_over_poses_rad'] > 1.0
+      and _ck['twist']['ok'] is True and wf['sliding']['pull_out_over_pull_in'] is None and wf['twist']['ok'] is None)
+gy = WF.wire_feed_gantry(None, wire='mwk-copper-bare', wire_diameter_mm=1.0, take_up_mm=112.6)
+gs = {s['station']: s for s in gy.get('stations', [])}
+check('the gantry side: a spool holds layers x turns of wire and its copper mass; the dancer travels the change of '
+      'length x margin / falls; the feed drive is not built and says so',
+      gy['ok'] and gs['spool']['layers'] == 25 and gs['spool']['turns_per_layer'] == 40
+      and near(gs['spool']['wire_length_m'], sum(math.pi * (30 + 2 * n + 1) * 40 for n in range(25)) / 1e3)
+      and near(gs['spool']['wire_mass_kg'], 8890.0 * math.pi * 0.0005 ** 2 * gs['spool']['wire_length_m'])
+      and near(gs['take-up']['travel_mm'], 112.6 * 1.2 / 2) and gs['feed drive']['ok'] is None
+      and gs['spool']['core_bend']['judged'] is False and WF.wire_feed_gantry(
+          None, wire='mwk-glass-fibre', wire_diameter_mm=2.0, take_up_mm=100)['stations'][0]['core_bend']['ok'] is False and not WF.wire_feed_gantry(None, wire='nope')['ok']
+      and not WF.wire_feed_gantry(None, wire='mwk-copper-bare', wire_diameter_mm=1.0, knobs='{"mws-spool-flanged": {"nope": 1}}')['ok'],
+      gy.get('refusal'))
+class _Kept:                                                  # a kept row handing its figures back as text
+    name, density_kg_m3, min_bend_radius_per_diameter, strip_json = 'kept', '8890.0', '1.5', '{}'
+    resistivity_ohm_m = working_pull_n_per_mm2 = max_twist_rad_per_m = friction_on_guide = None
+
+
+class _Mgr:
+    objectTables = {'MechWireKind': {1: _Kept()}}
+
+
+_kw = WF.wire_row(_Mgr(), 'kept')
+check('figures of a kept wire row come back as numbers', _kw['density_kg_m3'] == 8890.0
+      and _kw['min_bend_radius_per_diameter'] == 1.5 and _kw['friction_on_guide'] is None)
+from mech_pulleys.custom import arm_task as AT  # noqa: E402
+td = AT.arm_task_duty(None, payload_kg=1.0)
+tj = {x['joint']: x for x in td.get('joints', [])}
+t0 = {x['joint']: x for x in AT.arm_task_duty(None, payload_kg=0.0)['joints']}
+tr = {x['joint']: x for x in AT.arm_task_duty(None, payload_kg=1.0, joints=json.dumps(_E))['joints']}
+check('the duty of a task: rated = the most weight torque, peak = that + inertia x speed / reach time; a heavier '
+      'load and units riding on the arm ask more; the duty is in the shape a unit solve takes',
+      td['ok'] and near(tj['joint2']['duty'][0]['output_torque_nm'], tj['joint2']['hold_nm'])
+      and near(tj['joint2']['duty'][1]['output_torque_nm'],
+               tj['joint2']['hold_nm'] + tj['joint2']['inertia_kg_m2'] * 1.3 / 1.5)
+      and tj['joint2']['hold_nm'] > t0['joint2']['hold_nm'] and tj['joint2']['inertia_kg_m2'] > t0['joint2']['inertia_kg_m2']
+      and tr['joint2']['hold_nm'] > tj['joint2']['hold_nm'] + 1.0 and near(tr['joint6']['hold_nm'], tj['joint6']['hold_nm'])
+      and [p['point'] for p in json.loads(td['duty_for_solve']['joint4'])] == ['rated', 'peak']
+      and not AT.arm_task_duty(None, task='nope')['ok'] and not AT.arm_task_duty(None, knobs='{"nope": 1}')['ok'],
+      td.get('refusal'))
+_pt = AT.inertia_about(*A.chain(dict(arm, links_json=json.dumps([dict(name=A.chain(arm)[0][-1]['child'], mass_kg=2.0, com_m=[0.0, 0.0, 0.0])]))),
+                       [0.0] * len(A.chain(arm)[0]))
+check('the inertia a joint turns is mass x distance from its axis squared; a mass on the axis adds none',
+      near(_pt[-1], 0.0, 1e-12) and _pt[0] >= 0.0)
+_pair = [dict(joint='joint2', mounting='on-joint', units=2, box='h', motors=6, mass_kg=7.5, length_mm=360.0, across_mm=117,
+              shaft_end_from_joint_mm=30.0)]
+tp = {x['joint']: x for x in AT.arm_task_duty(None, payload_kg=1.0, joints=json.dumps(_pair))['joints']}
+check('two halves either side of a joint add no weight torque to the joint before, but both add inertia to it',
+      near(tp['joint1']['hold_nm'], tj['joint1']['hold_nm'], 1e-6)
+      and near(tp['joint1']['inertia_kg_m2'] - tj['joint1']['inertia_kg_m2'], 2 * 7.5 * 0.21 ** 2, 0.02),
+      (tp['joint1'], tj['joint1']))
 check('the drawing names every unit', bay['svg'].startswith('<svg') and all(n in bay['svg'] for n in by))
 
 n_ok = sum(1 for _, ok in CHECKS if ok)

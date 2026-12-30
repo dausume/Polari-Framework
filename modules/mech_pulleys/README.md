@@ -93,3 +93,21 @@ along the arm to whatever rides on it). `MechWireKind` rows describe wire as a m
 rest) over idlers and through eyelets to a guide at the end of the arm, and check it at every pose: on its idlers,
 the change of length in the arm (the take-up's job), every bend against the wire. The tools at the end (guide,
 cutter, stripper) are composed attachments, robot_mounts' rows.
+
+## mpl-8: what the wire meets on its way, and the gantry side
+
+- `wire_feed.check` also returns `sliding` (how far the wire turns round eyelet lips; end pull = entry pull x
+  e^(friction x turning); the friction figure is a wire kind's `friction_on_guide`, unknown until tested) and `twist`
+  (how far the twist joints passed turn the wire's end against its gantry end; `for_heads.needs_swivel`).
+- `MechWireStation` rows are what sits on the gantry: a flanged spool, a dancer take-up, a pinch feed (proposed).
+  `mech-wire-feed-gantry` sizes them for a saved feed and writes `gantry_json` on it.
+- Wire kinds carry sourced bend radii (public-domain NASA standards, each with its condition: bent once, not flexed).
+- The arm lays the wire wherever it reaches (bobbin, jig, assembly, board to board), not only in circles.
+
+## mpl-9: a joint's duty from a task
+
+`MechArmTask` rows say what the arm is asked to do (payload, what is fitted at its end, joint speed, time to reach
+it). `mech-arm-task-duty` samples the arm with whatever rides on it and gives every joint a rated point (the most
+weight puts on it at any pose) and a peak point (that plus a point-mass inertia floor brought to speed).
+`duty_for_solve[joint]` goes to `motors-own-drive-unit-solve` as `duty`, in place of the fitted actuator's rating.
+The speeds and times are the movement side's to give; the seeded ones are provisional.

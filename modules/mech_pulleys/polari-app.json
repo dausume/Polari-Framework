@@ -43,8 +43,10 @@
    "objects/variation/MechArmVariationAxis",
    "objects/variation/MechArmDriveArrangement",
    "objects/variation/MechArmSupplyRule",
+   "objects/variation/MechArmTask",
    "objects/wire/MechWireKind",
-   "objects/wire/MechWireFeed"
+   "objects/wire/MechWireFeed",
+   "objects/wire/MechWireStation"
   ],
   "basis": [
    "mech_pulleys_basis"
@@ -62,7 +64,8 @@
    "custom/drive_bay",
    "custom/arm_arrangement",
    "custom/arm_supply",
-   "custom/wire_feed"
+   "custom/wire_feed",
+   "custom/arm_task"
   ]
  },
  "classes": [
@@ -76,8 +79,10 @@
   "MechArmVariationAxis",
   "MechArmDriveArrangement",
   "MechArmSupplyRule",
+  "MechArmTask",
   "MechWireKind",
-  "MechWireFeed"
+  "MechWireFeed",
+  "MechWireStation"
  ],
  "imports": [
   [
@@ -93,8 +98,10 @@
     "MechArmVariationAxis",
     "MechArmDriveArrangement",
     "MechArmSupplyRule",
+    "MechArmTask",
     "MechWireKind",
     "MechWireFeed",
+    "MechWireStation",
     "MECH_PULLEYS_CLASSES"
    ]
   ],

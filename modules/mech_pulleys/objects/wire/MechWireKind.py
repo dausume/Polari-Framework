@@ -17,7 +17,7 @@ class MechWireKind(treeObject):
     @treeObjectInit
     def __init__(self, name='', label='', description='', carries_json='[]', core='', cover='',
                  resistivity_ohm_m=None, density_kg_m3=None, min_bend_radius_per_diameter=None,
-                 working_pull_n_per_mm2=None, max_twist_rad_per_m=None, cut_json='{}', strip_json='{}', source_json='{}', status='',
+                 working_pull_n_per_mm2=None, max_twist_rad_per_m=None, friction_on_guide=None, cut_json='{}', strip_json='{}', source_json='{}', status='',
                  is_prior=False, provenance_id='', notes='', manager=None):
         self.name = name
         self.label = label
@@ -35,6 +35,8 @@ class MechWireKind(treeObject):
         self.working_pull_n_per_mm2 = working_pull_n_per_mm2
         #: how much it may be twisted along its length (the arm's twist joints twist a wire led through them). None = not stated.
         self.max_twist_rad_per_m = max_twist_rad_per_m
+        #: sliding friction coefficient of the wire on a fixed guide (an eyelet's lip). None = not stated.
+        self.friction_on_guide = friction_on_guide
         #: {method, note}: how it is cut (shear, score-and-snap, hot knife ...), as far as known.
         self.cut_json = cut_json
         #: {needed, method, note}: whether there is a cover to take off and how.

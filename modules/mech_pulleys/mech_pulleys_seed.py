@@ -184,7 +184,9 @@ SEED_ROUTINGS.append(dict(
                 "attachments there to place, cut and strip: one line, through an eyelet pair at every twist passed "
                 "and a whole turn round an idler at every bend passed. The arm carries the wire in transit and the "
                 "guides, nothing else. As the arm moves the length of wire inside it changes: the gantry side takes "
-                "that up and gives it back.",
+                "that up and gives it back. The arm lays the wire wherever it can reach: round a bobbin, round a jig, "
+                "round an assembly itself, or from one board to another at different places in an assembly; a "
+                "machine that only winds in circles is another, specialised machine (Dustin 2026-12-29).",
     route_ref='mech_pulleys.custom.wire_feed:route_feed_through',
     parameters_json=json.dumps({
         'idler_radius_mm': _knob(15.0, 'radius of the idler at every bend passed',
@@ -231,11 +233,16 @@ SEED_ROUTINGS.append(dict(
 def _wire(name, label, text, carries, core, cover, status, source, **kw):
     return dict(dict(name=name, label=label, description=text, carries_json=json.dumps(carries), core=core, cover=cover,
                      resistivity_ohm_m=None, density_kg_m3=None, min_bend_radius_per_diameter=None,
-                     working_pull_n_per_mm2=None, max_twist_rad_per_m=None, cut_json='{}', strip_json=json.dumps({'needed': bool(cover)}),
+                     working_pull_n_per_mm2=None, max_twist_rad_per_m=None, friction_on_guide=None, cut_json='{}', strip_json=json.dumps({'needed': bool(cover)}),
                      source_json=json.dumps(source), status=status, is_prior=True, provenance_id='mpl-7'), **kw)
 
 
 _NONE = {'what': 'no measured or cited figures held yet'}
+_N4 = 'NASA-STD-8739.4A with Change 3 (2016), Crimping, Interconnecting Cables, Harnesses, and Wiring; a work of ' \
+      'the US Government (public domain)'
+_N5 = 'NASA-STD-8739.5A with Change 2 (2015), Fiber Optic Terminations, Cable Assemblies, and Installation; a work ' \
+      'of the US Government (public domain)'
+_EEE = 'EEE-INST-002 (NASA/TP-2003-212242), section W1 Wire and Cable; a work of the US Government (public domain)'
 SEED_WIRE_KINDS = [
     _wire('mwk-copper-bare', 'Bare annealed copper wire', 'A solid round copper strand with no cover.',
           ['power', 'signal'], 'annealed copper', '', 'partly',
@@ -245,17 +252,87 @@ SEED_WIRE_KINDS = [
     _wire('mwk-copper-enamelled', 'Enamelled copper winding wire',
           'A solid copper strand with a thin enamel coat: the wire coils are wound from. The coat is the insulation '
           'and must not be scraped by a guide; ends are stripped to join.', ['power'], 'annealed copper', 'enamel',
-          'partly', {'resistivity_density': 'IACS, the copper strand alone', 'not_stated': 'least bend radius over a '
-                     'guide without harming the coat, working pull, how the coat is stripped'},
-          resistivity_ohm_m=1.7241e-8, density_kg_m3=8890.0),
+          'partly',
+          {'resistivity_density': 'IACS, the copper strand alone',
+           'bend': {'document': _EEE, 'where': 'Table 2B, note 3 (elongation and mandrel test), AWG 14-30',
+                    'statement': 'the coat must not crack wound in close turns on a mandrel of 3 x the wire\'s '
+                                 'diameter after a sudden jerk to 20 % elongation: a bend RADIUS of 1.5 diameters',
+                    'why_estimate': 'an acceptance test of the coat, bent once; not a limit for running over a '
+                                    'guide again and again, and for AWG 14-30 only (AWG 10-13: mandrel 5 x)',
+                    'replace_with': 'our own test of the wire we buy over the idlers it runs on'},
+           'not_stated': 'working pull (winding tension), friction on a guide, how the coat is stripped'},
+          resistivity_ohm_m=1.7241e-8, density_kg_m3=8890.0, min_bend_radius_per_diameter=1.5),
     _wire('mwk-copper-insulated', 'Copper wire in a plastic cover',
           'Hook-up wire: copper strands in a sleeve that is stripped at the ends.', ['power', 'signal'],
-          'annealed copper, stranded or solid', 'plastic sleeve (kind not chosen)', 'not-characterised', _NONE),
+          'annealed copper, stranded or solid', 'plastic sleeve (kind not chosen)', 'partly',
+          {'bend': {'document': _N4, 'where': 'Table 7-1, Bend Radii for Completed Interconnecting Cable or Harness',
+                    'statement': 'overall harness with AWG 10 or smaller, no coaxial cable: minimum 3 x outside '
+                                 'diameter, optimum 10 x; polyimide (Kapton) insulated: minimum 10 x, optimum 15 x',
+                    'why_estimate': 'a limit for wire as INSTALLED, bent once and left; the row holds the minimum '
+                                    'for wire that is not polyimide insulated', 'replace_with': 'a flex-life test '
+                                    'of the wire we use over the idlers it runs on'},
+           'strip': {'document': _N4, 'where': '6.2.3 a; 10.1.1 d, e; 10.1.3',
+                     'statement': 'precision mechanical tools or thermal strippers; the conductor not nicked, cut '
+                                  'or scraped to the point that base metal is exposed; insulation irregularity '
+                                  'acceptable up to 1/4 of the wire\'s outside diameter'},
+           'twist': {'document': _N4, 'where': '7.2.17', 'statement': 'winding shall prevent the introduction of '
+                     'residual twist into individual conductors: no figure, so a swivel is needed where the arm\'s '
+                     'twist joints would twist the wire'},
+           'not_stated': 'working pull, friction on a guide, a twist figure'},
+          min_bend_radius_per_diameter=3.0,
+          strip_json=json.dumps({'needed': True, 'method': 'precision mechanical or thermal stripper',
+                                 'limit': 'no base metal exposed by a nick, cut or scrape; insulation damage up to '
+                                          '1/4 of the outside diameter'})),
     _wire('mwk-glass-fibre', 'Glass fibre', 'A glass strand or roving: carries light or tension, no current. Brittle '
-          'in a tight bend.', ['light', 'tension'], 'glass', '', 'not-characterised', _NONE),
+          'in a tight bend.', ['light', 'tension'], 'glass', '', 'partly',
+          {'bend': {'document': _N5, 'where': '12.2.4',
+                    'statement': 'a bend radius of not less than 10 times the cable diameter is recommended for '
+                                 'long term bend radius',
+                    'why_estimate': 'stated for a fibre CABLE (fibre in its jacket), long term; a bare fibre or '
+                                    'roving and the short-term radius are not stated',
+                    'replace_with': 'the maker\'s figure for the fibre used, or our own bend test'},
+           'not_stated': 'working pull, friction on a guide, twist, how it is cut'},
+          min_bend_radius_per_diameter=10.0),
     _wire('mwk-cnt-rope', 'Carbon nanotube woven rope', 'A rope of carbon nanotube yarns: tension, and current if '
           'the yarn conducts.', ['tension', 'power'], 'carbon nanotube yarn', '', 'not-characterised',
-          dict(_NONE, rule='capacity of a tension member only from our own tests (D-mas-20)')),
+          dict(_NONE, rule='capacity of a tension member only from our own tests (D-mas-20)',
+               seen='electrical conductivity of CNT yarns by how they are spun, 462 to 70,659 S/cm (Watanabe et al., '
+                    'Nanomaterials 12(4):593, 2022, CC BY 4.0, Table 1, as reported by a reader, not re-read): a '
+                    '150-fold spread, so no one figure is held')),
+]
+
+SEED_WIRE_STATIONS = [
+    dict(name='mws-spool-flanged', label='A flanged spool on the gantry', station='spool',
+         description='The wire wound level on a core between two flanges, resting on the gantry: how much wire it '
+                     'holds, what that weighs, and whether its core is wide enough for the wire.',
+         model_ref='mech_pulleys.custom.wire_feed:spool_flanged',
+         parameters_json=json.dumps({
+             'core_d_mm': _knob(30.0, 'diameter of the core', 'KNOB, PROVISIONAL: a spool is not chosen'),
+             'flange_d_mm': _knob(80.0, 'diameter of the flanges', 'KNOB, PROVISIONAL'),
+             'width_mm': _knob(40.0, 'winding width between the flanges', 'KNOB, PROVISIONAL')}),
+         status='built', is_default=True,
+         not_modelled_json=json.dumps(['the spool\'s own mass and its brake', 'how the wire leaves the spool (over '
+                                       'the flange or unrolled)', 'a wire wound closer than side by side']),
+         basis=_D29W, is_prior=True, provenance_id='mpl-8'),
+    dict(name='mws-take-up-dancer', label='A dancer between spool and arm', station='take-up',
+         description='The wire runs to and fro between fixed pulleys and a moving block; the block rises and falls '
+                     'as the arm takes wire in and gives it back, and its weight or spring holds the wire taut.',
+         model_ref='mech_pulleys.custom.wire_feed:take_up_dancer',
+         parameters_json=json.dumps({
+             'falls': _knob(2, 'lengths of wire the moving block hangs in', 'KNOB: one moving pulley'),
+             'travel_margin': _knob(1.2, 'travel provided over travel needed', 'KNOB, PROVISIONAL'),
+             'pulley_radius_mm': _knob(15.0, 'radius of the dancer\'s pulleys', 'KNOB: as the idlers on the arm')}),
+         status='built', is_default=True,
+         not_modelled_json=json.dumps(['the tension it holds (weight or spring)', 'its speed against the arm\'s',
+                                       'its frame']),
+         basis=_D29W, is_prior=True, provenance_id='mpl-8'),
+    dict(name='mws-feed-pinch', label='A pinch-roller feed drive', station='feed drive',
+         description='Two rollers gripping the wire and paying it out. A limp wire cannot be pushed through the arm: '
+                     'the feed lets wire go at the rate the end of the arm draws it, against the dancer.',
+         model_ref='', parameters_json='{}', status='proposed', is_default=True,
+         not_modelled_json=json.dumps(['all of it: needs the friction of each wire kind on the rollers and the '
+                                       'pull at the end']),
+         basis=_D29W, is_prior=True, provenance_id='mpl-8'),
 ]
 
 SEED_BAY_LAYOUTS = [dict(
@@ -353,12 +430,12 @@ SEED_VARIATION_AXES = [
           [('mech-pulley-route', 'drum turns and the cord\'s path to its eyelet change'), _UNITS, _BAY], 'built',
           'mpl-4: the wrist fitted to the elbow\'s box by a 32 mm drum'),
     _axis('mva-payload', 'What the arm carries at its tip',
-          'The load at the tip and the hand\'s own mass. The duty of every joint so far is the fitted actuator\'s '
-          'rating, not derived from the payload: the payload only enters the weight samples.', 'arm',
+          'The load at the tip and the hand\'s own mass. A MechArmTask row turns it, with the joint speeds asked, '
+          'into the duty of every joint; without a task a unit is solved for the fitted actuator\'s rating.', 'arm',
           dict(**{'from': 0.0, 'to': 2.0, 'unit': 'kg', 'basis': 'values sampled so far'}),
           [('mech-arm-samples', 'the weight torque on every joint'),
-           ('a duty per joint derived from the samples (NOT BUILT: requests hold the fitted actuator\'s rating)',
-            'a lighter or heavier task should ask less or more of every unit')], 'partly',
+           ('mech-arm-task-duty, then motors-own-drive-unit-solve with duty',
+            'a lighter or heavier task asks less or more of every unit')], 'built',
           'Dustin 2026-12-29: "modulating these arms in terms of size and motors and capability to suit particular needs"'),
     _axis('mva-attachment', 'What is fitted at the end of the arm',
           'The tool the arm works with: a gripper, a screwdriver, a low-power alignment laser, others assembly needs. '
@@ -404,8 +481,12 @@ SEED_SUPPLY_RULES = [dict(
         'supply_v': _knob(36.0, 'the supply the drive units run on', 'the voltage the units were solved at; no bus '
                                                                      'limit is stated on the control side (isle 2026-12-29)'),
         'current_density_a_mm2': _knob(4.0, 'most current per copper area in a harness conductor',
-                                       'KNOB, PROVISIONAL, not from a source: to be replaced by a heat check of the '
-                                       'bundled harness (thermal_schematics) or a cited public-domain derating table'),
+                                       'KNOB, PROVISIONAL. For scale: EEE-INST-002 (NASA/TP-2003-212242, public '
+                                       'domain) Table 4A derates BUNDLED 200 C-rated wire in vacuum at 70 C ambient '
+                                       'to 3.7 A for AWG 20 and 16.5 A for AWG 10, about 7 and 3 A/mm2; that lets '
+                                       'the conductor run far hotter than our printed parts stand, so it is a '
+                                       'ceiling, not our figure. Replace by a heat check of the bundled harness '
+                                       'against the parts it lies on (thermal_schematics)'),
         'voltage_drop_share': _knob(0.02, 'share of the supply that may be lost along a pair, out and back',
                                     'KNOB, PROVISIONAL'),
         'harness_slack': _knob(1.3, 'harness length over the straight way along the arm', 'KNOB, PROVISIONAL: loops at the '
@@ -423,6 +504,32 @@ SEED_SUPPLY_RULES = [dict(
     basis='Dustin 2026-12-29: "We should also be counting weight and power in electricity needed per attachment as '
           'well"; attachment rows are robot_mounts\' (isle), this counts the harness and the supply',
     is_prior=True, provenance_id='mpl-6')]
+
+
+SEED_ARM_TASKS = [dict(
+    name='mat-assembly-move', label='Assembly moves: carry a part, hold it anywhere, move joint by joint',
+    description='The arm carries a part and whatever is fitted at its end, may be asked to hold it at any pose '
+                'without end, and moves a joint up to a set speed, reaching it in a set time. Working forces are '
+                'not in it: the jig takes them (the arm lets go while a tool works).',
+    payload_kg=1.0, carried_json='[]', duty_ref='mech_pulleys.custom.arm_task:duty_hold_and_reach',
+    parameters_json=json.dumps({
+        'joint_speed_rad_s': _knob(1.3, 'the speed a joint is brought to',
+                                   'PROVISIONAL: the fastest joint in isle\'s first timed task on the MuJoCo model '
+                                   '(3 s straight-line joint moves, 2026-12-29: peak 1.26 rad/s), itself a selftest '
+                                   'choice; replace by the timings of a named task'),
+        'reach_time_s': _knob(1.5, 'time to reach that speed from rest',
+                              'PROVISIONAL: half of a 3 s move (speed up for half, slow down for half)'),
+        'peak_seconds': _knob(4.0, 'how long the peak torque is asked for',
+                              'the maker\'s peak payload definition, 3 s move and 1 s hold (general.mdx), as the '
+                              'drive requests hold it')}),
+    status='built', is_default=True,
+    not_modelled_json=json.dumps(['the links\' own turning inertia (the arm row holds masses and mass centres only)',
+                                  'several joints speeding up at once and what one joint\'s motion puts on another',
+                                  'friction in the joints', 'working forces at the tip', 'how often and how long: a '
+                                  'heat duty needs the task\'s timed steps (the movement side\'s)']),
+    basis='Dustin 2026-12-29: "modulating these arms in terms of size and motors and capability to suit particular '
+          'needs"; payload 1 kg is the value the pose sets were made with',
+    is_prior=True, provenance_id='mpl-9')]
 
 _A = [
     ('mech-arm-samples', 'mech_pulleys.custom.arm_samples:arm_samples',
@@ -511,6 +618,26 @@ _A = [
      'A wire led from the gantry along the arm to its end, checked at every sampled pose: whether it stays on its '
      'idlers, how much its length in the arm changes (what the gantry take-up must absorb), and whether every bend '
      'is wide enough for the wire. Lists the stations still to design. MODEL.'),
+    ('mech-wire-feed-gantry', 'mech_pulleys.custom.wire_feed:wire_feed_gantry',
+     {'feed': 'MechWireFeed row (its wire, diameter and change of length are used; the result is kept on it)',
+      'wire': 'MechWireKind, if no feed row or another wire', 'wire_diameter_mm': 'its diameter',
+      'take_up_mm': 'the change of wire length in the arm, if no feed row',
+      'stations': 'MechWireStation rows, comma-separated (default the default rows)',
+      'knobs': 'JSON {station row: {knob: value}}'},
+     'The gantry side of a wire feed: the spool (wire held, its mass, core against the wire\'s bend), the take-up '
+     '(travel for the change of length in the arm), the feed drive. Each by its own station row. MODEL.'),
+    ('mech-arm-task-duty', 'mech_pulleys.custom.arm_task:arm_task_duty',
+     {'arm': 'MechArmDefinition (default the arrangement\'s, else mecharm-openarm-v2)',
+      'task': 'MechArmTask (default the default row)',
+      'arrangement': 'MechArmDriveArrangement row: its units that ride on the arm are in the weight',
+      'joints': 'JSON arrangement entries instead of a row',
+      'carried': 'JSON: what is fitted at the end (robot_mounts carried() or [{what, link, at_m, mass_kg}]); '
+                 'default the task row\'s',
+      'payload_kg': 'the part carried, kg (default the task row\'s)',
+      'sampling': 'MechArmSampling (default the default row)', 'knobs': 'JSON of task knobs to change'},
+     'The duty of every joint from a task: rated = the most weight puts on it at any pose, at the task\'s joint '
+     'speed; peak = that plus bringing the inertia it turns to that speed in the reach time. duty_for_solve[joint] '
+     'goes to motors-own-drive-unit-solve as duty. STATICS + a point-mass inertia floor.'),
     ('mech-pulley-fit', 'mech_pulleys.custom.pulley_system:pulley_fit',
      {'systems': 'MechPulleySystem rows, comma-separated: cord drives of one arm',
       'clearance_mm': 'least gap asked between two pulleys (default 1)'},
@@ -542,7 +669,8 @@ SEED_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
 #: seed rows by class, for the analyses when no manager holds them
 SEEDS = {'MechArmDefinition': SEED_ARMS, 'MechArmSampling': SEED_SAMPLINGS, 'MechPulleyRouting': SEED_ROUTINGS,
          'MechDriveBayLayout': SEED_BAY_LAYOUTS, 'MechArmVariationAxis': SEED_VARIATION_AXES,
-         'MechArmSupplyRule': SEED_SUPPLY_RULES, 'MechWireKind': SEED_WIRE_KINDS}
+         'MechArmSupplyRule': SEED_SUPPLY_RULES, 'MechWireKind': SEED_WIRE_KINDS,
+         'MechWireStation': SEED_WIRE_STATIONS, 'MechArmTask': SEED_ARM_TASKS}
 
 
 def _all(rows):
@@ -559,7 +687,9 @@ def _pairs():
             ('MechDriveBayLayout', b.MechDriveBayLayout, _all(SEED_BAY_LAYOUTS)),
             ('MechArmVariationAxis', b.MechArmVariationAxis, _all(SEED_VARIATION_AXES)),
             ('MechArmSupplyRule', b.MechArmSupplyRule, _all(SEED_SUPPLY_RULES)),
+            ('MechArmTask', b.MechArmTask, _all(SEED_ARM_TASKS)),
             ('MechWireKind', b.MechWireKind, _all(SEED_WIRE_KINDS)),
+            ('MechWireStation', b.MechWireStation, _all(SEED_WIRE_STATIONS)),
             ('AnalysisDefinition', AnalysisDefinition, SEED_ANALYSES),
             ('SolutionDefinition', SolutionDefinition, SEED_SOLUTIONS)]
 

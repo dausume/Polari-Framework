@@ -311,6 +311,9 @@ check('weight carried beyond the request is added to every duty point, whatever 
           for a, b in zip(json.loads(_Rc['duty_json']), json.loads(_Rp['duty_json'])))
       and _DS.with_carried(_Rp)[1] is None and isinstance(_DS.with_carried(_Rp, '[{"name": "x"}]')[1], str))
 
+check('a duty that is not a list of duty points is refused before anything is solved',
+      _DS.solve(None, duty='{"x": 1}', motor_design='x').get('refusal', '').startswith('duty:'))
+
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))
 sys.exit(0 if n_ok == len(CHECKS) else 1)

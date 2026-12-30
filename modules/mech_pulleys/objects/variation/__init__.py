@@ -6,3 +6,4 @@ The ways an arm's drive can be varied, and whole arrangements of drive units ove
 from mech_pulleys.objects.variation.MechArmVariationAxis import MechArmVariationAxis  # noqa: F401
 from mech_pulleys.objects.variation.MechArmDriveArrangement import MechArmDriveArrangement  # noqa: F401
 from mech_pulleys.objects.variation.MechArmSupplyRule import MechArmSupplyRule  # noqa: F401
+from mech_pulleys.objects.variation.MechArmTask import MechArmTask  # noqa: F401
