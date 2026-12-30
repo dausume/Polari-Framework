@@ -58,6 +58,9 @@ import numpy as np
 
 import controlspace
 from controlspace.custom import control_arm_scene as AS
+from controlspace.custom import control_fixed as FX
+from controlspace.custom import control_sim as CS
+from controlspace.custom import control_vm as VM
 from controlspace.custom import control_timed as TD
 from controlspace.custom import control_timing as TM
 from materialsScience import arm_models
@@ -308,17 +311,49 @@ class Sim:
         return {j: (min(r[k] for r in rows), max(r[k] for r in rows)) for k, j in enumerate(JOINTS)}
 
 
-def designs(sim, sset, R, tag):
+def joint_design_ff(name, kp, ki, kd, lower_rad, upper_rad, effort, period_s, J, tau_s=None):
+    """AS.joint_design (same row-building pattern, same nodes sp, y, err, pid) with ACCELERATION FEEDFORWARD added: a
+    DISCRETE state_space block 'ff' fed by sp, two states holding the last two setpoints (x1 = sp[k-1], x2 = sp[k-2]),
+    output J (sp[k] - 2 sp[k-1] + sp[k-2]) / Ts^2; 'tot' = pid + ff; 'lim' clamps to +- effort; then the output.
+    tau_s: a lowpass of that time constant after the block (None: none). The PID keeps its own out_min / out_max = +-
+    effort and its own anti-windup, which sees ITS output only: when pid + ff is clipped by 'lim' while the PID is inside
+    its limits, the integral still runs (the windup this layout allows; the run counts those periods). Chosen over
+    feeding the PID a per-period limit (its second input) because that input is an UPPER limit only: the lower one would
+    stay blind, so it would hide the problem on one side and not the other."""
+    k = J / period_s ** 2
+    nodes = [('sp', 'setpoint', dict(lo=lower_rad, hi=upper_rad, unit='rad'), []), ('y', 'measurement', dict(unit='rad'), []),
+             ('err', 'sum', dict(signs=[1, -1]), ['sp', 'y']),
+             ('pid', 'pid', dict(kp=kp, ki=ki, kd=kd, out_min=-effort, out_max=effort), ['err']),
+             ('ff', 'state_space', dict(a=[[0.0, 0.0], [1.0, 0.0]], b=[[1.0], [0.0]], c=[-2.0 * k, k], d=[k]), ['sp'])]
+    last = 'ff'
+    if tau_s is not None:
+        nodes.append(('ffl', 'lowpass', dict(tau_s=tau_s), ['ff']))
+        last = 'ffl'
+    nodes += [('tot', 'sum', dict(signs=[1, 1]), ['pid', last]), ('lim', 'limit', dict(lo=-effort, hi=effort), ['tot']),
+              ('out', 'output', dict(actuator='drive', unit='N m'), ['lim'])]
+    rows = [SimpleNamespace(name=n, design_name=name, kind=kd_, params_json=json.dumps(p), inputs_json=json.dumps(i)) for n, kd_, p, i in nodes]
+    return CS.design_specs(SimpleNamespace(objectTables={'ControlDesign': {name: SimpleNamespace(name=name, period_s=period_s)},
+                                                         'ControlNode': {r.name: r for r in rows}}), name)
+
+
+def designs(sim, sset, R, tag, ff=None):
     """The loop design rule of tool_scene_mujoco_selftest.designs(), unchanged: AS.gains for the LARGEST inertia about
     the joint with the model's damping and poles at -OMEGA; the longest period in PERIODS whose derivative ratio on the
     SMALLEST inertia is at most 1. Here the inertia range and the sample set (its effort) are passed in. A joint for
-    which no period passes gets None (the rule gives no loop) and is reported, not patched."""
+    which no period passes gets None (the rule gives no loop) and is reported, not patched.
+    ff None: the rule's PID alone; 'max' / 'min': the same PID with acceleration feedforward (joint_design_ff) for the
+    LARGEST / SMALLEST inertia about the joint from the same range the gains use."""
     out, info = {}, {}
     for j in sset['joints']:
         n = j['name']
         g = AS.gains(R[n][1], sim.damping[n], OMEGA)
         period = next((p for p in PERIODS if AS.derivative_ratio(g['kd'], R[n][0], p) <= 1.0), None)
         info[n] = dict(g, period_s=period, ratio=None if period is None else AS.derivative_ratio(g['kd'], R[n][0], period))
+        if period is not None and ff is not None:
+            info[n]['J_ff'] = R[n][1] if ff == 'max' else R[n][0]
+            out[n] = joint_design_ff('%s-%s-ff' % (n[-6:], tag), lower_rad=j['lower_rad'], upper_rad=j['upper_rad'], effort=j['effort_nm'],
+                                     period_s=period, J=info[n]['J_ff'], **{k: v for k, v in g.items() if k != 'form'})
+            continue
         out[n] = None if period is None else AS.joint_design('%s-%s' % (n[-6:], tag), lower_rad=j['lower_rad'], upper_rad=j['upper_rad'],
                                                              effort=j['effort_nm'], period_s=period, **{k: v for k, v in g.items() if k != 'form'})
     return out, info
@@ -361,20 +396,83 @@ order = sorted(range(len(SET['poses'])), key=lambda i: -abs(SET['torques'][i][1]
 POSE = dict(rack=dict(zip(JOINTS, SET['poses'][order[0]])), dock=dict(zip(JOINTS, SET['poses'][order[1]])))
 
 
-def scene(seed, plan):
+class _HostFFCtl:
+    """A controller of the loop with the host's stated torque added to its output (see HostFFLoop). Everything else is
+    the wrapped controller's (reset, integral_out, values, dt)."""
+
+    def __init__(self, ctl, loop):
+        self._c, self._l = ctl, loop
+
+    def step(self, inputs):
+        out = self._c.step(inputs)
+        v = float(self._l.ff_of()) if self._l.ff_of is not None else 0.0
+        self._l.ff_seen = v
+        return {a: (x + v if a == self._l.act else x) for a, x in out.items()}
+
+    def __getattr__(self, name):
+        return getattr(self._c, name)
+
+
+class HostFFLoop(TD.TimedLoop):
+    """EXPERIMENT, not in controlspace: TimedLoop with a torque STATED BY THE HOST added to the loop's output. TimedLoop.advance
+    computes, when a period begins, u = ctl.step(sp, y)[drive] + carry, then clamps u to +- drive_full; here ctl.step's
+    output has ff_of() added, called at that same moment, so the value is taken with the setpoint when the period begins
+    and held for the whole period (zero-order hold, like the setpoint), and it goes through the same clamp and the same
+    computation delay as the PID's output. A loop that is not running (off, restarting, no controller) calls no step, so
+    adds nothing. The integral part (integral_out, what a swap carries over) does not include it."""
+    ff_of, ff_seen = None, 0.0
+
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self.core = _HostFFCtl(self.core, self)
+
+    def _program(self, design):
+        super()._program(design)
+        self.ctl = _HostFFCtl(self.ctl, self)
+
+
+def host_ff(arm, sim, j, k, mode, R):
+    """The host's torque for joint j: J x the setpoint's acceleration of the move under way, from the move's own numbers
+    (ArmScene.ramp = (t0, t1, from, to)): smooth s = 3 f^2 - 2 f^3 gives J (b - a)(6 - 12 f) / T^2. 0 when no move is under
+    way, for a 'line' move (its acceleration is two impulses, not stated here) and for a path (follow(): not used by this
+    task, left at 0). mode 'max': J the largest inertia about the joint (inertia_range); 'pose': the mass matrix's diagonal
+    entry for the joint at the pose the arm IS at (mj_mulM on the live data: the joint alone, the coupling to the other
+    joints left out)."""
+    def f():
+        r = arm.ramp
+        if r is None or getattr(arm, 'route', None) or getattr(arm, 'profile', 'line') != 'smooth':
+            return 0.0
+        t0, t1, a, b = r
+        T = t1 - t0
+        fr = min(max((arm.now() - t0) / T, 0.0), 1.0)
+        if mode == 'max':
+            J = R[j][1]
+        else:
+            e, res = np.zeros(sim.m.nv), np.zeros(sim.m.nv)
+            e[sim.arm.dadr[k]] = 1.0
+            mujoco.mj_mulM(sim.m, sim.d, res, e)
+            J = float(res[sim.arm.dadr[k]])
+        return J * (b[j] - a[j]) * (6.0 - 12.0 * fr) / T ** 2
+    return f
+
+
+def scene(seed, plan, ff=None, host=None):
     """Copied from tool_scene_mujoco_selftest.scene() (free run refused: None), with the plan's model, sample set and
     loops. -> (ts, sim, design info), or (None, sim, info) when the rule gives no loop for some joint."""
     sim = Sim(plan)
     sim.axis_link = np.asarray(CP['frame'][2])
     sset = set_for(plan)
     R = sim.inertia_range()
-    first, info = designs(sim, sset, R, 'first')
-    core, _i = designs(sim, sset, R, 'core')
+    first, info = designs(sim, sset, R, 'first', ff)
+    core, _i = designs(sim, sset, R, 'core', ff)
     if any(v is None for v in first.values()):
         return None, sim, info
-    loops = {j['name']: TD.TimedLoop(KEPT, first[j['name']], core[j['name']], 'sp', 'y', 'drive', (PID_STEP, 'interpreted'), (PID_STEP, 'compiled'),
+    loops = {j['name']: (TD.TimedLoop if host is None else HostFFLoop)(KEPT, first[j['name']], core[j['name']], 'sp', 'y', 'drive', (PID_STEP, 'interpreted'), (PID_STEP, 'compiled'),
                                      10, seed * 100 + i, j['effort_nm']) for i, j in enumerate(sset['joints'])}
     arm = AS.ArmScene(sset, loops, sim.now, sim.read, sim.drive, sim.step)
+    if host is not None:
+        for k, j in enumerate(JOINTS):
+            loops[j].ff_of = host_ff(arm, sim, j, k, host, R)
     sd = TS.spindle_design('spin', 2 * SP['J'] * SP['w'] - SP['b'], SP['J'] * SP['w'] ** 2, 60.0, BIT_NM, SP['period'])
     sl = TD.TimedLoop(KEPT, sd, sd, 'sp', 'y', 'drive', (PID_STEP, 'interpreted'), (PID_STEP, 'compiled'), 10, seed * 100 + 9, BIT_NM)
     ch = TH.Changer(CP, [HEAD], STATIONS, {'rack': 'driver'}, free_run_torque_nm=None)
@@ -384,9 +482,10 @@ def scene(seed, plan):
     return ts, sim, info
 
 
-def prepared(seed, plan):
-    """Copied from tool_scene_mujoco_selftest.prepared(): at rest at the dock's pose, the 1 kg part held."""
-    ts_, sim_, info = scene(seed, plan)
+def prepared(seed, plan, ff=None, each=None, host=None):
+    """Copied from tool_scene_mujoco_selftest.prepared(): at rest at the dock's pose, the 1 kg part held. each: called
+    every step of the first second (after the dock's pose is commanded)."""
+    ts_, sim_, info = scene(seed, plan, ff, host)
     if ts_ is None:
         return None, sim_, info
     for j_ in JOINTS:
@@ -394,7 +493,7 @@ def prepared(seed, plan):
     mujoco.mj_forward(sim_.m, sim_.d)
     ts_.arm.command(POSE['dock'])
     sim_.payload_kg = 1.0
-    ts_.run(1.0)
+    ts_.run(1.0, each)
     sim_.screw = True
     return ts_, sim_, info
 
@@ -432,7 +531,7 @@ def hold_of_for(sim_):
     return hold_of
 
 
-def plan_run(ts_, sim_, plan=PLAN):
+def plan_run(ts_, sim_, plan=PLAN, extra=None):
     """The plan carried out (as tool_scene_mujoco_selftest.plan_run), every world step measured: per joint the actuator
     force, speed, acceleration, setpoint error."""
     rec = dict(tau=[], act=[], w=[], a=[], err=[])
@@ -448,15 +547,17 @@ def plan_run(ts_, sim_, plan=PLAN):
         rec['w'].append([float(d.qvel[sim_.arm.dadr[k]]) for k in range(len(JOINTS))])
         rec['a'].append([float(d.qacc[sim_.arm.dadr[k]]) for k in range(len(JOINTS))])
         rec['err'].append([abs(ts_.arm.loops[j].setpoint - sim_.read(j)) for j in JOINTS])
+        if extra:
+            extra()
     R = AT.run_plan(PL.Orchestrator(plan, 'halt_all'), {'arm': AT.ToolStepper(ts_, **ARGS)}, adv, ts_.arm.now, 120.0)
     return R, {k: np.asarray(v) for k, v in rec.items()}, blew[0]
 
 
-def restart_standing(seed, plan, joint):
+def restart_standing(seed, plan, joint, ff=None, each=None, host=None):
     """The standing part of tool_scene_mujoco_selftest.restart_trial(), copied: at the dock with the 1 kg part, the
     joint's board restarts; how far the joint gives way and the tool point drops in the next 2 s, and how much of the
     drop had happened when the board was up again."""
-    ts_, sim_, _i = prepared(seed, plan)
+    ts_, sim_, _i = prepared(seed, plan, ff, host=host)
     seen = dict(q=sim_.read(joint), z=float(sim_.d.site_xpos[sim_.arm.site][2]), fell=0.0, drop=0.0, down_drop=None)
     seen['up'] = ts_.arm.restart(joint) - sim_.now()
 
@@ -465,6 +566,8 @@ def restart_standing(seed, plan, joint):
         seen['drop'] = max(seen['drop'], seen['z'] - float(sim_.d.site_xpos[sim_.arm.site][2]))
         if seen['down_drop'] is None and joint not in ts_.arm.not_driven():
             seen['down_drop'] = seen['drop']
+        if each:
+            each(ts_)
     ts_.run(sim_.now() + 2.0, note)
     return seen
 
@@ -767,6 +870,312 @@ for tag, plan in CONFIGS:
              % (base['drop'] * 1e3, base['down_drop'] * 1e3, RS['drop'] / base['drop'] if base['drop'] else float('nan'))),
           abs(RS['up'] - RESTART_S) < 1e-9 and RS['down_drop'] is not None and 0 <= RS['down_drop'] <= RS['drop'] + 1e-12,
           RS)
+
+# ---- PLAN B7 WITH ACCELERATION FEEDFORWARD. The finding above: with the heavy drives the loops ask more than the move
+# followed exactly would (THE LOOP'S RATIO). The classical cure: the loop adds J x the setpoint's acceleration to its
+# output (joint_design_ff), J stated by rule, not tuned: the LARGEST inertia about the joint from inertia_range (the figure
+# the gains use), and as a second variant the SMALLEST, to show the sensitivity. B7 only, the same task (1.5 s smooth).
+P7, BASE7 = PLANS['B7'], RES['B7']
+FF_LOOK = 5                      # selftest choice: the periods looked at after a jump of the setpoint or a restart
+LP_TAU_S = 0.05                  # selftest choice: the ONE cure tried for a coarse setpoint (a lowpass of 5 periods of 10 ms)
+FF = {}
+
+
+def period_watch(store, joints=None):
+    """-> each(s): per joint, once per loop period, (period number, pid, ff, tot) of the controller running."""
+    last = {}
+
+    def each(s):
+        for k, j in enumerate(JOINTS):
+            if joints is not None and j not in joints:
+                continue
+            lp = s.arm.loops[j]
+            if lp.source == 'none' or not lp.enable or lp.periods == last.get(j):
+                continue
+            last[j] = lp.periods
+            v = lp._active().values
+            store.setdefault(j, []).append((lp.periods, v.get('pid', 0.0), v.get('ff', 0.0), v.get('tot', 0.0)))
+    return each
+
+
+for var in ('max', 'min'):
+    vtxt = 'J the %s inertia about each joint' % ('LARGEST' if var == 'max' else 'SMALLEST')
+    who = 'PLAN B7 WITH ACCELERATION FEEDFORWARD (%s)' % vtxt
+    rec = FF.setdefault(var, {})
+    # the run, from the dock with the 1 kg part, as check 3
+    kick = {}
+    ts, sim, info = prepared(5, P7, var, each=period_watch(kick))
+    rec['J'] = [info[j]['J_ff'] for j in JOINTS]
+    per = {}
+    ts_box = [ts]
+    w_ = period_watch(per)
+    RUN, m_, blew = plan_run(ts, sim, PLAN, extra=lambda: w_(ts_box[0]))
+    tau, err = m_['tau'], m_['err']
+    pk, rms = np.abs(tau).max(axis=0), np.sqrt((tau ** 2).mean(axis=0))
+    lim_ = np.array([abs(float(sim.m.actuator_forcerange[sim.act[j]][1])) for j in JOINTS])
+    at_lim = (np.abs(tau) >= lim_ * (1 - 1e-6)).sum(axis=0) * sim.m.opt.timestep
+    eff = stated(P7, ALL, 'peak_nm')
+    ffpk = np.array([max(abs(r[2]) for r in per[j]) for j in JOINTS])
+    clip = np.array([sum(1 for r in per[j] if abs(r[3]) > eff[k] * (1 + 1e-9) and abs(r[1]) < eff[k] * (1 - 1e-9)) for k, j in enumerate(JOINTS)])
+    kick5 = np.array([max([abs(r[2]) for r in kick[j][:FF_LOOK]] or [0.0]) for j in JOINTS])
+    at_top = {j: max(per[j], key=lambda r: abs(r[3])) for j in JOINTS[:3]}       # the period of the largest pid + ff (joints 1..3)
+    rec.update(pk=pk, rms=rms, at_lim=at_lim, err=err.max(axis=0), loop_over=pk / BASE7['ideal'], ffpk=ffpk, clip=clip, kick=kick5,
+               complete=RUN['outcome']['complete'], time_s=RUN['time_s'])
+    f_pk, f_rms = pk / eff, rms / stated(P7, ALL, 'rated_nm')
+    bad = ['%s asks %.2f times its peak' % (nm(JOINTS[i]), f_pk[i]) for i in range(7) if f_pk[i] >= 1 - 1e-6] + \
+          ['%s RMS %.2f times its rated' % (nm(JOINTS[i]), f_rms[i]) for i in range(7) if f_rms[i] > 1]
+    better = rec['loop_over'] < BASE7['loop_over'] - 1e-9
+    stopped = '; '.join('"%s" %s' % (k, v[:80]) for k, v in RUN['outcome'].get('stopped', {}).items())
+    check('%s, THE RUN (7 steps, moves %.1f s %s, from the dock with the 1 kg part; feedforward J %s kg m2): %s in %.2f s%s. '
+          'Joints 1..7 ask peak %s N m, %s of the peak column (without: %s)%s; RMS %s of the rated column (without: %s); at the '
+          'torque limit for %s s (without: %s). THE LOOP\'S RATIO, run peak over exact-following peak: %s (without: %s): %s. '
+          'Worst following error %s rad, %.4f at most (without: %.4f). The feedforward term peaks at %s N m against the exact '
+          'inverse-dynamics peak %s N m. Periods in which the final limit clipped pid + ff while the PID was inside its own '
+          'limits (its integral then runs on): %s. In the period of the largest pid + ff, joints 1/2/3 have pid %s and ff %s N m. At the start, the dock\'s pose COMMANDED AT ONCE (a jump of the setpoint) '
+          'gives the feedforward %s N m at most in its first %d periods%s'
+          % (who, TASK_S, TASK_PROFILE, fmt(rec['J'], '%.3g'), 'COMPLETES' if RUN['outcome']['complete'] else 'NOT MET: DOES NOT COMPLETE',
+             RUN['time_s'], (' (stopped: %s)' % stopped) if stopped else '', fmt(pk), fmt(f_pk), fmt(BASE7['pk'] / eff),
+             ('; NOT MET: ' + '; '.join(bad)) if bad else '', fmt(f_rms), fmt(BASE7['rms'] / stated(P7, ALL, 'rated_nm')),
+             fmt(at_lim, '%.3f'), fmt(BASE7['at_lim'], '%.3f'), fmt(rec['loop_over']), fmt(BASE7['loop_over']),
+             'lower at every joint' if better.all() else 'NOT LOWER at %s' % ', '.join(nm(JOINTS[i]) for i in range(7) if not better[i]),
+             fmt(rec['err'], '%.4f'), rec['err'].max(), BASE7['err'].max(), fmt(ffpk), fmt(BASE7['ideal']), fmt(clip, '%d'),
+             fmt([at_top[j][1] for j in JOINTS[:3]], '%+.1f'), fmt([at_top[j][2] for j in JOINTS[:3]], '%+.1f'),
+             fmt(kick5, '%.3g'), FF_LOOK, ' (A KICK: a FINDING; it is cut to the drive\'s peak by the limit)' if np.any(kick5 > eff) else ''),
+          len(tau) > 0 and blew is None and all(len(per[j]) > 0 for j in JOINTS)
+          and all(pk[k] <= lim_[k] + 1e-9 for k in range(7)) and np.abs(m_['act'] - tau).max() < 1e-9, (RUN['outcome'], blew))
+
+    # standing at the dock: the term must be 0 when the setpoint stands still
+    stand = {}
+    ts4, sim4, _i = prepared(11, P7, var)
+    look = []
+    t_end = sim4.now() + STAND_S
+    sw_ = period_watch(stand)
+
+    def each4(s):
+        sw_(s)
+        if sim4.now() > t_end - STAND_LOOK_S:
+            look.append([s.arm.loops[j].output for j in JOINTS])
+    stand.clear()
+    ts4.run(t_end, each4)
+    cmd = np.abs(np.mean(look, axis=0))
+    ff_st = np.array([max(abs(r[2]) for r in stand[j]) for j in JOINTS])
+    rec['stand'], rec['ff_stand'] = cmd, ff_st
+    check('%s, STANDING at the dock with the 1 kg part (%.1f s, the mean of the last %.1f s): joints 1..7 are commanded %s N m '
+          '(without the feedforward: %s), %s of the HOLD column; the feedforward term while standing is at most %s N m'
+          % (who, STAND_S, STAND_LOOK_S, fmt(cmd), fmt(BASE7['stand']), fmt(cmd / stated(P7, ALL, 'hold_nm')), fmt(ff_st, '%.2g')),
+          len(look) > 0 and np.all(ff_st <= 1e-6), ff_st)
+
+    # joint 2's board restarts while standing: the block's two states start at 0 on the core (TimedLoop.restart / hold)
+    rst = {}
+    RS = restart_standing(13, P7, JOINTS[1], var, each=period_watch(rst, [JOINTS[1]]))
+    k5 = [r[2] for r in rst.get(JOINTS[1], [])[:FF_LOOK]]
+    rec['restart'], rec['restart_ff'] = RS, k5
+    check('%s, JOINT 2\'S BOARD RESTARTS standing at the dock (undriven %.3f ms; it comes up on its core, the same design, its '
+          'states at 0): the feedforward term in its first %d periods is %s N m (joint 2\'s peak is %g N m)%s; the tool point '
+          'drops %.3f mm in 2 s (without the feedforward: %.3f mm)'
+          % (who, RS['up'] * 1e3, FF_LOOK, fmt(k5, '%.4g'), eff[1],
+             ': A KICK, a FINDING (the states hold 0, not the setpoint, so the first second difference is J q / Ts^2)' if k5 and max(abs(v) for v in k5) > 1.0 else '',
+             RS['drop'] * 1e3, BASE7['restart']['drop'] * 1e3),
+          len(k5) == FF_LOOK and abs(RS['up'] - RESTART_S) < 1e-9, (k5, RS))
+
+# ---- the same feedforward ON THE BOARD'S NUMBER FORMAT (offline, no MuJoCo): the design compiled at the profile's fraction
+# bits (control_fixed), its image checked at the profile's capacities (control_vm), and the integer model fed the
+# setpoint of the dock-to-rack move sampled at the loop's period, the measurement equal to it (the PID's error 0), so
+# what comes out is the feedforward alone. Against the move's exact J x acceleration.
+FRAC, CAPS_ = KEPT['implementation']['frac_bits'], KEPT['implementation']['caps']
+_s7 = Sim(P7)
+_R7 = _s7.inertia_range()
+_set7 = set_for(P7)
+_d7, _i7 = designs(_s7, _set7, _R7, 'fx', 'max')
+BOARD = {}
+STAND_N = 300        # selftest choice: periods standing before the move, so the block's start from 0 (a kick) has died out of the lowpass
+for k, j in enumerate(JOINTS):
+    jj, inf = _set7['joints'][k], _i7[j]
+    Ts, J = inf['period_s'], inf['J_ff']
+    qa, qb = POSE['dock'][j], POSE['rack'][j]
+    n_mv = int(round(TASK_S / Ts))
+    seq = [qa] * STAND_N + [qa + (3 * (i / n_mv) ** 2 - 2 * (i / n_mv) ** 3) * (qb - qa) for i in range(1, n_mv + 1)] + [qb] * 20
+    exact = [0.0] * STAND_N + [J * (6 - 12 * (i / n_mv)) * (qb - qa) / TASK_S ** 2 for i in range(1, n_mv + 1)] + [0.0] * 20
+    row_ = dict(J=J, Ts=Ts, count_nm=J * 2.0 ** -FRAC / Ts ** 2)
+    for tag_, tau_ in (('plain', None), ('lowpass', LP_TAU_S)):
+        dsg = _d7[j] if tau_ is None else joint_design_ff('%s-fx-lp' % j[-6:], lower_rad=jj['lower_rad'], upper_rad=jj['upper_rad'], effort=jj['effort_nm'],
+                                                         period_s=Ts, J=J, tau_s=tau_, **{kk: v for kk, v in inf.items() if kk in ('kp', 'ki', 'kd')})
+        try:
+            prog = FX.compile_design(dsg, FRAC)
+            code, words = VM.check(VM.image(prog), CAPS_)
+        except ValueError as e:
+            row_[tag_] = dict(refused=str(e))
+            continue
+        fc, fl = FX.FixedController(prog), CS.Controller(dsg)
+        got, flt = [], []
+        for q in seq:
+            fc.step({'sp': q, 'y': q})
+            fl.step({'sp': q, 'y': q})
+            got.append(fc.values['ffl' if tau_ else 'ff'] * prog['lsb'])
+            flt.append(fl.values['ffl' if tau_ else 'ff'])
+        mv = slice(STAND_N + 2, STAND_N + n_mv)   # the move, past its first two periods (the second difference starts half way)
+        e_fx = max(abs(a - b) for a, b in zip(got[mv], exact[mv]))
+        e_fl = max(abs(a - b) for a, b in zip(flt[mv], exact[mv]))
+        row_[tag_] = dict(vm=words, overflow=fc.overflow, peak=max(abs(v) for v in got[mv]), err_fx=e_fx, err_fl=e_fl,
+                          first=max(abs(v) for v in got[:FF_LOOK]))
+    BOARD[j] = row_
+exact_pk = [max(abs(BOARD[j]['J'] * 6 * (POSE['rack'][j] - POSE['dock'][j]) / TASK_S ** 2), 0.0) for j in JOINTS]
+desc = lambda r: ('REFUSED: %s' % r['refused'][:80]) if 'refused' in r else ('%s%s, peak %.3g, off the exact by %.3g (float: %.3g)'
+                                                                            % (r['vm'], ', OVERFLOW' if r['overflow'] else '', r['peak'], r['err_fx'], r['err_fl']))
+spiky = [j for j in JOINTS if 'refused' not in BOARD[j]['plain'] and BOARD[j]['plain']['err_fx'] > 0.5 * exact_pk[JOINTS.index(j)]]
+cured = [j for j in spiky if 'refused' not in BOARD[j]['lowpass'] and BOARD[j]['lowpass']['err_fx'] <= 0.5 * exact_pk[JOINTS.index(j)]]
+check('PLAN B7 WITH ACCELERATION FEEDFORWARD ON THE BOARD\'S NUMBER FORMAT (%d fraction bits and the capacities of the profile '
+      '%s; J the largest; the dock-to-rack move sampled at each loop\'s period, the PID\'s error held at 0): one count of the '
+      'setpoint (2^-%d rad) is worth %s N m of feedforward at joints 1..7 (J / Ts^2 x one count). The exact peak J x '
+      'acceleration is %s N m. Per joint, the interpreter\'s check and the integer model\'s feedforward: %s. %s. With a '
+      'lowpass of %g s after the block (the one cure tried, a selftest choice): %s. %s'
+      % (FRAC, KEPT['name'], FRAC, fmt([BOARD[j]['count_nm'] for j in JOINTS], '%.3g'), fmt(exact_pk, '%.3g'),
+         '; '.join('%s %s' % (nm(j), desc(BOARD[j]['plain'])) for j in JOINTS),
+         ('TOO COARSE: at %s the integer feedforward is off the exact by more than half its peak' % ', '.join(nm(j) for j in spiky)) if spiky else
+         'Every joint within half its exact peak',
+         LP_TAU_S, '; '.join('%s %s' % (nm(j), desc(BOARD[j]['lowpass'])) for j in JOINTS),
+         ('it CURES %s' % ', '.join(nm(j) for j in cured) if cured else 'it CURES NONE') + (' and NOT %s' % ', '.join(nm(j) for j in spiky if j not in cured) if set(spiky) - set(cured) else '')
+         if spiky else ''),
+      all(('refused' in BOARD[j][t]) or BOARD[j][t]['err_fl'] < 0.05 * max(exact_pk[JOINTS.index(j)], 1e-9) + 1e-6 for j in JOINTS for t in ('plain',)),
+      BOARD)
+
+print('     feedforward table, joints 1..7: peak / peak column | the loop\'s ratio | worst following error rad | at the torque limit s')
+for tag_, r in (('without', dict(pk=BASE7['pk'], loop_over=BASE7['loop_over'], err=BASE7['err'], at_lim=BASE7['at_lim'])), ('J largest', FF['max']), ('J smallest', FF['min'])):
+    print('       %-10s %s | %s | %s | %s' % (tag_, fmt(r['pk'] / stated(P7, ALL, 'peak_nm')), fmt(r['loop_over']), fmt(r['err'], '%.4f'), fmt(r['at_lim'], '%.3f')))
+
+# ---- THE MOVE'S ACCELERATION STATED BY THE HOST (HostFFLoop): the host knows the profile, so with each setpoint it states
+# J x the setpoint's acceleration as a torque and the loop adds it to its output. Nothing is differentiated on the board.
+# J by rule: the LARGEST inertia about the joint (inertia_range), and as a second variant the mass matrix's diagonal at
+# the pose the arm is at. Plans B7 and B, the same task (1.5 s smooth); a move HALTED half way as the robustness case.
+HOST = {}
+HALT_AFTER_S = 2.0                  # selftest choice: how long the arm is watched after the halt
+
+
+def host_watch(store):
+    """-> each(s): per joint, once per loop period that ran, (period number, the time it began, the host's ff then)."""
+    last = {}
+
+    def each(s):
+        for j in JOINTS:
+            lp = s.arm.loops[j]
+            if lp.source == 'none' or not lp.enable or lp.periods == last.get(j):
+                continue
+            last[j] = lp.periods
+            store.setdefault(j, []).append((lp.periods, s.arm.now(), getattr(lp, 'ff_seen', 0.0)))
+    return each
+
+
+def halt_trial(seed, plan, host):
+    """From the dock with the 1 kg part, the dock-to-rack move (TASK_S, TASK_PROFILE) halted at half its time by the
+    ToolStepper's own halt (the move ended, the arm held where it IS: ArmScene.unwind). -> what follows the halt."""
+    ts_, sim_, _i = prepared(seed, plan, host=host)
+    t0 = sim_.now()
+    why = ts_.arm.move(POSE['rack'], TASK_S, TASK_PROFILE)
+    ts_.run(t0 + TASK_S / 2)
+    did = AT.ToolStepper(ts_, **ARGS).halt()
+    th = sim_.now()
+    seen, per = dict(tau=[], err=[]), {}
+    hw = host_watch(per)
+
+    def each(s):
+        hw(s)
+        seen['tau'].append([abs(float(sim_.d.qfrc_actuator[sim_.arm.dadr[k]])) for k in range(len(JOINTS))])
+        seen['err'].append([abs(s.arm.loops[j].setpoint - sim_.read(j)) for j in JOINTS])
+    ts_.run(th + HALT_AFTER_S, each)
+    after = np.array([max([abs(r[2]) for r in per.get(j, []) if r[1] > th + 1e-12] or [0.0]) for j in JOINTS])
+    return dict(why=why, did=did, tau=np.max(seen['tau'], axis=0), err=np.max(seen['err'], axis=0), ff_after=after,
+                ff_first=[next((r[2] for r in per.get(j, [])), None) for j in JOINTS])
+
+
+for ptag in ('B7', 'B'):
+    plan = PLANS[ptag]
+    base = RES[ptag]
+    dn = plan['driven']
+    ks = [n - 1 for n in dn]
+    DJ = [JOINTS[k] for k in ks]
+    jl = 'Joints %s' % '/'.join(map(str, dn))
+    eff, rat = stated(plan, dn, 'peak_nm'), stated(plan, dn, 'rated_nm')
+    halt0 = halt_trial(17, plan, None)
+    for mode in ('max', 'pose'):
+        who = 'PLAN %s WITH THE MOVE\'S ACCELERATION STATED BY THE HOST (J %s)' % (
+            ptag, 'the LARGEST inertia about each joint' if mode == 'max' else 'the mass matrix\'s diagonal AT THE POSE the arm is at')
+        rec = HOST.setdefault((ptag, mode), {})
+        per = {}
+        ts, sim, _i = prepared(5, plan, host=mode)
+        ts_box = [ts]
+        hw_ = host_watch(per)
+        RUN, m_, blew = plan_run(ts, sim, PLAN, extra=lambda: hw_(ts_box[0]))
+        tau, err = m_['tau'], m_['err']
+        pk, rms = np.abs(tau).max(axis=0), np.sqrt((tau ** 2).mean(axis=0))
+        lim_ = np.array([abs(float(sim.m.actuator_forcerange[sim.act[j]][1])) for j in JOINTS])
+        at_lim = (np.abs(tau) >= lim_ * (1 - 1e-6)).sum(axis=0) * sim.m.opt.timestep
+        ffmax = np.array([max(abs(r[2]) for r in per[j]) for j in JOINTS])
+        loop_over = pk[ks] / base['ideal'][ks]
+        rec.update(pk=pk, rms=rms, at_lim=at_lim, err=err.max(axis=0), loop_over=loop_over, ffmax=ffmax, complete=RUN['outcome']['complete'])
+        f_pk = pk[ks] / eff
+        bad = ['%s asks %.2f times its peak' % (nm(DJ[i]), f_pk[i]) for i in range(len(ks)) if f_pk[i] >= 1 - 1e-6]
+        lower = loop_over < base['loop_over'] - 1e-9
+        diff_txt = (' and %s with the differencing design' % fmt(FF['max']['loop_over'])) if ptag == 'B7' else ''
+        diff_err = (', %.4f with the differencing design' % FF['max']['err'].max()) if ptag == 'B7' else ''
+        stopped = '; '.join('"%s" %s' % (k, v[:80]) for k, v in RUN['outcome'].get('stopped', {}).items())
+        check('%s, THE RUN (7 steps, moves %.1f s %s, from the dock with the 1 kg part): %s in %.2f s%s. %s ask peak %s N m, %s of '
+              'the peak column (without: %s)%s; RMS %s of the rated column (without: %s); at the torque limit for %s s (without: %s). '
+              'THE LOOP\'S RATIO, run peak over exact-following peak: %s (without: %s%s): %s. Worst following error %s rad, %.4f at '
+              'most over all seven joints (without: %.4f%s). The stated torque reached %s N m at most (%s of the peak column)'
+              % (who, TASK_S, TASK_PROFILE, 'COMPLETES' if RUN['outcome']['complete'] else 'NOT MET: DOES NOT COMPLETE', RUN['time_s'],
+                 (' (stopped: %s)' % stopped) if stopped else '', jl, fmt(pk[ks]), fmt(f_pk), fmt(base['pk'][ks] / eff),
+                 ('; NOT MET: ' + '; '.join(bad)) if bad else '', fmt(rms[ks] / rat), fmt(base['rms'][ks] / rat), fmt(at_lim[ks], '%.3f'),
+                 fmt(base['at_lim'][ks], '%.3f'), fmt(loop_over), fmt(base['loop_over']), diff_txt,
+                 'LOWER at every joint' if lower.all() else 'NOT LOWER at %s' % ', '.join(nm(DJ[i]) for i in range(len(ks)) if not lower[i]),
+                 fmt(rec['err'][ks], '%.4f'), rec['err'].max(), base['err'].max(), diff_err, fmt(ffmax[ks]), fmt(ffmax[ks] / eff)),
+              len(tau) > 0 and blew is None and all(pk[k] <= lim_[k] + 1e-9 for k in range(7)) and np.abs(m_['act'] - tau).max() < 1e-9
+              and all(len(per[j]) > 0 for j in JOINTS), (RUN['outcome'], blew))
+
+        # standing at the dock: no move, so the stated torque is exactly 0
+        stand = {}
+        ts4, sim4, _i = prepared(11, plan, host=mode)
+        look = []
+        t_end = sim4.now() + STAND_S
+        sw_ = host_watch(stand)
+
+        def each4(s):
+            sw_(s)
+            if sim4.now() > t_end - STAND_LOOK_S:
+                look.append([s.arm.loops[j].output for j in JOINTS])
+        ts4.run(t_end, each4)
+        cmd = np.abs(np.mean(look, axis=0))
+        ff_st = max(abs(r[2]) for j in JOINTS for r in stand[j])
+        check('%s, STANDING at the dock with the 1 kg part (%.1f s, the mean of the last %.1f s): %s are commanded %s N m (without: %s); '
+              'the stated torque while standing is %g N m at every joint'
+              % (who, STAND_S, STAND_LOOK_S, jl.lower(), fmt(cmd[ks]), fmt(base['stand'][ks]), ff_st),
+              len(look) > 0 and ff_st == 0.0 and np.all(np.abs(cmd[ks] - base['stand'][ks]) < 1e-9 + 0.05 * np.abs(base['stand'][ks]) + 0.1), (cmd, ff_st))
+
+        # joint 2's board restarts standing
+        rst = {}
+        RS = restart_standing(13, plan, JOINTS[1], host=mode, each=host_watch(rst))
+        ff_r = max([abs(r[2]) for r in rst.get(JOINTS[1], [])] or [0.0])
+        check('%s, JOINT 2\'S BOARD RESTARTS standing at the dock (undriven %.3f ms): the stated torque after it is up is %g N m; the '
+              'tool point drops %.3f mm in 2 s (without: %.3f mm)%s'
+              % (who, RS['up'] * 1e3, ff_r, RS['drop'] * 1e3, base['restart']['drop'] * 1e3,
+                 '' if abs(RS['drop'] - base['restart']['drop']) < 1e-9 else ' (NOT the same: a FINDING)'),
+              len(rst.get(JOINTS[1], [])) > 0 and ff_r == 0.0, (ff_r, RS))
+
+        # a move HALTED half way
+        H = halt_trial(17, plan, mode)
+        rec['halt'] = H
+        check('%s, A MOVE HALTED HALF WAY (dock to rack, %.1f s %s, the ToolStepper\'s halt at %.2f s: %s): in the periods begun after '
+              'the halt the stated torque is %s N m; in the %.1f s after, %s ask at most %s N m (without the stated torque: %s), %s of the '
+              'peak column, and stand at most %s rad from their setpoints (without: %s)'
+              % (who, TASK_S, TASK_PROFILE, TASK_S / 2, '; '.join(H['did']) or 'nothing to do', fmt(H['ff_after'][ks], '%g'), HALT_AFTER_S, jl.lower(),
+                 fmt(H['tau'][ks]), fmt(halt0['tau'][ks]), fmt(H['tau'][ks] / eff), fmt(H['err'][ks], '%.4f'), fmt(halt0['err'][ks], '%.4f')),
+              H['why'] == 'applied' and halt0['why'] == 'applied' and np.all(H['ff_after'] == 0.0), (H, halt0))
+
+print('     host-stated table (plan B7), joints 1..7: peak / peak column | the loop\'s ratio | worst following error rad | largest stated torque N m (share of peak)')
+_e7 = stated(P7, ALL, 'peak_nm')
+for tag_, r in (('without', dict(pk=BASE7['pk'], loop_over=BASE7['loop_over'], err=BASE7['err'], ffmax=None)),
+                ('differencing', dict(FF['max'], ffmax=FF['max']['ffpk'])), ('host J max', HOST[('B7', 'max')]), ('host J pose', HOST[('B7', 'pose')])):
+    print('       %-12s %s | %s | %s | %s' % (tag_, fmt(r['pk'] / _e7), fmt(r['loop_over']), fmt(r['err'], '%.4f'),
+                                            '-' if r['ffmax'] is None else ' / '.join('%.1f (%.2f)' % (v, v / e) for v, e in zip(r['ffmax'], _e7))))
 
 # ---- the table (not a check): every joint 1..7 in every configuration; '-' where the plan states nothing for the joint
 print('     table: joints 1 / 2 / 3 / 4 / 5 / 6 / 7 (baseline = the maker\'s model, same task; A2 = A with joint 2\'s unit riding)')

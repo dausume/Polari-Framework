@@ -256,5 +256,36 @@ check('a setpoint that is not a number (NaN, +inf, -inf) or a load that is not o
       ans6 == ['rejected-invalid'] * 5 and lp6.setpoint == 0.0 and all(math.isfinite(u) for u in outs6) and abs(outs6[-1]) < 1e-6,
       (ans6, lp6.setpoint, outs6[-5:]))
 
+# ---- a loop that is switched off and not advanced meanwhile (a spindle that is not running) has no period pending
+def off_gap(clear):
+    lp_ = loop(31)
+    lp_.advance(0.0, 0.0)
+    lp_.command(enable=True, setpoint=0.5)
+    k = 0
+    while k * 0.001 < 0.1:
+        lp_.advance(k * 0.001, 0.0)
+        k += 1
+    lp_.command(enable=False)
+    pending = lp_.next_period
+    lp_.command(enable=True, setpoint=0.5)  # 2 s later, with no advance in between (selftest choice)
+    if not clear:
+        lp_.next_period = 0.1               # as it was before the fix: the period of the last run still pending
+    elif pending is not None:
+        return pending, 'a period was left pending by the off'
+    try:
+        lp_.advance(2.1, 0.0)
+    except ValueError as exc:
+        return None, str(exc)
+    return lp_.next_period, ''
+
+
+np_ok, err_ok = off_gap(True)
+np_old, err_old = off_gap(False)
+check('a loop switched off and not advanced while it is off (the tool scene does this with a spindle that is not running) has no '
+      'period pending when it is started again: started 2 s later its first period begins at that moment (the next is due at %s s) '
+      'and nothing is refused; with the period of its last run left pending, as it was, the same start is taken for a world that '
+      'stepped past a period ("%s")' % (None if np_ok is None else '%.3f' % np_ok, err_old[:70]),
+      err_ok == '' and np_ok is not None and abs(np_ok - (2.1 + 0.01)) < 1e-9 and 'stepped past a whole period' in err_old, (np_ok, err_ok, np_old, err_old))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

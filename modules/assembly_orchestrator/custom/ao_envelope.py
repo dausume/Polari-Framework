@@ -24,6 +24,7 @@ A joint whose holding torque the paper could not state (no twin figure) is named
 
     envelope({task: dict(steps=[...], start_pose={device: pose}, stands=screen's `stands` or None)}) -> dict
     short_of(envelope's joints of one device, {joint: the drive's stated figures}) -> where a drive plan is certainly short
+    run_on(the same two) -> how far each joint runs on after a halt at its fastest, at the least
 
 start_pose is where each device's SETPOINT stands when the task begins (a move starts from the setpoint; the joint itself
 may sag a little off it under load).
@@ -214,3 +215,30 @@ def short_of(joints, drives):
         elif tested:
             clear.append(j)
     return dict(short=short, not_refuted=clear, not_stated=unknown)
+
+
+def run_on(joints, drives):
+    """How far each joint runs on after a HALT at its fastest, at the least: the drive braking with its whole peak torque
+    against its own inertia stops a speed v in v^2 x inertia / (2 x peak). Nothing stops it sooner: a halt puts the
+    setpoint where the arm is, the joint is still turning, and the drive stands at its limit until it has stopped (seen
+    on the MuJoCo arm: 0.16 rad at a third joint asked 1.33 rad/s with 7.9 kg m2 behind a 42.7 N m peak).
+    A LOWER bound (the links' inertia is left out; gravity may help or hinder), so a clearance check that allows a
+    joint less stray than this beside a moving arm allows too little.
+    joints: envelope(...)['joints'][device]; drives: as short_of takes them.
+    -> dict(run_on_rad {joint: rad}, not_stated [why a joint has no figure])"""
+    out, unknown = {}, []
+    for j in sorted(joints):
+        dr = drives.get(j)
+        if dr is None:
+            unknown.append("joint '%s': the plan states no drive for it" % j)
+            continue
+        if set(dr) != set(DRIVE_KEYS):
+            raise ValueError("run_on: joint '%s' states %s, each of them (None: not stated) and nothing else" % (j, ', '.join(DRIVE_KEYS)))
+        v, J, pk = joints[j]['speed_rad_s'], dr['inertia_kg_m2'], dr['peak_nm']
+        if v is None or J is None or pk is None:
+            unknown.append("joint '%s': %s" % (j, 'no task turns it' if v is None else 'the plan states no inertia or no peak torque'))
+            continue
+        if not (_num(v) and _num(J) and _num(pk)) or J < 0 or not pk > 0:
+            raise ValueError("run_on: joint '%s': speed %r, inertia %r, peak %r are not finite numbers with a peak above 0" % (j, v, J, pk))
+        out[j] = v * v * J / (2.0 * pk)
+    return dict(run_on_rad=out, not_stated=unknown)

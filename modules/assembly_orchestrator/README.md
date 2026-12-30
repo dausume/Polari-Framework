@@ -253,6 +253,14 @@ it calls the seven-joint plan sized for another task short at joint 3 on speed a
 (`robot_mounts/arm_drive_plan_mujoco_selftest.py`). What the paper cannot see is the loop: in those runs the loops ask
 1.1 to 1.3 times the peak torque of the move followed exactly, and a plan's margin must cover that.
 
+`run_on(row, drives)` states how far each joint runs on after a HALT at its fastest, at the least: speed^2 x the
+drive's inertia / (2 x peak). A halt puts the setpoint where the arm is; the joint is still turning, and the drive
+stands at its peak until it has stopped. For the seven-joint plan sized for the driver/dock task the paper gives
+0.057 / 0.025 / 0.162 / 0.004 / 0.051 / 0.002 / 0.004 rad for joints 1 to 7; a move halted half-way on the MuJoCo arm
+ran on 0.065 / 0.024 / 0.179 / 0.005 / 0.070 / 0.004 / 0.008 rad, every drive at its peak. So with heavy drives a stop
+is not where it was asked: the clearance check's `stray_rad` beside a moving arm must be at least this, and nothing
+sets it from this yet (the caller states it).
+
 ## Arm-alignment lasers (`custom/ao_lasers.py`)
 
 Fixed photo-sensors sit in corners of the orchestration space; a laser is mounted at a stated place on an arm. The

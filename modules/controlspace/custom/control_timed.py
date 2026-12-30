@@ -123,6 +123,11 @@ class TimedLoop:
                     if setpoint is None:
                         self.setpoint = self.measurement
                     self.output = self.carry
+            if not enable or not self.enable or load is not None:
+                # a loop switched off, or started (again): no period is under way, the next begins when it next runs. A caller
+                # that does not advance a loop while it is off (a spindle that is not running) would otherwise find the period
+                # of its last run still pending
+                self.next_period = None
             self.enable = bool(enable)
             if not self.enable:
                 self.output, self.pending = 0.0, []

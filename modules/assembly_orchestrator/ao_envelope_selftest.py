@@ -238,5 +238,22 @@ check('A STATED DRIVE PLAN AGAINST THE ROW, on paper, before any simulation (sho
       and 'each of them' in bad(lambda: EN.short_of(row, {'a': dict(speed_rad_s=1.0), 'b': dict(speed_rad_s=1.0)}))
       and 'finite' in bad(lambda: fit(a=dict(peak_nm=float('nan')))), (good, slow, weak, heavy, blank, none_b))
 
+# ---- how far a joint runs on after a halt at its fastest
+ro = EN.run_on(row, {'a': dict(speed_rad_s=9.0, hold_nm=99.0, peak_nm=20.0, inertia_kg_m2=4.0),
+                     'b': dict(speed_rad_s=9.0, hold_nm=99.0, peak_nm=20.0, inertia_kg_m2=None)})       # selftest figures
+want_a = row['a']['speed_rad_s'] ** 2 * 4.0 / (2 * 20.0)
+# the same by stepping: a pure inertia of 4 kg m2 turning at the row's speed, braked by a constant 20 N m
+w_, q_, dt_ = row['a']['speed_rad_s'], 0.0, 1e-5
+while w_ > 0:
+    q_ += w_ * dt_
+    w_ -= 20.0 / 4.0 * dt_
+check('HOW FAR A JOINT RUNS ON AFTER A HALT at its fastest, at the least (run_on: speed^2 x the drive\'s inertia / (2 x peak)): joint a '
+      'asked %.3f rad/s with 4 kg m2 behind a 20 N m peak runs on %.4f rad (a braked inertia stepped here: %.4f); a joint whose '
+      'plan states no inertia has no figure and is named ("%s"), never 0. Refused: a peak of 0, a figure that is not a number'
+      % (row['a']['speed_rad_s'], ro['run_on_rad']['a'], q_, ro['not_stated'][0]),
+      abs(ro['run_on_rad']['a'] - want_a) < 1e-12 and abs(q_ - want_a) < 1e-3 * want_a + 1e-5 and 'b' not in ro['run_on_rad'] and "'b'" in ro['not_stated'][0]
+      and 'peak above 0' in bad(lambda: EN.run_on(row, {'a': dict(speed_rad_s=1.0, hold_nm=1.0, peak_nm=0.0, inertia_kg_m2=1.0)}))
+      and 'finite' in bad(lambda: EN.run_on(row, {'a': dict(speed_rad_s=1.0, hold_nm=1.0, peak_nm=float('nan'), inertia_kg_m2=1.0)})), (ro, want_a, q_))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
