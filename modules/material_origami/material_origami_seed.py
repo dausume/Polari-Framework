@@ -107,6 +107,12 @@ SEED_LINE_PATTERNS = [
         'Durney family, priority 2000-08-17; fee related, full term passed; admitted by D-msj-1',
         'https://patents.google.com/patent/US7263869',
         notes='phi 1.0: the groove thins the line rather than cutting it; the torque model does not cover it [I]'),
+    _lp('line-v-groove-tape', 'V-groove cut through, tape as hinge, glued (plywood)', 'groove', ['plywood'],
+        'A 90 degree V cut from the inside right through the sheet along the fold; tape on the outside holds the parts as a hinge; glue in the V, fold shut, hold until dry. '
+        'Works whatever way the outer grain runs. Leaving a wood skin instead of tape is only sensible where the outer grain runs ALONG the fold; across it the skin has to break.',
+        {'v_deg': {'pref': 90}, 'skin_mm': {'pref': 0, 'note': '0 = cut through, tape as hinge; a skin is untested here'}}, 0.0, 'prior-art', 'DE3032180A1 (published 1981-09-10)',
+        'milled mitre groove, glue, fold shut: described in 1981, application withdrawn (Google Patents); do NOT take its two-glue timing or US20160332322A1\'s blade without a look',
+        'https://patents.google.com/patent/DE3032180A1/en', notes='no open strength test of such a corner in thin plywood was found: strips are to be tested; the torque model does not apply (nothing is bent)'),
     _lp('line-kerf-hinge', 'Kerf-bent plywood (living hinge)', 'kerf-hinge', ['plywood'],
         'Straight parallel kerfs across the bend. Denser kerfs give a smaller radius and lower stiffness. MOR falls '
         '77-92 % (8 mm 5-ply poplar, 6-10 mm pitch): non-structural bends only.',
