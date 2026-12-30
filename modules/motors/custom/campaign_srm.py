@@ -530,11 +530,13 @@ def spaced_h_a(card, gang, h_a_alone, ambient_c, surface_c):
         faces=k, gap_mm=float(gang['gap_mm']), h_free_w_m2k=round(h0, 3), h_facing_w_m2k=round(h_ch, 3))
 
 
-def hot_spot(card, g, P, corner_ambient_c, p_cu_w, p_fe_w, potting='air', former=None, stack_n=1):
+def hot_spot(card, g, P, corner_ambient_c, p_cu_w, p_fe_w, potting='air', former=None, stack_n=1, coils_heated=None):
     """steady winding hot spot = lumped surface rise (the card's own h A, now carrying copper + the KNOWN steel
     loss) + conduction from the coil centre through the coil (homogenised wire in air, cooled on its tooth face
     only), the printed former wall and half the tooth height (axf_thermal formulas and cited k). Copper loss is
-    re-scaled to R(T_hot) until it settles (regulated chop current: P ~ R). Conservative: slot faces not cooled."""
+    re-scaled to R(T_hot) until it settles (regulated chop current: P ~ R). Conservative: slot faces not cooled.
+    coils_heated: the copper loss sits in this many coils only (a rotor held still: one phase carries it all)
+    instead of being shared by all of them."""
     from motors.custom import axf_thermal as TH
     t_max = float(card['t_winding_max_c'])
     t_card = float(card.get('t_ambient_c', corner_ambient_c))
@@ -562,7 +564,7 @@ def hot_spot(card, g, P, corner_ambient_c, p_cu_w, p_fe_w, potting='air', former
             hA, gang_note = spaced_h_a(card, spaced, hA1, corner_ambient_c,
                                        corner_ambient_c + (p_cu + p_fe) / hA)
         surf = corner_ambient_c + (p_cu + p_fe) / hA
-        new = surf + p_cu / n_coils * r_int
+        new = surf + p_cu / (coils_heated or n_coils) * r_int
         if abs(new - t_hot) < 0.01:
             t_hot = new
             break

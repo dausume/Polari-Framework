@@ -6,6 +6,7 @@ couplings read through it. The field checks take about two minutes.
 Run: PYTHONPATH=.:modules:polariApiServer python3 modules/motors/motor_engine_selftest.py
 """
 import json
+import math
 import sys
 
 CHECKS = []
@@ -313,6 +314,22 @@ check('weight carried beyond the request is added to every duty point, whatever 
 
 check('a duty that is not a list of duty points is refused before anything is solved',
       _DS.solve(None, duty='{"x": 1}', motor_design='x').get('refusal', '').startswith('duty:'))
+
+from motors.custom import srm_standstill as _SS  # noqa: E402
+
+
+class _Map:                                   # a made-up map: each phase pulls over half a tooth pitch, as a sine
+    def torque(self, phi, i):
+        return i * math.sin(4 * phi)
+
+
+_th, _one, _two, _help = _SS.torque_at_rest(_Map(), 4, 2.0, n_angles=361)
+check('a rotor held still: one phase on gives the best phase at each angle, least where two phases cross '
+      '(sin 30 deg of the top for three sine phases); every helping phase on gives more',
+      abs(min(_one) - 2.0 * math.sin(math.radians(30))) < 0.02 and abs(max(_one) - 2.0) < 1e-3
+      and all(b_ >= a_ - 1e-12 for a_, b_ in zip(_one, _two)) and max(_help) == 2)
+check('a design with no campaign description is refused at rest, not guessed',
+      not _SS.hold(None, 'no-such-design').get('ok'))
 
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))
