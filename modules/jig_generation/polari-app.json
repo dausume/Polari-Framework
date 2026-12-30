@@ -29,10 +29,11 @@
  },
  "requires": {
   "modules": [
-   "mech",
+   "casting",
    "material_origami",
-   "mech_screw",
+   "mech",
    "mech_fasteners",
+   "mech_screw",
    "motors"
   ],
   "libraries": [],
@@ -76,7 +77,8 @@
    "custom/fasten_station",
    "custom/arm_tools",
    "custom/nut_loader",
-   "custom/kit_dock"
+   "custom/kit_dock",
+   "custom/slab_mould"
   ]
  },
  "classes": [

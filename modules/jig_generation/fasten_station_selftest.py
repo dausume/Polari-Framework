@@ -119,6 +119,15 @@ check('4 mm and 2 degrees drop home; 20 mm and 10 degrees are pushed home, by 8.
 check('24 screws, and 24 nuts, stand in 108 x 80, one print on the smallest printer: 18 apart, and 20 (22 for heads) where a finger goes between', st6['ok'] and st6['pitch_mm'] == [18.0, 22.0] and nl['tray']['mm'][:2] == [108.0, 80.0] and st6[
       'one_print'] and near(st6['head_proud_mm'], 5.1) and st6['flat_looks'] == '+x' and len(st6['screws_at_mm']) == 24, st6.get('pitch_mm'))
 check('refused: parts without a foot, a kit without mass, screws without number', not any(r['ok'] for r in (KD.part_release(M), KD.kit_dock(M, long_mm=240, wide_mm=130, high_mm=100), KD.screw_tray(M, size_mm=6, length_mm=18))))
+from jig_generation.custom import slab_mould as SM
+sm = SM.slab_mould(None, long_mm=114, wide_mm=40, thick_mm=18, holes_at_mm=[20])
+wx = {w['wax']: w for w in sm['waxes']}
+check('wax for a geopolymer cured at 40 C (70 C inside): machinable wax holds with 30 to spare, carnauba by 2, candelilla and wax filament do not', wx['machinable-wax-block']['verdict'] == 'holds' and near(wx[
+    'machinable-wax-block']['spare_c'], 30) and wx['carnauba-pellet']['verdict'] == 'thin' and wx['candelilla-pellet']['verdict'] == wx['wax-filament-fdm']['verdict'] == 'fails', wx)
+hot = SM.slab_mould(None, long_mm=114, wide_mm=40, thick_mm=18, holes_at_mm=[20], cure_c=60)
+check('cured at 60 C no wax held is good enough; cured outside the measured range is unknown, not passed', hot['verdict'] == 'fails' and all(w['verdict'] == 'unknown' for w in SM.slab_mould(None, long_mm=114, wide_mm=40, thick_mm=18, holes_at_mm=[20], cure_c=20)['waxes']), hot['checks'])
+check('5 mm round an 8 mm hole in an 18 slab passes, a 14 slab fails; mortar stays open', sm['verdict'] == 'passes' and SM.slab_mould(None, long_mm=114, wide_mm=40, thick_mm=14, holes_at_mm=[20])['verdict'] == 'fails' and SM.slab_mould(
+    None, long_mm=114, wide_mm=40, thick_mm=18, holes_at_mm=[20], mix='mortar')['verdict'] == 'open' and not SM.slab_mould(None)['ok'], sm['checks'])
 from mech.custom.assembly_geometry import Worker, freecad_available  # noqa: E402
 ok, why = freecad_available()
 if not ok:
@@ -128,7 +137,7 @@ else:
     w = Worker()
     try:
         specs = {'jig': j['jigs'][0]['spec'], 'twin': tw['jigs'][1]['spec'], 'own': own['jigs'][0]['spec'], 'rail': rw['jigs'][0]['spec'], 'bush': s6['parts']['bush']['spec'], 'dock': s6['parts']['dock']['spec'],
-                 'peg': s6['parts']['lock-peg']['spec'], 'dockpeg': s6['parts']['dock-peg']['spec'], 'sleeve': dr['parts']['sleeve']['spec'], 'gauge': dr['parts']['gauge']['spec'], 'fingertip': gt['parts']['tip']['spec'], 'sleeve2': gt['parts']['sleeve']['spec'], **{'nl-' + n: v['spec'] for n, v in nl['parts'].items()}, **{'kd-' + n: v['spec'] for n, v in kd['parts'].items()}, 'screwtray': st6['parts']['tray']['spec'],
+                 'peg': s6['parts']['lock-peg']['spec'], 'dockpeg': s6['parts']['dock-peg']['spec'], 'sleeve': dr['parts']['sleeve']['spec'], 'gauge': dr['parts']['gauge']['spec'], 'fingertip': gt['parts']['tip']['spec'], 'sleeve2': gt['parts']['sleeve']['spec'], **{'nl-' + n: v['spec'] for n, v in nl['parts'].items()}, **{'kd-' + n: v['spec'] for n, v in kd['parts'].items()}, 'screwtray': st6['parts']['tray']['spec'], **{'sm-' + n: v['spec'] for n, v in sm['parts'].items()},
                  **{'%s-%s' % (n, a): v['spec'] for n, p in P.items() for a, v in p['parts'].items()}}
         for d in (8, 12):
             specs.update({'%s%d' % (n, d): Z.fasten_station(M, size_mm=d)['parts'][n]['spec'] for n in ('bush', 'dock')})
