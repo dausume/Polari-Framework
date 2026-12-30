@@ -145,13 +145,13 @@ def tipping(u):
 def checks(u, sag_max_mm, plan):
     """-> {name: dict(verdict, value, unit, what)}; verdict 'ruled out' | 'over plan' | 'within plan' | 'open' | 'ok'.
     sag_max_mm: the floor sag the caller accepts. plan: dict(along_mpa, across_mpa: the steady stress planned with; shear_mpa: steady shear
-    between layers; screw_n: steady pull on one screw; use: the share of those figures a
+    between layers; shear_in_mpa: the same inside the layers; screw_n: steady pull on one screw; use: the share of those figures a
     part may take, above 0 up to 1 (room for a long life and for what was not foreseen: Dustin 2026-12-30); e_long_mpa: the modulus after long load, or None; source: where they come from)."""
     if not sag_max_mm > 0:
         raise ValueError('checks: state the sag you accept, above 0 mm')
-    if set(plan) != {'along_mpa', 'across_mpa', 'shear_mpa', 'screw_n', 'use', 'e_long_mpa', 'source'} or not plan['source']:
-        raise ValueError('checks: plan states along_mpa, across_mpa, shear_mpa, screw_n, use, e_long_mpa (or None) and their source')
-    if not (all(plan[k] > 0 for k in ('along_mpa', 'across_mpa', 'shear_mpa', 'screw_n')) and (plan['e_long_mpa'] is None or plan['e_long_mpa'] > 0)):
+    if set(plan) != {'along_mpa', 'across_mpa', 'shear_mpa', 'shear_in_mpa', 'screw_n', 'use', 'e_long_mpa', 'source'} or not plan['source']:
+        raise ValueError('checks: plan states along_mpa, across_mpa, shear_mpa, shear_in_mpa, screw_n, use, e_long_mpa (or None) and their source')
+    if not (all(plan[k] > 0 for k in ('along_mpa', 'across_mpa', 'shear_mpa', 'shear_in_mpa', 'screw_n')) and (plan['e_long_mpa'] is None or plan['e_long_mpa'] > 0)):
         raise ValueError('checks: the planning figures are above 0')
     if not 0 < plan['use'] <= 1:
         raise ValueError('checks: use is the share of the planning figures a part may take, above 0 up to 1')
@@ -188,6 +188,9 @@ def checks(u, sag_max_mm, plan):
     tau = 1.5 * side / (u['bearing'] * u['flange_t'])
     out['flange shear'] = dict(verdict='over plan' if tau > plan['shear_mpa'] * use else 'within plan', value=tau, unit='MPa',
                                of_plan=tau / plan['shear_mpa'], along='between layers', what='drawer flange at its root')
+    tau, allowed = 1.5 * side / (u['bearing'] * u['land_t']), plan['shear_mpa' if u['side_print'] == 'lying' else 'shear_in_mpa']
+    out['groove shear'] = dict(verdict='over plan' if tau > allowed * use else 'within plan', value=tau, unit='MPa', of_plan=tau / allowed,
+                               along='between layers' if u['side_print'] == 'lying' else 'inside the layers', what='the land under the lowest groove, at its root')
     if u['foot'] > 0:
         # at worst the whole unit, one drawer full and out, is carried by the front edge of the foot
         on = l['contents_n'] + G * (sum(m.values()) + m['drawer'] * (u['drawers'] - 1))

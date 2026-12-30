@@ -20,7 +20,7 @@ def bad(fn):
 
 
 BED = (250, 220, 270)
-PLAN = dict(along_mpa=3.0, across_mpa=2.0, shear_mpa=1.0, screw_n=30.0, use=1.0, e_long_mpa=1000.0, source='made up for this selftest')
+PLAN = dict(along_mpa=3.0, across_mpa=2.0, shear_mpa=1.0, shear_in_mpa=1.0, screw_n=30.0, use=1.0, e_long_mpa=1000.0, source='made up for this selftest')
 ONE = dict(inside_w=120, inside_d=120, inside_h=40, drawers=3, drawer_wall=4, drawer_floor=5, drawer_front=4, tail=60, flange_out=5, flange_t=8,
            bearing=15, play_side=.4, play_up=.3, side_t=14, land_t=8, top_t=12, step=5, mouth=6, back_t=5, back_play=.4, back_rim=3, end_gap=1, foot=40, foot_lap=50, sole_t=12, head_d=12, head_h=6.6, head_rim=1, head_under=5, side_print='lying')
 u = P.unit(**ONE)
@@ -66,7 +66,7 @@ flat = P.checks(u, 1.0, dict(PLAN, across_mpa=1.0))['groove stress']['verdict']
 check('NO STRESS IS EVER CALLED OK: %d stresses are within the stated plan, the highest %.0f %% of it; a flange at %.0f MPa is ruled out (15 MPa broke within hours). '
       'The land between grooves is held to the figure ACROSS the layers when the side is printed lying (%s), along them when it stands (%s)'
       % (len(stresses), 100 * max(v['of_plan'] for v in stresses.values()), weak['value'], flat, turned),
-      len(stresses) == 7 and all(v['verdict'] == 'within plan' for v in stresses.values()) and weak['verdict'] == 'ruled out' and flat == 'over plan'
+      len(stresses) == 8 and all(v['verdict'] == 'within plan' for v in stresses.values()) and weak['verdict'] == 'ruled out' and flat == 'over plan'
       and turned == 'within plan' and P.checks(u, 1.0, dict(PLAN, use=0.75))['flange shear']['verdict'] == 'within plan'
       and P.checks(u, 1.0, dict(PLAN, use=0.74))['flange shear']['verdict'] == 'over plan' and 'share' in bad(lambda: P.checks(u, 1.0, dict(PLAN, use=0))) and 'source' in bad(lambda: P.checks(u, 1.0, dict(PLAN, source=''))), stresses)
 check('NOTHING HELD RULES THIS ONE OUT; a drawer too wide for the printer is named; so are a head too wide for the side it sits under and a thin sole',

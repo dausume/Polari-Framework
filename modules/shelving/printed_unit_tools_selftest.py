@@ -67,17 +67,18 @@ check('SEVERAL WAYS TO MAKE ONE PART: within the stated ratios they are equivale
 # power law through three breaking times (Molina 2018, CC BY: 723 h at 10 MPa, 53 h at 20, 1.1 h at 30; 30 C) halved, and halved again across.
 # Not proven, and NOT a figure for the filaments Dustin has. No modulus after long load is held from an open source: the sag stays open.
 # Shear between layers 0.34 MPa (from Caminero 2019, CC BY), M6 printed lying 21 N steady, head 12 x 6.6 mm.
+# Shear inside the layers 0.50 MPa is econ's fitted figure, not a tested one.
 # use: Dustin 2026-12-30, "Give extra room to ensure longevity and to account for other situations"; the 0.75 is econ's choice, a knob.
-PLAN = dict(along_mpa=1.4, across_mpa=0.7, shear_mpa=0.34, screw_n=21.0, use=0.75, e_long_mpa=None, source='econ 2026-12-30, planning only, from Molina 2018 (CC BY)')
+PLAN = dict(along_mpa=1.4, across_mpa=0.7, shear_mpa=0.34, shear_in_mpa=0.50, screw_n=21.0, use=0.75, e_long_mpa=None, source='econ 2026-12-30, planning only, from Molina 2018 (CC BY)')
 SMALL = dict(P.FIRST)
 u = P.unit(**SMALL)
 s, k, m = P.sizes(u), P.checks(u, 1.0, PLAN), P.masses(u)
 flat = P.against(P.unit(**dict(SMALL, side_print='lying', land_t=9)), both['room_mm'], 1.0, PLAN)
 check('ONE UNIT FOR BOTH PRINTERS: every part fits, two drawers of 82 x 69 x 44 mm inside, at most %.2f kg of steel each, %.0f x %.0f x %.0f mm and a %g mm foot, %.2f kg of PLA; '
-      'nothing held speaks against it, the sag is open. With the sides printed lying and only 9 mm under the lowest groove one thing does: %s' % (P.loads(u)['contents_kg'], s['width'], s['depth'], s['height'],
+      'nothing held speaks against it, the sag is open. With the sides printed lying and only 9 mm under the lowest groove the land is over in bending and in shear: %s' % (P.loads(u)['contents_kg'], s['width'], s['depth'], s['height'],
                                                                                                      u['foot'], sum(m.values()) + m['drawer'], flat),
       P.against(u, both['room_mm'], 1.0, PLAN) == [] and all(F.fits(both, size) for _, size in P.parts(u).values()) and k['stands']['value'] > 1.5
-      and k['floor sag']['verdict'] == 'open' and len(flat) == 1 and flat[0].startswith('groove stress') and set(P.parts(u)) < set(P.PRINT_AS), P.against(u, both['room_mm'], 1.0, PLAN))
+      and k['floor sag']['verdict'] == 'open' and [x.split(':')[0] for x in flat] == ['groove stress', 'groove shear'] and set(P.parts(u)) < set(P.PRINT_AS), P.against(u, both['room_mm'], 1.0, PLAN))
 for name, (n, size) in P.parts(u).items():
     print('  %d x %-7s %.0f x %.0f x %.0f mm' % (n, name, *size))
 for name, v in k.items():
