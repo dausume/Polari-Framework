@@ -281,6 +281,28 @@ def wire_v2_checks(cc, check):
     p = R.encode(bs, {'f8': -1, 'f0': 3}, index=1, present=['f0', 'f8'])
     check('grpc-j4 a 10-bit prelude spans 2 bytes, LSB first (index bit 0, f0 bit 1, f8 bit 9)',
           bs['prelude_bytes'] == 2 and p[:2] == bytes([0b11, 0b10]) and R.decode(bs, p) == (1, ['f0', 'f8'], {'f0': 3, 'f8': -1}))
+    # cs-12e: a build short of RAM states fewer bytes for its string fields
+    from grpcbridge.custom import c_twin_v2 as V2
+    s9 = W.spec('RigWire', WIRE_MAP, ENUMS, 1)
+    dflt = render_c_header('RigWire', WIRE_MAP, MSG, version=3, contract_hash='beef', wire=s9)
+    small = render_c_header('RigWire', WIRE_MAP, MSG, version=3, contract_hash='beef', wire=s9, str_max=9)
+
+    def refused(fn):
+        try:
+            fn()
+        except ValueError as e:
+            return str(e)
+        return ''
+    check('cs-12e str_max: stated, a string field has that many bytes in the struct (char name[9], cut at 8 on decode) and '
+          'the longest payload shrinks by the difference (%d -> %d); not stated, the header is the one '
+          'as before; out of range and on a v1 header it is refused'
+          % (V2.payload_max(s9), V2.payload_max(s9, 9)),
+          'char name[9];' in small and 'cp = n < 8u ? n : 8u;' in small and 'char name[64];' in dflt
+          and V2.payload_max(s9) - V2.payload_max(s9, 9) == 64 - 8 and ('PAYLOAD_MAX %du' % V2.payload_max(s9, 9)) in small
+          and render_c_header('RigWire', WIRE_MAP, MSG, version=3, contract_hash='beef', wire=s9, str_max=None) == dflt
+          and 'str_max' in refused(lambda: render_c_header('RigWire', WIRE_MAP, MSG, wire=s9, str_max=1))
+          and 'str_max' in refused(lambda: render_c_header('RigWire', WIRE_MAP, MSG, wire=s9, str_max=65))
+          and 'v1 header is pinned' in refused(lambda: render_c_header('RigWire', WIRE_MAP, MSG, str_max=9)))
     _ = struct, zlib
 
 

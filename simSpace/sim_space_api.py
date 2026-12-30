@@ -140,10 +140,19 @@ class SimSpaceAPI(treeObject):
             evaluations = []
             warnings.append(f'Equation metadata pass failed: {e}')
 
+        # mj-12: the RenderSession cameras + schedule bound to this run (3D only; [] otherwise)
+        try:
+            from simSpace.compilers.render_cameras import camera_sets
+            cameras = camera_sets(self.manager, run_filter, objects, warnings) if dim == '3d' else []
+        except Exception as e:
+            cameras = []
+            warnings.append(f'Render camera pass failed: {e}')
+
         response.media = {
             'success': True,
             'data': {
                 'definition': self._row_to_payload(row),
+                'cameraSets': cameras,
                 'objects': objects,
                 'connections': connections,
                 'vectors': vectors,

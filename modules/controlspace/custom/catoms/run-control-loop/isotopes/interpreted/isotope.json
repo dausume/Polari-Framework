@@ -1,0 +1,53 @@
+{
+ "isotope": "interpreted",
+ "variant_row": "",
+ "implemented_by": "ctl_app.c + ctl_sense_adc.h + ctl_store.h + ctl_link.h + ctl_vm.h (controlspace.custom.control_vm.render_c) + the standing generated codec headers",
+ "template": "ctl_app.c",
+ "firmware_variants": [],
+ "minimum_level": "bare-c",
+ "requires": {
+  "tick": [
+   "timer.init_ctc",
+   "timer.irq_enable",
+   "timer.handler"
+  ],
+  "adc": [
+   "adc.init",
+   "adc.select",
+   "adc.start",
+   "adc.busy",
+   "adc.result"
+  ],
+  "uart": [
+   "uart.frame_8n1",
+   "uart.tx_enable",
+   "uart.rx_enable",
+   "uart.rx_irq_enable",
+   "uart.rx_handler",
+   "uart.tx_ready",
+   "uart.write",
+   "uart.read"
+  ],
+  "drive_pin": [
+   "gpio.output",
+   "pwm.init_fast",
+   "pwm.connect",
+   "pwm.set_duty"
+  ],
+  "dir_pin": [
+   "gpio.output",
+   "gpio.set_high",
+   "gpio.set_low"
+  ],
+  "cpu": [
+   "cpu.irq_enable_all"
+  ],
+  "store": [
+   "nv.ready",
+   "nv.read",
+   "nv.write"
+  ]
+ },
+ "requires_note": "cs-12 (2026-12-28): written only against the HAL's role names (HAL_<ROLE>_<OP>). The tick and the received byte are interrupts whose handler HEADERS are the HAL's (timer.handler, uart.rx_handler) and whose global enable is cpu.irq_enable_all, so this text has no interrupt syntax of its own and names no register: the same text on every chip, and isotope fit (hal.custom.isotopes) answers for each. Division factors, rates and full-scale counts are the build's stated knobs (ctl_app_cfg.h), never in this text. cs-12c (2026-12-28): `store` is storage that survives a restart (nv.ready / nv.read / nv.write, one byte at a time, never waiting): the kept library of programs (ctl_store.h).",
+ "notes": "the baud-rate operation (uart.set_baud or uart.set_baud_x2) is added to `uart` by the build's stated knob baud_op; no seeded job / isotope-variant row yet (cmod.custom.isotope_variants_seeds): the catom is declared here first"
+}

@@ -1,0 +1,87 @@
+{
+ "class": "ControlLoopState",
+ "contract_version": 1,
+ "contract_hash": "ac7d575504dade14",
+ "msg_type": 1,
+ "source": "pinned offline snapshot of the ControlLoopState contract v1 (cs-4c, 2026-12-26): derived with the framework's own rules (proto_gen.merge_field_map + contract_hash over the class's fifteen fields, controlspace.custom.control_state.field_snapshot), not from a live server. The server's ProtoContractVersion ledger is authoritative -- `pol board gen --api URL` fetches the live header, and the installer's compat check compares against what the server generates NOW",
+ "field_map": {
+  "fields": {
+   "boot_session": {
+    "tag": 1,
+    "proto_type": "int64",
+    "comment": ""
+   },
+   "command_id": {
+    "tag": 2,
+    "proto_type": "int64",
+    "comment": ""
+   },
+   "design": {
+    "tag": 3,
+    "proto_type": "string",
+    "comment": ""
+   },
+   "design_rev": {
+    "tag": 4,
+    "proto_type": "int64",
+    "comment": ""
+   },
+   "enable": {
+    "tag": 5,
+    "proto_type": "bool",
+    "comment": ""
+   },
+   "error": {
+    "tag": 6,
+    "proto_type": "double",
+    "comment": ""
+   },
+   "last_command_id": {
+    "tag": 7,
+    "proto_type": "int64",
+    "comment": ""
+   },
+   "last_command_result": {
+    "tag": 8,
+    "proto_type": "string",
+    "comment": ""
+   },
+   "measurement": {
+    "tag": 9,
+    "proto_type": "double",
+    "comment": ""
+   },
+   "name": {
+    "tag": 10,
+    "proto_type": "string",
+    "comment": ""
+   },
+   "output": {
+    "tag": 11,
+    "proto_type": "double",
+    "comment": ""
+   },
+   "saturated": {
+    "tag": 12,
+    "proto_type": "bool",
+    "comment": ""
+   },
+   "seq": {
+    "tag": 13,
+    "proto_type": "int64",
+    "comment": ""
+   },
+   "setpoint": {
+    "tag": 14,
+    "proto_type": "double",
+    "comment": ""
+   },
+   "status": {
+    "tag": 15,
+    "proto_type": "string",
+    "comment": ""
+   }
+  },
+  "reserved": []
+ }
+}

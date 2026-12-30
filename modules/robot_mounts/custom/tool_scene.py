@@ -1,0 +1,249 @@
+"""
+@module robot_mounts.custom.tool_scene
+
+A tool changer on an arm scene: controlspace's ArmScene (one timed loop per joint, held to the arm's sample set)
+together with tool_heads.Changer (which head is where, and the only order things may happen in), and one more timed
+loop per head that has an engine: the spindle's.
+
+What it adds to the two:
+  - a station is a POSE of the arm (station_pose, stated by the caller): a head is put down, taken or seated only
+    with the arm there, within a stated tolerance, and not in the middle of a move;
+  - the arm does not move away while a station and the coupling both hold a head;
+  - what the arm carries follows the changer: after every change the world is told the masses that ride on the
+    coupling's link (tool_heads.carried), so the joints' loops meet the step in load a head is;
+  - the spindle's loop runs through the same timing as a joint's (controlspace TimedLoop), its drive is kept inside
+    the torque asked for the job, and the world is told where its reaction goes: the arm, a station, or nowhere.
+
+It moves nothing itself: the world (MuJoCo, or a selftest's few lines) does, through the functions it is given.
+Not modelled: the approach into a seat (contact), the time a lock takes, a head's own inertia on the arm.
+"""
+import json
+from types import SimpleNamespace
+
+from controlspace.custom import control_sim as CS
+from robot_mounts.custom import tool_heads as TH
+
+
+def spindle_design(name, kp, ki, speed_rad_s, torque_nm, period_s):
+    """A speed loop for one spindle as a no-code design: setpoint and measurement in rad/s, a PI, the output in N m at
+    the bit inside +- torque_nm. Node names: sp, y, drive."""
+    nodes = [('sp', 'setpoint', dict(lo=-speed_rad_s, hi=speed_rad_s, unit='rad/s'), []), ('y', 'measurement', dict(unit='rad/s'), []),
+             ('err', 'sum', dict(signs=[1, -1]), ['sp', 'y']),
+             ('pid', 'pid', dict(kp=kp, ki=ki, kd=0.0, out_min=-torque_nm, out_max=torque_nm), ['err']),
+             ('out', 'output', dict(actuator='drive', unit='N m'), ['pid'])]
+    rows = [SimpleNamespace(name=n, design_name=name, kind=k, params_json=json.dumps(p), inputs_json=json.dumps(i)) for n, k, p, i in nodes]
+    return CS.design_specs(SimpleNamespace(objectTables={'ControlDesign': {name: SimpleNamespace(name=name, period_s=period_s)},
+                                                         'ControlNode': {r.name: r for r in rows}}), name)
+
+
+class ToolScene:
+    def __init__(self, arm_scene, changer, units, station_pose, pose_tol_rad, set_carried, spindles):
+        """arm_scene: controlspace ArmScene. changer: tool_heads.Changer.
+        units: {drive unit name: {'mass_kg': ...}}, the figures of the drive units that ride in heads, given by hand.
+        station_pose: {station name: {joint: rad}}, the arm's pose with the coupling's face at that station.
+        pose_tol_rad: how close every joint must be to that pose for the arm to count as there.
+        set_carried(loads): tells the world what now rides on the coupling's link (tool_heads.carried()['loads']).
+        spindles: {head name: dict(loop=TimedLoop, read=fn() -> rad/s, drive=fn(N m at the bit),
+                                   reaction=fn(taken_by, N m))} for every head that has an engine; reaction's
+                   taken_by is 'arm', a station's name, or None when the spindle is stopped."""
+        self.arm, self.changer, self.units = arm_scene, changer, units
+        if not pose_tol_rad > 0:
+            raise ValueError('ToolScene: state pose_tol_rad (above 0)')
+        self.tol = pose_tol_rad
+        for s, p in station_pose.items():
+            if s not in changer.stations:
+                raise ValueError("station_pose: no station '%s'" % s)
+            why = arm_scene.refusal(p)
+            if why:
+                raise ValueError("station '%s': %s" % (s, why))
+        self.station_pose = station_pose
+        engines = sorted(h for h, d in changer.heads.items() if d['engine_place'] != 'none')
+        if sorted(spindles) != engines:
+            raise ValueError('one spindle for every head that has an engine, and no other: %s' % ', '.join(sorted(set(spindles) ^ set(engines))))
+        self.spindles = spindles
+        self.loads = {}
+        for h in [None] + sorted(changer.heads):
+            head = changer.heads[h] if h else None
+            c = TH.carried(changer.coupling, head, units.get(head['drive_unit']) if head and head['drive_unit'] else None)
+            if c['unknown']:
+                raise ValueError('what the arm carries with %s is not known: %s' % ("head '%s'" % h if h else 'no head', '; '.join(c['unknown'])))
+            self.loads[h] = c
+        self.set_carried = set_carried
+        self.limit = 0.0                 # the torque of the job under way, N m at the bit
+        self._tell()
+
+    def _tell(self):
+        self.riding = self.changer.rides_on_arm()
+        stack = self.changer.stack_now() if self.riding else []
+        if len(stack) > 1:                      # heads in series: the whole stack's masses, each from the face before it
+            c = TH.carried_stack(self.changer.coupling, [self.changer.heads[h] for h in stack], self.units)
+            if c['unknown']:
+                raise ValueError('what the arm carries with %s is not known: %s' % (' + '.join(stack), '; '.join(c['unknown'])))
+            self.now_carried = c
+        else:
+            self.now_carried = self.loads[self.riding]
+        self.set_carried(self.now_carried['loads'])
+
+    def _top(self, station, fn):
+        why = self.at(station)
+        if why:
+            return dict(ok=False, why=why)
+        r = fn(station)
+        self._tell()
+        return r
+
+    def top_off(self, station):
+        """Leave the outermost head of the stack in a station, with the arm there."""
+        return self._top(station, self.changer.top_off)
+
+    def top_on(self, station):
+        """Fit the head waiting in a station onto the outermost head on the arm, with the arm there."""
+        return self._top(station, self.changer.top_on)
+
+    def carried_kg(self):
+        return self.now_carried['total_kg']
+
+    # ---- where the arm is
+    def at(self, station):
+        """'' when the arm is at this station's pose and at rest in its move, else why not."""
+        if station not in self.station_pose:
+            return "no pose is stated for station '%s'" % station
+        if self.arm.ramp:
+            return 'the arm is in a move'
+        q, p = self.arm.pose(), self.station_pose[station]
+        off = max(abs(q[j] - p[j]) for j in p)
+        return '' if off <= self.tol else "the arm is %.4g rad from station '%s' (tolerance %g)" % (off, station, self.tol)
+
+    def _may_leave(self, pose):
+        """'' when the arm may go from where it is (to `pose` first), else why not. Leaving a station it is at is told to
+        the changer."""
+        c = self.changer
+        if c.mated is not None:
+            h = c.seated[c.mated]
+            if h is not None and c.on_arm == h and (c.station_locked[c.mated] or c.running == h):
+                return "station '%s' holds the head the arm is locked onto" % c.mated
+            why = self.arm.refusal(pose)
+            if why:
+                return why
+            r = c.leave()
+            if not r['ok']:
+                return r['why']
+            self._tell()
+        return ''
+
+    def move(self, pose, seconds, profile='line'):
+        """ArmScene.move, refused while a station and the coupling both hold a head."""
+        return self._may_leave(pose) or self.arm.move(pose, seconds, profile)
+
+    def follow(self, poses, seconds, profile='line'):
+        """ArmScene.follow (a list of poses, as along a tool path), under the same rule."""
+        return self._may_leave(poses[0]) or self.arm.follow(poses, seconds, profile)
+
+
+    def _there(self, station, fn):
+        why = self.at(station)
+        if why:
+            return dict(ok=False, why=why, done=[])
+        if self.changer.mated == station:              # back at a station it never left in the changer's eyes
+            self.changer.mated = None
+        r = fn()
+        self._tell()
+        return r
+
+    # ---- the changer's sequences, each only with the arm at the station
+    def put_down(self, station):
+        return self._there(station, lambda: self.changer.put_down(station))
+
+    def take(self, station):
+        return self._there(station, lambda: self.changer.take(station))
+
+    def work(self, dock, torque_nm, speed_rad_s, let_go):
+        """Seat the head on the arm in the dock and run its spindle toward speed_rad_s with at most torque_nm at the
+        bit. let_go: the arm lets go while it runs (it may then move away)."""
+        head = self.changer.on_arm
+        if head not in self.spindles:
+            return dict(ok=False, why='no head with an engine is on the arm', done=[])
+        r = self._there(dock, lambda: self.changer.work(dock, torque_nm, let_go))
+        if r['ok']:
+            r = dict(r, spindle=self._start(head, torque_nm, speed_rad_s))
+        return r
+
+    def free_run(self, torque_nm, speed_rad_s):
+        """Run the spindle of the head on the arm with no station: the arm takes the torque (the changer allows it
+        only up to the torque it was told the arm and coupling hold)."""
+        head = self.changer.on_arm
+        r = self.changer.start(head, torque_nm) if head else dict(ok=False, why='no head is on the arm')
+        if r['ok']:
+            r = dict(r, spindle=self._start(head, torque_nm, speed_rad_s))
+        return r
+
+    def _start(self, head, torque_nm, speed_rad_s):
+        lp = self.spindles[head]['loop']
+        self.limit = float(torque_nm)
+        a = lp.command(enable=True)
+        b = lp.command(setpoint=speed_rad_s)
+        if 'applied' != a or 'applied' != b:
+            self.changer.stop()
+            self.limit = 0.0
+            return 'refused by the spindle\'s loop (enable %s, setpoint %s): stopped' % (a, b)
+        return 'applied'
+
+    def _halt(self):
+        head = self.changer.running
+        r = self.changer.stop()
+        if r['ok']:
+            sp = self.spindles[head]
+            sp['loop'].command(enable=False)
+            sp['drive'](0.0)
+            sp['reaction'](None, 0.0)
+            self.limit = 0.0
+        return r
+
+    def stop(self):
+        return self._halt()
+
+    def finish(self, dock):
+        """Stop the spindle; with the arm back at the dock take the head (if it had let go), release the dock."""
+        why = self.at(dock)
+        if why:
+            return dict(ok=False, why=why, done=[])
+        c = self.changer
+        done = []
+        if c.running is not None:
+            done.append(self._halt()['did'])
+        if c.mated is None:
+            r = c.arrive(dock)
+            if not r['ok']:
+                return dict(ok=False, why=r['why'], done=done)
+            done.append(r['did'])
+        steps = ([(c.lock_coupling, ())] if c.on_arm is None else []) + [(c.unlock_station, (dock,)), (c.leave, ())]
+        r = c._run(steps)
+        self._tell()
+        return dict(r, done=done + r['done'])
+
+    # ---- time
+    def spindle_now(self):
+        """The running spindle: dict(head, speed_rad_s, torque_nm, at_limit, taken_by), or None."""
+        h = self.changer.running
+        if h is None:
+            return None
+        return dict(head=h, speed_rad_s=self.spindles[h]['read'](), torque_nm=self._out, at_limit=abs(self._out) >= self.limit - 1e-12,
+                    taken_by=self.changer.torque_taken_by())
+
+    _out = 0.0
+
+    def step(self):
+        h = self.changer.running
+        if h is not None:
+            sp = self.spindles[h]
+            out = sp['loop'].advance(self.arm.now(), sp['read']())
+            self._out = max(-self.limit, min(self.limit, out))
+            sp['drive'](self._out)
+            sp['reaction'](self.changer.torque_taken_by(), self._out)
+        self.arm.step()
+
+    def run(self, until, each=None):
+        while self.arm.now() < until - 1e-12:
+            self.step()
+            if each:
+                each(self)

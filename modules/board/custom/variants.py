@@ -30,15 +30,26 @@ APP_CLASSES = {'sim_rig': ('SimRigState',), 'blink': ('SimRigState',), 'echo': (
                # ucd-light: the light test — one app, ONE class (the light's state, both directions)
                'light': ('LightState',),
                # fgm-6a: the light with command confirmation -- a NEW app + class beside light/LightState (v1 untouched)
-               'light_v2': ('LightStateV2',)}
+               'light_v2': ('LightStateV2',),
+               # cs-4c (module controlspace): a no-code control loop. No seeded board variant uses it: its variant is seeded by
+               # controlspace, and its design-dependent files come from that module's graph compiler (APP_COMPILED below)
+               'control_loop': ('ControlLoopState',)}
 #: app → the features it can use (a feature an app cannot use is refused, not ignored)
 APP_FEATURES = {'sim_rig': {'led', 'pwm', 'adc', 'commands'}, 'blink': {'led'}, 'echo': {'commands'}, 'analog': {'adc'},
                 'scenario_rig': {'led', 'commands'}, 'button_clock': {'led', 'commands', 'button', 'sense'},
-                'light': {'led', 'commands', 'button', 'sense'}, 'light_v2': {'led', 'commands', 'button'}}      # smp-1: the light app can carry the sense line (the report's led_on is then the SENSED level)
+                'light': {'led', 'commands', 'button', 'sense'}, 'light_v2': {'led', 'commands', 'button'},
+                'control_loop': {'adc', 'pwm', 'commands'}}      # smp-1: the light app can carry the sense line (the report's led_on is then the SENSED level)
 #: app → the features it cannot work without
 APP_NEEDS = {'sim_rig': {'commands'}, 'blink': {'led'}, 'echo': {'commands'}, 'analog': {'adc'}, 'scenario_rig': {'commands'},
              'button_clock': {'led', 'commands', 'button', 'sense'}, 'light': {'led', 'commands', 'button'},
-             'light_v2': {'led', 'commands', 'button'}}
+             'light_v2': {'led', 'commands', 'button'}, 'control_loop': {'commands'}}
+#: cs-4c: an app PART of whose project is made by a registered graph compiler (polariNoCode.graph_compilers) from rows: the
+#: no-code design. app -> the compiler's row name, where its seed row is (offline gen has no server to ask), and which of the
+#: variant's knobs name the rows it compiles (knob -> the compiler's parameter). gen runs it and puts what it returns beside the
+#: template files (board.custom.gen.compiled_parts); the template app includes those files by fixed names.
+APP_COMPILED = {'control_loop': {'compiler': 'controlspace-loop',
+                                 'seed': ('controlspace.control_compile_seed', 'SEED_CONTROLSPACE_COMPILER'),
+                                 'knobs': {'control_design': 'design_name', 'control_binding': 'binding_name'}}}
 #: sc-1: the generated header's RX parser (grpcbridge.custom.c_twin_v2.RX_PARSERS). A knob only a variant that sets it
 #: carries (absent = 'resync', so every existing build's repro block is unchanged)
 RX_PARSERS = ('resync', 'keep-tail')

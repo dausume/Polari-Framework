@@ -92,6 +92,14 @@ such thing; install one, watch for its effect, try the next — on `/display/fir
 | `uno-adc-sweep` | `analog.c` | **UnoAnalogState** | ADC A0..A2 raw; transmit only | a0/a1/a2 follow a pot / photoresistor | **1270** / 329 B |
 | `uno-echo` | `echo.c` | SimRigState | nothing but the command path | a PUT comes back WHOLE (even temp_c), status `echoed` | 3022 / 495 B |
 | `uno-pair` (brd-wire) | `sim_rig.c` | SimRigState | as uno-sim-rig, built per `instance_index` for bridge `uno-pair`, `SEND_NAME 0` | each row follows ITS board; a PUT reaches only the board it names | 4372 / 493 B |
+| `uno-control-loop` (cs-4c; seeded by module `controlspace`) | `control_loop.c` | **ControlLoopState** | ADC (a potentiometer), PWM (a drive), commands; RX_RING 128. MADE FROM ROWS: knobs `control_design`, `control_binding` | enable with a setpoint: the measurement moves to it; every command is answered by its number | 7.7 kB / 1262 B measured on the twin build (`controlspace.control_binding_avr_selftest`) |
+
+**An app part of whose project is compiled from rows (cs-4c).** `custom/variants.py` `APP_COMPILED` names, per app, a registered
+graph compiler (`polariNoCode.graph_compilers`) and the knobs that name the rows it reads. `gen` runs it (`gen.compiled_parts`)
+before resolving the variant: the `.c/.h` files it returns go into the project beside the template files, each one a build input
+by hash in the repro block; the knobs the rows fix (name, device id, pins) are applied and a contradicting knob is refused; the
+HAL units its C requires join the ONE generated HAL header; the wire hash it expects is checked against the header this build
+carries. Offline, `pol board gen uno --variant <v> --knob name=value --rows export.json` reads the rows from an export.
 
 (Sizes from the live-contract builds in `tests/board_installer_probe.py`, wire v2 — brd-fi's v1 builds were 4532/763,
 1514/501, 1394/528, 3152/763: the status enum is 1 byte instead of a 64-byte buffer, an absent field costs nothing. blink-only

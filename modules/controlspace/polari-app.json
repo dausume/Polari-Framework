@@ -1,0 +1,191 @@
+{
+ "schema": "polari-app/1",
+ "id": "controlspace",
+ "package": "controlspace",
+ "title": "Control Space",
+ "description": "Control Space (Dustin 2026-12-24): control loops as no-code block diagrams (setpoint, measurement, PID, limits), checked and simulated against a control-plant; and ControlLoopState, the Polari state object that commands a built loop and carries its report, the same object to a real board, the twin and simReal.",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "library",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "realization": "",
+  "category": "polari",
+  "subcategories": [
+   "materials-devices",
+   "making-mechanics"
+  ],
+  "tags": [
+   "control",
+   "pid",
+   "firmware",
+   "no-code",
+   "simulation"
+  ]
+ },
+ "requires": {
+  "modules": [],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/control/ControlBinding",
+   "objects/control/ControlDesign",
+   "objects/control/ControlLoopState",
+   "objects/control/ControlNode",
+   "objects/control/ControlPlant",
+   "objects/control/ControlProgramPart",
+   "objects/control/ControlTimingProfile",
+   "objects/control/ControlRun"
+  ],
+  "basis": [
+   "controlspace_basis"
+  ],
+  "seed": [
+   "control_analysis_seed",
+   "control_compile_seed",
+   "controlspace_seed"
+  ],
+  "selftests": [
+   "control_actions_selftest",
+   "control_analyses_selftest",
+   "control_arm_scene_mujoco_selftest",
+   "control_arm_scene_selftest",
+   "control_avr_selftest",
+   "control_binding_avr_selftest",
+   "control_binding_selftest",
+   "control_compile_selftest",
+   "control_device_mujoco_selftest",
+   "control_device_selftest",
+   "control_drive_unit_selftest",
+   "control_firmware_avr_selftest",
+   "control_gateway_selftest",
+   "control_layers_selftest",
+   "control_mujoco_selftest",
+   "control_optimal_selftest",
+   "control_shared_selftest",
+   "control_srm_selftest",
+   "control_timed_mujoco_selftest",
+   "control_timed_selftest",
+   "control_timing_selftest",
+   "control_tune_selftest",
+   "control_vcan_selftest",
+   "control_vm_firmware_avr_selftest",
+   "control_vm_firmware_selftest",
+   "control_vm_link_selftest",
+   "control_vm_selftest",
+   "control_world_selftest",
+   "controlspace_rows_selftest",
+   "controlspace_selftest",
+   "control_regions_selftest",
+   "control_regions_mujoco_selftest",
+   "control_encoder_selftest",
+   "control_encoder_avr_selftest"
+  ],
+  "custom": [
+   "custom/control_actions",
+   "custom/control_analyses",
+   "custom/control_arm_scene",
+   "custom/control_binding",
+   "custom/control_can_bus",
+   "custom/control_can_motor",
+   "custom/control_device",
+   "custom/control_drive",
+   "custom/control_firmware",
+   "custom/control_fixed",
+   "custom/control_gateway",
+   "custom/control_linearize",
+   "custom/control_regions",
+   "custom/control_encoder",
+   "custom/control_shared",
+   "custom/control_sim",
+   "custom/control_srm",
+   "custom/control_state",
+   "custom/control_synthesis",
+   "custom/control_timed",
+   "custom/control_timing",
+   "custom/control_tune",
+   "custom/control_vm",
+   "custom/control_vm_cases",
+   "custom/control_vm_firmware",
+   "custom/control_vm_link",
+   "custom/control_wire"
+  ]
+ },
+ "classes": [
+  "ControlBinding",
+  "ControlDesign",
+  "ControlLoopState",
+  "ControlNode",
+  "ControlPlant",
+  "ControlProgramPart",
+  "ControlRun",
+  "ControlTimingProfile"
+ ],
+ "imports": [
+  [
+   "controlspace.controlspace_basis",
+   [
+    "ControlDesign",
+    "ControlNode",
+    "ControlLoopState",
+    "ControlPlant",
+    "ControlRun",
+    "ControlBinding",
+    "ControlProgramPart",
+    "ControlTimingProfile",
+    "CONTROLSPACE_CLASSES"
+   ]
+  ],
+  [
+   "controlspace.controlspace_seed",
+   [
+    "CONTROLSPACE_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "endpoints": null,
+ "seedPairs": "controlspace.controlspace_seed:CONTROLSPACE_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "control_analyses_selftest",
+  "control_binding_selftest",
+  "control_compile_selftest",
+  "control_device_selftest",
+  "control_drive_unit_selftest",
+  "control_layers_selftest",
+  "control_optimal_selftest",
+  "controlspace_rows_selftest",
+  "controlspace_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [
+   "/data"
+  ],
+  "network": [
+   "isle"
+  ],
+  "capabilities": [],
+  "devices": [],
+  "ports": [],
+  "devVariant": [
+   "authz",
+   "content",
+   "trust-channel",
+   "certificate",
+   "peer-admission"
+  ]
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

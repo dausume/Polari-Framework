@@ -1,0 +1,212 @@
+"""
+@module robot_mounts.custom.tool_spindle_board
+
+rm-head-9: the spindle's speed loop of a tool head AS FIRMWARE, built by the general route (controlspace's C-atom
+`run-control-loop:interpreted` over the HAL, control_vm_firmware.project), so it exists for any board the HAL answers
+for and not only as a loop in a simulation.
+
+  build(...)        the head's spindle design + the board's stated numbers -> the firmware project (plain C over HAL
+                    role names), with what one step of its converter and of its drive is worth in the spindle's own
+                    units. The design is COMPILED IN as the board's core controller: a spindle is a fast, small loop,
+                    and the loadable program stays free (another head's design at the same station, say).
+  BoardSpindle      that board in a ToolScene, in place of the idealised loop: the firmware's Python model (held to
+                    the C byte for byte by controlspace's selftests) fed the speed as its converter would read it,
+                    commanded by frames at the line's speed, its PWM duty turned back into torque at the bit.
+
+Rules taken here, each stated because it is a choice:
+  - after a restart the spindle's loop is OFF (at_restart 'off'). A board that comes back from a power cut with a
+    bit turning is a hazard; the loop is enabled again by a command.
+  - the speed comes from an ENCODER (controlspace.custom.control_encoder: the open joint design's absolute angle
+    encoders, read on three ordinary pins; speed is the angle's change per period) or, where a unit gives one, from
+    ONE ANALOGUE SIGNAL on a converter channel. Exactly one of the two is stated.
+  - what the converter's range and full duty MEAN (rad/s, N m at the bit) are the drive unit's and its electronics',
+    so they are passed in with their sources and never taken from here.
+"""
+import math
+
+from controlspace.custom import control_device as DV  # noqa: F401  (the frames the host sends)
+from controlspace.custom import control_encoder as EN
+from controlspace.custom import control_state as ST
+from controlspace.custom import control_vm_firmware as FW
+from controlspace.custom import control_vm_link as LK
+
+OWED = ('encoders that only give edges (A/B tracks, hall pulses): no HAL operation counts edges or captures their times yet; '
+        'absolute angle encoders read as frames are built',)
+
+
+def _out_limits(design):
+    out = design['outputs']
+    if len(out) != 1:
+        raise ValueError("design '%s': a spindle loop has one output" % design['name'])
+    src = design['specs'][design['specs'][out[0]]['inputs'][0]]
+    p = src['params']
+    if p.get('out_min') is None or p.get('out_max') is None:
+        raise ValueError("design '%s': the block that feeds its output states no out_min / out_max: a spindle's torque is limited "
+                         "by its design, not by where the drive happens to saturate" % design['name'])
+    return float(p['out_min']), float(p['out_max'])
+
+
+def build(head, design, soc, pins, knobs, caps, sensor, drive, link, baud_op, store, encoder=None):
+    """head: tool_heads.read_head(...). design: the spindle's no-code design (tool_scene.spindle_design or a row design:
+    setpoint and measurement in rad/s, output in N m at the bit). The rest is control_vm_firmware.project's, stated by
+    the caller: sensor {value_at_zero_code, value_at_full_scale, source} in rad/s (or None with `encoder`:
+    control_vm_firmware.project's encoder binding, measure 'speed'), drive {value_at_full_duty, source} in N m at the bit.
+    -> dict(project, head, design, knobs, caps, sensor, drive, speed_lo/hi_rad_s, torque_lo/hi_nm,
+            rad_s_per_code, nm_per_duty_step, count (one count of the fixed point), not_stated [..], owed [..])."""
+    if head['engine_place'] == 'none':
+        raise ValueError("head '%s' has no engine: there is no spindle to control" % head['name'])
+    lo, hi = ST.setpoint_limits(design)
+    if lo is None or hi is None:
+        raise ValueError("design '%s': its setpoint states no travel (lo, hi) in rad/s" % design['name'])
+    t_lo, t_hi = _out_limits(design)
+    if (sensor is None) == (encoder is None):
+        raise ValueError('state how the speed is measured: `sensor` (an analogue signal) or `encoder`, not both and not neither')
+    if encoder is not None and encoder.get('measure') != 'speed':
+        raise ValueError("a spindle's loop holds a speed: the encoder binding's measure must be 'speed'")
+    for k in ('value_at_zero_code', 'value_at_full_scale', 'source') if sensor is not None else ():
+        if sensor.get(k) in (None, ''):
+            raise ValueError('sensor: state %s (no default)' % k)
+    for k in ('value_at_full_duty', 'source'):
+        if drive.get(k) in (None, ''):
+            raise ValueError('drive: state %s (no default)' % k)
+    s_lo, s_hi = sorted((float(sensor['value_at_zero_code']), float(sensor['value_at_full_scale']))) if sensor is not None else (lo, hi)
+    if lo < s_lo or hi > s_hi:
+        raise ValueError("the speed sensor reads %g to %g rad/s over the converter's range; the design may be asked %g to %g: "
+                         "the loop could not see the speed it is told to hold" % (s_lo, s_hi, lo, hi))
+    full = float(drive['value_at_full_duty'])
+    if max(abs(t_lo), abs(t_hi)) > full:
+        raise ValueError("full duty means %g N m at the bit; the design's limit is %g: above full duty the output only saturates"
+                         % (full, max(abs(t_lo), abs(t_hi))))
+    if t_lo < 0 and not pins.get('dir_pin'):
+        raise ValueError("the design may turn the spindle both ways (down to %g N m): state the direction pin" % t_lo)
+    not_stated = []
+    for what, need, have in (('torque', head.get('need_torque_nm'), t_hi), ('speed', head.get('need_speed_rad_s'), hi)):
+        if isinstance(need, (int, float)):
+            if have < need:
+                raise ValueError("head '%s' asks %g %s for its work; the design allows %g" % (head['name'], need, 'N m' if what == 'torque' else 'rad/s', have))
+        else:
+            not_stated.append("the %s head '%s' needs for its work" % (what, head['name']))
+    P = FW.project(soc, pins, knobs, caps, sensor, drive, link=link, baud_op=baud_op, store=store, core=dict(design=design, at_restart='off'),
+                   encoder=encoder)
+    if encoder is None:
+        step = (s_hi - s_lo) / knobs['adc_codes']
+    else:
+        e, ticks = P['encoder'], P['core']['ticks']
+        step = e['speed_step_rad_s'](ticks)
+        if max(abs(lo), abs(hi)) >= e['max_speed_rad_s'](ticks):
+            raise ValueError("encoder '%s' read every %g ms tells speeds up to %g rad/s here (half an encoder turn a period); the "
+                             "design may be asked %g: a shorter period or an encoder that turns less per turn of the bit"
+                             % (e['enc']['name'], ticks * 1e3 / knobs['tick_hz'], e['max_speed_rad_s'](ticks), max(abs(lo), abs(hi))))
+    return dict(project=P, head=head['name'], design=design, knobs=dict(knobs), caps=dict(caps), sensor=None if sensor is None else dict(sensor),
+                encoder=None if encoder is None else dict(encoder), drive=dict(drive),
+                speed_lo_rad_s=lo, speed_hi_rad_s=hi, torque_lo_nm=t_lo, torque_hi_nm=t_hi,
+                rad_s_per_code=step, nm_per_duty_step=full / knobs['pwm_top'], count=2.0 ** -knobs['frac_bits'],
+                not_stated=not_stated, owed=list(OWED), notes=[] if encoder is None else list(P['encoder']['notes']))
+
+
+def frame_of(built, angle_rad):
+    """The frame the encoder sends with the bit at this angle (the encoder turns turns_per_output_turn times as far, its
+    own positive way being the binding's direction)."""
+    e = built['project']['encoder']
+    num, den = built['encoder']['turns_per_output_turn']
+    count = int(math.floor(e['direction'] * angle_rad * num / den / (2.0 * math.pi) * e['cpr'])) % e['cpr']
+    return EN.frame(e['enc'], count)
+
+
+def code_of(built, speed_rad_s):
+    """What the converter reads at this speed: code = Vin x codes / Vref (the chip's rule), the signal straight between
+    the two stated ends, held inside the converter's range."""
+    k, s = built['knobs'], built['sensor']
+    z, f = float(s['value_at_zero_code']), float(s['value_at_full_scale'])
+    return max(0, min(k['adc_codes'] - 1, int(math.floor((speed_rad_s - z) / (f - z) * k['adc_codes']))))
+
+
+class BoardSpindle:
+    """build()'s board in a ToolScene (`spindles[head]['loop']`): `command` and `advance` as the scene calls them.
+
+    Time: the board's tick runs with the world's clock from the first `advance`; `prepare()` (the loop put on its
+    compiled controller, the spindle off) is set-up before that and takes board time only.
+    Commands are frames: `command` checks what the host can check (the travel), puts the frame on the line and answers
+    'applied'; the board takes the bytes at the line's speed (baud / 10 a second) and answers in a later report.
+    `answers` keeps the board's own result by command number, as reports showed it: a report carries the LAST command's
+    answer, so of two commands sent one after the other only the later is answered by number."""
+
+    def __init__(self, built, angle=None):
+        """angle: fn() -> the bit's angle now, rad; needed when the board reads an encoder (a speed says nothing to it)."""
+        P, k = built['project'], built['knobs']
+        self.b, self.k = built, k
+        if (built['encoder'] is not None) != (angle is not None):
+            raise ValueError('BoardSpindle: give `angle` exactly when the board reads an encoder')
+        self.angle = angle
+        self.dev = LK.DeviceModel(k, built['caps'], P['scale'], P['link'], store=P['store'], core=P['core'], encoder=P['encoder'])
+        ln = P['link']
+        self.host = LK.BoardLoop(ln['loop_name'], ln['device_id'], k['frac_bits'], built['caps'], k['tick_hz'], self._exchange,
+                                 store=P['store'], core=built['design'], name_max=ln['name_max'])
+        self.bytes_per_tick = max(1, k['baud'] // 10 // k['tick_hz'])        # 8 data bits, a start and a stop bit
+        self.code, self.pending, self.queue, self.ticks, self.setup_ticks = self._reads(0.0), bytearray(), False, None, 0
+        self.sent, self.answers, self.codes = [], {}, []
+
+    def _reads(self, speed):
+        return frame_of(self.b, self.angle()) if self.angle is not None else code_of(self.b, speed)
+
+    # ---- the line
+    def _exchange(self, down):
+        if self.queue:                              # a command while the world runs: the bytes wait for the line
+            self.pending += down
+            return b''
+        up = bytearray()
+        for o in range(0, len(down), 32):
+            self.dev.rx(down[o:o + 32])
+            up += self.dev.poll(self.code)
+        for _ in range(20):
+            self.dev.tick()
+            up += self.dev.poll(self.code)
+        self.setup_ticks += 20
+        return bytes(up)
+
+    def prepare(self):
+        """Before the world runs: the loop goes onto the controller compiled into the board, off. -> board ticks used."""
+        self.host.use_core()
+        return self.setup_ticks
+
+    def _note(self):
+        st = self.host.state
+        if st and st.get('last_command_id') in self.sent and st['last_command_id'] not in self.answers:
+            self.answers[st['last_command_id']] = st.get('last_command_result')
+
+    # ---- what the scene calls
+    def command(self, setpoint=None, enable=None):
+        if not self.host.on_core:
+            return 'the board is not on its controller yet (prepare)'
+        self.queue = True
+        try:
+            self.sent.append(self.host.command(setpoint=setpoint, enable=enable))
+        except ValueError as exc:
+            return str(exc)
+        finally:
+            self.queue = False
+        return 'applied'
+
+    def advance(self, t, measurement):
+        """The world is at time t and the spindle turns at `measurement` rad/s. -> the torque at the bit now, N m."""
+        self.code = self._reads(measurement)
+        now = int(math.floor(t * self.k['tick_hz'] + 1e-9))
+        if self.ticks is None:
+            self.ticks = now
+        up = bytearray()
+        for _ in range(now - self.ticks):
+            if self.pending:
+                self.dev.rx(self.pending[:self.bytes_per_tick])
+                del self.pending[:self.bytes_per_tick]
+            self.dev.tick()
+            up += self.dev.poll(self.code)
+            self.codes.append(self.code)
+        self.ticks = now
+        self.host._take(bytes(up))
+        self._note()
+        a = self.dev.app
+        return (1.0 if a.dir else -1.0) * a.duty / self.k['pwm_top'] * float(self.b['drive']['value_at_full_duty'])
+
+    def report(self):
+        """The board's latest report (None until one came)."""
+        return self.host.state

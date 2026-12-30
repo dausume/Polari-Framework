@@ -1,0 +1,198 @@
+"""Selftest of controlspace.custom.control_arm_scene (cs-16): an arm of timed loops held to a sample set. Pure Python:
+the "world" is two joints, each a bare inertia with damping under a constant load (the MuJoCo version, on a real arm
+model, is control_arm_scene_mujoco_selftest).
+
+    PYTHONPATH=.:.. python3 -m controlspace.control_arm_scene_selftest
+"""
+import os
+import sys
+
+from controlspace.custom import control_arm_scene as AS
+from controlspace.custom import control_timed as TD
+from controlspace.custom import control_timing as TM
+
+ok = []
+
+
+def check(name, cond, info=''):
+    ok.append(bool(cond))
+    print('%s %s%s' % ('PASS' if cond else 'FAIL', name, '' if cond else '  -> %s' % (info,)))
+
+
+def bad(fn):
+    try:
+        fn()
+    except ValueError as e:
+        return str(e)
+    return ''
+
+
+KEPT = TM.load_file(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'custom', 'timing_profiles', 'atmega328p-bench-loop.json'))
+PID_STEP = 'pid, 16 fraction bits'
+DT, PERIOD, OMEGA = 0.001, 0.01, 12.0
+# a made-up two-joint arm: inertia (N m s^2 / rad), damping (N m s / rad), the constant load on the joint (N m)
+PHYS = dict(a=dict(J=0.4, b=1.0, load=-6.0), b=dict(J=0.05, b=0.5, load=1.5))
+SET = dict(arm='two-joint (made up for this selftest)', payload_kg=0.0, torque_meaning='load torque about the joint axis; holding = minus this',
+           joints=[dict(name='a', lower_rad=-1.0, upper_rad=2.0, effort_nm=20.0, velocity_rad_s=None),
+                   dict(name='b', lower_rad=-0.5, upper_rad=0.5, effort_nm=5.0, velocity_rad_s=None)],
+           poses=[[0.0, 0.0], [1.0, 0.25], [1.5, -0.4]], torques=[[-6.0, 1.5]] * 3)
+
+
+def design(j, name, omega=OMEGA):
+    sp = next(x for x in SET['joints'] if x['name'] == j)
+    return AS.joint_design(name, lower_rad=sp['lower_rad'], upper_rad=sp['upper_rad'], effort=sp['effort_nm'], period_s=PERIOD,
+                           **{k: v for k, v in AS.gains(PHYS[j]['J'], PHYS[j]['b'], omega).items() if k != 'form'})
+
+
+class World:
+    def __init__(self):
+        self.t, self.k = 0.0, 0
+        self.q, self.w, self.u = {j: 0.0 for j in PHYS}, {j: 0.0 for j in PHYS}, {j: 0.0 for j in PHYS}
+
+    def step(self):
+        for j, p in PHYS.items():
+            self.w[j] += DT * (self.u[j] + p['load'] - p['b'] * self.w[j]) / p['J']
+            self.q[j] += DT * self.w[j]
+        self.k += 1
+        self.t = self.k * DT
+
+
+def scene(seed, sample_set=SET, full=None):
+    w = World()
+    loops = {j: TD.TimedLoop(KEPT, design(j, j + '-first'), design(j, j + '-core'), 'sp', 'y', 'drive', (PID_STEP, 'interpreted'), (PID_STEP, 'compiled'),
+                             10, seed * 100 + i, (full or {}).get(j, next(x for x in SET['joints'] if x['name'] == j)['effort_nm']))
+             for i, j in enumerate(sorted(PHYS))}
+    return AS.ArmScene(sample_set, loops, lambda: w.t, lambda j: w.q[j], lambda j, v: w.u.__setitem__(j, v), w.step), w
+
+
+g, gd = AS.gains(0.4, 1.0, 12.0), AS.gains(0.004, 0.9, 12.0)
+check('gains by formula for one joint with its poles at -omega. J = 0.4, b = 1.0, omega = 12: the inertia form, kd = 3 J omega '
+      '- b = %.1f, kp = 3 J omega^2 = %.1f, ki = J omega^3 = %.1f. J = 0.004, b = 0.9 (a wrist: its own damping is more than '
+      'the derivative would add): the damping form, no derivative, kp = 2 b omega = %.1f, ki = b omega^2 = %.1f. A joint\'s '
+      'design carries its travel as the setpoint\'s limits and its effort as the output\'s. The period must suit the LIGHTEST '
+      'configuration: a derivative gain of 15.9 on an inertia of 0.024 takes away 6.6 times the joint\'s speed in a 10 ms '
+      'period (it grows) and 0.66 of it in a 1 ms period' % (g['kd'], g['kp'], g['ki'], gd['kp'], gd['ki']),
+      g == dict(kp=3 * 0.4 * 144.0, ki=0.4 * 1728.0, kd=3 * 0.4 * 12.0 - 1.0, form='inertia')
+      and gd == dict(kp=2 * 0.9 * 12.0, ki=0.9 * 144.0, kd=0.0, form='damping') and 'positive' in bad(lambda: AS.gains(0.0, 0.0, 1.0))
+      and 'damping' in bad(lambda: AS.gains(1.0, None, 1.0))
+      and abs(AS.derivative_ratio(15.9, 0.024, 0.01) - 6.625) < 1e-9 and abs(AS.derivative_ratio(15.9, 0.024, 0.001) - 0.6625) < 1e-9
+      and 'smallest inertia' in bad(lambda: AS.derivative_ratio(1.0, 0.0, 0.01))
+      and design('b', 'x')['specs']['sp']['params'] == dict(lo=-0.5, hi=0.5, unit='rad') and design('b', 'x')['specs']['pid']['params']['out_max'] == 5.0)
+
+sc, w = scene(1)
+sc.enable()
+sc.run(1.5)
+hold0 = (dict(w.q), sc.drives())
+r_move = sc.move(dict(a=1.0, b=0.25), 1.5)
+sc.run(4.5)
+near = sc.nearest(sc.pose())
+check('the arm holds where it is turned on (%.5f and %.5f rad after 1.5 s under loads of -6 and 1.5 N m), then MOVES to a pose '
+      'over 1.5 s on a straight line in joint space and is there 1.5 s later (%.5f and %.5f rad, asked 1.0 and 0.25); its drives '
+      'hold minus the load the sample set states at the nearest sample (%.3f and %.3f N m against %.1f and %.1f; sample %d, %.5f '
+      'rad away)' % (hold0[0]['a'], hold0[0]['b'], w.q['a'], w.q['b'], sc.drives()['a'], sc.drives()['b'], -near['load']['a'], -near['load']['b'],
+                     near['index'], near['distance_rad']),
+      r_move == 'applied' and max(abs(v) for v in hold0[0].values()) < 2e-3 and abs(w.q['a'] - 1.0) < 2e-3 and abs(w.q['b'] - 0.25) < 2e-3
+      and near['index'] == 1 and near['distance_rad'] < 2e-3 and all(abs(sc.drives()[j] + near['load'][j]) < 0.02 for j in 'ab') and sc.ramp is None,
+      (hold0, w.q, sc.drives(), near))
+
+before = dict(w.q), {j: sc.loops[j].setpoint for j in 'ab'}
+refusals = [sc.command(dict(a=1.0, b=0.6)), sc.command(dict(a=1.0)), sc.command(dict(a=1.0, b=0.0, c=0.0)), sc.move(dict(a=2.5, b=0.0), 1.0)]
+check('a pose is taken whole or not at all: b outside its travel (%r), a joint missing, a joint the arm does not have, a move '
+      'to a pose outside the travel: each refused with the reason, and no setpoint changed'
+      % refusals[0], all(r != 'applied' for r in refusals) and 'b 0.6 rad (travel -0.5 to 0.5)' in refusals[0] and 'missing: b' in refusals[1]
+      and 'unknown: c' in refusals[2] and {j: sc.loops[j].setpoint for j in 'ab'} == before[1] and sc.ramp is None, refusals)
+
+# a swap on one joint while the other moves
+plan = sc.swap('a', design('a', 'a-second', 15.0), 'load', load_of='general')
+sc.move(dict(a=1.0, b=-0.4), 1.0)
+tr = []
+sc.run(w.t + 3.0, lambda s_: tr.append((w.t, w.q['a'], w.q['b'], s_.loops['a'].source)))
+swap_dev = max(abs(x[1] - 1.0) for x in tr)
+check('a controller is swapped on joint a (%.1f ms from asked to running) WHILE joint b moves 0.65 rad: a stays within %.5f rad '
+      'of its place through the swap (its load handed on, cs-15) and b arrives (%.5f rad, asked -0.4). The move went on because '
+      'a\'s board went on taking setpoints (the same one each time)'
+      % ((plan[3][0] - plan[0][0]) * 1e3, swap_dev, w.q['b']),
+      swap_dev < 2e-3 and abs(w.q['b'] + 0.4) < 2e-3 and sc.loops['a'].design['name'] == 'a-second' and sc.stopped == ''
+      and {x[3] for x in tr} == {TD.PROGRAM, TD.CORE}, (swap_dev, w.q, sc.stopped))
+
+# a restart on one joint during a move stops the move
+sc.move(dict(a=0.2, b=0.3), 2.0)
+sc.run(w.t + 0.5)
+up = sc.restart('b')
+sc.run(w.t + 2.5)
+check('a board that RESTARTS during a move stops the whole move: joint b\'s board restarted 0.5 s into a 2 s move; the move '
+      'stopped (%r), joint a stayed where its setpoint then was (%.4f rad, on the way from 1.0 to 0.2) and did not go on alone; '
+      'joint b, undriven for %.1f ms, came up holding on its core where it found itself (%.4f rad)'
+      % (sc.stopped, w.q['a'], (up - (w.t - 2.5)) * 1e3, w.q['b']),
+      "joint 'b' answered rejected-invalid" == sc.stopped and sc.ramp is None and 0.25 < w.q['a'] < 0.95 and abs(w.q['a'] - sc.loops['a'].setpoint) < 2e-3
+      and sc.loops['b'].source == TD.CORE and abs(w.q['b'] - sc.loops['b'].setpoint) < 2e-3, (sc.stopped, w.q, sc.loops['a'].setpoint))
+
+
+def task(seed):
+    s_, w_ = scene(seed)
+    s_.enable()
+    s_.move(dict(a=1.5, b=-0.4), 1.5)
+    s_.run(1.0)
+    pl = s_.swap('b', design('b', 'b-second', 15.0), 'select')
+    s_.run(5.0)
+    return pl[3][0] - pl[0][0], dict(w_.q), s_.loops['b'].design['name']
+
+
+runs = [task(s_) for s_ in range(20)]
+check('twenty simulations of one task (move to a pose, swap joint b\'s controller in mid-move), each with its own draw of the '
+      'timing: the swap took from %.1f to %.1f ms and every run ended at the pose (worst %.5f rad off) on the new controller; '
+      'seed 3 again gives the same end to the last digit'
+      % (min(r[0] for r in runs) * 1e3, max(r[0] for r in runs) * 1e3, max(max(abs(r[1]['a'] - 1.5), abs(r[1]['b'] + 0.4)) for r in runs)),
+      len({round(r[0], 9) for r in runs}) >= 15 and all(abs(r[1]['a'] - 1.5) < 2e-3 and abs(r[1]['b'] + 0.4) < 2e-3 and r[2] == 'b-second' for r in runs)
+      and task(3) == runs[3], [r[1] for r in runs[:3]])
+
+NOEFF = dict(SET, joints=[dict(SET['joints'][0], effort_nm=None), SET['joints'][1]])
+check('refused at the start: a loop that drives harder than the sample set allows its joint (%r), a sample set that states no '
+      'effort for a joint, a joint without a loop'
+      % bad(lambda: scene(1, full=dict(a=25.0)))[:60],
+      'the sample set allows 20' in bad(lambda: scene(1, full=dict(a=25.0))) and 'states no effort' in bad(lambda: scene(1, sample_set=NOEFF))
+      and 'one loop for every joint' in bad(lambda: AS.ArmScene(SET, {}, None, None, None, None)))
+
+def moved(profile):
+    sc_, w_ = scene(4)
+    sc_.enable()
+    sc_.run(1.0)
+    sc_.move(dict(a=1.0, b=0.25), 2.0, profile)
+    sp, first = [], None
+    prev = sc_.loops['a'].setpoint
+    def each(s_):
+        nonlocal prev
+        sp.append((s_.loops['a'].setpoint - prev) / DT)
+        prev = s_.loops['a'].setpoint
+    sc_.run(3.5, each)
+    return max(sp), sp[1], abs(w_.q['a'] - 1.0), max(abs(u) for u in [sc_.loops['a'].output])
+
+
+ln, sm = moved('line'), moved('smooth')
+check('a move\'s profile: on a line at constant speed the setpoint moves at 0.5 rad/s from its first step; smooth (3 f^2 - 2 f^3) '
+      'starts from rest (%.4f rad/s in its first step), peaks at 1.5 times the average (%.3f rad/s) and ends at the same pose; '
+      'any other profile is refused' % (sm[1], sm[0]),
+      abs(ln[0] - 0.5) < 1e-6 and ln[1] > 0.49 and sm[1] < 0.01 and abs(sm[0] - 0.75) < 1e-3 and sm[2] < 1e-3 and ln[2] < 1e-3
+      and 'profile' in bad(lambda: scene(4)[0].move(dict(a=1.0, b=0.25), 2.0, 'jump')), (ln, sm))
+
+sc_, w_ = scene(5)
+sc_.enable()
+sc_.run(1.0)
+ROUTE = [dict(a=0.0, b=0.0), dict(a=0.5, b=0.0), dict(a=0.5, b=0.25), dict(a=1.0, b=0.25)]
+seen = []
+r_f = sc_.follow(ROUTE, 3.0)
+sc_.run(2.0 - 1e-9, lambda s_: None)
+mid = (sc_.loops['a'].setpoint, sc_.loops['b'].setpoint)
+sc_.run(2.5 - 1e-9)
+mid2 = (sc_.loops['a'].setpoint, sc_.loops['b'].setpoint)
+sc_.run(6.0)
+check('a list of poses is gone through in order, each pair in the same share of the time: three pairs in 3 s, so after 1 s '
+      'the setpoints are at the second pose and half a second later half way to the third; the arm ends at the last pose '
+      'with no move left. A path that does not start where the arm is commanded, or holds a pose outside the travel, is '
+      'refused whole',
+      r_f == 'applied' and abs(mid[0] - 0.5) < 2e-3 and abs(mid[1]) < 2e-3 and abs(mid2[0] - 0.5) < 1e-9 and abs(mid2[1] - 0.125) < 2e-3
+      and abs(w_.q['a'] - 1.0) < 2e-3 and abs(w_.q['b'] - 0.25) < 2e-3 and sc_.ramp is None
+      and 'starts' in sc_.follow(ROUTE, 3.0) and 'pose 1' in sc_.follow([dict(a=1.0, b=0.25), dict(a=9.0, b=0.0)], 1.0), (r_f, mid, mid2))
+
+print('%d/%d checks passed' % (sum(ok), len(ok)))
+sys.exit(0 if all(ok) else 1)

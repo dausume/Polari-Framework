@@ -71,8 +71,13 @@ def setup(card, beta_s, beta_r):
 
 def run(S, speed_cmd_rps=None, gear_ratio=1.0, gear_eff=1.0, load_torque_out_nm=0.0, load_viscous_out=0.0,
         load_inertia_out=0.0, friction_nm=0.0, t_end_s=4.0, dtheta_max_deg=0.25, dt_max_s=2e-5,
-        kp_frac=0.1, ki_per_s=4.0, store_every=1, settle_s=0.5):
-    """time-step the machine from standstill. -> (summary dict, series dict of numpy arrays)"""
+        kp_frac=0.1, ki_per_s=4.0, store_every=1, settle_s=0.5, speed_loop=None):
+    """time-step the machine from standstill. -> (summary dict, series dict of numpy arrays)
+
+    speed_loop: None = the speed PI written here. Otherwise a function (t s, rotor speed rad/s, the current cap for
+    this speed A) -> the current asked for, A: an outside speed controller (a controlspace design, see
+    controlspace.custom.control_srm). What it asks for is still held to 0..cap here: the thermal cap is the
+    machine's, not the controller's."""
     fm, R, V, m, ns = S['fm'], S['R'], S['V'], S['m'], S['ns']
     pitch = fm.geo['pitch']
     G, eta = float(gear_ratio), float(gear_eff)
@@ -102,11 +107,14 @@ def run(S, speed_cmd_rps=None, gear_ratio=1.0, gear_eff=1.0, load_torque_out_nm=
         off_deg = _interp_table(S['table'], 'off_deg', w)
         i_cap = _interp_table(S['table'], 'i_ref_a', min(w, 2 * math.pi * S['top_rps']))
         err = w_cmd - w
-        i_ref = kp * err + i_int
-        i_sat = min(max(i_ref, 0.0), i_cap)
-        if i_sat == i_ref or (i_ref > i_cap and err < 0) or (i_ref < 0 and err > 0):
-            i_int += kp * ki_per_s * err * dt                               # anti-windup: integrate only unsaturated
-        i_ref = i_sat
+        if speed_loop is None:
+            i_ref = kp * err + i_int
+            i_sat = min(max(i_ref, 0.0), i_cap)
+            if i_sat == i_ref or (i_ref > i_cap and err < 0) or (i_ref < 0 and err > 0):
+                i_int += kp * ki_per_s * err * dt                           # anti-windup: integrate only unsaturated
+            i_ref = i_sat
+        else:
+            i_ref = min(max(float(speed_loop(t, w, i_cap)), 0.0), i_cap)
         on, off = math.radians(on_deg), math.radians(off_deg)
         span = (off - on) % pitch
         T_e = 0.0
@@ -204,8 +212,9 @@ def run(S, speed_cmd_rps=None, gear_ratio=1.0, gear_eff=1.0, load_torque_out_nm=
                    inertia_kg_m2=J, load=dict(gear_ratio=G, gear_eff=eta, load_torque_out_nm=load_torque_out_nm,
                                               load_viscous_out=load_viscous_out, load_inertia_out=load_inertia_out,
                                               friction_nm=friction_nm),
-                   control='SRM angle switching (asymmetric half bridge, average current regulation), speed PI, '
-                           'current capped at the card\'s continuous-safe current for the speed',
+                   control='SRM angle switching (asymmetric half bridge, average current regulation), %s, '
+                           'current capped at the card\'s continuous-safe current for the speed'
+                           % ('speed PI' if speed_loop is None else 'speed loop from outside (speed_loop)'),
                    rotation='rotor turns opposite to the stator phase order (6/4): phases fire A, C, B',
                    gaps=GAPS + ([] if friction_nm else ['bearing friction not known: 0 (knob friction_nm)']))
     return summary, series

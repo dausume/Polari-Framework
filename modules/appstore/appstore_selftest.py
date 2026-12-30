@@ -480,10 +480,10 @@ if __name__ == '__main__':
         AI_LINKAGES, API_FAMILIES, HOSTING_KINDS, LINKAGE_STATUSES,
         tool_report)
     from appstore.appstore_seed import SEED_AI_TOOLS
-    check('ai-0: the four tools Dustin named, one row each '
-          '(openai covers Codex)',
+    check('ai-0: the tools Dustin named, one row each '
+          '(openai covers Codex; featherless added 2026-12-23)',
           {t['name'] for t in SEED_AI_TOOLS}
-          == {'null', 'claude', 'openai', 'localai'})
+          == {'null', 'claude', 'openai', 'localai', 'featherless'})
     check('ai-0: every seed uses a known hosting kind + API family',
           all(t['hosting'] in HOSTING_KINDS
               and t['api_family'] in API_FAMILIES
@@ -523,15 +523,16 @@ if __name__ == '__main__':
     resp = _Resp()
     ai_api.on_get_ai_tools(_req(params={}), resp)
     tools = {t['name']: t for t in resp.media['tools']}
-    check('ai-1: list returns all four tools + the vocabulary',
-          resp.media['ok'] and resp.media['count'] == 4
+    check('ai-1: list returns all five tools + the vocabulary',
+          resp.media['ok'] and resp.media['count'] == 5
           and set(resp.media['linkages']) == set(AI_LINKAGES))
     check('ai-1: readiness joins LIVE from reasoning_config for '
           'provider-backed tools (booleans, never a secret)',
           all(tools[n]['readiness'] is not None
               and isinstance(tools[n]['readiness']['ready'], bool)
               and 'api_key' not in json.dumps(resp.media)
-              for n in ('null', 'claude', 'openai', 'localai')))
+              for n in ('null', 'claude', 'openai', 'localai',
+                        'featherless')))
     check('ai-1: the null fallback reports ready (always '
           'available, no LLM)',
           tools['null']['readiness']['ready'] is True)
@@ -681,6 +682,46 @@ if __name__ == '__main__':
           ai9_payload['count'] == 20
           and ai9_payload['pins'][0]['status'] == 'forked'
           and 'named gaps' in ai9_payload['honesty'])
+
+    print('== suite: ai-10 open-weight agent categories + agent hosts ==')
+    from appstore.custom import agent_hosting as AH
+    check('ai-10: every fork pin falls into a known agent category; 3D '
+          'scanning from photos (depth-anything.cpp) is its own category',
+          all(p['category'] in AH.CATEGORY_KEYS for p in ai9_payload['pins'])
+          and 'depth-anything.cpp' in ai9_payload['by_category']['3d-reconstruction']
+          and {'robot-arm', 'robot-tool', 'robot-orchestration'} <= set(AH.CATEGORY_KEYS))
+    check('ai-10: a robot base model is usable only with open code AND open '
+          'weights; Gemma and non-commercial weights are excluded; each is sourced',
+          all(m['weights'].lower() in ('apache-2.0', 'mit')
+              for m in AH.ROBOT_OPEN_WEIGHT_MODELS if m['verdict'].startswith('usable'))
+          and all(m['verdict'].startswith('excluded') for m in AH.ROBOT_OPEN_WEIGHT_MODELS
+                  if m['weights'] == 'gemma' or 'oncommercial' in m['weights'])
+          and all(m['src'] and m['category'] in AH.CATEGORY_KEYS
+                  for m in AH.ROBOT_OPEN_WEIGHT_MODELS))
+    seed_names = {o['name'] for o in SEED_REMOTE_HOSTING}
+    check('ai-10: every agent host prices an ai-7 option row, has a known '
+          'billing type, known workloads and categories, setup steps for each '
+          'workload, a source and an as-of date',
+          all(h['option'] in seed_names and h['billing'] in AH.BILLING_TYPES
+              and set(h['workloads']) <= set(AH.WORKLOADS)
+              and set(h['categories']) <= set(AH.CATEGORY_KEYS)
+              and all(h['setup'].get(w) for w in h['workloads'])
+              and h['src'] and h['as_of'] for h in AH.AGENT_HOSTS))
+    check('ai-10: Hetzner GEX45 is flat monthly (fixed cost); Featherless '
+          'credit fits only on a condition (None); an unchecked option says so',
+          ai7_by['hetzner-gex45']['fixed_cost'] is True
+          and ai7_by['featherless-gpu-cloud-mi325x']['fixed_cost'] is None
+          and ai7_by['runpod-rtx4090']['billing'] == 'not-checked'
+          and ai7['agent_hosts']['budget_rule'])
+    check('ai-10: Featherless serverless is inference only and an '
+          'intermediary; Featherless GPU Cloud trains',
+          [h for h in AH.AGENT_HOSTS if h['name'] == 'featherless-serverless'][0]['workloads'] == ['inference']
+          and ai7_by['featherless-serverless-payg']['sovereignty'] == 'intermediary'
+          and 'training' in [h for h in AH.AGENT_HOSTS
+                             if h['name'] == 'featherless-gpu-cloud'][0]['workloads'])
+    check('ai-10: the GEX45 fit is derived from its declared specs (it fits '
+          'the gpu profile)', ai7_by['hetzner-gex45']['fit'][1]['verdict'] == 'fits',
+          ai7_by['hetzner-gex45']['fit'])
 
     print('== suite: ai-4 the sovereign voice seam ==')
     # The live reasoning config is whatever this instance runs —

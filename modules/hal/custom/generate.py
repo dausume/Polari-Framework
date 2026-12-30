@@ -555,6 +555,14 @@ def unit(soc, operation, pin, board=''):
                    SR.vectors_source(soc), role['cite'])
             if not ok:
                 return stop('undetermined', '%s is not in the vector table' % name)
+            hd = role.get('handler')
+            if hd:   # cs-12: the handler's FUNCTION HEADER in the chip's own form, so firmware text carries no interrupt syntax
+                text_h = hd['form'].format(vector=name)
+                tr.add('handler', 'Part %d: the handler\'s function header' % i, hd['form'], 'the chip\'s form for the function run at that vector, '
+                       'filled with the vector', text_h, 'hal.custom.soc_rules RULES[%s].roles[%s].handler' % (soc, p['role']), role['cite'])
+                extra_includes.append(hd['include'])
+                symbols.append(text_h)
+                continue
             symbols.append(name)
             continue
         try:
@@ -640,6 +648,9 @@ def unit(soc, operation, pin, board=''):
     params = '(%s)' % ', '.join(args)
     if symbols:
         text = '#define %s %s' % (name, symbols[0])
+    elif op['returns'] != 'void' and bindings and not reads and bindings[-1]['mechanism'] == 'library-call':
+        # cs-12c: a library call that RETURNS a value is an expression, not a statement
+        text = '#define %s%s (%s)' % (name, params, bindings[-1]['c_text'].rstrip(';'))
     elif op['returns'] != 'void':
         text = '#define %s%s %s' % (name, params, (reads[-1] if reads else bindings[-1])['c_text'] if bindings else '0')
     elif not bindings:   # every part inherent on this chip: the macro is the empty statement, and the trace said why

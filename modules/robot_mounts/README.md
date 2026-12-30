@@ -1,0 +1,226 @@
+# Robot Mounts
+
+How a mechanical drive unit reaches one axis of a robot arm (Dustin 2026-12-28).
+
+A **mechanical drive unit** (engine, gearbox, encoder, with its engine input shaft and its exposed output shaft) is
+a row of its own (`MechanicalDriveUnitDefinition`) and knows nothing of arms: the same unit drives a gantry or a
+printer. A **mount** is the arm's side of it.
+
+| Row | What it is |
+|---|---|
+| `RoboticJointMount` | one revolute axis of an arm and the drive unit that moves it: the axis, the unit (by name), the direction, the axis angle at which the unit reads 0, the variant |
+| `JointMechanicalDriveMount` | variant `drive-at-joint`: the unit sits at the joint; its shaft is the axis |
+| `RoboticCableBoxJointMount` | variant `cable-box`: the unit sits in a cable actuation box and moves the joint through pulleys |
+| `RoboticSwitchedJointMount` | variant `switched`: ONE unit shared by several joints through a selector (dog clutch, friction clutch, differential with brakes), one joint at a time; every other joint held by its own lock |
+
+A linear axis is not here: a gantry or printer axis driven through a belt or screw is `mech.MechAxisDriveTrain`.
+
+## What a mount gives (`custom/mount_map.py`)
+
+- **At the joint**: ratio exactly 1, no coupling, no loss. The unit's mass rides on the link its body is fixed to,
+  so every joint before it carries it.
+- **Cable box**: the ratio joint pulley / drive pulley; the **coupling** to every axis the cable crosses (turning
+  that axis winds or unwinds the cable, so the unit must turn to keep its own joint still); the cable's stiffness
+  seen at the axis, `runs x r_joint^2 x E A / L`; the torque up to which two pretensioned runs both stay taut,
+  `2 x pretension x r_joint`; the loss at the idlers. The unit's mass rides where the box is.
+- **Switched** (several mounts naming one `drive_unit_instance`): the ratio through the selector; the lock of each
+  joint (kind, does it hold without power, how much torque, at which places); where teeth let the joint rest (the
+  coarser of the clutch's and the lock's pitch, so at worst half of it from the angle wanted); and for a list of
+  moves the steps in their one safe order: lock, confirm, unload the unit, disengage, align, engage, confirm,
+  take the load with the unit, release the lock. The joints move one at a time. What is unsafe is named: a joint with no lock, a lock that lets
+  go without power, a lock weaker than its load, a clutch that can slip.
+- **An arm's mounts together** (`arm_map`): `shafts = M (q - q0)`, one row per mount, and the axes from the
+  shafts by solving it.
+
+Every number is stated with its source. What is left out is the words `not modelled` / `not stated` and comes back
+as unknown, never as 0. Not modelled at all: cable creep and sheath friction, pulley and bearing compliance, the
+change of free length as crossed axes move.
+
+## From the rows to the controller (`custom/mount_control.py`)
+
+`share_on_gateway(manager, gateway, arm_ref, selectors, settle_rad, settle_periods, confirm_periods)` turns the
+switched mounts that name one `drive_unit_instance` into a controlspace `SharedUnit` on a gateway: one joint
+engaged, the others locked and refusing commands. Each mount says which loop is its joint's by `binding_ref`. A
+settle tolerance is stated at the axis and becomes `ratio` times that at the loop. Refused before any loop is held:
+a joint with no lock, a mount with no binding, a loop the gateway does not carry, a selector or tolerance not given.
+The rows' hazards and unknowns come back with the unit, in words.
+
+## The arm's state object (`RoboticArmState`, `custom/arm_state.py`)
+
+One row per arm, saying at one moment which joints each drive unit can be switched onto, which joint it is on, and
+which joints are locked. A joint whose unit sits at the joint is flagged `directly_mounted` and is
+`always-connected`, with nothing that can select it. A switched joint is `selected`, `locked`, `engaged-locked`,
+`changing`, `free` (lock open, nothing holding it: listed as a hazard) or `not-known`. What CAN be comes from the
+mount rows; what IS comes only from a live report (a gateway's `facts()['shared']`), and without one a switched joint
+is `not-known`, never taken as locked. `keep(...)` writes the row only when something changed; the door
+`robot-mounts-arm-state` reads it.
+
+Each joint also holds where it IS (`known`, its loop's measurement) and where it is WANTED (`desired`, its setpoint
+while the loop is on), the actions pending to get there, and two flags against a stated tolerance: `off_target`
+(loop on, joint not where wanted) and `moved_unasked` (loop off, joint not where it was left). The sensors are read
+with the loop off too, so a joint moved by hand or by a test's applied force is seen. In the twin such a push is
+`SimDriveUnit.outside_torque_nm` (controlspace).
+
+## The physical lock and connection (`SwitchedJointSleeveMechanism`, `custom/sleeve_mechanism.py`)
+
+A switched joint is locked and connected by ONE part: a three-position sliding dog sleeve on the joint's input
+shaft, between a ground ring fixed to the link (the lock) and a drive ring turned by the shared unit (the
+connection). A spring pushes it into the ground ring, an actuator toward the drive ring: home = locked, middle =
+locked and connected, full stroke = connected. The two engagements together are longer than the stroke, so the
+sleeve is never in neither ring and the joint cannot be free.
+
+`check()` and the door `robot-mounts-sleeve-check` say whether a stated sleeve is sound: dog shear, bearing and
+bending from the material model's yield strength; the flanks' axial push against spring and actuator with the
+material model's friction; the torque the lock holds with no power and the connection carries; up to what load the
+lock can be pulled out; the window in which the joint must rest for the lock to enter; the play when locked; how far
+a joint can move if power is lost; and whether the mount row claims more than the sleeve gives. `SleeveSelector` is
+the twin's selector made of such sleeves, so the controller's order is run against the travel and the lock places.
+No sleeve is seeded: its numbers come from a drawing.
+
+    cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.sleeve_mechanism_selftest
+
+## Swappable controllers (`RoboticArmController`, `custom/arm_controllers.py`)
+
+The arm's state and how it is measured stay the same; what is swapped per task is the controller: the axes it
+commands, the loop design on each, its rates, the ACTIONS it offers and the state that is its own. A row whose scope
+is every axis and that offers every action is the single large controller the swappable ones are compared with.
+
+- `ArmControllers.activate(name)` changes controller only when every axis either one commands is at rest and no
+  shared drive unit of theirs is changing joint or in fault. Everything is checked first; designs are loaded only
+  where they differ; a change that fails part way is undone and the old controller stays.
+- `act(action, **params)` turns a defined action of the active controller into goals for a device agent. An action
+  is a stated LINEAR map from its parameters to changes of the axes' desired places, with the range where it holds
+  ("move the head 3 mm left" taken at a pose); outside it, or outside a loop's travel, it is refused.
+- A controller's own state is kept while another is active. `RoboticArmState.controller_json` says which is active.
+- Loading a design on a running loop is `controlspace` `load_design`: built for the twin only, and a real drive unit
+  is refused rather than relabelled. The device's side now exists (controlspace cs-12: an interpreter and loader in
+  firmware generated over the HAL, taking a design as `ControlProgramPart` objects), but the gateway does not send
+  programs through it yet. A command sent straight to a
+  loop outside the active scope is not refused at the gateway.
+
+    cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.arm_controllers_selftest
+
+## Swappable heads (`RoboticToolCoupling`, `RoboticToolHead`, `RoboticToolStation`, `custom/tool_heads.py`)
+
+The head of an arm is swapped for a compact screwdriver or a drill, and used docked into a jig (Dustin 2026-12-29).
+It builds on the shelving plan's "Tools at jigs": the arm carries, the jig's dock holds, a vice presses (D-mfc-7); the
+arm lets go during the press and heads are swapped whole from a rack on a kinematic coupling (D-mfc-8).
+
+| Row | What it is |
+|---|---|
+| `RoboticToolCoupling` | the place on the arm where a head is taken and let go: the link and face, the two halves' masses, the lock (kind, does it hold without power, what it holds), the lines that pass to the head |
+| `RoboticToolHead` | one head: kind, mass and centre of mass from the face, the working point, the spindle axis, WHERE ITS ENGINE IS (`in-head`, `at-station`, `none`), the drive unit by name, the ratio to the bit, what the work asks at the bit, what it needs fed to it (`electrical_json`) |
+| `RoboticToolStation` | where a head sits without the arm: a rack pocket or a jig's dock; its lock and what it holds, whether it reports a seated head, whether it has a drive unit or feeds a seated head |
+
+A drive unit is named, never described: its mass, torque and speed are given by hand, as for a mount.
+
+- `carried(coupling, head, unit)`: every mass that rides on the coupling's link and where. A mass not stated makes the
+  total unknown, never lighter. `materialsScience.arm_samples.from_mujoco(..., carried=...)` puts those weights into
+  an arm's sample set, so "can this arm carry this head" is the sample set made again.
+- `spindle(head, station, unit)`: torque and speed at the bit from the unit that turns it, against what the work asks.
+- `reaction(torque, coupling, station, ...)`: who takes the running spindle's torque (x 1.25, shelving's declared
+  factor): the dock's lock, or with no dock the coupling's lock and the arm's joints.
+- `hazards(...)`: in words. Among them: **a head whose engine is in the head and fed only through the coupling cannot
+  be let go of while it runs**, which D-mfc-8 asks for. Either the dock feeds the seated head, or the engine is fixed
+  to the dock and the head is a bare spindle (`at-station`: the arm then carries no engine and no line for one).
+- `engine_choice(coupling, variants, station, scenario, units)`: the engine's place is chosen per scenario (Dustin
+  2026-12-29), with both kept as variants of one tool: each variant's result for that dock, torque and whether the arm
+  lets go, and the pick, which is the passing variant the arm carries least with. Nothing is picked from an unknown.
+- **Heads in series** (a wire feed; Dustin 2026-12-29: the guide is always there, the stripper and cutter in series
+  with it): a head names the head it is fitted onto (`stacks_on_ref`) and is measured from that head's stack face.
+  `carried_stack` gives the whole stack's masses on the link. `wire_feed(coupling, heads, wire)` checks the order
+  (guide, strip, cut), gives the sequence of one feed (feed through the guide, strip briefly, cut) and whether the
+  wire passes every way through: the coupling's `passage` line and each head's `passage_json` (bore wider than the
+  wire, lip no tighter than its least bend radius). A head marked `always_fitted` is never put down. The cut falls
+  INSIDE the bared length (`cut_place`), so the laid piece ends bare and the next starts bare; where in it is stated
+  per feed, and the answer gives how far to feed between strip and cut. The feed sits on its OWN coupling on the link
+  before the hand (link 6 on OpenArm), so the wire does not cross the last joint; `sampler_loads` puts several
+  couplings' loads into one arm sample set. A wire the arm's twist joints turn (`needs_swivel`) must be able to turn
+  freely in some way through (`swivel` on a passage), or the spool must swivel instead. The `Changer` changes the outermost head of a stack at a station
+  (`top_off`, `top_on`), the rest staying on the arm: another cutter for another wire kind.
+- `Changer`: the state of one coupling and its stations and the only order allowed. A head is at every moment held by
+  the locked coupling or by a station; the spindle runs only where its torque is taken and its engine is fed;
+  `power_lost()` says what would fall.
+
+`custom/tool_scene.py` puts a `Changer` on controlspace's `ArmScene`: a station is a pose of the arm, the arm does not
+leave while a station and the coupling both hold a head, the world is told what rides on the arm after every change,
+and each head with an engine has a spindle loop that is a timed loop like a joint's.
+
+`custom/tool_task.py` runs a task on the tool scene step by step and measures it: each step's time, and per joint
+the time moving, the peak speed and the rms and peak drive torque; the spindle's running time, torque and turns.
+These are the orchestration's figures the physics side builds duty, heat and supply on (division of work, Dustin
+2026-12-29). A lock closing or a head seating has no duration unless the caller states one (`dwell`): a missing one
+is named and the task's time is then a lower bound. `feed_steps` gives one feed of a wire as timed steps.
+A step can be a tool path: `materialsScience/arm_path.py` turns a path of the tool point (a polyline) into joint
+poses, each solved from the one before so the arm goes along it as one motion or the path is refused where it cannot;
+`ArmScene.follow` / `ToolScene.follow` go through such a list. With `TOOL_TASK_REPORT=1` the OpenArm selftest prints
+the driver task at three move times, long reaches of the first two joints, and a wire laid round a made-up test
+assembly.
+
+### Wire routes (rm-wire-1)
+
+Dustin 2026-12-29: the wire is usually laid round the ASSEMBLY, "since the wire is usually something that is a part of
+the assembly and must be held in its proper place indefinitely". `custom/wire_route.py`: a route is a list of points
+ON the assembly, in its own frame: `terminal` (an end of the wire is fixed), `holder` (a named part of the assembly
+holds the wire) or `bend` (the wire only turns, round a stated radius). `check(assembly_ref, wire, points,
+max_unheld_span_m, span_source)` says whether the route is FINISHED: both ends at terminals, every holding point
+keeping the wire with no power and no tool, every bend no tighter than the wire's least bend radius, no stretch
+between holding points longer than the stated span. `tool_points` puts the route in the arm's frame for a stated pose
+of the assembly and a stated standoff; `lay_steps` gives one path per stretch and a stop at each holding point. The
+holders' mechanical design is the physics side's: here they are only named.
+
+    cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.wire_route_selftest
+
+On the OpenArm v2 model with the plan's benchmark driver (0.31 kg, 5 N m; `tool_scene_mujoco_selftest`): the arm
+carries it at every pose of its sample set (no joint above 46 % of its effort with the 1 kg payload as well); taking
+it moves the arm 0.015 rad for a moment; at the dock none of the spindle's torque reaches the arm; with no dock the
+arm at that pose could take 5 N m (worst joint at 86 % of what it has left) but is pushed 0.083 rad while the screw
+seats, which is the case for the dock. The maker's model does not separate the hand from the wrist link, so there the
+head is taken at the hand and no coupling part is added.
+
+Not modelled: the approach into a seat (contact), the time a lock takes, a head's own inertia, the coupling's and the
+dock's stiffness, wear and dirt on the seat. No coupling, head or station is seeded: none is designed yet.
+
+### The spindle's loop as firmware (rm-head-9)
+
+`custom/tool_spindle_board.py` builds a head's spindle design as the general HAL firmware (controlspace's C-atom
+`run-control-loop:interpreted`, the design compiled in as the board's core controller), so the loop exists for any
+board the HAL answers for. `build(head, design, soc, pins, knobs, caps, sensor, drive, link, baud_op, store)` refuses
+what cannot work (a sensor that cannot read the speed the design may be asked, full duty below the design's torque
+limit, both ways with no direction pin, an output with no stated limit) and says what one step is worth: one
+converter code in rad/s, one duty step in N m. `BoardSpindle(built)` is that board in a `ToolScene` in place of the
+idealised loop: speed through the converter, torque through the PWM duty, commands as frames at the line's speed.
+
+Rules taken: after a restart the spindle's loop is OFF. The speed comes from an encoder (`encoder=`, controlspace
+cs-18: the open joint design's absolute angle encoders on three pins; `BoardSpindle(built, angle=fn)`) or from one
+analogue signal (`sensor=`); encoders that only give edges are not read yet. What full duty means is the drive
+unit's and is passed in with its source.
+
+Measured (selftest numbers, not a drive unit's): on the simulated ATmega328P the project takes 25,692 B of flash
+and 1,486 B of static RAM; a stalled spindle told 20 rad/s rests at 0.978 N m of a 1 N m limit, because this pid
+stops adding to its integral when the next addition would pass the limit: up to one addition (ki x period x error)
+less than the torque asked. Where the seating torque must be exact, that is the figure to watch.
+
+
+    cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.tool_heads_selftest
+    cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.tool_scene_selftest
+    cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.tool_spindle_board_selftest
+    # on the simulated chip: see the top of tool_spindle_board_avr_selftest.py (board engines image)
+    cd modules && ARM_MODEL_ROOT=<dir holding openarm_mujoco> PYTHONPATH=.:.. python3 -m robot_mounts.tool_scene_mujoco_selftest
+
+## Doors
+
+`robot-mounts-tool-head` (one swappable head: carried, engine, reaction, hazards), `robot-mounts-check` (one mount; with the unit's torque and speed at its shaft, those at the axis),
+`robot-mounts-arm` (every mount of an arm; shafts for axes, or axes for shafts) and `robot-mounts-shared-unit`
+(the joints of one shared unit: locks, hazards, the steps and time of a list of moves). All read-only.
+
+## Not yet
+
+No mount is seeded (no built arm's figures have a source yet). The drive unit's own figures are passed in by hand
+until the analysis `motors-drive-control-numbers` is on a branch this module can read. The gateway still takes
+one unit's shaft as one axis: an arm is commanded in its loops' units (shaft angles), not yet in axis angles through
+`arm_map`. And it wants one bus node per loop, where a real shared unit is one node behind several joints.
+
+    cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.robot_mounts_selftest
+    cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.mount_control_selftest
+    cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.arm_state_selftest

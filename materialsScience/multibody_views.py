@@ -25,17 +25,37 @@ SIM = 'multibody-world'
 CLS = 'MultibodyBodySimState'
 
 
-def frame_rows(bodies, extents, frame, step, run, model=''):
+def asset_url(model, asset):
+    from urllib.parse import quote
+    return '/api/multibody/%s/asset/%s' % (quote(str(model), safe=''), quote(str(asset), safe=''))
+
+
+def body_display(body, extents, meshes, model):
+    """-> (shape_ref, scale [3], display dict) for one body: its meshes when it has any, else the extent cube."""
+    e = (extents or {}).get(body)
+    size = [e[1][i] - e[0][i] for i in range(3)] if e else [0.0, 0.0, 0.0]
+    centre = [(e[0][i] + e[1][i]) / 2.0 for i in range(3)] if e else [0.0, 0.0, 0.0]
+    ms = (meshes or {}).get(body) or []
+    if ms:
+        return 'meshes', [1.0, 1.0, 1.0], {'meshes': [dict(url=asset_url(model, x['asset']), scale=x['scale'],
+                                                           pos=x['pos'], quat=x['quat']) for x in ms],
+                                           'box': {'center': centre, 'size': size}}
+    return 'cube', size, {}
+
+
+def frame_rows(bodies, extents, frame, step, run, model='', meshes=None):
     """One frame [t, pose per body] -> one row dict per body (shared by the recording and the live runner)."""
     rows = []
     t = frame[0]
     for b, pose in zip(bodies, frame[1:]):
         e = (extents or {}).get(b)
         size = [e[1][i] - e[0][i] for i in range(3)] if e else [0.0, 0.0, 0.0]
+        shape, scale, disp = body_display(b, extents, meshes, model)
         rows.append(dict(name='%s/%s/%d' % (run, b, step), simulation_run_ref=run, model_ref=model, body=b,
                          step=step, time=t, px=pose[0], py=pose[1], pz=pose[2], qw=pose[3], qx=pose[4],
-                         qy=pose[5], qz=pose[6], shape_ref='cube', extent_x_m=size[0], extent_y_m=size[1],
-                         extent_z_m=size[2]))
+                         qy=pose[5], qz=pose[6], shape_ref=shape, extent_x_m=size[0], extent_y_m=size[1],
+                         extent_z_m=size[2], scale_x=scale[0], scale_y=scale[1], scale_z=scale[2],
+                         display_json=json.dumps(disp, sort_keys=True)))
     return rows
 
 
@@ -45,7 +65,8 @@ def view_rows(recording, run, model=''):
         return None
     rows = []
     for step, fr in enumerate(recording['frames']):
-        rows += frame_rows(recording['bodies'], recording.get('extent_m'), fr, step, run, model)
+        rows += frame_rows(recording['bodies'], recording.get('extent_m'), fr, step, run, model,
+                           recording.get('meshes_m'))
     return rows
 
 
@@ -103,8 +124,10 @@ BINDING_ROW = {
         'frame': 'z-up',
         'position': {'kind': 'fields', 'fields': {'x': 'px', 'y': 'py', 'z': 'pz'}},
         'rotation': {'kind': 'quaternion', 'fields': {'w': 'qw', 'x': 'qx', 'y': 'qy', 'z': 'qz'}},
-        'scale': {'kind': 'per-axis', 'fields': {'x': 'extent_x_m', 'y': 'extent_y_m', 'z': 'extent_z_m'}},
+        'scale': {'kind': 'per-axis', 'fields': {'x': 'scale_x', 'y': 'scale_y', 'z': 'scale_z'}},
         'visual': {'shapeRef': {'fromField': 'shape_ref', 'default': 'cube'}, 'styleRef': 'matte-blue'},
+        # one render track per BODY (all bodies share this class; without it the viewer keeps one row per class)
+        'display': {'trackKeyField': 'body', 'userDataField': 'display_json'},
         'clickAction': 'navigate-to-instance', 'defaultVisible': True,
         'temporal': {'kind': 'time', 'field': 'time', 'unit': 's', 'cumulative': False},
     }),

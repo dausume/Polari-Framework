@@ -137,9 +137,10 @@ class World:
     """One compiled world held in memory: the recorded run (run) and the live runner (materialsScience.multibody_live)
     step it the same way, so a live frame k equals recorded frame k."""
 
-    def __init__(self, m, d, ids, free, provenance, fps):
+    def __init__(self, m, d, ids, free, provenance, fps, mesh_files=None):
         import numpy as np  # noqa: F401  (mujoco brings numpy)
         self.m, self.d, self.ids, self.free, self.provenance, self.fps = m, d, ids, free, provenance, fps
+        self.mesh_files = mesh_files or {}  # MJCF mesh name -> {file, scale [3]} (the rendered XML's <mesh>)
         self.start = {b: (d.xpos[i].copy(), d.xmat[i].reshape(3, 3).copy()) for b, i in ids.items()}
         self.k = 1
 
@@ -196,6 +197,158 @@ class World:
     def extents(self):
         return {b: _body_extent(self.m, i) for b, i in self.ids.items()}
 
+    # ---- control inputs, drive readings and state (ao stage 1: an agent drives the world; a twin is corrected) ----
+
+    def actuators(self):
+        """{actuator name: {joint, ctrl_range [lo, hi] or None (unlimited), kind}} for every actuator the world
+        declares. A world with none returns {} (nothing to drive)."""
+        import mujoco
+        m, out = self.m, {}
+        for a in range(m.nu):
+            j = int(m.actuator_trnid[a][0])
+            is_joint = m.actuator_trntype[a] == mujoco.mjtTrn.mjTRN_JOINT
+            out[m.actuator(a).name or 'actuator%d' % a] = dict(
+                index=a, joint=m.joint(j).name if is_joint else None,
+                ctrl_range=[float(x) for x in m.actuator_ctrlrange[a]] if m.actuator_ctrllimited[a] else None)
+        return out
+
+    def set_ctrl(self, ctrl):
+        """Set control inputs {actuator name: value}; they hold until set again. Refused (nothing applied) on an
+        unknown actuator, a non-finite value, or a value outside the actuator's own range: a command is never
+        clipped silently."""
+        acts, bad = self.actuators(), []
+        for name, v in ctrl.items():
+            if name not in acts:
+                bad.append('no actuator %r' % name)
+                continue
+            v = float(v)
+            r = acts[name]['ctrl_range']
+            if not math.isfinite(v):
+                bad.append('%s: %r is not finite' % (name, v))
+            elif r is not None and not (r[0] - 1e-12 <= v <= r[1] + 1e-12):
+                bad.append('%s: %g is outside its range [%g, %g]' % (name, v, r[0], r[1]))
+        if bad:
+            return {'ok': False, 'error': '; '.join(bad)}
+        for name, v in ctrl.items():
+            self.d.ctrl[acts[name]['index']] = float(v)
+        return {'ok': True, 'ctrl': {n: float(self.d.ctrl[a['index']]) for n, a in acts.items()}}
+
+    def readings(self):
+        """What a drive and its sensors would report at d.time: per actuator its joint position and velocity, the
+        command held and the force / torque the actuator delivers; and every named sensor of the world.
+        mj_forward first, so the values belong to the current qpos (see summary)."""
+        import mujoco
+        m, d = self.m, self.d
+        mujoco.mj_forward(m, d)
+        drives = {}
+        for name, a in self.actuators().items():
+            row = dict(ctrl=float(d.ctrl[a['index']]), force=float(d.actuator_force[a['index']]))
+            if a['joint'] is not None:
+                j = m.joint(a['joint'])
+                row.update(position=float(d.qpos[j.qposadr[0]]), velocity=float(d.qvel[j.dofadr[0]]))
+            drives[name] = row
+        sensors = {}
+        for s_ in range(m.nsensor):
+            adr, dim = int(m.sensor_adr[s_]), int(m.sensor_dim[s_])
+            sensors[m.sensor(s_).name or 'sensor%d' % s_] = [float(x) for x in d.sensordata[adr:adr + dim]]
+        return dict(time_s=float(d.time), drives=drives, sensors=sensors)
+
+    def set_body_pose(self, body, pos_m=None, quat=None):
+        """Move a FREE body (a correction of a twin, or a fault in a simReal world): its position and / or its
+        orientation (w x y z), velocity zeroed. Refused for a body that is not free (its pose follows its joints)."""
+        import mujoco
+        import numpy as np
+        m, d = self.m, self.d
+        if body not in self.free:
+            return {'ok': False, 'error': '%r is not a free body of this world (free: %s)' % (
+                body, ', '.join(self.free) or 'none')}
+        b = m.body(body)
+        j = int(b.jntadr[0])
+        qa, da = int(m.jnt_qposadr[j]), int(m.jnt_dofadr[j])
+        if pos_m is not None:
+            d.qpos[qa:qa + 3] = np.asarray(pos_m, float)
+        if quat is not None:
+            q = np.asarray(quat, float)
+            n = float(np.linalg.norm(q))
+            if n < 1e-12:
+                return {'ok': False, 'error': 'a quaternion of zero length'}
+            d.qpos[qa + 3:qa + 7] = q / n
+        d.qvel[da:da + 6] = 0.0
+        mujoco.mj_forward(m, d)
+        return {'ok': True, 'pos_m': [float(x) for x in d.qpos[qa:qa + 3]],
+                'quat': [float(x) for x in d.qpos[qa + 3:qa + 7]]}
+
+    def scale_body_mass(self, body, factor):
+        """Scale a body's mass and inertia by factor (a simReal fault: the real part is heavier or lighter than the
+        twin says). Changes this world's MODEL; the factor applied so far is kept in mass_scale."""
+        import mujoco
+        m = self.m
+        names = [m.body(i).name for i in range(m.nbody)]
+        if body not in names or not (factor > 0 and math.isfinite(factor)):
+            return {'ok': False, 'error': 'no body %r, or a factor that is not positive and finite' % body}
+        i = names.index(body)
+        m.body_mass[i] *= factor
+        m.body_inertia[i] *= factor
+        mujoco.mj_setConst(m, self.d)
+        self.mass_scale = dict(getattr(self, 'mass_scale', {}))
+        self.mass_scale[body] = self.mass_scale.get(body, 1.0) * factor
+        mujoco.mj_forward(m, self.d)
+        return {'ok': True, 'mass_kg': float(m.body_mass[i]), 'scale': self.mass_scale[body]}
+
+    def get_state(self):
+        """Everything the next step depends on, as plain lists: time, qpos, qvel, act, ctrl, and the frame counter."""
+        d = self.d
+        return dict(time=float(d.time), qpos=[float(x) for x in d.qpos], qvel=[float(x) for x in d.qvel],
+                    act=[float(x) for x in d.act], ctrl=[float(x) for x in d.ctrl], k=self.k)
+
+    def set_state(self, st):
+        """Restore a get_state() of a world with the same layout. Refused if the sizes differ."""
+        import mujoco
+        import numpy as np
+        d = self.d
+        for key in ('qpos', 'qvel', 'act', 'ctrl'):
+            if len(st[key]) != len(getattr(d, key)):
+                return {'ok': False, 'error': 'state %s has %d values, this world %d' % (
+                    key, len(st[key]), len(getattr(d, key)))}
+        d.time = st['time']
+        for key in ('qpos', 'qvel', 'act', 'ctrl'):
+            getattr(d, key)[:] = np.asarray(st[key], float)
+        self.k = st['k']
+        mujoco.mj_forward(self.m, d)
+        return {'ok': True}
+
+    def mesh_placements(self):
+        """{body: [{asset, scale, pos, quat}]}: where each mesh geom's RAW asset file sits in its body's frame, for views
+        that draw the same file (simSpace3D). MuJoCo compiles a mesh into its own frame: the compiled vertex is
+        R(mesh_quat)^T (scale * v_file - mesh_pos) (checked against MuJoCo's mesh_vert in the multibody selftest), and
+        the geom places it: v_body = geom_pos + R(geom_quat) v_compiled. So v_body = pos + R(quat) (scale * v_file) with
+        quat = geom_quat * conj(mesh_quat) and pos = geom_pos - R(quat) mesh_pos. Bodies without mesh geoms: []."""
+        import mujoco
+        import numpy as np
+        m, out = self.m, {}
+        for b, bid in self.ids.items():
+            rows = []
+            for g in range(m.ngeom):
+                if m.geom_bodyid[g] != bid or m.geom_type[g] != mujoco.mjtGeom.mjGEOM_MESH:
+                    continue
+                k = int(m.geom_dataid[g])
+                name = m.mesh(k).name
+                f = self.mesh_files.get(name)
+                if f is None:
+                    continue
+                qm_conj = np.zeros(4)
+                mujoco.mju_negQuat(qm_conj, m.mesh_quat[k])
+                q = np.zeros(4)
+                mujoco.mju_mulQuat(q, m.geom_quat[g], qm_conj)
+                R = np.zeros(9)
+                mujoco.mju_quat2Mat(R, q)
+                pos = m.geom_pos[g] - R.reshape(3, 3) @ m.mesh_pos[k]
+                sg = -1.0 if q[0] < 0 else 1.0
+                rows.append(dict(asset=f['file'], mesh=name, scale=[float(x) for x in f['scale']],
+                                 pos=[round(float(x), 12) for x in pos], quat=[round(sg * float(x), 12) for x in q]))
+            out[b] = rows
+        return out
+
 
 def open_world(inputs):
     """Render + compile + checks -> {'ok': True, 'world': World} or the refusal run() would give."""
@@ -229,7 +382,22 @@ def open_world(inputs):
         return {'ok': False, 'error': 'record_fps %s is negative' % fps, 'suggestion': {'knob': 'run.record_fps'}}
     ids = {b: m.body(b).id for b in record}
     prov = dict(r['provenance'], mujoco=mujoco.__version__, timestep_s=float(m.opt.timestep))
-    return {'ok': True, 'world': World(m, d, ids, free, prov, fps)}
+    return {'ok': True, 'world': World(m, d, ids, free, prov, fps, mesh_files=_mesh_files(r['xml']))}
+
+
+def _mesh_files(xml):
+    """The rendered MJCF's <mesh name file scale> -> {name: {file, scale [3]}} (MJCF: a mesh's name defaults to its
+    file name without the extension; scale defaults to 1 1 1)."""
+    import xml.etree.ElementTree as ET
+    out = {}
+    for el in ET.fromstring(xml).iter('mesh'):
+        f = el.get('file')
+        if not f:
+            continue
+        name = el.get('name') or os.path.splitext(os.path.basename(f))[0]
+        sc = [float(x) for x in (el.get('scale') or '1 1 1').split()]
+        out[name] = dict(file=f, scale=(sc * 3)[:3] if len(sc) == 1 else sc)
+    return out
 
 
 def run(inputs):
@@ -255,5 +423,5 @@ def run(inputs):
         # 1/record_fps s of simulated time (the first step at or past it), each [t_s, [x y z qw qx qy qz] per body
         # in `bodies` order]; metres, unit quaternion with w >= 0
         out['recording'] = {'format': 'multibody-recording/1', 'fps': fps, 'bodies': list(w.ids), 'frames': frames,
-                            'extent_m': w.extents()}
+                            'extent_m': w.extents(), 'meshes_m': w.mesh_placements()}
     return out

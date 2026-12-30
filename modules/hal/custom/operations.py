@@ -200,6 +200,10 @@ OPERATIONS += [
     dict(_P, name='uart.write', family='uart', title='Queue one byte for transmission',
          args=[{'name': 'byte', 'ctype': 'uint8_t', 'meaning': 'the byte'}], parts=[{'role': 'uart_data', 'action': 'write', 'value': '{byte}'}],
          returns='void', c_name='HAL_UART_WRITE', intent='a push into the transmit buffer (call when tx_ready)', basis='%s (uart_poll_out)' % _ZU),
+    dict(_P, name='uart.rx_ready', family='uart', title='Is a received byte waiting?', parts=[{'role': 'uart_rx_ready', 'action': 'read'}],
+         returns='flag', c_name='HAL_UART_RX_READY',
+         intent='nonzero when the receive buffer holds an unread byte: the polled way to receive, with no interrupt vector, so the code '
+                'that calls it is the same text on every chip', basis='%s (uart_poll_in returns -1 when no byte is waiting)' % _ZU),
     dict(_P, name='uart.read', family='uart', title='Take the oldest received byte', parts=[{'role': 'uart_data', 'action': 'read_value'}],
          returns='byte', c_name='HAL_UART_READ', intent='a pop from the receive buffer (the error flags of that byte must be read first)',
          basis='%s (uart_poll_in)' % _ZU),
@@ -211,6 +215,11 @@ OPERATIONS += [
          basis='%s (uart_err_check UART_ERROR_OVERRUN)' % _ZU),
     dict(_P, name='uart.rx_vector', family='uart', title='The received-byte interrupt vector', parts=[{'role': 'uart_rx_vector', 'action': 'symbol'}],
          returns='vector name', c_name='HAL_UART_RX_VECTOR', intent='the name an ISR() for a received byte is declared with', basis='avr-libc ISR(vector) naming'),
+    dict(_P, name='uart.rx_handler', family='uart', title='The function the chip runs when a byte has arrived',
+         parts=[{'role': 'uart_rx_handler', 'action': 'symbol'}], returns='function header', c_name='HAL_UART_RX_HANDLER',
+         intent='the HEADER of the received-byte handler, in the chip\'s own form: the firmware writes it once, followed by a body in '
+                'braces, and has no interrupt syntax of its own, so its text is the same on every chip',
+         basis='%s (uart_irq_callback_set: a function the driver calls when a byte has arrived), API shape only' % _ZU),
 ]
 
 _ZC = 'Zephyr include/zephyr/drivers/counter.h (Apache-2.0): counter_set_top_value / counter_start, API shape only'
@@ -226,8 +235,26 @@ OPERATIONS += [
          basis='%s; %s' % (_ZC, _AW)),
     dict(_P, name='timer.irq_enable', family='timer', title='Interrupt once per period', parts=[{'role': 'timer_irq_enable', 'action': 'set'}],
          returns='void', c_name='HAL_TIMER_IRQ_ENABLE', intent='the period vector runs at every restart', basis=_ZC),
+    dict(_P, name='timer.elapsed', family='timer', title='Has a period ended since the flag was last cleared?',
+         parts=[{'role': 'timer_flag', 'action': 'read'}], returns='flag', c_name='HAL_TIMER_ELAPSED',
+         intent='nonzero once the counter has restarted: the polled way to keep a period, with no interrupt vector, so the code that '
+                'calls it is the same text on every chip', basis='%s (counter_get_pending_int)' % _ZC),
+    dict(_P, name='timer.elapsed_clear', family='timer', title='Take note of the period that ended',
+         parts=[{'role': 'timer_flag', 'action': 'clear'}], returns='void', c_name='HAL_TIMER_ELAPSED_CLEAR',
+         intent='the flag timer.elapsed reads is dropped, so the next period is seen once', basis='no Arduino / Zephyr call: the flag register of the chip'),
     dict(_P, name='timer.vector', family='timer', title='The period interrupt vector', parts=[{'role': 'timer_vector', 'action': 'symbol'}],
          returns='vector name', c_name='HAL_TIMER_VECTOR', intent='the name an ISR() for the period is declared with', basis='avr-libc ISR(vector) naming'),
+    dict(_P, name='timer.handler', family='timer', title='The function the chip runs at every period',
+         parts=[{'role': 'timer_handler', 'action': 'symbol'}], returns='function header', c_name='HAL_TIMER_HANDLER',
+         intent='the HEADER of the period handler, in the chip\'s own form: the firmware writes it once, followed by a body in braces, '
+                'and has no interrupt syntax of its own', basis='%s (counter_set_top_value with a callback), API shape only' % _ZC),
+]
+
+# cs-12: the PROCESSOR itself as a peripheral (family cpu): what is said to the core and not to a unit. One operation so far.
+OPERATIONS += [
+    dict(_P, name='cpu.irq_enable_all', family='cpu', title='Let the enabled interrupts run', parts=[{'role': 'irq_enable_all', 'action': 'call'}],
+         returns='void', c_name='HAL_CPU_IRQ_ENABLE_ALL', intent='the processor\'s own gate: with it closed no handler runs, whatever each unit enabled',
+         basis='Zephyr include/zephyr/irq.h (Apache-2.0): irq_unlock, API shape only'),
 ]
 
 _ZA = 'Zephyr include/zephyr/drivers/adc.h (Apache-2.0): adc_channel_setup / adc_read, API shape only'
@@ -268,12 +295,31 @@ OPERATIONS += [
          'optiboot: MCUSR = 0 early in boot, API shape only'),
 ]
 
+# cs-12c: KEPT STORAGE (family nv): bytes that survive a restart, one at a time. Polled: nv.ready is asked first, so the code
+# that calls it never waits inside the library, and a write is started and left to finish by itself.
+_ZN = 'Zephyr include/zephyr/drivers/eeprom.h (Apache-2.0): eeprom_read / eeprom_write / eeprom_get_size, API shape only'
+OPERATIONS += [
+    dict(_P, name='nv.ready', family='nv', title='Can the kept storage be read or written now?', parts=[{'role': 'nv_ready', 'action': 'call'}],
+         returns='flag', c_name='HAL_NV_READY', intent='nonzero when no write is under way: asked before every read and write, so neither '
+         'ever waits', basis='%s (no Zephyr call: a driver there blocks; this is the chip\'s own busy flag)' % _ZN),
+    dict(_P, name='nv.read', family='nv', title='Read one kept byte',
+         args=[{'name': 'addr', 'ctype': 'uint16_t', 'meaning': 'the byte\'s place in the kept storage, from 0'}],
+         parts=[{'role': 'nv_read', 'action': 'call'}], returns='byte', c_name='HAL_NV_READ',
+         intent='the byte kept at that place (call only when nv.ready)', basis='%s (eeprom_read)' % _ZN),
+    dict(_P, name='nv.write', family='nv', title='Start writing one kept byte',
+         args=[{'name': 'addr', 'ctype': 'uint16_t', 'meaning': 'the byte\'s place in the kept storage, from 0'},
+               {'name': 'value', 'ctype': 'uint8_t', 'meaning': 'the byte to keep'}],
+         parts=[{'role': 'nv_write', 'action': 'call'}], returns='void', c_name='HAL_NV_WRITE',
+         intent='the write is started and finishes by itself (call only when nv.ready; nv.ready turns nonzero again when it is done). '
+                'Every write wears the cell: the caller writes only a byte that differs', basis='%s (eeprom_write)' % _ZN),
+]
+
 ROLES = ('direction', 'output', 'input', 'pull_up', 'pull_down', 'digital_input_disable', 'pcint_mask', 'pcint_flag', 'pcint_bank', 'pcint_vector',
          'edge_sense', 'level_sense', 'edge_flag', 'edge_mask', 'edge_vector',
          'pwm_output', 'pwm_duty', 'pwm_mode', 'pwm_clock', 'pwm_update', 'route_out', 'route_in', 'io_mux_func',
          'uart_baud', 'uart_baud_x2', 'uart_double_speed', 'uart_frame_bits', 'uart_parity', 'uart_stop_bits', 'uart_tx_enable',
-         'uart_rx_enable', 'uart_rx_irq', 'uart_tx_ready', 'uart_data', 'uart_frame_error', 'uart_overrun', 'uart_rx_vector',
-         'timer_mode', 'timer_clock', 'timer_top', 'timer_irq_enable', 'timer_vector',
+         'uart_rx_enable', 'uart_rx_irq', 'uart_rx_ready', 'uart_tx_ready', 'uart_data', 'uart_frame_error', 'uart_overrun', 'uart_rx_vector',
+         'uart_rx_handler', 'timer_mode', 'timer_clock', 'timer_top', 'timer_irq_enable', 'timer_flag', 'timer_vector', 'timer_handler', 'irq_enable_all', 'nv_ready', 'nv_read', 'nv_write',
          'adc_reference', 'adc_enable', 'adc_prescaler', 'adc_channel', 'adc_start', 'adc_busy', 'adc_result',
          'wdt_enable', 'wdt_kick', 'wdt_disable', 'wdt_reset_flag', 'wdt_reset_flags')
 ACTIONS = ('set', 'clear', 'toggle', 'read', 'lookup', 'symbol', 'write', 'read_value', 'strobe', 'wait', 'call')
