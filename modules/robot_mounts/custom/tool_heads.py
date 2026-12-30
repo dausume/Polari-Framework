@@ -758,6 +758,9 @@ class Changer:
         """Turn the head's spindle, up to torque_nm at the bit."""
         if head not in self.heads:
             return self._no("no head '%s'" % head)
+        if isinstance(torque_nm, bool) or not isinstance(torque_nm, (int, float)) or not 0 < torque_nm < float('inf'):
+            # the torque is a LIMIT: a negative one, or one that is no number, would pass every "holds at least" test below
+            return self._no('the torque at the bit is a limit above 0 (%r was given); the direction is the speed\'s sign' % (torque_nm,))
         if self.running is not None:
             return self._no("head '%s' is running" % self.running)
         if self.heads[head]['engine_place'] == 'none':

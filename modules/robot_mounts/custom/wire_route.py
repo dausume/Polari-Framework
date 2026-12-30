@@ -112,7 +112,18 @@ def check(assembly_ref, wire, points, max_unheld_span_m, span_source):
             unknown.append("the radius the wire turns round at '%s'" % points[i]['name'])
         elif ok is False:
             why.append("at '%s' the wire turns round %g m, tighter than its least bend radius %g m" % (points[i]['name'], r, least))
-        bends.append(dict(at=points[i]['name'], angle_rad=ang, radius_m=r, ok=ok))
+        bends.append(dict(at=points[i]['name'], angle_rad=ang, radius_m=r, ok=ok, index=i,
+                          tangent_m=None if r == 'not stated' else r * math.tan(ang / 2.0)))
+    # a bend of radius r through angle a takes r tan(a/2) of the straight run on EACH side of its point: two bends whose
+    # arcs do not fit in the run between them cannot both be made at their stated radius (the wire kinks there)
+    need = {b['index']: b['tangent_m'] for b in bends}
+    for i, ln in enumerate(seg):
+        a, b = need.get(i), need.get(i + 1)
+        if (i in need and a is None) or (i + 1 in need and b is None):
+            continue                                        # a radius not stated is already named above
+        if (a or 0.0) + (b or 0.0) > ln + 1e-12:
+            why.append("between '%s' and '%s' the run is %g m, and the bends at its ends need %g m of it to turn at their stated radius"
+                       % (points[i]['name'], points[i + 1]['name'], ln, (a or 0.0) + (b or 0.0)))
     # unheld stretches: between one holding point and the next
     if max_unheld_span_m is None:
         unknown.append('the longest stretch this wire may hang unheld')

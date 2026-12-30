@@ -216,6 +216,30 @@ check('the same refusal with the arm at the dock: the dock would have to hold 1.
       n5['ok'] is False and '1.125' in n5['why'] and ts3.changer.running is None and not ts3.changer.station_locked['dock']
       and ts3.changer.on_arm == 'drv' and ts3.changer.seated['dock'] is None and ts3.changer.mated is None and n5['done'] == []
       and n5['refused_after'] == ['at dock', 'station dock locked', 'coupling unlocked'] and ts3.move(POSE['away'], 1.0) == 'applied', n5)
+# a torque that is not a limit above 0 (an independent review, 2026-12-30: -5 N m passed every "holds at least" test and the
+# clamp max(-limit, min(limit, out)) became a full drive, the spindle at 4592 rad/s for 10 asked)
+ts4, w4 = scene(4, on_arm='drv')                            # seed: selftest choice
+go(ts4, 'dock')
+NOT_LIMITS = (-5.0, 0.0, float('nan'), float('inf'), True)  # selftest choice: negative, zero, no number, no end, a bool
+n7 = {}
+for tq in NOT_LIMITS:
+    try:
+        r_ = ts4.work('dock', tq, 10.0, let_go=False)                         # 10 rad/s asked: selftest choice
+        n7[repr(tq)] = r_.get('why') or 'TAKEN (spindle %s)' % r_.get('spindle')
+    except ValueError as exc:                                                # the scene's own guard, the changer let it by
+        n7[repr(tq)] = 'raised by the scene, the changer having let it by: %s' % exc
+n7_free = ts4.free_run(NOT_LIMITS[0], 10.0)
+n7_free = dict(n7_free, why=n7_free.get('why') or 'TAKEN (spindle %s)' % n7_free.get('spindle'))
+su4 = []
+ts4.run(ts4.arm.now() + 0.5, lambda s_: su4.append(abs(w4.su)))             # 0.5 s on: selftest choice
+check('a torque at the bit that is not a limit above 0 is refused before anything is done: %s asked at the dock and %r in a '
+      'free run off it, each answered "%s"; the spindle is never driven (at most %.3g N m over the next %.1f s, %.3g rad/s), nothing is running and the head is still on '
+      'the arm with the dock empty'
+      % (', '.join(n7), NOT_LIMITS[0], ' / '.join(sorted({v for v in n7.values()} | {n7_free['why']})), max(su4), len(su4) * DT, abs(w4.sw)),
+      all(v.startswith('the torque at the bit is a limit above 0') for v in n7.values()) and n7_free['ok'] is False
+      and n7_free['why'].startswith('the torque at the bit is a limit above 0') and max(su4) == 0.0 and w4.sw == 0.0
+      and ts4.changer.running is None and ts4.changer.on_arm == 'drv' and ts4.changer.seated['dock'] is None and ts4.limit == 0.0,
+      (n7, n7_free, max(su4), w4.sw, ts4.changer.running, ts4.changer.seated))
 
 # ---- a free run on the arm
 ts, w = scene(3, free=0.5, on_arm='drv', in_head=True)
@@ -455,6 +479,43 @@ check('ONE board at the dock behind two heads (rm-head-10), in the arm\'s tool s
       and abs(lag_switch - lag_on - dview.board_ticks[0] * DT) <= 2 * DT
       and 'not the one docked' in tsd.spindles['drv']['loop'].command(setpoint=5.0),
       (ra, drv_was, drv_su, fa, off_after, steps, fast, fast_docked, fast_running, fin, rn, dbd.docked, wd.su, wd.taken, view.board_ticks, stood, lag_on, lag_switch, dview.board_ticks))
+
+# ---- a SECOND jig-dock, the heads' spindles on the board of the first (an independent review, 2026-12-30: work at the
+# second dock ran the first dock's board, whose motor turned with no head in it)
+row(B.RoboticToolStation, name='dock2', kind='jig-dock', cell_ref='', jig_ref='jig2', coupling_ref='cp', lock_kind='vice',
+    lock_holds_without_power='yes', hold_torque_nm='1.0', hold_axial_n='not stated', hold_moment_nm='not stated',
+    senses_seated='yes', drive_unit_ref='unit-d2', feeds_head='no', source='selftest')
+POSE3 = dict(POSE2, dock2=dict(a=1.5, b=-0.3))                 # selftest choice, inside the arm's travel
+w8 = World()
+loops8 = {j: TD.TimedLoop(KEPT, jdesign(j, j + '-first'), jdesign(j, j + '-core'), 'sp', 'y', 'drive', (PID_STEP, 'interpreted'),
+                          (PID_STEP, 'compiled'), 10, 1200 + i, next(x for x in SET['joints'] if x['name'] == j)['effort_nm'])   # seeds: selftest choice
+          for i, j in enumerate(sorted(PHYS))}
+arm8 = AS.ArmScene(SET, loops8, lambda: w8.t, lambda j: w8.q[j], lambda j, v: w8.u.__setitem__(j, v), w8.step)
+db8 = SB.DockBoard(DOCK)
+db8.prepare()
+ch8 = TH.Changer(CP, HEADS + [NUT], STATIONS + [RACK_N, TH.read_station(M, 'dock2')], dict(rack_g='grip', rack_n='nut'), on_arm='drv',
+                 free_run_torque_nm=None)
+sp8 = lambda h: dict(loop=db8.loop_for(h), read=lambda: w8.sw, drive=lambda v: setattr(w8, 'su', v), reaction=w8.reaction)
+ts8 = TS.ToolScene(arm8, ch8, {}, {k: v for k, v in POSE3.items() if k != 'away'}, 0.002, w8.set_carried, dict(drv=sp8('drv'), nut=sp8('nut')))
+arm8.enable(True)
+ts8.run(0.5)
+m8 = ts8.move(POSE3['dock2'], 1.0)
+ts8.run(ts8.arm.now() + 2.0)
+at8 = ts8.at('dock2')
+w8.screw = True
+r8 = ts8.work('dock2', 0.8, 20.0, False)                       # the docked task's 0.8 N m and 20 rad/s: selftest choice
+r8 = dict(r8, why=r8.get('why') or 'TAKEN (spindle %s)' % r8.get('spindle'))
+su8 = []
+ts8.run(ts8.arm.now() + 1.0, lambda s_: su8.append(abs(w8.su)))   # 1 s on: selftest choice
+check('with a SECOND jig-dock in the cell and the heads\' spindles on the board of the first, work at the second dock is refused '
+      '("%s") with the arm %s: the first dock\'s board is not turned on (docked %s, enable %s, duty %d) and the '
+      'spindle is never driven over the next %.1f s (at most %.3g N m); nothing of the sequence is done, the driver still on the '
+      'arm and the second dock empty'
+      % (r8['why'], 'at its pose' if at8 == '' else 'not there: ' + at8, db8.docked, (db8.report() or {}).get('enable'), db8.dev.app.duty, len(su8) * DT, max(su8)),
+      m8 == 'applied' and at8 == '' and r8['ok'] is False and "board at dock 'dock', not at 'dock2'" in r8['why'] and r8['done'] == []
+      and db8.docked is None and (db8.report() or {}).get('enable') is False and db8.dev.app.duty == 0 and max(su8) == 0.0
+      and ch8.running is None and ch8.on_arm == 'drv' and ch8.seated['dock2'] is None and ch8.mated is None,
+      (r8, at8, db8.docked, db8.report(), db8.dev.app.duty, max(su8), ch8.running, ch8.seated, ch8.mated))
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

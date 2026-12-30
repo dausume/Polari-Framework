@@ -96,6 +96,8 @@ Each row is carried by a selftest (the one named); "paper" is the screen before 
 | a job that died after its last step, before it could say so | the checkpoint with nothing left | recorded `complete` by the next call | `ao_job` |
 | a done move no longer holds (a guard trip or a restart moved the arm's setpoint) | `stand_again` after every stop and at recovery | the move is made again before the steps left are screened | `ao_job_random` |
 | a loop that gathered a push (jam inside the guard's band, something leaning on the arm) | the guard: a drive that stands at its limit; every halt (`unwind`) | `fault`; the push is taken off, the joint restarted carrying what the twin says it holds | `ao_tools`, `ao_job_random` |
+| a damaged frame on the line to a board, a stop right behind it | the board's receiver keeps what follows a rescued frame (cs-23); the scene asks a stop again until it is taken | the stop arrives; an untaken stop is a `fault` in words | `control_vm_firmware`, `tool_scene` |
+| a torque limit that is no number above 0; work at a dock whose board is another dock's | the changer and the scene, before anything turns | refused in words | `tool_heads`, `tool_scene` |
 | the plan was changed between two runs of a job | the checkpoint's fingerprint | refused | `ao_job` |
 | a checkpoint or a record line that does not read | `run_job`, `records` | refused / reported as torn; never guessed at | `ao_job` |
 

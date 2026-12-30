@@ -817,6 +817,26 @@ check('THE HOST GOES SILENT (cs-19). What a loop that is ON does then is stated 
       and 'at least 1' in ev(link=dict(LINK, host_silence_periods=0)) and 'at least 1' in ev(link=dict(LINK, host_silence_periods='soon')),
       (q6, [sum(x) for x in on6], st6[first_off]))
 
+# ---------------------------------------------------------------- a damaged frame, then a stop right behind it
+# (an independent review, 2026-12-30: the C's receiver threw away the bytes after a frame it found inside a damaged one,
+# so of a damaged frame, an 'on' and an 'off' sent back to back the board never saw the 'off' and its model did)
+S8 = ['P 400', 'T 120'] + part('uc_8', step='use-core') + ['T %d' % (2 * QT)] + down(cmd(enable=True)) + [per(3), 'Q', 'S']   # selftest choice
+LEN_AT = 10                                                             # the frame's payload length field (its low byte)
+noisy8 = bytearray(cmd(setpoint=0.5)); len8 = (noisy8[LEN_AT], noisy8[LEN_AT] ^ 0x20); noisy8[LEN_AT] ^= 0x20     # one bit: selftest choice
+ON8, OFF8 = next(ids), next(ids)
+on8, off8 = cmd(enable=True, cid=ON8), cmd(enable=False, cid=OFF8)
+S8 += down(bytes(noisy8) + on8 + off8) + ['L 1', per(5), 'Q', 'S']    # 5 periods on, well under the silence limit QN: selftest choice
+WANT8 = {q: model(S8, proj=pj)[0] for q, pj in (('never', P), (QN, PQ))}
+
+
+def end8(out):
+    """-> (enable in the last period before the three frames, enable in the last period, last command id the board took,
+    times turned off for a silent host)."""
+    first_s = next(i for i, w in enumerate(out) if w[0] == 's')
+    en = [int(w.split()[6]) for w in out[:first_s] if w[0] == 'p'][-1], [int(w.split()[6]) for w in out if w[0] == 'p'][-1]
+    return en[0], en[1], int([w for w in out if w[0] == 's'][-1].split()[6]), [int(w.split()[2]) for w in out if w[0] == 'q'][-1]
+
+
 CC = shutil.which('cc') or shutil.which('gcc')
 if not CC:
     skipped.append('no C compiler on this host: the loop\'s C was NOT compared with its model')
@@ -881,6 +901,20 @@ else:
                   'byte, and so is every one of %d control periods (reading, output, duty, direction) and every counter, over '
                   '%d frames sent down' % (len(WANT[-1]) // 2 - 1, len(states), len(answers), n_per, next(seqs) - 1),
                   got == WANT, next(((i, g[:300], w[:300]) for i, (g, w) in enumerate(zip(got, WANT)) if g != w), (len(got), len(WANT), r.stderr[:300])))
+            got8 = {'never': subprocess.run([exe], input='\n'.join(S8) + '\n', capture_output=True, text=True, timeout=120).stdout.split('\n')[:-1],
+                    QN: subprocess.run([exe_q], input='\n'.join(S8) + '\n', capture_output=True, text=True, timeout=120).stdout.split('\n')[:-1]
+                    if bq.returncode == 0 else []}
+            e8 = {q: (end8(got8[q]) if got8[q] else (-1, -1, -1, -1), end8(WANT8[q])) for q in WANT8}
+            one8 = lambda q: ('built with host silence %s the C and its model agree on %s of %d lines (the loop on before: C %d, model %d; '
+                              'at the end: C %d, model %d; the last command taken: C %d, model %d, the off being %d; turned off for '
+                              'silence: C %d, model %d times)'
+                              % (q, 'every one' if got8[q] == WANT8[q] else 'NOT all', len(WANT8[q]), e8[q][0][0], e8[q][1][0], e8[q][0][1],
+                                 e8[q][1][1], e8[q][0][2], e8[q][1][2], OFF8, e8[q][0][3], e8[q][1][3]))
+            check('ONE BIT ERROR DOES NOT SWALLOW THE STOP BEHIND IT: with the loop on, a setpoint frame whose length field took a '
+                  'bit error (%d -> %d), an \'on\' and an \'off\' are sent back to back; %s' % (len8[0], len8[1], '; '.join(one8(q) for q in WANT8)),
+                  all(got8[q] == WANT8[q] and e8[q][1] == (1, 0, OFF8, 0) for q in WANT8),
+                  {q: (e8[q], next(((i, g[:200], w[:200]) for i, (g, w) in enumerate(zip(got8[q], WANT8[q])) if g != w), (len(got8[q]), len(WANT8[q]))))
+                   for q in WANT8})
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

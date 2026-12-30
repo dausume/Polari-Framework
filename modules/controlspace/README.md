@@ -152,6 +152,18 @@ link's `host_silence_periods` is a number of control periods, or `'never'`.
 It is the link's own count (`ctl_link.h`), not the chip's watchdog timer: it catches a host that died or a line that
 broke, not firmware that hangs.
 
+### A damaged frame must not swallow the next one (cs-23)
+
+The generated receiver has two forms (`grpcbridge` `c_twin_v2.RX_PARSERS`). The plain one, on throwing a damaged
+frame away and finding a good one among the bytes it holds, dropped the bytes AFTER that good frame, and with them
+the start of the next. An independent review sent three frames back to back, a setpoint frame with one bit of its
+length flipped, "enable on", "enable off": the chip's C answered the middle one and never saw the off, while the
+Python model, on which every simulation runs, did. On a noisy line one bit error could so swallow the stop that
+follows it. The firmware is now built with the `keep-tail` receiver (`control_vm_firmware.RX_PARSER`), which keeps
+those bytes: C and model agree on that case and on 120 generated scripts of damaged, cut and foreign frames; the build
+still fits the ATmega328P and its timing profile was measured again. On the host side a tool scene asks a spindle's
+stop again every step until its board takes it, and says so (`faults()`) meanwhile.
+
 ### Where the RAM goes, and the longest name (cs-12e)
 
 Most of this firmware's RAM is the link's: the receive buffer, the object being decoded, the frame being sent, and the

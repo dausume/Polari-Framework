@@ -137,6 +137,13 @@ def app_text(name='ctl_app.c', iso=ISOTOPE):
     return open(os.path.join(isotope(iso)['dir'], name)).read()
 
 
+#: The receiver the generated headers carry (grpcbridge c_twin_v2.RX_PARSERS). 'keep-tail': when a damaged frame is thrown
+#: away and a good one is found among the bytes held, the bytes AFTER that good frame are kept. The plain 'resync'
+#: receiver drops them, and with them the start of the next frame: an independent review sent a damaged frame, an
+#: "enable on" and an "enable off" back to back, and the board never saw the off (the Python model, which every
+#: simulation runs on, did). One bit error must not swallow the stop that follows it.
+RX_PARSER = 'keep-tail'
+
 def codec(name_max):
     """The standing codec for the two classes this firmware speaks -> dict(files {header name: text}, state (spec), part (spec),
     rx_payload_max, name_max). name_max: the longest name the build holds (the link's stated number). Rendered by the framework's own generator from the classes' wire specs; `avr` is its 4-byte-float form
@@ -146,9 +153,9 @@ def codec(name_max):
     from controlspace.custom import control_state as ST
     st, pt = DV.wire_spec(), VM.part_spec()
     files = {'controlloopstate_packets.h': c_twin.render_c_header(DV.CLASS, proto_gen.merge_field_map(ST.field_snapshot()), DV.MSG_TYPE,
-                                                                   target='avr', wire=st, str_max=name_max + 1),
+                                                                   target='avr', wire=st, str_max=name_max + 1, rx_parser=RX_PARSER),
              'controlprogrampart_packets.h': c_twin.render_c_header(VM.PART_CLASS, proto_gen.merge_field_map(VM.part_snapshot()),
-                                                                     VM.PART_MSG_TYPE, target='avr', wire=pt, str_max=name_max + 1)}
+                                                                     VM.PART_MSG_TYPE, target='avr', wire=pt, str_max=name_max + 1, rx_parser=RX_PARSER)}
     return dict(files=files, state=st, part=pt, rx_payload_max=max(c_twin_v2.payload_max(st, name_max + 1), c_twin_v2.payload_max(pt, name_max + 1)),
                 name_max=name_max)
 

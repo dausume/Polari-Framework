@@ -862,5 +862,41 @@ check('a joint SEEN to turn faster than it is stated to is said in its step\'s r
       and os_.get('a', dict(seen_rad_s=0.0))['seen_rad_s'] < ol['a']['seen_rad_s'] and RL['outcome']['complete'] and RS['outcome']['complete'],
       (sec_l, ol, sec_s, os_))
 
+# ---- a stop the board did not take (a lost or refused frame) is asked again until it is taken, and said meanwhile
+ts_u, _wu, _du = C.cell(81)
+ts_u.move(C.POSE['dock'], 2.0, 'smooth')
+ts_u.run(ts_u.arm.now() + 3.5)
+ru = ts_u.work('dock', 0.5, 20.0, False)
+ts_u.run(ts_u.arm.now() + 0.5)
+lp_u = ts_u.spindles['drv']['loop']
+real_cmd, lost = lp_u.command, {'n': 0}
+LOSE = 3                                                    # selftest choice: how many stops are not taken
+
+
+def lossy(*a_, **k_):
+    if k_.get('enable') is False and lost['n'] < LOSE:
+        lost['n'] += 1
+        return 'rejected-busy'
+    return real_cmd(*a_, **k_)
+
+
+lp_u.command = lossy
+is_on = lambda: bool((lp_u.report() or {}).get('enable'))
+on_before = is_on()
+ts_u.stop()
+said_u, on_after = list(ts_u.faults()), is_on()
+steps_u = 0
+while ts_u.unstopped and steps_u < 1000:
+    ts_u.step()
+    steps_u += 1
+lp_u.command = real_cmd
+ts_u.run(ts_u.arm.now() + 0.2)                 # selftest choice: time for the board's next report to arrive
+check('a STOP the spindle\'s board does not take is asked again: the first %d stops are answered "rejected-busy" (the loop on '
+      'before: %s; still on after the scene\'s stop: %s). The scene says so ("%s") and asks again every step: after %d more '
+      'steps the board has taken it (its next report says the loop is on: %s) and nothing is said any more (%s)'
+      % (LOSE, on_before, on_after, (said_u[-1] if said_u else '')[:90], steps_u, is_on(), ts_u.faults()),
+      ru['ok'] and on_before and on_after and said_u and 'did not take its stop' in said_u[-1] and steps_u == LOSE
+      and not is_on() and not ts_u.unstopped and not any('did not take' in f for f in ts_u.faults()), (ru, said_u, steps_u))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
