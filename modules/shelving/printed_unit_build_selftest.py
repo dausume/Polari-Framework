@@ -27,7 +27,7 @@ plan = B.in_order(B.steps(u, w))
 n = collections.Counter(q['kind'] for q in plan)
 parts = sum(c for c, _ in P.parts(u).values())
 check('THE WHOLE UNIT IN %d STEPS: %d nuts, %d parts, %d screws, tipped up once at the end; every part of the unit is placed' % (len(plan), n['nut'], n['place'], n['drive']),
-      n['nut'] == n['drive'] == 24 and n['place'] == parts == 15 and n['tip'] == 1 and plan[-1]['kind'] == 'tip', n)
+      n['nut'] == n['drive'] == 24 and n['push'] == 2 and n['place'] == parts == 15 and n['tip'] == 1 and plan[-1]['kind'] == 'tip', n)
 nuts = {tuple(round(v, 3) for v in q['at'][:2]): q for q in plan if q['kind'] == 'nut'}
 drives = [q for q in plan if q['kind'] == 'drive']
 check('every screw meets a nut on its own line, and none is driven beyond 0.75 of what it bears (%g of 0.20 N m)' % w['tighten_nm'], all(tuple(round(v, 3) for v in q['at'][:2]) in nuts for q in drives)
@@ -42,6 +42,6 @@ a = B.arms(u, w)
 check('WHO CAN LIFT IT, as the makers state: not the SO-101 (%s), nor the SO-ARM-102 the middle; PAROL6 and OpenArm all of it' % ', '.join(a['handler-so-101']['cannot_lift']), 'middle' in a['handler-so-101']['cannot_lift']
       and a['handler-so-arm-102']['cannot_lift'] == ['middle'] and a['handler-parol6-ssg48']['cannot_lift'] == a['handler-openarm']['cannot_lift'] == [] and a['handler-koch-v1-1']['cannot_lift'] is None, a)
 old = P.unit(**P.ANTIQUE)
-check('the old box makes a plan too: %d steps' % len(B.in_order(B.steps(old, w))), len(B.steps(old, w)) == 36 + 36 + 4 + 6 + 6 + 3 + 3 + 1)
+check('the old box makes a plan too: %d steps' % len(B.in_order(B.steps(old, w))), len(B.steps(old, w)) == 36 + 36 + 4 + 6 + 6 + 3 + 3 + 3 + 1)
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

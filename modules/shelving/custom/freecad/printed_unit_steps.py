@@ -30,9 +30,10 @@ def main(sizes, plan, out):
         if q['kind'] == 'place':
             s = parts[q['part']]
             worst = 0.0
+            whole = q['travel_mm'] + q.get('short_mm', 0.0)
             for k in range(25):
                 p = s.copy()
-                p.translate(way * (-q['travel_mm'] * (1 - k / 24.0)))
+                p.translate(way * (-whole * (1 - k / 24.0)))
                 box = p.BoundBox
                 worst = max([worst] + [p.common(parts[n]).Volume for n in there if box.intersect(parts[n].BoundBox)])
             if worst > 1e-3:

@@ -45,10 +45,11 @@ class Arm:
     """An MJCF arm whose base frame is the world origin; `tcp` is the site the targets are for."""
 
     def __init__(self, xml_path, tcp='tcp', joints=None, floor_geom=None, tcp_body=None, tcp_offset_m=None,
-                 add_floor=False, tcp_from_geoms_of=None, tcp_frame=None):
+                 add_floor=False, tcp_from_geoms_of=None, tcp_frame=None, spare_boxes=0):
         """xml_path: MJCF or URDF. The TCP is the site `tcp`, or - when the model has none - a site added on
         `tcp_body` at `tcp_offset_m` (the registry states where that offset comes from). add_floor adds a mounting
-        plane at the base (z = 0) named 'floor' when the model has none."""
+        plane at the base (z = 0) named 'floor' when the model has none. spare_boxes: so many boxes named spare0, spare1, ...
+        that touch nothing by themselves, for a caller that measures distances to things around the arm."""
         import mujoco
         self.mj = mujoco
         if tcp_from_geoms_of:
@@ -58,13 +59,15 @@ class Arm:
         else:
             self.tcp_basis = 'the model\'s own site %r' % tcp if tcp_body is None else (
                 'site added on %s at %s m (registry basis)' % (tcp_body, tcp_offset_m))
-        if tcp_body is not None or add_floor:
+        if tcp_body is not None or add_floor or spare_boxes:
             spec = mujoco.MjSpec.from_file(xml_path)
             if tcp_body is not None:
                 b = spec.body(tcp_body)
                 if b is None:
                     raise ValueError('no body %r in %s' % (tcp_body, xml_path))
                 b.add_site(name=tcp, pos=list(tcp_offset_m or (0.0, 0.0, 0.0)))
+            for k in range(spare_boxes):
+                spec.worldbody.add_geom(name='spare%d' % k, type=mujoco.mjtGeom.mjGEOM_BOX, size=[0.01] * 3, pos=[0, 0, -10.0 - k], contype=0, conaffinity=0)
             if add_floor:
                 spec.worldbody.add_geom(name='floor', type=mujoco.mjtGeom.mjGEOM_PLANE, size=[1, 1, 0.05])
                 floor_geom = 'floor'

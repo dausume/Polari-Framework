@@ -17,6 +17,7 @@ custom/freecad/printed_unit_steps.py moves the solids along these ways and looks
 """
 from shelving.custom import printed_unit as P
 
+SHORT = 12.0                                  # a back is let go this far before home, the jaw cannot follow it into its channel, and pushed in
 DRIVER = dict(socket_d=24.9, long=120.0)      # room a driver head asks round a screw's axis: econ's M6 socket; the length is a choice of this check
 
 
@@ -36,7 +37,7 @@ def handling(u, w):
     side = m['sides'] / 2.0
     return {'side': dict(mass_kg=side, grip_mm=u['side_t']), 'middle': dict(mass_kg=2 * side, grip_mm=2 * u['side_t']), 'front sole': dict(mass_kg=m['front_sole'], grip_mm=u['sole_t']),
             'rear sole': dict(mass_kg=m['rear_sole'], grip_mm=u['sole_t']), 'top': dict(mass_kg=m['top'], grip_mm=u['top_t']), 'back': dict(mass_kg=m['back'], grip_mm=u['back_t']),
-            'drawer': dict(mass_kg=m['drawer'], grip_mm=u['drawer_wall'])}
+            'drawer': dict(mass_kg=m['drawer'], grip_mm=u['fin_t'] or u['drawer_wall'])}
 
 
 def steps(u, w):
@@ -79,17 +80,43 @@ def steps(u, w):
         for k in range(int(u['drawers'])):
             part = 'drawer %d, column %d' % (k + 1, col + 1)
             add('place %s' % part, 'place', part, soles, way=(1, 0, 0), travel_mm=s['depth'] + 20.0,
-                hold=(-s['drawer_l'], mids[col] + (s['box_w'] - u['drawer_wall']) / 2.0, zs + u['land_t'] + k * s['pitch'] + u['play_up'] + s['box_h'] / 2.0), jaw=(0, 1, 0), **h['drawer'])      # by one wall of its tail, off its middle
+                hold=(-s['drawer_l'], mids[col], zs + u['land_t'] + k * s['pitch'] + u['play_up'] + u['fin_h'] / 2.0), jaw=(0, 1, 0), **h['drawer'])      # by the fin on its tail
             inside.append('place %s' % part)
         back, top = 'back, column %d' % (col + 1), 'top, column %d' % (col + 1)
-        add('place %s' % back, 'place', back, inside, way=(0, 0, -1), travel_mm=s['side_h'] + 20.0, hold=(-s['depth'] + u['back_rim'] + u['back_t'] / 2.0, mids[col], zt), jaw=(1, 0, 0), level=True, **h['back'])       # lies flat, held by its last edge
-        add('place %s' % top, 'place', top, ['place %s' % back], way=(0, 0, -1), travel_mm=60.0, hold=(-s['depth'], mids[col], zt + u['top_t'] / 2.0), jaw=(0, 0, 1), **h['top'])
+        add('place %s' % back, 'place', back, inside, way=(0, 0, -1), travel_mm=s['side_h'] + 20.0 - SHORT, short_mm=SHORT, hold=(-s['depth'] + u['back_rim'] + u['back_t'] / 2.0, mids[col], zt + SHORT), jaw=(1, 0, 0), level=True, by='edge', **h['back'])
+        add('push home %s' % back, 'push', back, ['place %s' % back], way=(0, 0, -1), travel_mm=SHORT, at=(-s['depth'] + u['back_rim'] + u['back_t'] / 2.0, mids[col], zt))
+        x1, x2 = w['top_screws'][:2]
+        add('place %s' % top, 'place', top, ['push home %s' % back], way=(0, 0, -1), travel_mm=60.0, hold=((x1 + x2) / 2.0, mids[col] + yn, zt + u['top_t']), jaw=(1, 0, 0), level=True, by='holes',
+            **dict(h['top'], grip_mm=abs(x1 - x2)))      # two tips spread in two of its sunk holes, from outside
         for x in w['top_screws']:
             for sy in (1, -1):
                 drive(top, col, x, sy, zt + u['top_t'] - u['head_h'], (0, 0, -1), ['place %s' % top])
     whole = n * (sum(P.masses(u).values()) + P.masses(u)['drawer'] * (u['drawers'] - 1))
     add('tip the unit onto its soles', 'tip', 'unit', [q['name'] for q in out if q['kind'] == 'drive'], mass_kg=whole, grip_mm=None)
     return out
+
+
+def extents(u, part):
+    """The outer box of a part in its place, (x0, x1, y0, y1, z0, z1) in the unit's frame: what an arm may not touch."""
+    s, n, mids = _layout(u)
+    d, zs, zt, half = s['depth'], u['sole_t'], u['sole_t'] + s['side_h'], s['width'] / 2.0
+    if part in ('side right', 'side left'):
+        a, b = sorted((abs(mids[0]) + half, abs(mids[0]) + half - u['side_t']))
+        return (-d, 0, a, b, zs, zt) if part == 'side left' else (-d, 0, -b, -a, zs, zt)
+    if part.startswith('middle'):
+        k = int(part.split()[1])
+        y = (mids[k - 1] + mids[k]) / 2.0
+        return (-d, 0, y - u['side_t'], y + u['side_t'], zs, zt)
+    name, y = part.split(',')[0], mids[int(part.split()[-1]) - 1]
+    if name in ('front sole', 'rear sole'):
+        return ((-u['foot_lap'], u['foot']) if name == 'front sole' else (-d, -u['foot_lap'])) + (y - half, y + half, 0, zs)
+    if name == 'top':
+        return -d, 0, y - half, y + half, zt, zt + u['top_t']
+    if name == 'back':
+        x = -d + u['back_rim'] + u['back_play'] / 2.0
+        return x, x + u['back_t'], y - s['box_w'] / 2.0 - u['flange_out'], y + s['box_w'] / 2.0 + u['flange_out'], zs, zt
+    z = zs + u['land_t'] + (int(name.split()[1]) - 1) * s['pitch'] + u['play_up']
+    return -s['drawer_l'], 0, y - s['box_w'] / 2.0, y + s['box_w'] / 2.0, z, z + s['box_h']
 
 
 def in_order(plan):

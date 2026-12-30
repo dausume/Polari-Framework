@@ -94,7 +94,7 @@ GAPS = {
 }
 
 
-def load(key, root, path=None):
+def load(key, root, path=None, spare_boxes=0):
     """An arm_reach.Arm for ARMS[key], the model read from <root>/<fetched>/<path>. path: another file of the same
     repository to read in place of the registry's (the same arm with other actuators, say); the caller states which."""
     import os
@@ -102,7 +102,7 @@ def load(key, root, path=None):
     a = ARMS[key]
     p = os.path.join(root, a['fetched'], path or a['path'])
     t = a['tcp']
-    kw = dict(joints=a['joints'])
+    kw = dict(joints=a['joints'], spare_boxes=spare_boxes)
     if 'site' in t:
         kw['tcp'] = t['site']
     elif 'body' in t:

@@ -149,6 +149,8 @@ def column(u, w):
             d = d.fuse(box(-length, 0, a, b, z0, z0 + u['flange_t']))
             if held:
                 d = d.fuse(box(-length, -box_l - u['mouth'], a, b, z0, z0 + u['flange_t'] + u['step']))
+        if u['fin_t']:
+            d = d.fuse(box(-length, -box_l + 1, -u['fin_t'] / 2.0, u['fin_t'] / 2.0, z0, z0 + u['fin_h']))
         if f:
             zc = z0 + box_h - f['plate_h'] / 2.0
             d = d.fuse(dovetail(f, -hb, hb, zc, 0.0))

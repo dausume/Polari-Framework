@@ -24,6 +24,9 @@ GRIPS (Dustin 2026-12-30: drawers that come right out, with places on their side
 the runner, in line with the middle of the contents, under a strap that carries the lift. grip_long, grip_high, grip_strap; all 0 = none. What
 lies higher than the slot's lower edge can fall out of it: grip_fill_mm in sizes() is how deep the drawer may be filled.
 
+A FIN (fin_t, fin_h; 0 = none) stands on the drawer's tail floor line, in its middle behind the box: a robot's jaw holds the drawer by it from behind, where the
+tail's own walls leave no room for a finger beside the unit's sides (found in the arm's collision runs, 2026-12-30).
+
   loads(u)          what one full drawer weighs at most, and the forces on the unit when it is fully out
   tipping(u)        does the unit stand with that drawer out, whatever the fill, heaped to the front?
   checks(u, ...)    every stress, sag and fit, each with its verdict and figure
@@ -49,7 +52,7 @@ BREAKS_MPA = 15.0         # Waseem et al. 2020 (10.3390/polym12122962) Table 3: 
 KEYS = ('columns', 'inside_w', 'inside_d', 'inside_h', 'drawers', 'drawer_wall', 'drawer_floor', 'drawer_front', 'tail', 'flange_out',
         'flange_t', 'bearing', 'play_side', 'play_up', 'side_t', 'land_t', 'top_t', 'step', 'mouth',
         'back_t', 'back_play', 'back_rim', 'end_gap', 'foot', 'foot_lap', 'sole_t',
-        'grip_long', 'grip_high', 'grip_strap', 'rib_t', 'rib_h', 'rib_play', 'head_d', 'head_h', 'head_rim', 'head_under')
+        'grip_long', 'grip_high', 'grip_strap', 'rib_t', 'rib_h', 'rib_play', 'fin_t', 'fin_h', 'head_d', 'head_h', 'head_rim', 'head_under')
 GRIP_EDGE = 2.0                         # mm of wall left between a grip and the runner, and at each end
 LIFT_FACTOR = 1.25                      # static test factor for lifting gear, EU 2006/42 Annex I 4.1.2.3 (as D-mfc-1)
 STOPS = ('fixed', 'none')               # what holds a drawer when it is right out
@@ -62,7 +65,7 @@ NOT_MODELLED = ('a person pulling hard, or leaning, on an open drawer', 'the ste
 FIRST = dict(columns=2, inside_w=82.4, inside_d=69, inside_h=44, drawers=2, drawer_wall=2.4, drawer_floor=4.4, drawer_front=4, tail=30, flange_out=5, flange_t=17,
              bearing=12, play_side=.4, play_up=.3, side_t=14, land_t=16, top_t=12, step=5, mouth=6, back_t=5, back_play=.4, back_rim=3, end_gap=1,
              grip_long=0, grip_high=0, grip_strap=0,
-             rib_t=4, rib_h=3.4, rib_play=0.3, foot=30, foot_lap=86, sole_at=(12, 50, 78), sole_t=12, head_d=12, head_h=6.6, head_rim=1, head_under=5, side_print='standing',
+             rib_t=4, rib_h=3.4, rib_play=0.3, fin_t=12, fin_h=30, foot=30, foot_lap=86, sole_at=(12, 50, 78), sole_t=12, head_d=12, head_h=6.6, head_rim=1, head_under=5, side_print='standing',
              stop='fixed')
 
 #: its screws and nuts, mm (econ 2026-12-30: nut 10 across flats x 7.5 high, slot 10.3 x 7.8, 4 mm of plate to the edge). Where the
@@ -98,7 +101,7 @@ def unit(**u):
     if bad:
         raise ValueError('unit: state exactly these sizes: %s (wrong or missing: %s)' % (', '.join(KEYS), ', '.join(bad)))
     for k, v in u.items():
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0 or (v == 0 and k not in ('foot', 'grip_long', 'grip_high', 'grip_strap', 'rib_t', 'rib_h', 'rib_play')):
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0 or (v == 0 and k not in ('foot', 'grip_long', 'grip_high', 'grip_strap', 'rib_t', 'rib_h', 'rib_play', 'fin_t', 'fin_h')):
             raise ValueError('unit: %s must be a number above 0 (foot may be 0), got %r' % (k, v))
     if any(u[k] != int(u[k]) for k in ('drawers', 'columns')):
         raise ValueError('unit: drawers and columns are whole numbers')
@@ -139,7 +142,7 @@ def masses(u):
     """kg of plastic, plates taken solid and grooves not subtracted from the sides (flange volume is about what they lose)."""
     s, k = sizes(u), PLA_KG_M3 * 1e-9
     drawer = k * (s['box_w'] * s['box_l'] * u['drawer_floor'] + 2 * u['drawer_wall'] * u['inside_h'] * s['drawer_l']
-                  + s['box_w'] * u['inside_h'] * (u['drawer_front'] + u['drawer_wall']))
+                  + s['box_w'] * u['inside_h'] * (u['drawer_front'] + u['drawer_wall']) + u['fin_t'] * u['fin_h'] * u['tail'])
     side_h = s['side_h']
     return dict(drawer=drawer, sides=2 * k * u['side_t'] * side_h * s['depth'], top=k * s['width'] * s['depth'] * u['top_t'],
                 front_sole=k * s['width'] * (u['foot'] + u['foot_lap']) * u['sole_t'],

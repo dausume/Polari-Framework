@@ -1,5 +1,5 @@
 """Selftest of assembly_orchestrator.custom.ao_build_reach: OpenArm v2 (two arms on a pedestal, enactic/openarm_mujoco, Apache-2.0, not copied here) over the plan by which
-the printed unit is built. NEEDS MUJOCO and the model at $ARM_MODEL_ROOT/openarm_mujoco (skipped, and said so, without them). About a minute.
+the printed unit is built. NEEDS MUJOCO and the model at $ARM_MODEL_ROOT/openarm_mujoco (skipped, and said so, without them). About two minutes.
 From modules/: PYTHONPATH=.:.. ARM_MODEL_ROOT=... python3 -m assembly_orchestrator.ao_build_reach_mujoco_selftest"""
 import os
 import sys
@@ -38,11 +38,18 @@ for _ in range(40):
     found.append(any(h.solve(goal, h.rng.uniform(h.lo, h.hi)) is not None for _ in range(20)))
 check('A POSE THAT IS THERE IS FOUND: %d of 40 the arm was put in, within 20 tries' % sum(found), all(found))
 u, w = P.unit(**P.FIRST), P.FIRST_SCREW
-plan = [q for q in B.steps(u, w) if q['kind'] in ('place', 'drive')]
-HEAD_KG = 0.5                                                # a driver head in the hand: this selftest's choice, no head is built
-for q in plan:
-    q.setdefault('head_kg', HEAD_KG)
-X, Z, MID = 0.25, 0.5, (P.sizes(u)['height']) / 2000.0       # the turntable's axis in front of the pedestal; where the unit's front lies; its middle over the axis
+plan = [q for q in B.steps(u, w) if q['kind'] in ('place', 'drive', 'push')]
+HEAD_KG, TIPS_MM, HEAD_MM = 0.5, 90, 100                      # this selftest's choices: no head and no finger tips are built. Tips 6 thick, 14 wide
+X, Z = 0.30, 0.35                                            # the turntable's axis before the pedestal; the height the unit's front lies at
+MID = P.sizes(u)['height'] / 2000.0
+YAWS = (0, 180, 90, -90, 45, -45, 135, -135)
+# rated: the first OpenArm's continuous motor ratings (20 / 9 / 3 N m), lower than what the v2 model states and of known kind
+RATED = np.asarray(A.RATINGS['openarm-right']['Nm'])
+
+
+def turn(yaw):
+    a = np.radians(yaw)
+    return np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1.0]])
 
 
 def at(yaw):
@@ -50,20 +57,62 @@ def at(yaw):
     return dict(origin_m=[X + np.sin(a) * MID, -np.cos(a) * MID, Z], yaw_deg=yaw)
 
 
-# rated: the first OpenArm's continuous motor ratings (20 / 9 / 3 N m), lower than what the v2 model states and of known kind
-RATED = A.RATINGS['openarm-right']['Nm']
-done, left, turns = {}, plan, {}
-for yaw in (0, 180, -90, 90):
-    got = BR.judge(HANDS, BR.ways(left, at(yaw), 100, 8), RATED, 20)
-    turns[yaw] = sum(g['arm'] is not None for g in got.values())
-    done.update({k: dict(g, yaw=yaw) for k, g in got.items() if g['arm'] is not None})
-    left = [q for q in left if q['name'] not in done]
-worst = max(done, key=lambda k: done[k]['used'])
-check('ON A TURNTABLE BOTH ARMS TOGETHER FOLLOW EVERY WAY: %d of %d (by the turn of the table: %s); without turning it only %d' % (len(done), len(plan), turns, turns[0]), not left and turns[0] < len(plan), [q['name'] for q in left])
-check('THE JOINTS HOLD IT: at most %.0f %% of a joint\'s continuous rating (%s, by the %s arm), the arm\'s own weight and a %g kg head included' % (100 * done[worst]['used'], worst, done[worst]['arm'], HEAD_KG),
-      done[worst]['used'] < 1.0, done[worst])
-far = dict(at(0), origin_m=[0.9, 0, 0.5])
-check('out of reach is said: the unit 0.9 m away', all(g['arm'] is None for g in BR.judge(HANDS, BR.ways(plan[:3], far, 100, 8), RATED, 5).values()))
+def box(part, yaw):
+    x0, x1, y0, y1, z0, z1 = B.extents(u, part)
+    lo, hi = np.array([y0, z0, -x1]) / 1000.0, np.array([y1, z1, -x0]) / 1000.0
+    return part, np.array(at(yaw)['origin_m']) + turn(yaw) @ ((lo + hi) / 2), (hi - lo) / 2, turn(yaw)
+
+
+def ground(yaw):
+    return [('the fixture', np.array([X, 0, Z - 0.055]), np.array([0.10, 0.05, 0.02]), turn(yaw)), ('the turntable', np.array([X, 0, (Z - 0.08) / 2]), np.array([0.13, 0.13, (Z - 0.08) / 2]), turn(yaw))]
+
+
+ARMS = {}
+for k, side in enumerate(('right', 'left')):
+    arm, s = A.load('openarm-%s-v2' % side, ROOT, spare_boxes=24), -1 if side == 'right' else 1
+    ARMS[side] = dict(jaw=BR.Hand(arm, [0, 1, 0], k + 11, longer_mm=TIPS_MM), head=BR.Hand(arm, [0, 1, 0], k + 21, longer_mm=HEAD_MM), bare=BR.Hand(arm, [0, 1, 0], k + 31),
+                      around=BR.Around(arm, 'openarm_%s_' % side, {'openarm_%s_finger_joint1' % side: s * 0.35, 'openarm_%s_finger_joint2' % side: s * 0.35}))
+
+
+def build(plan, slim, tries=40, yaws=YAWS):
+    """Every step in its order, with what is already there in the way. -> (done {step: (yaw, arm, load)}, missed {step: what was met last})"""
+    there, done, missed = [], {}, {}
+    for q in plan:
+        met = ''
+        for yaw in yaws:
+            way = BR.ways([dict(q, head_kg=HEAD_KG)], at(yaw), 10, 15 if slim else 8)[0]
+            for side, a in ARMS.items():
+                a['around'].boxes([box(p, yaw) for p in there if not (q['kind'] == 'push' and p == q['part'])] + ground(yaw))
+                if q['kind'] == 'drive':
+                    hand = a['head']
+                    a['around'].tips(hand, 25, 25, HEAD_MM, -25)          # the head as one bar, 25 across
+                else:
+                    hand = a['jaw'] if slim else a['bare']
+                    a['around'].tips(hand if slim else None, 6, 14, TIPS_MM + 5, 0 if q['kind'] == 'push' else q['grip_mm'] - 12 if q.get('by') == 'holes' else q['grip_mm'] + 4)
+                path = hand.follow(way, tries, a['around'].clear)
+                if path is not None:
+                    done[q['name']] = (yaw, side, max(float(np.max(np.abs(hand.holding(p, way['mass_kg'])) / RATED)) for p in path))
+                    break
+                met = hand.met
+            if q['name'] in done:
+                break
+        if q['name'] not in done:
+            missed[q['name']] = met
+        if q['kind'] == 'place':
+            there.append(q['part'])
+    return done, missed
+
+
+bare, not_bare = build([q for q in plan if q['kind'] == 'place'], False, 12, (0, 180, 90, -90))
+check('WITH ITS OWN JAW THE ARM CANNOT BUILD IT: %d of 15 parts go in; its fingers are too thick for the room beside them (e.g. %s)' % (len(bare), next((v for v in not_bare.values() if 'finger' in v), '-')), len(bare) < 8, bare)
+done, missed = build(plan, True)
+turns = {}
+for y, _, _ in done.values():
+    turns[y] = turns.get(y, 0) + 1
+worst = max(done, key=lambda k: done[k][2])
+check('EVERY PART, PUSH AND SCREW WITHOUT TOUCHING ANYTHING: %d of %d ways, with slim finger tips of %d mm, both arms and a turntable (turns: %s); in the way are the parts already there, the fixture, '
+      'the table, the pedestal and the other arm hanging' % (len(done), len(plan), TIPS_MM, turns), not missed and len(plan) == 41, missed)
+check('THE JOINTS HOLD IT: at most %.0f %% of a continuous rating (%s), the arm\'s own weight and a %g kg head included; tips not weighed' % (100 * done[worst][2], worst, HEAD_KG), done[worst][2] < 1.0)
 print('not here:', BR.__doc__.split('NOT here: ')[1].split('\n')[0])
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

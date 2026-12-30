@@ -9,7 +9,11 @@ their limits. Then the torque that holds the part is compared with what the join
   Hand(arm, jaw_axis)                  the arm's inverse kinematics with the jaw's direction        follow(hand, way)  -> joints along the way or None
   judge(hands, plan_ways, rated)       -> per step which arm can, and the greatest share of a joint's rating
 
-NOT here: the arms, the table, the fixture and the parts running into one another; how a head is changed; how a part is gripped without slipping.
+  Around(arm, bodies)                  what the arm may not touch: boxes set for each step (placed parts, fixture, table) and its own other links; clear(q) -> '' or the
+                                       pair that meets, the jaw standing open by `open_rad`
+
+NOT here: the two arms working at once; what the held part or tool runs into on its way with the arm (printed_unit_steps.py checks the part alone); how a head
+is changed; how a part is gripped without slipping.
 """
 import math
 
@@ -22,22 +26,26 @@ POS_TOL_M, DIR_TOL = 5e-4, math.radians(0.5)
 
 def ways(plan, at, tool_mm, grip_below_mm):
     """at: dict(origin_m: where the build frame's origin lies, yaw_deg: how it is turned). tool_mm: from the tool point to the bit's end of the driver head.
-    grip_below_mm: how far past a part's edge the jaw holds it. Parts are held at their upper edge, from above; a `level` one by its last edge, along its way."""
+    grip_below_mm: how far past a part's edge the jaw holds it. Parts are held at their upper edge, from above; a `level` one along its
+    way, `by` its last edge or two of its holes. Finger tips reach 8 mm beyond the working point."""
     from shelving.custom.printed_unit_build import to_build
     c, s = math.cos(math.radians(at['yaw_deg'])), math.sin(math.radians(at['yaw_deg']))
     R = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
     o = np.asarray(at['origin_m'], float)
     out = []
     for q in plan:
-        if q['kind'] not in ('place', 'drive'):
+        if q['kind'] not in ('place', 'drive', 'push'):
             continue
         way = R @ np.array(to_build(q['way']), float)
         if q['kind'] == 'drive':
             end = o + R @ np.array(to_build(q['at']), float) / 1000.0 - way * tool_mm / 1000.0
             start, points, jaw, kg = end - way * 0.06, way, None, q.get('head_kg', 0.0)
+        elif q['kind'] == 'push':                            # with the closed jaw, on the edge it held before
+            end = o + R @ np.array(to_build(q['at']), float) / 1000.0
+            start, points, jaw, kg = end - way * q['travel_mm'] / 1000.0, way, R @ np.array([0, 0, 1.0]), 0.0
         else:
             points = way if q.get('level') else np.array([0, 0, -1.0])
-            end = o + R @ np.array(to_build(q['hold']), float) / 1000.0 + points * grip_below_mm / 1000.0
+            end = o + R @ np.array(to_build(q['hold']), float) / 1000.0 + points * {'edge': 0.0, 'holes': -2.0}.get(q.get('by'), grip_below_mm) / 1000.0
             start = end - way * q['travel_mm'] / 1000.0
             jaw, kg = R @ np.array(to_build(q['jaw']), float), q['mass_kg']
         out.append(dict(step=q['name'], points=[(start + (end - start) * k / (WAYPOINTS - 1.0), points, jaw) for k in range(WAYPOINTS)], mass_kg=kg))
@@ -45,8 +53,10 @@ def ways(plan, at, tool_mm, grip_below_mm):
 
 
 class Hand:
-    def __init__(self, arm, jaw_local, seed):
-        self.a, self.jaw, self.rng = arm, np.asarray(jaw_local, float), np.random.default_rng(seed)
+    def __init__(self, arm, jaw_local, seed, longer_mm=0.0):
+        """longer_mm: how far the working point lies beyond the model's own tool point, along the tool (long finger tips, a head)."""
+        self.a, self.jaw, self.rng, self.longer = arm, np.asarray(jaw_local, float), np.random.default_rng(seed), longer_mm / 1000.0
+        self.body = int(arm.m.site_bodyid[arm.site])
         self.lo, self.hi = np.asarray(arm.lo, float), np.asarray(arm.hi, float)
 
     def _state(self, q):
@@ -55,7 +65,8 @@ class Hand:
         a.mj.mj_kinematics(a.m, a.d)
         a.mj.mj_comPos(a.m, a.d)
         R = a.d.site_xmat[a.site].reshape(3, 3)
-        return a.d.site_xpos[a.site].copy(), R @ np.asarray(a.axis_local, float), R @ self.jaw
+        z = R @ np.asarray(a.axis_local, float)
+        return a.d.site_xpos[a.site] + z * self.longer, z, R @ self.jaw
 
     def solve(self, target, q, iters=80):
         a, (p, along, jaw) = self.a, target
@@ -69,7 +80,7 @@ class Hand:
                 er = er + along * (np.cross(y, jaw * (1.0 if y @ jaw >= 0 else -1.0)) @ along)
             if np.linalg.norm(ep) < POS_TOL_M and np.linalg.norm(er) < DIR_TOL and z @ along > 0:
                 return q
-            a.mj.mj_jacSite(a.m, a.d, jp, jr, a.site)
+            a.mj.mj_jac(a.m, a.d, jp, jr, x, self.body)
             J = np.vstack([jp[:, a.dadr], jr[:, a.dadr] * 0.2])
             if jaw is None:                                  # turning about the tool's own axis is free
                 P = np.eye(3) - np.outer(along, along)
@@ -79,21 +90,109 @@ class Hand:
             q = np.clip(q + np.clip(dq, -0.25, 0.25), self.lo, self.hi)
         return None
 
-    def follow(self, way, tries):
+    def holding(self, q, kg):
+        """Joint torques that hold the arm and kg at the working point, at rest."""
+        a = self.a
+        tau = a.holding_torque(q, None)
+        jp = np.zeros((3, a.m.nv))
+        a.mj.mj_jac(a.m, a.d, jp, None, self._state(q)[0], self.body)
+        return tau - jp[:, a.dadr].T @ (kg * np.asarray(a.m.opt.gravity))
+
+    def follow(self, way, tries, clear=None):
+        """clear(q) -> '' if nothing is touched, else what; the last thing met is kept in self.met"""
+        self.met = 'no pose reaches it'
         for t in range(tries):
             q = (self.lo + self.hi) / 2.0 if t == 0 else self.rng.uniform(self.lo, self.hi)
             q = self.solve(way['points'][-1], q)             # begin at the place, where it is tightest
             if q is None:
                 continue
+            hit = clear(q) if clear else ''
+            if hit:
+                self.met = hit
+                continue
             path = [q]
             for target in way['points'][-2::-1]:
                 n = self.solve(target, path[-1], 40)
                 if n is None or np.abs(n - path[-1]).max() > JUMP_RAD:
+                    self.met = 'cannot follow the way'
+                    break
+                hit = clear(n) if clear else ''
+                if hit:
+                    self.met = hit
                     break
                 path.append(n)
             else:
                 return path[::-1]
         return None
+
+
+class Around:
+    def __init__(self, arm, own_prefix, open_joints):
+        """own_prefix: the names of this arm's moving bodies begin with it. open_joints: {finger joint: rad when the jaw stands open}."""
+        a, mj = arm, arm.mj
+        self.a, m = arm, arm.m
+        name = lambda b: mj.mj_id2name(m, mj.mjtObj.mjOBJ_BODY, b) or ''
+        self.own = [g for g in range(m.ngeom) if name(m.geom_bodyid[g]).startswith(own_prefix) and (m.geom_contype[g] or m.geom_conaffinity[g]) and m.body_weldid[m.geom_bodyid[g]] != 0]
+        self.spare = [mj.mj_name2id(m, mj.mjtObj.mjOBJ_GEOM, 'spare%d' % k) for k in range(100)]
+        self.spare = [g for g in self.spare if g >= 0]
+        self.label, self.used, self.name = {}, [], name
+        self.fingers = {m.jnt_qposadr[mj.mj_name2id(m, mj.mjtObj.mjOBJ_JOINT, j)]: v for j, v in open_joints.items()}
+        self.rest = set()
+        self.clear((arm.lo + arm.hi) / 2.0)
+        self.boxes([])
+
+    def boxes(self, items):
+        """items: [(label, centre m, half sizes m, 3 x 3 turn)]"""
+        m, d = self.a.m, self.a.d
+        if len(items) > len(self.spare):
+            raise ValueError('Around: %d boxes, room for %d' % (len(items), len(self.spare)))
+        self.used, self.label = self.spare[:len(items)], {}
+        for g, (label, c, half, R) in zip(self.spare, items):
+            q = np.zeros(4)
+            self.a.mj.mju_mat2Quat(q, np.asarray(R, float).ravel())
+            m.geom_pos[g], m.geom_size[g], m.geom_quat[g] = c, half, q
+            m.geom_rbound[g] = float(np.linalg.norm(half))
+            m.geom_aabb[g] = np.concatenate([np.zeros(3), half])
+            self.label[g] = label
+
+    def tips(self, hand, thick_mm, wide_mm, long_mm, open_mm):
+        """Slim finger tips on the jaw: two bars from the model's tool point to the working point and `long_mm` in all, open_mm apart inside."""
+        self.tip = dict(hand=hand, half=np.array([wide_mm, thick_mm, long_mm]) / 2000.0, off=(open_mm + thick_mm) / 2000.0, back=long_mm / 2000.0) if hand else None
+
+    def clear(self, q, margin=0.0):
+        a, m, d = self.a, self.a.m, self.a.d
+        d.qpos[:] = m.qpos0
+        d.qpos[a.qadr] = q
+        for adr, v in self.fingers.items():
+            d.qpos[adr] = v
+        a.mj.mj_forward(m, d)
+        for g in self.own:
+            for b in self.used:
+                if np.linalg.norm(d.geom_xpos[g] - d.geom_xpos[b]) < m.geom_rbound[g] + m.geom_rbound[b] + margin:
+                    if a.mj.mj_geomDistance(m, d, g, b, 0.05, None) < margin:
+                        return '%s meets %s' % (self.name(m.geom_bodyid[g]), self.label[b])
+        if getattr(self, 'tip', None):
+            t = self.tip
+            x, z, y = t['hand']._state(q)
+            y = y - z * (y @ z)
+            y = y / np.linalg.norm(y)
+            R = np.stack([np.cross(y, z), y, z], axis=1)
+            for sy in (1, -1):
+                c, g = x + y * sy * t['off'] + z * (0.008 - t['back']), self.spare[-1]
+                quat = np.zeros(4)
+                a.mj.mju_mat2Quat(quat, R.ravel())
+                m.geom_pos[g], m.geom_quat[g], m.geom_size[g], m.geom_rbound[g] = c, quat, t['half'], float(np.linalg.norm(t['half']))
+                m.geom_aabb[g] = np.concatenate([np.zeros(3), t['half']])
+                a.mj.mj_kinematics(m, d)
+                for b in self.used:
+                    if a.mj.mj_geomDistance(m, d, g, b, 0.05, None) < margin:
+                        return 'a finger tip meets %s' % self.label[b]
+        for c in d.contact[:d.ncon]:
+            if c.dist < -1e-4:
+                x, y = self.name(m.geom_bodyid[c.geom1]), self.name(m.geom_bodyid[c.geom2])
+                if c.geom1 in self.own or c.geom2 in self.own:
+                    return '%s meets %s' % (x or 'the floor', y or 'the floor')
+        return ''
 
 
 def judge(hands, plan_ways, rated, tries):
@@ -106,7 +205,7 @@ def judge(hands, plan_ways, rated, tries):
             path = h.follow(w, tries)
             if path is None:
                 continue
-            used = max(float(np.max(np.abs(h.a.holding_torque(q, w['mass_kg'])) / np.asarray(rated))) for q in (path[0], path[len(path) // 2], path[-1]))
+            used = max(float(np.max(np.abs(h.holding(q, w['mass_kg'])) / np.asarray(rated))) for q in (path[0], path[len(path) // 2], path[-1]))
             if best['arm'] is None or used < best['used']:
                 best = dict(arm=name, used=used)
         out[w['step']] = best
