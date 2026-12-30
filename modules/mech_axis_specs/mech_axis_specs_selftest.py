@@ -662,5 +662,20 @@ check('the lock against what a seat needs: 85.6 N against 91.3 N is too weak and
       and not _cs.coupling_ramp_lock(None, 0.5, 20, 5, '')['ok']
       and _cs.coupling_ramp_lock(None, 0.5, 20, 5, 0.2)['status'] == 'not-compared')
 
+from mech.custom.contact_forces import hertz_point as _hpt, combined_modulus as _cmod  # noqa: E402
+_es = _cmod(210e9, 0.3, 210e9, 0.3)['E_star_pa']
+_flat = _hpt(100.0, 0.004, 210e9, 0.3, 210e9, 0.3)
+_far = _cs.hertz_ball_on_pin(100.0, 0.004, 1e6, _es)
+_pin = _cs.hertz_ball_on_pin(100.0, 0.004, 0.002, _es)
+_Kk, _Ee = _cs._elliptic(0.5)
+check('a ball on a round pin is an elliptical contact: on a pin of endless radius it is the ball on a flat '
+      '(pressure and approach to six figures); on a 4 mm pin an 8 mm ball makes a narrower patch and more '
+      'pressure; the elliptic integrals at e^2 = 0.5 are 1.8540747 and 1.3506439',
+      abs(_far['peak_pressure_pa'] / _flat['peak_pressure_pa'] - 1) < 1e-6
+      and abs(_far['approach_m'] / _flat['approach_m'] - 1) < 1e-6
+      and _pin['peak_pressure_pa'] > _flat['peak_pressure_pa'] and _pin['half_axes_m'][0] > _pin['half_axes_m'][1]
+      and abs(3 * 100.0 / (2 * math.pi * _pin['half_axes_m'][0] * _pin['half_axes_m'][1]) - _pin['peak_pressure_pa']) < 1
+      and abs(_Kk - 1.8540747) < 1e-6 and abs(_Ee - 1.3506439) < 1e-6, (_far, _pin))
+
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
 sys.exit(0 if all(_results) else 1)

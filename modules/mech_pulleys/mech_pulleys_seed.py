@@ -606,12 +606,16 @@ SEED_DRIVE_PLAN_RULES = [dict(
     requests_json=json.dumps({
         'joint1': {'on-base': 'mdr-own-arm-shoulder-on-base'},
         'joint2': {'on-joint': 'mdr-own-arm-shoulder-on-base', 'on-base': 'mdr-own-arm-shoulder-on-base'},
+        # the elbow requests stand for OpenArm joints 3 and 4, the wrist requests for joints 5, 6 and 7 (their rows)
+        'joint3': {'by-cord': 'mdr-own-arm-elbow-by-cord', 'on-joint': 'mdr-own-arm-elbow-on-joint'},
         'joint4': {'by-cord': 'mdr-own-arm-elbow-by-cord', 'on-joint': 'mdr-own-arm-elbow-on-joint'},
-        'joint6': {'by-cord': 'mdr-own-arm-wrist-by-cord', 'on-joint': 'mdr-own-arm-wrist-on-joint'}}),
+        'joint5': {'by-cord': 'mdr-own-arm-wrist-by-cord', 'on-joint': 'mdr-own-arm-wrist-on-joint'},
+        'joint6': {'by-cord': 'mdr-own-arm-wrist-by-cord', 'on-joint': 'mdr-own-arm-wrist-on-joint'},
+        'joint7': {'by-cord': 'mdr-own-arm-wrist-by-cord', 'on-joint': 'mdr-own-arm-wrist-on-joint'}}),
     status='built', is_default=True,
-    not_modelled_json=json.dumps(['joints 3, 5 and 7 (no drive route stated for them)',
-                                  'a different motor or supply per joint', 'the unit\'s own inertia in the duty of '
-                                  'its joint', 'room for the unit at the joint (the envelope stays open)',
+    not_modelled_json=json.dumps(['a cord route for the roll joints 3, 5 and 7 (none laid out: plan them on-joint)',
+                                  'a different motor or supply per joint',
+                                  'room for the unit at the joint (the envelope stays open)',
                                   'position sensing over the joint\'s range', 'a brake', 'cord strength and loss']),
     basis='Dustin 2026-12-29: ways of varying an arm per scenario; "making the capability for an overall assembly '
           'orchestrator more robust"',

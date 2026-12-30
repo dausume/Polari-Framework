@@ -114,12 +114,13 @@ def seat(ball_circle_m, ball_d_m, half_angle_rad, preload_n, loads, balls=3):
 
 def coupling_seat(manager=None, ball_circle_mm='', ball_d_mm='', groove_half_angle_deg='', preload_n='',
                   carried_json='', extra_loads_json='', acceleration_g='', directions='', ball_material='',
-                  groove_material='', yield_onset_factor='', **_):
+                  groove_material='', yield_onset_factor='', groove_pin_d_mm='', **_):
     """analysis mas-coupling-seat: a three-ball seat under everything it carries, in every direction the arm may
     hold it. carried_json: [{what, mass_kg, com_m [x, y, z]}] in the coupling's frame. extra_loads_json:
     [{what, force_n [x, y, z], at_m, moment_nm}] (a driver's reaction torque, a wire's pull). acceleration_g: how
     many g the carried masses are taken at (1 = standing still; more for a move). preload_n blank: only the
-    preload needed is answered."""
+    preload needed is answered. groove_pin_d_mm: each groove is two round pins of this diameter (the contact is then
+    a ball on a pin, not on a flat flank; groove_material is the pins')."""
     need = dict(ball_circle_mm=_f(ball_circle_mm), ball_d_mm=_f(ball_d_mm), groove_half_angle_deg=_f(groove_half_angle_deg))
     missing = sorted(k for k, v in need.items() if not v)
     if missing:
@@ -178,8 +179,15 @@ def coupling_seat(manager=None, ball_circle_mm='', ball_d_mm='', groove_half_ang
         out.update(status='holds' if out['holds'] else 'lifts-off', contact='unknown',
                    contact_why='not stated: %s' % ', '.join(gaps))
         return out
-    from mech.custom.contact_forces import hertz_point
-    hz = hertz_point(heavy[1]['most_n'], rb, E1 * 1e9, n1, E2 * 1e9, n2)
+    from mech.custom.contact_forces import hertz_point, combined_modulus
+    pin = _f(groove_pin_d_mm)
+    if pin:
+        es = combined_modulus(E1 * 1e9, n1, E2 * 1e9, n2)['E_star_pa']
+        hp = hertz_ball_on_pin(heavy[1]['most_n'], rb, pin / 2000.0, es)
+        hz = dict(status='evaluated', peak_pressure_pa=hp['peak_pressure_pa'], approach_m=hp['approach_m'],
+                  contact_radius_m=(hp['half_axes_m'][0] * hp['half_axes_m'][1]) ** 0.5)
+    else:
+        hz = hertz_point(heavy[1]['most_n'], rb, E1 * 1e9, n1, E2 * 1e9, n2)
     if hz.get('status') != 'evaluated':
         out.update(status='holds' if out['holds'] else 'lifts-off', contact='unknown', contact_why=str(hz.get('why')))
         return out
@@ -187,10 +195,48 @@ def coupling_seat(manager=None, ball_circle_mm='', ball_d_mm='', groove_half_ang
     out.update(contact=dict(peak_pressure_mpa=hz['peak_pressure_pa'] / 1e6, first_yield_at_mpa=lim / 1e6,
                             margin=lim / hz['peak_pressure_pa'], contact_radius_mm=hz['contact_radius_m'] * 1000.0,
                             approach_um=hz['approach_m'] * 1e6,
-                            basis='Hertz ball on a flat flank at the heaviest contact; first yield of the softer '
-                                  'body at %g x its yield strength' % k),
+                            basis='Hertz ball on %s at the heaviest contact; first yield of the softer body at '
+                                  '%g x its yield strength (the factor is a point contact\'s; an ellipse\'s is '
+                                  'within a few percent of it)' % ('a %g mm pin' % pin if pin else 'a flat flank', k)),
                status='lifts-off' if not out['holds'] else 'holds' if lim >= hz['peak_pressure_pa'] else 'contact-yields')
     return out
+
+
+def _elliptic(m):
+    """complete elliptic integrals K(m), E(m), m = e squared, by the arithmetic-geometric mean"""
+    a, b, c, s, n = 1.0, math.sqrt(1.0 - m), math.sqrt(m), 0.5 * m, 0.5
+    while abs(c) > 1e-15:
+        a, b, c = 0.5 * (a + b), math.sqrt(a * b), 0.5 * (a - b)
+        n *= 2.0
+        s += n * c * c
+    K = math.pi / (2.0 * a)
+    return K, K * (1.0 - s)
+
+
+def hertz_ball_on_pin(force_n, ball_r_m, pin_r_m, e_star_pa):
+    """a ball pressed on a round pin lying across it: an elliptical Hertz contact (Johnson, Contact Mechanics,
+    1985, section 4.2(d)). Relative curvatures A = 1 / (2 R) along the pin and B = 1 / (2 R) + 1 / (2 r) across it;
+    the ellipse's eccentricity e from B / A = ((a/b)^2 E(e) - K(e)) / (K(e) - E(e)); the long half axis
+    a = (3 F (K - E) / (2 pi A E* e^2))^(1/3); peak pressure 3 F / (2 pi a b); approach (p0 / E*) b K.
+    -> dict(peak_pressure_pa, half_axes_m (a, b), approach_m)"""
+    A, B = 0.5 / ball_r_m, 0.5 / ball_r_m + 0.5 / pin_r_m
+    lo, hi = 1e-9, 1.0 - 1e-12
+
+    def ratio(m):
+        K, E = _elliptic(m)
+        return (E / (1.0 - m) - K) / (K - E)
+    for _ in range(200):
+        mid = 0.5 * (lo + hi)
+        if ratio(mid) < B / A:
+            lo = mid
+        else:
+            hi = mid
+    m = 0.5 * (lo + hi)
+    K, E = _elliptic(m)
+    a = (3.0 * force_n * (K - E) / (2.0 * math.pi * A * e_star_pa * m)) ** (1.0 / 3.0)
+    b = a * math.sqrt(1.0 - m)
+    p0 = 3.0 * force_n / (2.0 * math.pi * a * b)
+    return dict(peak_pressure_pa=p0, half_axes_m=(a, b), approach_m=p0 / e_star_pa * b * K)
 
 
 def ramp_lock(torque_nm, ramp_radius_m, ramp_angle_rad, mu):

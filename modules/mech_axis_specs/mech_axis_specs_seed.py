@@ -397,6 +397,7 @@ _A = [
       "extra_loads_json": "[{what, force_n [x, y, z], at_m, moment_nm}]: a driver's reaction, a wire's pull",
       "acceleration_g": "how many g the carried masses are taken at: 1 standing still, more for a move",
       "directions": "steps over the half circle the load direction is swept in, e.g. 12",
+      "groove_pin_d_mm": "each groove is two round pins of this diameter (blank: flat flanks)",
       "ball_material": "MechMaterialOption of the balls", "groove_material": "MechMaterialOption of the grooves",
       "yield_onset_factor": "peak contact pressure at first yield over yield strength: 1.60 for a point contact "
                             "(Johnson, Contact Mechanics, 1985; as eq-mech-hertz-point-capacity)"},
