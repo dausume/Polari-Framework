@@ -53,7 +53,7 @@ LOOK = dict(font='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', cell_mm
 u = P.unit(**P.FIRST)
 SCREW = dict(name='M6 x 18', code='SHF1-D2', analysis='mech-printed-screw', inputs=dict(size='M6', length=18), view='side', roll_deg=0)
 NUT = dict(name='M6 nut', code='SHF1-D3', analysis='mech-printed-nut', inputs=dict(size='M6'), view='side', roll_deg=0)
-make = lambda h: MK.front_of(h, u, P.FIRST_SCREW, part_grey, LOOK)
+make = lambda h: MK.front_of(h, u, P.FIRST_SCREW, part_grey, LOOK, 'parts')
 a, b = make(SCREW), make(NUT)
 ha, hb = (R.heights(c['designs']['front'], 0.1) for c in (a, b))
 words = [[l['text'] for l in c['designs']['front']['layers'] if l['kind'] == 'text'] for c in (a, b)]
@@ -84,7 +84,7 @@ from assembly_orchestrator.custom import ao_kit  # noqa: E402
 from shelving import shelving_seed  # noqa: E402
 from shelving.custom import drawer_contents as DC  # noqa: E402
 
-ROW = dict(name='shelf 1:column 1, layer 2', unit_ref='shelf 1', place='column 1, layer 2', part_name='M6 x 18', label_code='SHF1-D2', part_analysis='mech-printed-screw',
+ROW = dict(name='shelf 1:column 1, layer 2', use='parts', unit_ref='shelf 1', place='column 1, layer 2', part_name='M6 x 18', label_code='SHF1-D2', part_analysis='mech-printed-screw',
            part_inputs_json='{"size": "M6", "length": 18}', view='', roll_deg='', need=24)
 cls = next(p[1] for p in shelving_seed.shelving_seed_pairs() if p[0] == 'ShelvingDrawerContents')
 row = cls(**ROW)
@@ -106,10 +106,10 @@ def spy(analysis, inputs, **k):
 
 
 COL = dict(ROW, view='side, below', also_json='[{"analysis": "mech-printed-nut", "inputs": {"size": "M6"}}]', same_scale='no', words='code')
-col = MK.front_of(DC.holds(COL), u, P.FIRST_SCREW, spy, LOOK, words=DC.words(COL))
+col = MK.front_of(DC.holds(COL), u, P.FIRST_SCREW, spy, LOOK, 'parts', words=DC.words(COL))
 size = lambda c: [l for l in c['designs']['front']['layers'] if l['kind'] == 'image'][0]['size_mm']
-full = MK.front_of(DC.holds(dict(COL, need=0, words='none')), u, P.FIRST_SCREW, spy, LOOK, words='none')
-crowded = bad(lambda: MK.front_of(DC.holds(dict(COL, view='side, cut')), u, P.FIRST_SCREW, spy, LOOK, words='code'))
+full = MK.front_of(DC.holds(dict(COL, need=0, words='none')), u, P.FIRST_SCREW, spy, LOOK, 'parts', words='none')
+crowded = bad(lambda: MK.front_of(DC.holds(dict(COL, view='side, cut')), u, P.FIRST_SCREW, spy, LOOK, 'parts', words='code'))
 check('A COLLAGE: several views and a second part are asked for as the row says; with the code alone the picture has %.0f x %.0f mm, without words %.0f x %.0f; the picture that is too crowded is '
       'named (%s)' % (*size(col), *size(full), crowded[-60:]), asked['also'][0]['analysis'] == 'mech-printed-nut' and asked['same_scale'] == 'no' and [l['kind'] for l in col['designs']['front']['layers']] == ['image', 'text']
       and size(col)[0] > 80 and size(full)[1] > size(col)[1] and len(full['designs']['front']['layers']) == 1 and '(nut cut)' in crowded, asked)
@@ -119,14 +119,21 @@ def of_a_set(analysis, inputs, **k):
 
 
 SET = dict(ROW, part_name='', part_inputs_json='{"d_mm": [6, 8], "length_mm": [10, 30], "say": ["d  M6 to M8", "L  10 to 30 mm"]}')
-s_ = MK.front_of(DC.holds(SET), u, P.FIRST_SCREW, of_a_set, LOOK)
+s_ = MK.front_of(DC.holds(SET), u, P.FIRST_SCREW, of_a_set, LOOK, 'parts')
 lines = [(l['text'], l['cap_mm'], l['at_mm'][1]) for l in s_['designs']['front']['layers'] if l['kind'] == 'text']
 order = sorted(lines, key=lambda l: -l[2])
 many = dict(SET, part_inputs_json='{"say": ["a", "b", "c", "d", "e", "f", "g", "h"]}')
 check('A DRAWER FOR A SET says what the letters on its drawing mean: %s, from top to foot; the name comes with the picture; nothing overlaps' % [l[0] for l in order], [l[0] for l in order] ==
       ['M6 to M8', 'd  M6 to M8', 'L  10 to 30 mm', printed[1]] and all(a[2] >= b[2] + b[1] for a, b in zip(order, order[1:])) and all(l[1] >= MK.LEAST_CAP_MM for l in lines), order)
 check('A MIXED DRAWER FEEDS NO KIT: its count would not say which size was counted', 'not a set' in bad(lambda: DC.slots([dict(SET, part_name='M6 to M8')])) and DC.slots([dict(SET, need=0)]) == {})
-check('too many lines are refused, and so are letters without their legend', 'do not go between' in bad(lambda: MK.front_of(DC.holds(many), u, P.FIRST_SCREW, of_a_set, LOOK))
-      and 'need their 2 lines' in bad(lambda: MK.front_of(DC.holds(SET), u, P.FIRST_SCREW, of_a_set, LOOK, words='code')))
+check('too many lines are refused, and so are letters without their legend', 'do not go between' in bad(lambda: MK.front_of(DC.holds(many), u, P.FIRST_SCREW, of_a_set, LOOK, 'parts'))
+      and 'need their 2 lines' in bad(lambda: MK.front_of(DC.holds(SET), u, P.FIRST_SCREW, of_a_set, LOOK, 'parts', words='code')))
+spied = {}
+MK.front_of(DC.holds(dict(ROW, dims='all', show='ends')), u, P.FIRST_SCREW, lambda a, i, **k: (spied.update(k), part_grey(a, i, **{x: y for x, y in k.items() if x not in ('dims', 'show')}))[1], LOOK, 'parts')
+check('ONLY DRAWERS OF PARTS SHOW THEIR CONTENTS: a casual shelf is refused, by the row and by the front, and so is one whose use is not stated; what a row asks of the drawing (dims, show) is passed on',
+      'only a theme' in bad(lambda: MK.front_of(DC.holds(ROW), u, P.FIRST_SCREW, part_grey, LOOK, 'casual')) and 'only a drawer of parts' in bad(lambda: DC.holds(dict(ROW, use='casual')))
+      and 'not stated' in bad(lambda: DC.holds(dict(ROW, use=''))) and spied['dims'] == 'all' and spied['show'] == 'ends')
+bars = [R._thin(R.heights(dict(size_mm=[30, 5], layers=[dict(kind='pattern', pattern='stripes', pitch_mm=3, line_mm=w_, size_mm=[30, 5], at_mm=[0, 0], depth_mm=0.6)]), 0.1) > 0, 4) for w_ in (0.6, 0.3)]
+check('dimension lines 0.6 mm wide print with a 0.4 mm nozzle (a round tip loses only their square ends), 0.3 mm ones do not', bars[0] < 0.05 and bars[1] == 1, bars)
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

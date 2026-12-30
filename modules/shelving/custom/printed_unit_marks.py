@@ -34,12 +34,13 @@ def surfaces(u, w):
 #: with surface_relief on 'M6 to M8 L 10-30 mm 0.5', 2026-12-30)
 LEAST_CAP_MM = 3.0
 HOLDS = ('name', 'code', 'analysis', 'inputs')          # and, if wanted, some of ASKED; words is one of WORDS
-ASKED = ('view', 'roll_deg', 'also', 'same_scale', 'gap_mm')
+ASKED = ('view', 'roll_deg', 'also', 'same_scale', 'gap_mm', 'piece', 'dims', 'show', 'letter_mm')
+USES = ('parts', 'casual')                              # Dustin 2026-12-30: pictures of the contents are ONLY for drawers of parts; casual shelves take themes only
 WORDS = ('name and code', 'code', 'none')               # beside the picture | the code alone in a strip under it | the picture has the whole front
 
 
-def front_of(holds, u, w, part_grey, look, words='name and code'):
-    """holds: dict(name: words to read, e.g. 'M6 x 18'; code: the label code the cameras read (ao_kit.label adds its check character); analysis, inputs: the
+def front_of(holds, u, w, part_grey, look, use, words='name and code'):
+    """use: one of USES, refused for 'casual'. holds: dict(name: words to read, e.g. 'M6 x 18'; code: the label code the cameras read (ao_kit.label adds its check character); analysis, inputs: the
     generator that makes the part and what it is asked, e.g. mech-printed-screw; view, roll_deg: only if a certain view is wanted, else the part's shape
     decides; view may be several ("side, cut" or a list), also: further parts beside it, same_scale, gap_mm: econ's collage). shelving.custom.drawer_contents.holds(row) gives it. part_grey: the catalogue's
     function (econ's ornament.custom.designs.part_grey), its manager given. look: dict(font, cell_mm, picture_mm [w, h], raise_mm, code_sink_mm,
@@ -48,6 +49,10 @@ def front_of(holds, u, w, part_grey, look, words='name and code'):
     the drawer holds a set). A blank name is taken from the answer. -> the configuration, checked: refused in words if anything does not fit or cannot be printed."""
     from assembly_orchestrator.custom import ao_kit
     from mathshapes.custom import surface_relief as R
+    if use not in USES:
+        raise ValueError('front_of: say what the shelf is for: %s' % ' or '.join(USES))
+    if use != 'parts':
+        raise ValueError('front_of: a casual shelf shows no contents, only a theme (surface_relief with an ornament)')
     if not set(HOLDS) <= set(holds) <= set(HOLDS) | set(ASKED):
         raise ValueError('front_of: a drawer says what it holds by %s' % ', '.join(HOLDS))
     front = surfaces(u, w)['drawer front']

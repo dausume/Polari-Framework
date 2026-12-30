@@ -13,11 +13,13 @@ class ShelvingDrawerContents(treeObject):
     SHOULD be in the drawer; what is in it is counted, never read from here."""
 
     @treeObjectInit
-    def __init__(self, name='', unit_ref='', place='', part_name='', label_code='', part_analysis='', part_inputs_json='{}', view='', roll_deg='',
-                 also_json='[]', same_scale='', words='', need=0,
+    def __init__(self, name='', use='', unit_ref='', place='', part_name='', label_code='', part_analysis='', part_inputs_json='{}', view='', roll_deg='',
+                 also_json='[]', same_scale='', dims='', show='', words='', need=0,
                  is_prior=True, provenance_id='', notes='', manager=None):
         #: '<unit>:<place>'
         self.name = name
+        #: parts | casual: what the shelf is for. Only a drawer of parts shows its contents; casual shelves take themes (Dustin 2026-12-30)
+        self.use = use
         #: the shelf unit it belongs to, by name
         self.unit_ref = unit_ref
         #: the drawer's place in the unit, e.g. 'column 1, layer 2'
@@ -35,6 +37,9 @@ class ShelvingDrawerContents(treeObject):
         #: JSON [{analysis, inputs, piece, view}]: further parts shown beside it, e.g. a screw's nut; same_scale 'yes' | 'no' ('' = yes)
         self.also_json = also_json
         self.same_scale = same_scale
+        #: dims: yes | all | no, the figures on the drawing ('' = yes, exact); show: one | ends | all, how many of a set are drawn ('' = by room)
+        self.dims = dims
+        self.show = show
         #: name and code | code | none ('' = name and code): what stands with the picture; a kit's drawer always bears its code
         self.words = words
         #: how many of the part the plan takes from this drawer (0 = it is no kit's drawer)

@@ -13,6 +13,8 @@ def _g(row, key):
 
 
 def holds(row):
+    if _g(row, 'use') != 'parts':
+        raise ValueError("drawer '%s': only a drawer of parts shows what it holds (use: %s)" % (_g(row, 'name'), _g(row, 'use') or 'not stated'))
     out = dict(name=_g(row, 'part_name') or '', code=_g(row, 'label_code'), analysis=_g(row, 'part_analysis'))
     miss = [k for k, v in out.items() if k != 'name' and not str(v or '').strip()]          # a blank name comes with the picture
     try:
@@ -27,8 +29,9 @@ def holds(row):
     also = json.loads(_g(row, 'also_json') or '[]')
     if also:
         out['also'] = also
-    if _g(row, 'same_scale'):
-        out['same_scale'] = _g(row, 'same_scale')
+    for k in ('same_scale', 'dims', 'show'):
+        if _g(row, k):
+            out[k] = _g(row, k)
     return out
 
 
