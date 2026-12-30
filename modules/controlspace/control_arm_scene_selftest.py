@@ -194,5 +194,32 @@ check('a list of poses is gone through in order, each pair in the same share of 
       and abs(w_.q['a'] - 1.0) < 2e-3 and abs(w_.q['b'] - 0.25) < 2e-3 and sc_.ramp is None
       and 'starts' in sc_.follow(ROUTE, 3.0) and 'pose 1' in sc_.follow([dict(a=1.0, b=0.25), dict(a=9.0, b=0.0)], 1.0), (r_f, mid, mid2))
 
+# joint speed limits: the same arm with joint a stated to turn at 1 rad/s at most, joint b stating none
+LIM = dict(SET, joints=[dict(SET['joints'][0], velocity_rad_s=1.0), SET['joints'][1]])
+sv, wv = scene(6, LIM)
+sv.enable()
+sv.run(1.0)
+GO = dict(a=1.0, b=0.25)
+ask, _why, _unk = sv.speeds([dict(a=0.0, b=0.0), GO], 1.2, 'smooth')
+r_fast, r_line, r_smooth_fast = sv.move(GO, 0.8), sv.move(GO, 1.2), None
+sv.run(sv.now() + 3.0)
+r_back_smooth = sv.move(dict(a=0.0, b=0.0), 1.2, 'smooth')              # 1 rad in 1.2 s smooth peaks at 1.25 rad/s
+least = (sv.least_seconds([GO, dict(a=0.0, b=0.0)], 'smooth')[0], sv.least_seconds([GO, dict(a=0.0, b=0.0)], 'line')[0])
+r_back = sv.move(dict(a=0.0, b=0.0), least[0], 'smooth')
+unk_after = list(sv.speed_not_stated)
+sv.run(sv.now() + 4.0)
+r_path = sv.follow([dict(a=0.0, b=0.0), dict(a=0.2, b=0.0), dict(a=1.0, b=0.0)], 1.2)     # the second pair is 0.8 rad in 0.6 s
+check('a move is held to the speed each joint is STATED to turn at (joint a: 1 rad/s here; joint b states none). 1 rad in 0.8 s '
+      'is refused ("%s"), in 1.2 s at constant speed it is taken; the same 1.2 s with the smooth profile peaks at %.2f rad/s and is '
+      'refused, and the shortest smooth move the limit allows is %.1f s (%.1f s at constant speed), which is taken. A joint that '
+      'turns with no stated limit is not held to one and is named (%s); if it is the only one that turns there is no shortest '
+      'time to give. A path is refused by its fastest pair, not its average'
+      % (r_fast[:57], ask['a'], least[0], least[1], ', '.join(unk_after)),
+      'faster than' in r_fast and 'a 1.25 rad/s (limit 1)' in r_fast and r_line == 'applied' and abs(ask['a'] - 1.25) < 1e-9
+      and 'faster than' in r_back_smooth and abs(least[0] - 1.5) < 1e-9 and abs(least[1] - 1.0) < 1e-9 and r_back == 'applied'
+      and unk_after == ['b'] and sv.least_seconds([dict(a=0.0, b=0.0), dict(a=0.0, b=0.2)], 'line') == (None, ['b'])
+      and sv.least_seconds([GO, dict(a=0.0, b=0.0)], 'line')[1] == ['b']
+      and abs(wv.q['a']) < 5e-3 and 'faster than' in r_path and 'a 1.333' in r_path, (r_fast, r_line, r_back_smooth, least, r_back, unk_after, r_path, wv.q))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

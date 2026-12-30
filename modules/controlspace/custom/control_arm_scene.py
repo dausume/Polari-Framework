@@ -94,6 +94,7 @@ class ArmScene:
         self.ramp = None                    # (t0, t1, from pose, to pose) of a move under way
         self.scheduled = {}                 # joint -> dict(scheduler, region, log) (control_regions)
         self.stopped = ''                   # why the last move stopped before its end, or ''
+        self.speed_not_stated = []          # the joints of the last move that turned with no stated speed limit
 
     # ---- targets
     def refusal(self, pose):
@@ -105,6 +106,33 @@ class ArmScene:
         out = ['%s %g rad (travel %g to %g)' % (j, pose[j], self.spec[j]['lower_rad'], self.spec[j]['upper_rad'])
                for j in self.joints if not self.spec[j]['lower_rad'] - 1e-9 <= pose[j] <= self.spec[j]['upper_rad'] + 1e-9]
         return 'outside the arm\'s travel: ' + '; '.join(out) if out else ''
+
+    PEAK = dict(line=1.0, smooth=1.5)       # a profile's fastest speed over its average (smooth: 3 f^2 - 2 f^3)
+
+    def speeds(self, poses, seconds, profile):
+        """What a move through `poses` over `seconds` asks of each joint at its fastest (rad/s; every neighbour pair
+        takes the same share of the time) -> ({joint: rad/s}, refusal or '', [joints that turn and state no limit])."""
+        n = len(poses) - 1
+        ask = {j: max(abs(b[j] - a[j]) for a, b in zip(poses, poses[1:])) * n / seconds * self.PEAK[profile] for j in self.joints}
+        over = ['%s %.4g rad/s (limit %g)' % (j, ask[j], self.spec[j]['velocity_rad_s']) for j in self.joints
+                if self.spec[j].get('velocity_rad_s') is not None and ask[j] > self.spec[j]['velocity_rad_s'] * (1 + 1e-9)]
+        unknown = [j for j in self.joints if self.spec[j].get('velocity_rad_s') is None and ask[j] > 0]
+        return ask, ('faster than the arm\'s joints are stated to turn: ' + '; '.join(over)) if over else '', unknown
+
+    def least_seconds(self, poses, profile):
+        """The shortest time the STATED joint speeds allow for this move -> (seconds, [joints that turn and state no
+        limit]). The time binds only the joints that state a limit: with any joint in the list it is a lower bound, and
+        with every turning joint in the list it is None (not stated is not 'as fast as you like')."""
+        n, worst, unknown, bound = len(poses) - 1, 0.0, [], False
+        for j in self.joints:
+            d = max(abs(b[j] - a[j]) for a, b in zip(poses, poses[1:]))
+            if d > 0:
+                v = self.spec[j].get('velocity_rad_s')
+                if v is None:
+                    unknown.append(j)
+                else:
+                    bound, worst = True, max(worst, d * n * self.PEAK[profile] / v)
+        return (worst if bound or not unknown else None), unknown
 
     def _send(self, pose):
         back = {j: self.loops[j].setpoint for j in self.joints}
@@ -129,7 +157,9 @@ class ArmScene:
         """The same target, approached on a straight line in joint space over `seconds` from the setpoints as they are.
         profile 'line': at constant speed (the setpoints start and stop moving at once, which asks the loops for a jump
         in speed at both ends). 'smooth': along the same line with the share done s = 3 f^2 - 2 f^3 of the time share f,
-        so the speed starts and ends at zero and peaks at 1.5 times the average in the middle."""
+        so the speed starts and ends at zero and peaks at 1.5 times the average in the middle.
+        Refused when it asks a joint to turn faster than the sample set states it may (velocity_rad_s); a joint that
+        states no limit is not held to one and is named in `speed_not_stated`."""
         if profile not in ('line', 'smooth'):
             raise ValueError("move: profile 'line' or 'smooth'")
         self.profile = profile
@@ -138,6 +168,11 @@ class ArmScene:
         why = self.refusal(pose)
         if why:
             return why
+        start = {j: self.loops[j].setpoint for j in self.joints}
+        if all(start[j] is not None for j in self.joints):
+            _ask, fast, self.speed_not_stated = self.speeds([start, pose], seconds, profile)
+            if fast:
+                return fast
         t = self.now()
         self.route = None
         self.ramp, self.stopped = (t, t + seconds, {j: self.loops[j].setpoint for j in self.joints}, dict(pose)), ''
@@ -159,6 +194,9 @@ class ArmScene:
         off = max(abs(poses[0][j] - self.loops[j].setpoint) for j in self.joints)
         if off > 1e-6:
             return 'the path starts %.4g rad from where the arm is commanded' % off
+        _ask, fast, self.speed_not_stated = self.speeds(poses, seconds, profile)
+        if fast:
+            return fast
         t = self.now()
         self.profile, self.route = profile, [dict(p) for p in poses]
         self.ramp, self.stopped = (t, t + seconds, dict(poses[0]), dict(poses[-1])), ''
