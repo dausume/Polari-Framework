@@ -41,6 +41,9 @@ check('a plan whose steps come before what they need is refused', 'comes before'
 a = B.arms(u, w)
 check('WHO CAN LIFT IT, as the makers state: not the SO-101 (%s), nor the SO-ARM-102 the middle; PAROL6 and OpenArm all of it' % ', '.join(a['handler-so-101']['cannot_lift']), 'middle' in a['handler-so-101']['cannot_lift']
       and a['handler-so-arm-102']['cannot_lift'] == ['middle'] and a['handler-parol6-ssg48']['cannot_lift'] == a['handler-openarm']['cannot_lift'] == [] and a['handler-koch-v1-1']['cannot_lift'] is None, a)
+tw = {q['part']: B.twist_kg_mm(u, q) for q in plan if q['kind'] == 'place'}
+most = max(tw, key=tw.get)
+check('NO PART TURNS IN THE JAW: the worst, %s, has %.1f kg mm of the 9.9 that econ\'s finger tips bear (0.45 kg, 22 mm; computed, friction 0.5 assumed)' % (most, tw[most]), tw[most] < 9.9 and tw['middle 1'] < 0.1, tw)
 old = P.unit(**P.ANTIQUE)
 check('the old box makes a plan too: %d steps' % len(B.in_order(B.steps(old, w))), len(B.steps(old, w)) == 36 + 36 + 4 + 6 + 6 + 3 + 3 + 3 + 1)
 print('%d/%d checks passed' % (sum(ok), len(ok)))

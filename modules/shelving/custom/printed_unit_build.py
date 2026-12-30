@@ -119,6 +119,17 @@ def extents(u, part):
     return -s['drawer_l'], 0, y - s['box_w'] / 2.0, y + s['box_w'] / 2.0, z, z + s['box_h']
 
 
+def twist_kg_mm(u, q):
+    """How hard a part turns in the jaw that holds it: its mass times how far its middle lies to the side of the hold (kg mm). The middle of its outer box
+    stands for its centre of mass. A part held by two holes is kept from turning by their shape: 0."""
+    if q.get('by') == 'holes':
+        return 0.0
+    x0, x1, y0, y1, z0, z1 = extents(u, q['part'])
+    a, b, c = to_build(((x0 + x1) / 2.0, (y0 + y1) / 2.0, (z0 + z1) / 2.0)), to_build(q['hold']), to_build(q['way'])
+    b = tuple(p - w * q.get('short_mm', 0.0) * -1.0 for p, w in zip(b, c))                    # where the hold is when the part is home
+    return q['mass_kg'] * ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5
+
+
 def in_order(plan):
     """Every step's `after` names a step before it, no name twice. -> the plan, or ValueError"""
     seen = set()

@@ -53,8 +53,10 @@ def ways(plan, at, tool_mm, grip_below_mm):
 
 
 class Hand:
-    def __init__(self, arm, jaw_local, seed, longer_mm=0.0):
-        """longer_mm: how far the working point lies beyond the model's own tool point, along the tool (long finger tips, a head)."""
+    def __init__(self, arm, jaw_local, seed, longer_mm=0.0, aside_mm=0.0):
+        """longer_mm: how far the working point lies beyond the model's own tool point, along the tool (long finger tips, a head); aside_mm: how far beside it,
+        square to the tool and to the way the jaw closes."""
+        self.aside = aside_mm / 1000.0
         self.a, self.jaw, self.rng, self.longer = arm, np.asarray(jaw_local, float), np.random.default_rng(seed), longer_mm / 1000.0
         self.body = int(arm.m.site_bodyid[arm.site])
         self.lo, self.hi = np.asarray(arm.lo, float), np.asarray(arm.hi, float)
@@ -66,7 +68,8 @@ class Hand:
         a.mj.mj_comPos(a.m, a.d)
         R = a.d.site_xmat[a.site].reshape(3, 3)
         z = R @ np.asarray(a.axis_local, float)
-        return a.d.site_xpos[a.site] + z * self.longer, z, R @ self.jaw
+        y = R @ self.jaw
+        return a.d.site_xpos[a.site] + z * self.longer + np.cross(y, z) * self.aside, z, y
 
     def solve(self, target, q, iters=80):
         a, (p, along, jaw) = self.a, target
@@ -137,7 +140,6 @@ class Around:
         self.spare = [g for g in self.spare if g >= 0]
         self.label, self.used, self.name = {}, [], name
         self.fingers = {m.jnt_qposadr[mj.mj_name2id(m, mj.mjtObj.mjOBJ_JOINT, j)]: v for j, v in open_joints.items()}
-        self.rest = set()
         self.clear((arm.lo + arm.hi) / 2.0)
         self.boxes([])
 
@@ -155,9 +157,10 @@ class Around:
             m.geom_aabb[g] = np.concatenate([np.zeros(3), half])
             self.label[g] = label
 
-    def tips(self, hand, thick_mm, wide_mm, long_mm, open_mm):
-        """Slim finger tips on the jaw: two bars from the model's tool point to the working point and `long_mm` in all, open_mm apart inside."""
-        self.tip = dict(hand=hand, half=np.array([wide_mm, thick_mm, long_mm]) / 2000.0, off=(open_mm + thick_mm) / 2000.0, back=long_mm / 2000.0) if hand else None
+    def carries(self, hand, bars):
+        """What sits on the arm's end, as bars that move with it: [(from_mm, to_mm along the tool, measured from the working point, + beyond it; wide_mm;
+        thick_mm; off_mm: how far off the middle the way the jaw closes; aside_mm)]. hand: whose working point. [] = nothing."""
+        self.bars = (hand, [(np.array([w, t, b - a]) / 2000.0, (a + b) / 2000.0, off / 1000.0, side / 1000.0) for a, b, w, t, off, side in bars])
 
     def clear(self, q, margin=0.0):
         a, m, d = self.a, self.a.m, self.a.d
@@ -171,28 +174,47 @@ class Around:
                 if np.linalg.norm(d.geom_xpos[g] - d.geom_xpos[b]) < m.geom_rbound[g] + m.geom_rbound[b] + margin:
                     if a.mj.mj_geomDistance(m, d, g, b, 0.05, None) < margin:
                         return '%s meets %s' % (self.name(m.geom_bodyid[g]), self.label[b])
-        if getattr(self, 'tip', None):
-            t = self.tip
-            x, z, y = t['hand']._state(q)
+        hand, bars = getattr(self, 'bars', (None, []))
+        if bars:
+            x, z, y = hand._state(q)
             y = y - z * (y @ z)
             y = y / np.linalg.norm(y)
-            R = np.stack([np.cross(y, z), y, z], axis=1)
-            for sy in (1, -1):
-                c, g = x + y * sy * t['off'] + z * (0.008 - t['back']), self.spare[-1]
-                quat = np.zeros(4)
-                a.mj.mju_mat2Quat(quat, R.ravel())
-                m.geom_pos[g], m.geom_quat[g], m.geom_size[g], m.geom_rbound[g] = c, quat, t['half'], float(np.linalg.norm(t['half']))
-                m.geom_aabb[g] = np.concatenate([np.zeros(3), t['half']])
+            side = np.cross(y, z)
+            quat, g = np.zeros(4), self.spare[-1]
+            a.mj.mju_mat2Quat(quat, np.stack([side, y, z], axis=1).ravel())
+            for half, along, off, aside in bars:
+                m.geom_pos[g], m.geom_quat[g], m.geom_size[g], m.geom_rbound[g] = x + z * along + y * off + side * aside, quat, half, float(np.linalg.norm(half))
+                m.geom_aabb[g] = np.concatenate([np.zeros(3), half])
                 a.mj.mj_kinematics(m, d)
                 for b in self.used:
                     if a.mj.mj_geomDistance(m, d, g, b, 0.05, None) < margin:
-                        return 'a finger tip meets %s' % self.label[b]
+                        return 'the tool meets %s' % self.label[b]
         for c in d.contact[:d.ncon]:
             if c.dist < -1e-4:
                 x, y = self.name(m.geom_bodyid[c.geom1]), self.name(m.geom_bodyid[c.geom2])
                 if c.geom1 in self.own or c.geom2 in self.own:
                     return '%s meets %s' % (x or 'the floor', y or 'the floor')
         return ''
+
+
+#: econ's tools of 2026-12-30 for OpenArm v2, designed and computed, not made (jgn-grip-tips, jgn-driver-head)
+TIPS = dict(longer_mm=90.0, aside_mm=18.2, beyond=7.5, long=92.8, thick=6.0, wide=14.0, sleeve=(-85.0, -46.0, 18.0, 23.0), jaw_n=26.0, turning_kg_mm=9.9)
+HEAD = dict(longer_mm=113.0, slim=(75.0, 25.0), motor=(38.0, 39.3), mass_kg=0.30)
+
+
+def finger_bars(grip_mm, spread=False):
+    """The two finger tips with their sleeves, standing open round a part of grip_mm (2 mm of air a side) or, spread, in two holes grip_mm apart."""
+    t, out = TIPS, []
+    for s in (1, -1):
+        off = s * (grip_mm / 2.0 if spread else grip_mm / 2.0 + 2.0 + t['thick'] / 2.0)
+        out.append((t['beyond'] - t['long'], t['beyond'], t['wide'], t['thick'] if not spread else 11.8, off, 0.0))
+        out.append((*t['sleeve'][:2], t['sleeve'][2], t['sleeve'][3], off + s * (t['sleeve'][3] - t['thick']) / 2.0, 0.0))
+    return out
+
+
+def head_bars():
+    h = HEAD
+    return [(-h['slim'][0], -2.0, h['slim'][1], h['slim'][1], 0.0, 0.0), (-h['slim'][0] - h['motor'][0], -h['slim'][0], h['motor'][1], h['motor'][1], 0.0, 0.0)]
 
 
 def judge(hands, plan_ways, rated, tries):
