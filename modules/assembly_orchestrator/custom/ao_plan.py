@@ -299,6 +299,17 @@ class Orchestrator:
         (running steps on other devices, under halt_all)."""
         if self.state[self._step(name)['name']] != 'running':
             raise ValueError("step '%s' is not running (it is %s)" % (name, self.state[name]))
+        return self._stop(name, why)
+
+    def refused(self, name, why):
+        """A step that was ready is refused BEFORE it is started (its device barred, or the plan's own mistake, `wrong`):
+        it is stopped having taken no shared place. -> the steps the caller must now halt, as `stopped`."""
+        if self._step(name) not in self.ready():
+            raise ValueError("step '%s' is not ready to start (it is %s)" % (name, self.state[name]))
+        return self._stop(name, why)
+
+    def _stop(self, name, why):
+        device = self._step(name)['device']
         self.state[name], self.why[name] = 'stopped', why
         self.log.append((name, 'stopped', why))
         to_halt = []
@@ -317,12 +328,18 @@ class Orchestrator:
                 grew = False
                 for s in self.steps:
                     n = s['name']
-                    if self.state[n] == 'waiting':
-                        cause = next((a for a in s['after'] if self.state[a] in ('stopped', 'blocked')), None)
-                        if cause is not None:
-                            self.state[n], self.why[n] = 'blocked', "it comes after '%s', which %s" % (
-                                cause, 'stopped' if self.state[cause] == 'stopped' else 'is blocked')
-                            grew = True
+                    if self.state[n] != 'waiting':
+                        continue
+                    cause = next((a for a in s['after'] if self.state[a] in ('stopped', 'blocked')), None)
+                    if cause is not None:
+                        self.state[n], self.why[n] = 'blocked', "it comes after '%s', which %s" % (
+                            cause, 'stopped' if self.state[cause] == 'stopped' else 'is blocked')
+                        grew = True
+                    elif s['device'] == device:
+                        # the device's own later steps, even where the plan does not say they come after: a device whose
+                        # step stopped is not where the plan thinks it is, and is given nothing more
+                        self.state[n], self.why[n] = 'blocked', "its device '%s' stopped at '%s'" % (device, name)
+                        grew = True
         return to_halt
 
     def outcome(self):

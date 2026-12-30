@@ -96,7 +96,7 @@ class ArmScene:
         self.stopped = ''                   # why the last move stopped before its end, or ''
         self.speed_not_stated = []          # the joints of the last move that turned with no stated speed limit
         self.follow_rad, self.follow_for_s, self.load_of = {}, None, None      # guard(): how far a joint may stand from its setpoint, and for how long
-        self.over_since, self.trips = {}, []           # joint -> since when it is beyond that; every trip, kept
+        self.over_since, self.over_in_move, self.sp_seen, self.trips = {}, {}, {}, []           # joint -> since when it is beyond that (and whether that began in a move); every trip, kept
         self.full_since = {}                           # joint -> since when its drive stands at its limit
         self.guard_not_stated = list(self.joints)      # the joints with no stated following limit (all, until guard())
 
@@ -184,6 +184,8 @@ class ArmScene:
                 continue
             y = self.read(j)
             e = lp.setpoint - y
+            if j not in self.sp_seen or self.sp_seen[j][0] != lp.setpoint:
+                self.sp_seen[j] = (lp.setpoint, t)                  # the setpoint, and when it last changed
             pushing = abs(lp.output) >= lp.drive_full * (1 - 1e-9)
             # a drive that stands at its limit while the joint does NOT move is pushing on something, however near its
             # setpoint the joint is held. (A drive at its limit in a fast move, the joint turning, is only a fast move:
@@ -201,6 +203,10 @@ class ArmScene:
             if abs(e) <= lim and not stalled:
                 self.over_since.pop(j, None)
                 continue
+            if j not in self.over_since:
+                # whether it fell behind a setpoint that was MOVING (in a move, or told elsewhere within the guard's time):
+                # a trip may come just after the move's own time
+                self.over_in_move[j] = self.ramp is not None or t - self.sp_seen[j][1] <= self.follow_for_s + 1e-12
             if not stalled and t - self.over_since.setdefault(j, t) < self.follow_for_s - 1e-12:
                 continue
             self.full_since.pop(j, None)
@@ -213,7 +219,11 @@ class ArmScene:
             self.trips.append(dict(time_s=t, joint=j, error_rad=e, limit_rad=lim, during='a move' if moving else 'standing', pushing=pushing, why=why))
             if moving:
                 self.ramp, self.stopped, self.route = None, why, None
-            known = None if self.load_of is None else self.load_of(j, self.pose())
+            # The twin's figure is used for a joint that fell behind in a move, or that was pushing. A joint that leaves
+            # its setpoint while it STANDS, its drive not at its limit, may be carrying something the twin does not
+            # know of: giving it the twin's figure would drop that, trip again and walk the arm down (33 trips in 4 s
+            # in a review's case), so its loop is left as it is, as with no twin.
+            known = None if self.load_of is None or not (moving or pushing or self.over_in_move.pop(j, False)) else self.load_of(j, self.pose())
             self.trips[-1]['carried_nm'] = known
             self._restart_at(j, y, known, pushing)
             self.over_since.pop(j, None)
@@ -233,7 +243,9 @@ class ArmScene:
 
     def speeds(self, poses, seconds, profile):
         """What a move through `poses` over `seconds` asks of each joint at its fastest (rad/s; every neighbour pair
-        takes the same share of the time) -> ({joint: rad/s}, refusal or '', [joints that turn and state no limit])."""
+        takes the same share of the time) -> ({joint: rad/s}, refusal or '', [joints that turn and state no limit]).
+        This is the SETPOINT's fastest: a joint that lags it and then catches up turns faster for a moment (how much
+        is the loop's doing and is stated nowhere yet; 'smooth' keeps it small, 'line' does not)."""
         n = len(poses) - 1
         ask = {j: max(abs(b[j] - a[j]) for a, b in zip(poses, poses[1:])) * n / seconds * self.PEAK[profile] for j in self.joints}
         over = ['%s %.4g rad/s (limit %g)' % (j, ask[j], self.spec[j]['velocity_rad_s']) for j in self.joints

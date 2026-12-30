@@ -124,6 +124,14 @@ while the joint fell behind stays on the jam (7 % of the joint's effort on avera
 So `guard` also takes `load_of(joint, pose)`, what the twin says the joint holds there (or `None`: not stated). With
 it a tripped loop is always started again carrying just that torque: no push stays on the jam (1.5 % of effort there,
 which is the load), and a joint whose jam lets go does not fall (0.028 rad without it on the selftest's arm, none with).
+The guard also trips a joint whose drive STANDS at its limit for `for_s` while the joint stays where it was, however
+near its setpoint it is held: that is a push inside the band. It is asked only once a move's own time is over (within
+it the following error is the guard, and a drive at its limit is how a fast move begins).
+`unwind(after_move, off_rad)` is what a halt calls. A move that was ended holds where the arm IS: every setpoint is
+put where its joint is, and a joint whose holding torque the twin states is started again there carrying just that.
+Standing, a joint is touched only when its loop is not holding it where it was told (its drive at its limit, or the
+joint further than `off_rad` from its setpoint); a standing joint AT its setpoint is left alone even if its drive
+differs from the twin's figure, because the difference may be a load the twin does not know of.
 It lives in the host's arm scene for now: on a board it belongs beside the
 loop, like the host-silence stop below, and is not in the firmware yet.
 

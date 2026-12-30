@@ -15,7 +15,7 @@ ONE CALL for a job: everything ao_tools has, put together in the one order that 
 
 ONE orchestrator a job (take_job): the job's lock lies beside its checkpoint. A second orchestrator is refused, or,
 if it STATES that the holder is dead ('take over'), takes the job; a holder that was only slow finds out the next time
-it is about to keep a checkpoint (every step start and end), raises Superseded and issues nothing more.
+it is about to send anything to a device or to keep a checkpoint or a record, raises Superseded and issues nothing more.
 
 `stated` must hold EVERY key of STATED: nothing has a default. A check that is not wanted is stated as None, which
 is then in the record: a job run without the clearance check says so.
@@ -69,7 +69,8 @@ def take_job(lock_path, who, if_held):
     if_held: what to do when the lock is there already: 'refuse' (raise, naming the holder) or 'take over' (put this
         one in its place). Nothing here can tell a dead orchestrator from a slow one: 'take over' is the caller
         STATING that the holder is dead or stopped. If it was only slow, it finds out the next time it is about to
-        keep a checkpoint (`mine` is False), raises Superseded and issues nothing more.
+        send anything to a device or keep a checkpoint or a record (`mine` is False), raises Superseded and issues
+        nothing more.
     -> the token that says the lock is this one's (for mine / release)."""
     if if_held not in IF_HELD:
         raise ValueError('take_job: if_held is one of %s' % ', '.join(IF_HELD))

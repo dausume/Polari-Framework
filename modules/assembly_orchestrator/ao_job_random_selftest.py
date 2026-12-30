@@ -30,6 +30,7 @@ from robot_mounts.custom import tool_scene_cases as C
 
 N = int(os.environ.get('AO_RANDOM_JOBS', '30'))
 SEED0 = int(os.environ.get('AO_RANDOM_SEED', '7001'))
+SETTLE_S = 1.0          # selftest choice: how long the arm stands after a disturbance ends before the job is called again
 ARGS = dict(dwell={}, settle_s=1.5, settled_rad=0.002, rest_s=0.05, stalled_rad_s=0.01)
 RACKS = ('rack_g', 'rack_d', 'rack_n')
 DEAD_S = 1.0                                        # selftest choice: how long nobody talks to the board after a death
@@ -262,6 +263,13 @@ def one(seed, tmp):
     if J['result'] != 'complete':
         on['dist'] = False
         w.screw, w.stuck = True, {}
+        # the disturbance is taken away and the arm is given SETTLE_S to find what it now carries. (A joint pushed off
+        # a still setpoint keeps its loop as it is, twin or no twin, because the push may be a load the twin does not
+        # know of: control_arm_scene._guard. A move asked in the same instant the push ends meets a loop still set
+        # for the push and trips once more; seed 9052 of the 200-job run showed it.)
+        t_settle = ts.arm.now() + SETTLE_S
+        while ts.arm.now() < t_settle:
+            ts.step()
         try:
             J2 = JB.run_job('random job %d, again' % seed, steps, {'arm': ts}, st, ts.step, ts.arm.now, CK, RECS)
         except Exception as exc:
@@ -282,6 +290,9 @@ def one(seed, tmp):
                  first['result'], J2['result'], last.get('refused'), paper0['ok'], sorted(interrupted)))
         out['again'] = J2['result']
         if os.environ.get('AO_RANDOM_SHOW') and J2['result'] != 'complete':
+            for tr_ in getattr(ts.arm, 'trips', []):
+                print('    trip: %s' % json.dumps({k: tr_[k] for k in ('time_s', 'joint', 'during', 'pushing', 'carried_nm', 'error_rad')}), flush=True)
+            print('    deaths: %s' % json.dumps(out['deaths'], default=str)[:600], flush=True)
             for J_ in (first, J2):
                 for r_ in (J_['record'] or {}).get('rounds', []):
                     print('    round: %s' % json.dumps({k: v for k, v in r_.items() if k not in ('steps',)}, default=str)[:1500], flush=True)
@@ -332,10 +343,10 @@ for n, text in ((1, 'a death never leaves the spindle driving: %g s after each d
                     'scene is made safe (no spindle, nothing make_safe would still do) unless the result itself is "not made safe"'),
                 (5, 'the records file has one readable line per call that returned, none for a call that died, each with every stated choice'),
                 (6, 'a job on an arm whose guard is told what the twin says each joint holds (%d jobs on arms with the plain guard were tried '
-                    'as well: %d of them did not get there, the known limit of a loop started again from rest) that ended not complete, called once more with the disturbance taken away, completes, or is refused on paper for a '
+                    'as well: %d of them did not get there, the known limit of a loop started again from rest) that ended not complete, called once more with the disturbance taken away and the arm left standing %g s, completes, or is refused on paper for a '
                     'true reason (the plan is wrong from the start, or the refused step was under way at a death), or is not made safe because '
                     'the job states no way back for an arm that let go and left, and says so'
-                    % (sum(1 for r in rows if r.get('plain6') is not None), sum(1 for r in rows if r.get('plain6') is False))),
+                    % (sum(1 for r in rows if r.get('plain6') is not None), sum(1 for r in rows if r.get('plain6') is False), SETTLE_S)),
                 (7, 'nothing raises but the simulated death, and every job returns')):
     tried = sum(r['rules'].get(n, [0])[0] for r in rows)
     jobs = sum(1 for r in rows if r['rules'].get(n, [0])[0])

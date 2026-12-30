@@ -187,6 +187,7 @@ class TimedLoop:
             self._hold(t)
         if self.source == NONE or not self.enable or self.down_until is not None:
             self.output = 0.0
+            self.next_period = None         # a loop that is not running has no period under way: its next begins when it runs again
             return self.output
         if self.next_period is None:
             self.next_period = t

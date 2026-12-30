@@ -303,5 +303,48 @@ check('THE FOLLOWING-ERROR GUARD. In an ordinary move no joint is ever more than
       and len(e0.trips) == 1 and abs(f0['u']) < 0.05 and len(e1.trips) == 1 and abs(f1['u'] + PHYS['a']['load']) < 0.05
       and e1.trips[0]['carried_nm'] == 6.0 and f1['fell'] < 0.1 * f0['fell'], (lag1, push0, push1, s1.trips, s1.stopped, w1.u, s2.trips[:1]))
 
+# ---- a FAST move: the drive saturates while the joint turns, and that is no stall (review finding 6)
+FAST_LIM, FAST_FOR = 0.3, 0.1                           # the guard for these moves, rad and s: selftest choices
+FAST = (0.45, 0.40)                                     # move times (s) short enough to saturate joint a's drive: selftest choices
+STICK = 0.98                                            # rad at which joint a jams near the end of a 1 s move: a selftest choice
+
+
+def fast(seconds, stick, seed):
+    """Joint a 0 -> 1.0 rad (and b to 0.25) at constant speed in `seconds`, guarded; watched until 1 s after the move's time
+    (a selftest choice). stick: the angle from which joint a is jammed, or None. -> (the scene, how long a's drive stood at
+    its limit in all, the farthest a was from its setpoint, when the move began, a's angle at the end)"""
+    s_, w_ = scene(seed)
+    s_.enable(True)
+    s_.run(0.5)                             # the arm settles first (0.5 s: a selftest choice)
+    s_.guard(dict(a=FAST_LIM, b=FAST_LIM), FAST_FOR, None)
+    t0, sat, err = s_.now(), [0.0], [0.0]
+    s_.move(dict(a=1.0, b=0.25), seconds, 'line')
+
+    def each(_s):
+        if stick is not None and w_.q['a'] >= stick:
+            w_.stuck['a'] = True
+        lp = _s.loops['a']
+        sat[0] += DT if abs(lp.output) >= lp.drive_full * (1 - 1e-9) else 0.0
+        err[0] = max(err[0], abs(lp.setpoint - w_.q['a']))
+    s_.run(t0 + seconds + 1.0, each)
+    return s_, sat[0], err[0], t0, w_.q['a']
+
+
+F = [fast(sec, None, 31) for sec in FAST]               # seed 31: a selftest choice
+FJ = fast(1.0, STICK, 31)                               # the 1 s move: a selftest choice
+tj = FJ[0].trips[0] if FJ[0].trips else {}
+check('a FAST move is not a stall: joint a turned 1 rad in %s s, its drive at its limit for %s s in all (more than the guard\'s %.1f s), '
+      'never more than %s rad behind its setpoint (the guard allows %.1f): %s trips, and it arrived (%s rad). The stall trip still '
+      'fires where it should: jammed at %.2f rad near the end of a 1 s move, the joint stands %.4f rad from its setpoint with its drive at '
+      'its limit, and the guard trips %.3f s after the move began (%s; "%s")'
+      % (' and '.join('%.2f' % s_ for s_ in FAST), ' and '.join('%.2f' % f[1] for f in F), FAST_FOR, ' and '.join('%.3f' % f[2] for f in F),
+         FAST_LIM, ' and '.join(str(len(f[0].trips)) for f in F), ' and '.join('%.4f' % f[4] for f in F), STICK,
+         abs(tj.get('error_rad', float('nan'))), tj.get('time_s', float('nan')) - FJ[3], tj.get('during'), tj.get('why', '')[:58]),
+      # 'arrived': within 2e-3 rad, as the checks above (a selftest choice)
+      all(f[1] > FAST_FOR and f[2] < FAST_LIM and f[0].trips == [] and f[0].stopped == '' and abs(f[4] - 1.0) < 2e-3 for f in F)
+      and len(FJ[0].trips) == 1 and tj['joint'] == 'a' and tj['pushing'] and abs(tj['error_rad']) <= FAST_LIM and tj['during'] == 'standing'
+      and tj['time_s'] - FJ[3] >= 1.0 and 'stood at its limit' in tj['why'],
+      ([(f[1], f[2], f[0].trips, f[4]) for f in F], FJ[0].trips))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

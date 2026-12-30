@@ -267,20 +267,20 @@ def run_plan(orch, steppers, advance, now, max_s, on_done=None, events=None, on_
         for s in orch.ready():
             if orch.state[s['name']] != 'waiting':              # a step refused a moment ago, in this same pass, has blocked it
                 continue
-            orch.started(s['name'])
             tries[s['name']] = 1
             no = 'event: ' + barred[s['device']] if s['device'] in barred else ''
             if not no and orch.wrong(s['name']):                # the plan's own mistake: refused before the device is told
                 no = 'refused: ' + orch.wrong(s['name'])
             if no:
                 fenced()
-                for h in orch.stopped(s['name'], no):
+                for h in orch.refused(s['name'], no):           # refused before it starts: it takes no shared place
                     did = steppers[h['device']].halt()
                     if did:
                         halted[h['device']] = did
                     on.pop(h['device'], None)
                 kept()
                 continue
+            orch.started(s['name'])
             kept()
             fenced()
             steppers[s['device']].start(s)
@@ -332,7 +332,8 @@ def screen(make_orch, scenes, stepper_args, standing=None, clear=None):
     turning (the physics side: about half, for its reluctance motors), and every step ends with the arm standing for
     a time that is not stated, so each step's end pose is held to the at-rest figure; a joint whose figure is not
     stated is named, not passed.
-    clear: None, or dict(reach={device: fn(pose) -> spheres}, clearance_m, samples): ao_clear.may_meet over the plan,
+    clear: None, or dict(reach={device: fn(pose) -> spheres, or None: not in this space}, clearance_m, samples, lever_m,
+    stray_rad), every key stated (ao_clear's text says what each is): ao_clear.may_meet over the plan,
     from where the scenes' arms stand now. A pair of steps on two devices that the plan does not order and that could
     come closer than the clearance is listed (`may_meet`) and the plan does not pass.
     -> dict(ok: every step would be started and none refused; refused {step: why}; blocked {step: why};
@@ -396,8 +397,12 @@ def screen(make_orch, scenes, stepper_args, standing=None, clear=None):
     meet = None
     if clear is not None:               # several arms in one space: what the plan does not order may happen at once (ao_clear)
         from assembly_orchestrator.custom import ao_clear as CL
-        meet = CL.may_meet(first_orch.steps, clear['reach'], {d: p for d, p in start_pose.items() if d in clear['reach']},
-                           clear['clearance_m'], clear['samples'])
+        meet = CL.may_meet(first_orch.steps, clear['reach'],
+                           {d: p for d, p in start_pose.items() if clear['reach'].get(d) is not None},
+                           clear['clearance_m'], clear['samples'], clear['lever_m'], clear['stray_rad'])
+        meet['not_checked'] += ["device '%s' has a scene and no spheres stated (reach; None says it is not in this space)" % d
+                                for d in sorted(set(scenes) - set(clear['reach'])) if not any(d in x for x in meet['not_checked'])]
+        meet['ok'] = meet['ok'] and not meet['not_checked']
     open_end = {}
     for d, (ts, _u) in scenes.items():
         c = ts.changer
@@ -486,9 +491,8 @@ def safe_moves_refused(safe, held, scenes, clear):
     if movers and clear is not None and len(scenes) > 1:
         from assembly_orchestrator.custom import ao_clear as CL
         todo = [s for v in safe.values() for s in v]
-        idle = [dict(name='safe: %s stands' % d, device=d, kind='wait', goal=dict(seconds=1.0)) for d in sorted(scenes) if d in clear['reach'] and not safe.get(d)]
-        meet = CL.may_meet(PL.plan(todo + idle), clear['reach'], {d: ts.arm.pose() for d, ts in scenes.items() if d in clear['reach']},
-                           clear['clearance_m'], clear['samples'])
+        meet = CL.may_meet(PL.plan(todo), clear['reach'], {d: ts.arm.pose() for d, ts in scenes.items() if clear['reach'].get(d) is not None},
+                           clear['clearance_m'], clear['samples'], clear['lever_m'], clear['stray_rad'])
         if not meet['ok']:
             return 'the moves that would make the scene safe could meet another arm: %s' % (meet['may_meet'][:1] or meet['not_checked'][:1])
     return ''
@@ -738,7 +742,7 @@ def record(label, steps, result, stated):
         return dict(outcome=o, steps=run['steps'], tries=run['tries'], events=run.get('events', []), time_s=run['time_s'],
                     not_stated=run['not_stated'], stop_kinds=sorted({w.split(':', 1)[0] for w in o['stopped'].values()}))
     if 'rounds' in result:
-        rounds = [dict(one(r['run']), screen_ok=r['screen']['ok'], safe=r.get('safe')) if 'run' in r
+        rounds = [dict(one(r['run']), screen_ok=r['screen']['ok'], safe=r.get('safe'), safe_refused=r.get('safe_refused')) if 'run' in r
                   else dict(screen_ok=r['screen']['ok'], refused=r['screen']['refused'], stuck=r['screen']['stuck'],
                             stands_over=r['screen']['stands_over']) for r in result['rounds']]
         res = result['result']

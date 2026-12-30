@@ -5,6 +5,7 @@ From modules/:  PYTHONPATH=.:.. python3 -m assembly_orchestrator.ao_job_selftest
 """
 import json
 import os
+import shutil
 import sys
 import tempfile
 
@@ -221,9 +222,9 @@ with tempfile.TemporaryDirectory() as tmp:
                                        os.path.join(tmp, 'other.json'), RECS))
     check('ONE ORCHESTRATOR A JOB. 3 s into a job a second orchestrator is started on it. Asking to be refused if the job is held, '
           'it is ("%s"). STATING that the holder is dead, it takes the job over: halts, makes safe, finishes the %d steps left. The '
-          'first was not dead, only slow: the next time it is about to keep where the plan stands it finds the job is no longer '
-          'its own and stops (%s: "%s"), %.3f s of the world after the second finished. (Between a takeover and its next checkpoint a '
-          'slow holder may still send what it was about to send: the lock fences the plan, not each command.) One run is in the record (the second\'s), the checkpoint and the lock are gone, and another job beside it is '
+          'first was not dead, only slow: the next time it is about to send anything or keep where the plan stands it finds the job is no longer '
+          'its own and stops (%s: "%s"), %.3f s of the world after the second finished. (The lock is asked before every '
+          'send; between that look and the send itself there is no fence: the boards do not know who their host is.) One run is in the record (the second\'s), the checkpoint and the lock are gone, and another job beside it is '
           'not refused'
           % (seen['refused'][10:58], len(seen['second']['record']['plan']) if seen['second'] else -1, type(first).__name__, str(first)[:42],
              t_first_out - seen.get('t_second_done', 0.0)),
@@ -231,6 +232,159 @@ with tempfile.TemporaryDirectory() as tmp:
           and seen['second']['recovered']['interrupted'] and isinstance(first, JB.Superseded) and t_first_out - seen['t_second_done'] <= 2 * C.DT
           and len(recs) == 1 and recs[0]['stated']['who'] == 'second' and not os.path.exists(CK) and not os.path.exists(CK + '.lock')
           and left_lock == '' and ts.changer.running is None, (seen, first, t_first_out, [r['result'] for r in recs], left_lock))
+
+# ---- a SUPERSEDED orchestrator sends nothing more: no retry move, no halt, no record (review findings 3 and 4)
+def taken_over(seed, steps, dwell, when):
+    """The first orchestrator runs `steps` with no screw at the dock; at the first world step at which when(ts, w) is
+    true a second one takes the job over (stating the first dead), with the screw put in, and finishes it. Everything
+    sent to the arm is listened to: a move (ts.move) and a halt (every halt eases the arm: ts.arm.unwind), each kept
+    with the orchestrator in charge at that moment."""
+    tmp_ = tempfile.mkdtemp()
+    ck, recs_ = os.path.join(tmp_, 'job.checkpoint.json'), os.path.join(tmp_, 'runs.jsonl')
+    ts_, w_, _db = cell(seed)
+    w_.screw = False
+    stepper = dict(stated(ts_)['stepper'], dwell=dwell)
+    who, sent, seen_ = ['first'], [], dict(second=None, q=None)
+    real_move, real_unwind = ts_.move, ts_.arm.unwind
+    ts_.move = lambda *a, **k: (sent.append((who[0], 'move', round(w_.t, 3))), real_move(*a, **k))[1]
+    ts_.arm.unwind = lambda *a, **k: (sent.append((who[0], 'halt', round(w_.t, 3))), real_unwind(*a, **k))[1]
+
+    def slow():
+        ts_.step()
+        if seen_['second'] is None and when(ts_, w_):
+            who[0], w_.screw = 'second', True
+            seen_['second'] = JB.run_job('the job', steps, {'arm': ts_}, stated(ts_, who='second', stepper=stepper), ts_.step, ts_.arm.now, ck, recs_)
+            seen_['q'], who[0] = {j: lp.setpoint for j, lp in ts_.arm.loops.items()}, 'first, superseded'
+    try:
+        first_ = JB.run_job('the job', steps, {'arm': ts_}, stated(ts_, who='first', if_held='refuse', stepper=stepper), slow, ts_.arm.now, ck, recs_)
+    except JB.Superseded as exc:
+        first_ = exc
+    out = dict(first=first_, second=seen_['second'], after=[x for x in sent if x[0] == 'first, superseded'],
+               recs=[(r['stated']['who'], r['result']) for r in JB.records(recs_)[0]],
+               told=max(abs(lp.setpoint - seen_['q'][j]) for j, lp in ts_.arm.loops.items()) if seen_['q'] else float('nan'),
+               off=max(abs(w_.q[j] - seen_['q'][j]) for j in w_.q) if seen_['q'] else float('nan'),
+               files=os.path.exists(ck) or os.path.exists(ck + '.lock'), ts=ts_)
+    shutil.rmtree(tmp_)
+    return out
+
+
+# (1) the first's move may be tried once more (retry 1); the second takes over 1.0 s in (a selftest choice), in that move.
+# The seeds of the cells in these checks (401, 205, 207, 301, 302, 209) are selftest choices.
+RETRY = [dict(to('m1', 'dock', []), retry=1), to('m2', 'rack_d', ['m1'])]
+OV1 = taken_over(401, RETRY, {}, lambda ts_, w_: w_.t >= 1.0)
+# (2) no screw (both in the cell of seed 205): the first's drive is stopped not-seated; the second takes over at the first world step after the spindle
+# has been stopped, inside the first's make-safe run (the lock and unlock take 0.5 s each: selftest choices)
+spun = []
+OV2 = taken_over(205, STEPS[:4], {'lock': 0.5, 'unlock': 0.5},
+                 lambda ts_, w_: bool(spun.append(ts_.changer.running is not None) or (any(spun) and not spun[-1])))
+check('a SUPERSEDED orchestrator sends NOTHING more. (1) Another takes the job over 1.0 s into the first\'s move (which may be tried '
+      'again once) and finishes it: the first raises %s, sent %d moves and %d halts after the takeover, the record holds %s, and '
+      'the arm\'s setpoints moved %.6f rad from where the second left them and the arm ends %.4f rad from them (at the driver '
+      'pocket: %s). (2) Another takes over while the first is making the arm safe after a drive that did not seat: the first raises '
+      '%s, sent %d moves and %d halts after it, the record holds %s, the setpoints moved %.6f rad after the second was done and the '
+      'arm ends %.4f rad from them; checkpoint or lock left: %s'
+      % (type(OV1['first']).__name__, sum(1 for x in OV1['after'] if x[1] == 'move'), sum(1 for x in OV1['after'] if x[1] == 'halt'),
+         OV1['recs'], OV1['told'], OV1['off'], OV1['ts'].at('rack_d') == '', type(OV2['first']).__name__, sum(1 for x in OV2['after'] if x[1] == 'move'),
+         sum(1 for x in OV2['after'] if x[1] == 'halt'), OV2['recs'], OV2['told'], OV2['off'], OV2['files'] or OV1['files']),
+      all(isinstance(o_['first'], JB.Superseded) and o_['after'] == [] and o_['recs'] == [('second', 'complete')] and not o_['files']
+          and o_['second'] and o_['second']['result'] == 'complete' and o_['told'] == 0.0 and o_['off'] <= o_['ts'].tol for o_ in (OV1, OV2))
+      and OV1['ts'].at('rack_d') == '',
+      ({k: v for k, v in OV1.items() if k != 'ts'}, {k: v for k, v in OV2.items() if k != 'ts'}))
+
+# ---- three more a recovery must survive (review findings 2 and 5)
+tmp = tempfile.mkdtemp()
+# (a) the orchestrator dies AFTER the plan's last step, while writing its record (here: the record's path is a directory,
+#     so the write fails), before it could remove its checkpoint
+CK_L, RECS_L = os.path.join(tmp, 'late.checkpoint.json'), os.path.join(tmp, 'late.jsonl')
+os.mkdir(RECS_L + '.dir')
+ts, w, db = cell(207)
+SHORT = [to('m1', 'dock', []), to('m2', 'rack_d', ['m1'])]
+try:
+    JB.run_job('died at the record', SHORT, {'arm': ts}, stated(ts), ts.step, ts.arm.now, CK_L, RECS_L + '.dir')
+    late_died = ''
+except OSError as exc:
+    late_died = type(exc).__name__
+late_ck, late_lock = json.load(open(CK_L)), os.path.exists(CK_L + '.lock')
+try:
+    JL, late_exc = JB.run_job('died at the record', SHORT, {'arm': ts}, stated(ts, who='next'), ts.step, ts.arm.now, CK_L, RECS_L), ''
+except Exception as exc:                                    # what the review found: an empty plan was refused, the lock left
+    JL, late_exc = dict(result=None, left=None), '%s: %s' % (type(exc).__name__, str(exc)[:60])
+# (b) two arms; the right one's screw does not seat while it holds the dock area; the left one let go of its driver at the
+#     dock and went on: making it safe means moving it back INTO the dock area
+LEFT = [to('to dock', 'dock', []), dict(STEPS[1], goal=dict(STEPS[1]['goal'], let_go=True)), to('to driver pocket', 'rack_d', ['drive screw'])]
+SHARED = place(on('left', LEFT)) + place(on('right', STEPS[:4]))
+(a_, wa, da), (b_, wb, dbb) = cell(301), cell(302)
+wb.screw = False
+in_area, sup_out = [], []
+
+
+def advance_ab():
+    a_.step()
+    b_.step()
+    in_area.append((abs(wa.q['a'] - C.POSE['dock']['a']) < 0.3, abs(wb.q['a'] - C.POSE['dock']['a']) < 0.3))     # 'near': within 0.3 rad (a selftest choice)
+
+
+# the way back to the dock in 2.0 s on the smooth profile, at most 2 rounds: selftest choices
+st_ab = dict(two_stated(a_, b_), on_stop='continue_independent', back={'left': (2.0, 'smooth'), 'right': (2.0, 'smooth')}, max_rounds=2)
+real_supervise = AT.supervise
+AT.supervise = lambda *a, **k: (lambda r_: (sup_out.append(r_), r_)[1])(real_supervise(*a, **k))      # only listens: what supervise answered
+try:
+    JS = JB.run_job('two arms, the dock area held', SHARED, {'left': a_, 'right': b_}, st_ab, advance_ab, a_.arm.now,
+                    os.path.join(tmp, 'ab.checkpoint.json'), os.path.join(tmp, 'ab.jsonl'))
+    shared_exc = ''
+except Exception as exc:                                    # what the review found: two make-safe steps of one name crashed it
+    JS, shared_exc = None, '%s: %s' % (type(exc).__name__, str(exc)[:60])
+finally:
+    AT.supervise = real_supervise
+why_ab = sup_out[0]['rounds'][-1].get('safe_refused', '') if sup_out else ''
+together_ab = sum(1 for x, y in in_area if x and y) * C.DT
+# (c) an orchestrator dies in the middle of a move (1.5 s, a selftest choice); the next one states a policy with a kind
+#     of stop left out, or brings another plan: refused before anything is halted or moved, and the lock is not left
+CK_R, RECS_R = os.path.join(tmp, 'refused.checkpoint.json'), os.path.join(tmp, 'refused.jsonl')
+ts, w, db = cell(209)
+die_mid = [1.5]
+
+
+def mortal_mid():
+    ts.step()
+    if die_mid and w.t >= die_mid[0]:
+        die_mid.pop()
+        raise Died()
+
+
+try:
+    JB.run_job('refused later', STEPS, {'arm': ts}, stated(ts), mortal_mid, ts.arm.now, CK_R, RECS_R)
+except Died:
+    pass
+ramp0, q0, holder0 = ts.arm.ramp, dict(w.q), json.load(open(CK_R + '.lock'))['who']
+no_fault = bad(lambda: JB.run_job('refused later', STEPS, {'arm': ts}, stated(ts, who='careless', policy={k: v for k, v in stated(ts)['policy'].items() if k != 'fault'}),
+                                  ts.step, ts.arm.now, CK_R, RECS_R))
+holder1, ramp1, q1 = json.load(open(CK_R + '.lock'))['who'] if os.path.exists(CK_R + '.lock') else None, ts.arm.ramp, dict(w.q)
+other_plan = bad(lambda: JB.run_job('another', SHORT, {'arm': ts}, stated(ts, who='careless'), ts.step, ts.arm.now, CK_R, RECS_R))
+lock_after_other, ramp2 = os.path.exists(CK_R + '.lock'), ts.arm.ramp
+JR = JB.run_job('refused later', STEPS, {'arm': ts}, stated(ts, who='careful'), ts.step, ts.arm.now, CK_R, RECS_R)
+check('a RECOVERY survives what the review found. (a) The orchestrator dies after the plan\'s last step, writing its record (%s): '
+      'the file says done %s, under way %s, and the lock is left (%s). The next takes it up: %s (%s), %r steps left, checkpoint '
+      'left: %s, lock left: %s, %d record line(s). (b) Two arms; the right one\'s screw does not seat while it holds the dock area, '
+      'and the left one, which let go of its driver at the dock, would have to go back there to be made safe: the job ends "%s" '
+      'without an exception (%s) because "%s"; the two arms were near the dock together for %.2f s. (c) An orchestrator dies in a '
+      'move; the next one leaves the fault policy out and is refused ("%s"): the move still under way: %s, the arm moved %.6f rad, '
+      'the lock still names %r; with another plan it is refused ("%s") and no lock is left (%s), the move still under way: %s. '
+      'Stated properly, the next one completes the job (%s)'
+      % (late_died, late_ck['done'], late_ck['running'], late_lock, JL['result'], late_exc or 'no exception', JL['left'],
+         os.path.exists(CK_L), os.path.exists(CK_L + '.lock'), len(JB.records(RECS_L)[0]),
+         JS['result'] if JS else None, shared_exc or 'none', why_ab, together_ab,
+         no_fault.split(' and on_event')[0][-39:], ramp1 is ramp0, max(abs(q1[j] - q0[j]) for j in q0), holder1, 'is of' + other_plan.split(' is of', 1)[-1][:38], lock_after_other, ramp2 is ramp0,
+         JR['result']),
+      late_died == 'IsADirectoryError' and late_ck['done'] == ['m1', 'm2'] and late_ck['running'] == [] and late_lock
+      and late_exc == '' and JL['result'] == 'complete' and JL['left'] == [] and not os.path.exists(CK_L) and not os.path.exists(CK_L + '.lock')
+      and [r['result'] for r in JB.records(RECS_L)[0]] == ['complete']
+      and JS is not None and JS['result'] == 'not made safe' and shared_exc == '' and "'left' would have to move" in why_ab
+      and 'dock area (held by right)' in why_ab and together_ab == 0.0
+      and 'missing: fault' in no_fault and ramp0 is not None and ramp1 is ramp0 and q1 == q0 and holder0 == holder1 == 'the selftest'
+      and 'another plan' in other_plan and not lock_after_other and ramp2 is ramp0 and JR['result'] == 'complete' and not os.path.exists(CK_R),
+      (late_died, late_ck, JL['result'], late_exc, shared_exc, why_ab, together_ab, no_fault, holder1, other_plan, lock_after_other))
+shutil.rmtree(tmp)
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 if __name__ == '__main__':

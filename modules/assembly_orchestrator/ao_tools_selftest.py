@@ -591,7 +591,9 @@ def planar(base_x, side):
 
 
 d_left = planar(0.0, 1)(C.POSE['dock'])[-1][0]
-CLEAR = dict(reach=dict(left=planar(0.0, 1), right=planar(2 * d_left[0], -1)), clearance_m=0.05, samples=10)     # the two docks are one place
+CLEAR = dict(reach=dict(left=planar(0.0, 1), right=planar(2 * d_left[0], -1)), clearance_m=0.05, samples=200,    # the two docks are one place
+             lever_m=dict(left=0.8, right=0.8),         # the tool is at most both 0.4 m links from the first joint's axis
+             stray_rad=dict(left=dict(a=0.0, b=0.0), right=dict(a=0.0, b=0.0)))     # selftest choice: the joints on the plan's line
 a6, _wa6, b6, _wb6 = two(45)
 scr2 = lambda steps: AT.screen(lambda: PL.Orchestrator(steps, 'halt_all'), {'left': TS.paper(a6), 'right': TS.paper(b6)}, ARGS, clear=CLEAR)
 FREE = on('left', STEPS[:4]) + on('right', STEPS[:4])
@@ -772,6 +774,71 @@ check('SOMETHING IN THE WAY THAT GIVES. Over the ten-step plan the drives differ
       and C4['outcome']['complete'] and not C4['events'] and 2.0 < p4 < C_TOL['a']
       and len(ev5) == 1 and 'standing' in ev5[0]['evidence'] and C5['outcome']['stopped'].get('hold', '').startswith('event: force_mismatch'),
       (cw0.worst, C_TOL, C1['events'], p2, p3, ev3, C3['outcome'], p4, C4['events'], ev5))
+
+# ---- three more the review found: numbers that could never work, a halt that dropped a load, an event said only once
+def standing_halt(seed, twin, extra_kg, jam_off):
+    """The arm stands, guarded, with or without the twin's holding figure (guard's load_of). Either it carries extra_kg the
+    scene does not know of (a heavier part: what ForceWatch reports), or joint a is jammed and then told jam_off rad
+    further (something holds it off its setpoint). Then it is halted, as run_plan's stop() does, and watched for 1.5 s
+    (WATCH_S). -> (what the halt did, the farthest each joint moved after it, trips, joint a's setpoint minus
+    where it is right after the halt, its drive then, the twin's figure)"""
+    ts_, w_, _d = C.cell(seed)
+    ts_.arm.guard(dict(a=0.05, b=0.05), 0.1, (lambda j, pose: hold_of('arm', pose, ts_.carried_kg())[j]) if twin else None)
+    ts_.run(1.0)                            # the arm settles where it is turned on (1.0 s: a selftest choice)
+    w_.kg += extra_kg
+    if jam_off is not None:
+        w_.stuck['a'] = True
+        ts_.arm.command(dict(ts_.arm.pose(), a=ts_.arm.loops['a'].setpoint + jam_off))
+        ts_.run(ts_.arm.now() + 0.02)       # long enough for the loop to gather a push against the jam (a selftest choice)
+    else:
+        ts_.run(ts_.arm.now() + 4.0)        # long enough for the loops to take the unknown load up (a selftest choice)
+    q0 = dict(w_.q)
+    did = AT.ToolStepper(ts_, **ARGS).halt()
+    sp_off, drive = ts_.arm.loops['a'].setpoint - w_.q['a'], ts_.arm.loops['a'].output
+    worst = {j: 0.0 for j in w_.q}
+    t_end = ts_.arm.now() + WATCH_S
+    while ts_.arm.now() < t_end:
+        ts_.step()
+        for j in w_.q:
+            worst[j] = max(worst[j], abs(w_.q[j] - q0[j]))
+    return did, worst, len(ts_.arm.trips), sp_off, drive, hold_of('arm', None, ts_.carried_kg())['a']
+
+
+UNK = 1.0                                               # kg the scene does not know of: a selftest choice
+WATCH_S = 1.5                                           # s the arm is watched after a halt: a selftest choice
+H_bare, H_twin = standing_halt(7, False, UNK, None), standing_halt(7, True, UNK, None)
+JAM = 0.01                                              # rad joint a is told past where it is jammed: a selftest choice
+# seeds 7, 8 and 15, the guard (0.05 rad for 0.1 s), the force watch's numbers, 60 s and 3 rounds: selftest choices (as above)
+J_bare, J_twin = standing_halt(8, False, 0.0, JAM), standing_halt(8, True, 0.0, JAM)
+ts15, w15, _d15 = C.cell(15)
+ts15.run(0.5)
+ts15.arm.guard(dict(a=0.05, b=0.05), 0.1, None)
+w15.kg += UNK                                           # heavier than the scene believes, all the time
+fw15 = AT.ForceWatch(ts15, 'arm', hold_of, dict(a=0.5, b=0.15), 1.0, 0.2)
+SAY = AT.supervise([wt('w1', []), wt('w2', ['w1'])], 'halt_all', {'arm': ts15}, ARGS, ts15.step, ts15.arm.now, 60.0,
+                   dict(POLICY, event='resume'), 3, {}, events=fw15.poll, on_event=ON_EVENT, whose=lambda e: 'arm')
+say_stops = [r['run']['outcome']['stopped'] for r in SAY['rounds'] if 'run' in r]
+# settle_s 0.5 with rest_s 0.6: the review's numbers, selftest choices
+r_eq, r_over = bad(lambda: AT.ToolStepper(ts15, **dict(ARGS, rest_s=ARGS['settle_s']))), bad(lambda: AT.ToolStepper(ts15, **dict(ARGS, settle_s=0.5, rest_s=0.6)))
+check('three more the review found. A stepper whose rest_s is not shorter than its settle_s could never count a move as done and is '
+      'refused, equal ("%s") or longer ("%s"). A HALT of a standing arm that carries %.1f kg the scene does not '
+      'know of leaves its loops alone: without the twin\'s figure the halt did %s and the joints moved at most %.6f / %.6f rad in the '
+      '%.1f s after it (%d trips); with it, did %s and moved %.6f / %.6f rad (%d trips). A joint jammed and told %.2f rad further IS '
+      'eased: with the twin\'s figure the halt says "%s", joint a\'s setpoint is %.2g rad from where it stands and its drive %.3f N m (the '
+      'twin: %.3f); without it the halt says "%s" and the setpoint is put where it stands (%.2g rad). ForceWatch says its event again while the '
+      'difference lasts: a plan of two waits under a policy that resumes after an event is stopped by it in each of its %d rounds '
+      '(%s) and ends "%s"'
+      % (r_eq[13:56], r_over[13:56], UNK, H_bare[0], H_bare[1]['a'], H_bare[1]['b'], WATCH_S, H_bare[2], H_twin[0], H_twin[1]['a'], H_twin[1]['b'],
+         H_twin[2], JAM, '; '.join(J_twin[0]) or 'did nothing', J_twin[3], J_twin[4], J_twin[5], '; '.join(J_bare[0]) or 'nothing', J_bare[3], len(say_stops),
+         ', '.join(sorted({w_.split(':')[0] for s_ in say_stops for w_ in s_.values()})), SAY['result']),
+      'not shorter than settle_s' in r_eq and 'not shorter than settle_s' in r_over
+      # 'did not move': less than 1e-6 rad; 'at' a figure: within 1e-9 (selftest choices)
+      and H_bare[0] == [] and H_twin[0] == [] and max(H_bare[1].values()) < 1e-6 and max(H_twin[1].values()) < 1e-6
+      and H_bare[2] == 0 and H_twin[2] == 0
+      and any('push taken off a' in x for x in J_twin[0]) and abs(J_twin[3]) < 1e-9 and abs(J_twin[4] - J_twin[5]) < 1e-9 and abs(J_bare[3]) < 1e-9
+      and SAY['result'] != 'complete' and len(say_stops) == 3
+      and all(list(s_) == ['w1'] and s_['w1'].startswith('event: force_mismatch') for s_ in say_stops),
+      (r_eq, r_over, H_bare, H_twin, J_bare, J_twin, SAY['result'], say_stops))
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

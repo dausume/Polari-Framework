@@ -44,7 +44,11 @@ START = dict(left=HOME, right=HOME)
 mv = lambda dev, name, pose, after=(), **k: dict(name='%s: %s' % (dev, name), device=dev, kind='move_to', goal=dict(pose=pose, seconds=2.0, profile='smooth'),
                                                  after=['%s: %s' % (dev, a) if ':' not in a else a for a in after], **k)
 both_in = [mv('left', 'in', MID), mv('left', 'out', HOME, ['in']), mv('right', 'in', MID), mv('right', 'out', HOME, ['in'])]
-go = lambda steps, clearance=0.05, samples=10, start=START, reach=REACH: CL.may_meet(steps, reach, start, clearance, samples)
+LEVER = dict(left=2 * L, right=2 * L)         # the tool is at most both links from the first joint's axis
+STRAY0 = dict(left=dict(a=0.0, b=0.0), right=dict(a=0.0, b=0.0))       # the joints exactly on the plan's line, where a check is about the rest
+SAMPLES = 200                                 # selftest choice: a 2 rad move's spheres are then grown by 2 mm between samples
+go = lambda steps, clearance=0.05, samples=SAMPLES, start=START, reach=REACH, lever=LEVER, stray=STRAY0: CL.may_meet(
+    steps, reach, start, clearance, samples, lever, stray)
 A = go(both_in)
 pairs = lambda r: sorted((x['a'][1] + ' ' + x['a'][2], x['b'][1] + ' ' + x['b'][2]) for x in r['may_meet'])
 tool = REACH['left'](MID)[-1][0]
@@ -77,22 +81,39 @@ check('no false alarm: both arms moving at once on their own sides, with nothing
       'is far more than the clearance), and so does one arm alone at the shared spot', F['ok'] and go(both_in[:2])['ok'], F)
 sweep = [mv('left', 'sweep', dict(a=0.2, b=0.0))]
 at_mid = dict(left=HOME, right=MID)
-S2, S20 = go(sweep, 0.1, 2, at_mid), go(sweep, 0.1, 20, at_mid)
-check('how finely a move is looked at is stated, because it matters: the left arm sweeps past the right arm standing at the spot. '
-      'Looked at only at its ends and its middle (samples 2) nothing is found; at 20 samples the pass is found, and it is not a '
-      'near miss: the spheres are %.3f m INTO each other' % (-S20['may_meet'][0]['gap_m'] if S20['may_meet'] else float('nan')),
-      S2['ok'] and not S20['ok'] and -0.1 < S20['may_meet'][0]['gap_m'] < 0.0 and S20['may_meet'][0]['b'] == ('right', '(at the start)', 'standing'),
-      (S2, S20))
+S2, S20, S0 = go(sweep, 0.1, 2, at_mid), go(sweep, 0.1, 20, at_mid), CL.may_meet(sweep, REACH, at_mid, 0.1, 2, dict(left=1e-9, right=1e-9), STRAY0)
+check('how finely a move is looked at changes how cautious the answer is, never whether a pass is found: the left arm sweeps past '
+      'the right arm standing at the spot. Looked at only at its ends and its middle (samples 2) the spheres are grown by half '
+      'of what a centre can move between two looks, and the pass is found (%.2f m into each other, mostly the growth); at 20 '
+      'samples it is found too (%.3f m into each other). With the growth as good as taken away (a lever of a nanometre) samples 2 '
+      'finds nothing: that is what the check did before an independent review, a false ok'
+      % (-S2['may_meet'][0]['gap_m'] if S2['may_meet'] else float('nan'), -S20['may_meet'][0]['gap_m'] if S20['may_meet'] else float('nan')),
+      not S2['ok'] and not S20['ok'] and S20['may_meet'][0]['gap_m'] < 0.0 and S2['may_meet'][0]['gap_m'] < S20['may_meet'][0]['gap_m']
+      and any(m['b'] == ('right', '(at the start)', 'standing') for m in S20['may_meet']) and S0['ok'],
+      (S2['may_meet'][:1], S20['may_meet'][:1], S0))
+# a joint may be off the plan's line (lag, overshoot): the arms pass on their own sides with room, until the stated stray eats it
+near = F['ok'] and go(far, stray=dict(left=dict(a=0.0, b=0.0), right=dict(a=0.0, b=0.0)))['ok']
+wide = go(far, stray=dict(left=dict(a=0.3, b=0.3), right=dict(a=0.3, b=0.3)))
+check('a joint is not exactly on the plan\'s line: with every joint allowed 0.3 rad off it (selftest choice) each sphere is grown by '
+      'lever x the sum (%.2f m), and the two arms that passed on their own sides could meet (%d findings); with 0 rad they pass'
+      % (2 * L * 0.6, len(wide['may_meet'])), near and not wide['ok'] and wide['may_meet'], wide['may_meet'][:1])
 loose = [mv('left', 'in', MID), mv('left', 'out', HOME), mv('right', 'wave', UP)]
 N = go(loose)
+N1 = go(both_in, reach=dict(left=REACH['left']))                                     # right has steps and no spheres
+N2 = go(both_in[:2], reach=dict(left=REACH['left'], right=None))                    # right stated as not in this space
+N3 = go([dict(name='left: odd', device='left', kind='move', goal=dict(a=0.2))])     # a kind not known to leave the arm standing
+N4 = go(both_in[:2], reach=dict(left=REACH['left'], right=lambda pose: []))
 check('what cannot be checked is named, not passed: a device whose own steps the plan does not put in one order has no known '
-      'start for each ("%s"). A device with no spheres stated is not in this space and is left out. Refused: no clearance, '
-      'fewer than 2 samples, a device whose start pose is not stated'
+      'start for each ("%s"); a device of the plan with no spheres stated (a device that is NOT in this space is stated '
+      'as None, and is then left out); a step of a kind not known to leave the arm where it stands; a reach that gives no '
+      'spheres. Refused: no clearance, fewer than 2 samples, a device whose start pose, lever or stray is not stated'
       % (N['not_checked'][0][:90] if N['not_checked'] else ''),
       not N['ok'] and len(N['not_checked']) == 1 and "'left'" in N['not_checked'][0]
-      and go(both_in, reach=dict(left=REACH['left']))['ok']
+      and not N1['ok'] and "'right'" in N1['not_checked'][0] and N2['ok'] and not N3['ok'] and "kind 'move'" in N3['not_checked'][0]
+      and not N4['ok'] and 'no spheres' in N4['not_checked'][0]
+      and 'lever_m' in bad(lambda: go(both_in, lever=dict(left=2 * L))) and 'stray_rad' in bad(lambda: go(both_in, stray=dict(left=dict(a=0.0), right=STRAY0['right'])))
       and 'clearance_m' in bad(lambda: go(both_in, clearance=None)) and 'samples' in bad(lambda: go(both_in, samples=1))
-      and 'at the start' in bad(lambda: go(both_in, start=dict(left=HOME))), N)
+      and 'at the start' in bad(lambda: go(both_in, start=dict(left=HOME))), (N, N1, N3, N4))
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 if __name__ == '__main__':

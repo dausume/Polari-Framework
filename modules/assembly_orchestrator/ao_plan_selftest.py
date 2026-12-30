@@ -235,6 +235,22 @@ check('a step that frees a place its device does not hold is known to be wrong w
       and AP.races(both) == [dict(place='dock', a='L in', b='R in')] and AP.races(told) == []
       and AP.before(told)['R out'] == {'R in', 'L out', 'L in'}, (fr.wrong('x'), AP.races(both), AP.before(told)))
 
+# ---- found by an independent review: a device whose step stopped got its next step; a refused step kept its places
+ci = AP.Orchestrator([T('A1', 'A'), T('A2', 'A'), T('B1', 'B')], 'continue_independent')      # A2 does not say it comes after A1
+ci.started('A1')
+ci.stopped('A1', 'fault: selftest')
+after_stop = [s['name'] for s in ci.ready()]
+rf = AP.Orchestrator([T('A1', 'A', takes=['dock'], frees=['nothing held']), T('B1', 'B', takes=['dock'], frees=['dock'])], 'continue_independent')
+rf.refused('A1', 'refused: ' + rf.wrong('A1'))
+check('under `continue_independent` a device whose step STOPPED is given nothing more, even where the plan does not say its next '
+      'step comes after (ready after A1 stopped: %s; A2 is blocked: "%s"): it is not where the plan thinks it is. A step refused '
+      'before it starts (`refused`) takes no shared place: the dock is held by %s and the other arm\'s step is ready (%s); '
+      '`refused` on a step that is not ready is an error'
+      % (after_stop, ci.outcome()['blocked'].get('A2'), rf.outcome()['held'].get('dock', 'nobody'), [s['name'] for s in rf.ready()]),
+      after_stop == ['B1'] and "its device 'A' stopped at 'A1'" in ci.outcome()['blocked']['A2'] and rf.outcome()['held'] == {}
+      and [s['name'] for s in rf.ready()] == ['B1'] and rf.outcome()['stopped'].keys() == {'A1'}
+      and 'not ready' in bad(lambda: rf.refused('A1', 'again')), (after_stop, ci.outcome(), rf.outcome()))
+
 
 def main():
     print('%d/%d checks passed' % (sum(ok), len(ok)))

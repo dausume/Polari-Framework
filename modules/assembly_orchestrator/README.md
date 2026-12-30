@@ -76,7 +76,8 @@ Each row is carried by a selftest (the one named); "paper" is the screen before 
 | a step the scene's rules do not allow (wrong head, station taken, arm locked) | paper; the scene again in the run | `refused on paper`; in a run the step is `refused` and what hangs on it is blocked | `ao_tools` |
 | a move faster than a joint is stated to turn | paper | refused, the shortest allowed time given | `control_arm_scene`, `ao_tools` |
 | standing with more than a joint is stated to hold at rest | paper (`standing`) | `stands_over`, by step and joint | `ao_tools`, `tool_scene_mujoco` |
-| two arms that could meet, whatever the timing | paper (`clear`, `ao_clear.may_meet`) | `may_meet`, the pair of steps named | `ao_clear` |
+| two arms that could meet, whatever the timing | paper (`clear`, `ao_clear.may_meet`): spheres swept along each move, grown by what a centre can move between two looks (`lever_m`) and by how far a joint may be off the plan's line (`stray_rad`) | `may_meet`, the pair of steps named; a device with no spheres or a step of an unknown kind is `not_checked`, never passed | `ao_clear` |
+| a device whose step stopped | the plan (`continue_independent`) | its later steps are blocked, whether or not the plan says they come after | `ao_plan` |
 | two arms after one place | shared places (`takes` / `frees`) | one waits; a ring of waits is `stuck` on paper | `ao_plan`, `ao_tools`, `ao_job` |
 | steps whose order the plan leaves open and the world decides | `races()` | named on paper | `ao_plan`, `ao_tools_random` |
 | a plan that ends with a spindle running or a place held | paper | `ends_open` | `ao_tools` |
@@ -90,7 +91,9 @@ Each row is carried by a selftest (the one named); "paper" is the screen before 
 | the arm runs into something that gives (the loop pushes through, the guard is content) | `ContactWatch` while it moves; `ForceWatch` once it stands | `force_mismatch` event; the move stops there (no retreat by itself) | `ao_tools` |
 | the twin sees something (new object, laser off its sensor) | the twin's events | stop or pass by kind, only the device it concerns | `ao_tools` |
 | the orchestrator dies | the board (host silence, cs-19); the checkpoint | the spindle stops by itself; the next orchestrator halts, makes safe and takes the job up | `ao_job`, `ao_job_random`, `control_vm_firmware` |
-| two orchestrators on one job | the job's lock (`ao_job.take_job`) | the second is refused, or STATES the first dead and takes over; a first that was only slow raises `Superseded` at its next checkpoint | `ao_job` |
+| two orchestrators on one job | the job's lock (`ao_job.take_job`), asked before ANYTHING is sent to a device (`run_plan(fence=)`) | the second is refused, or STATES the first dead and takes over; a first that was only slow raises `Superseded` before its next start, retry, halt or record | `ao_job` |
+| making safe would move an arm where another arm is | `safe_moves_refused`: a shared place held by another device, or the stated clearance check | `not made safe`, the place and its holder named: for a person | `ao_job` |
+| a job that died after its last step, before it could say so | the checkpoint with nothing left | recorded `complete` by the next call | `ao_job` |
 | a done move no longer holds (a guard trip or a restart moved the arm's setpoint) | `stand_again` after every stop and at recovery | the move is made again before the steps left are screened | `ao_job_random` |
 | a loop that gathered a push (jam inside the guard's band, something leaning on the arm) | the guard: a drive that stands at its limit; every halt (`unwind`) | `fault`; the push is taken off, the joint restarted carrying what the twin says it holds | `ao_tools`, `ao_job_random` |
 | the plan was changed between two runs of a job | the checkpoint's fingerprint | refused | `ao_job` |
@@ -104,14 +107,25 @@ Known and NOT caught (each is a decision or a piece of work, none is hidden):
   the arm unless something holds it, so nothing is built until that is decided.
 - **The guard is on the host**, not beside the loop on the board: a host that is slow sees a jam late.
 - **A sensor that freezes while the arm stands** reads as an arm that stands. One sensor a joint cannot tell.
-- **Between a takeover and its next checkpoint** a slow orchestrator may still send the one command it was about to
-  send: the lock fences the plan, not each command. Fencing every command needs the boards to know who their host is.
+- **A slow orchestrator and a takeover in the very same moment.** The lock is asked before every start, retry, halt
+  and record, so a superseded orchestrator sends nothing more once it looks. Between its look and its send there is
+  still no fence: closing that needs the boards to know who their host is.
+- **A make-safe move with no clearance check stated** is screened by shared places only.
+- **The clearance check is as true as what it is told**: that the spheres cover the arm and what it carries, and that
+  `lever_m` and `stray_rad` are no smaller than the arm's. It sweeps from each arm's SETPOINTS at the start.
+- **The speed check bounds the setpoint, not the joint.** A joint catching up with a 'line' move turned 1.15 to 1.42
+  times its stated limit on the selftest's arm (an independent review's measurement; 'smooth': 1.00 to 1.08). What
+  factor to allow for is a property of the loop and is not stated anywhere yet.
 - **An arm whose guard is not told the twin's holding torque** starts a tripped loop again from rest; it has to find
   its load again and may trip in its next move (2 of 200 random jobs ended that way and stayed for a person).
 - **Something in the way that the twin has not seen** is felt only once the arm presses on it: as a jam (guard), as a
   drive beyond what a move takes (`ContactWatch`; its tolerance is three times an ordinary move's, so about 4 N m at
   the selftest's joint against 12 N m without it), or as a load once it stands. Nothing sees it BEFORE contact.
-  After a contact stop the arm holds where it is, still pressing; no retreat is made by itself.
+  After a contact stop the arm holds where it IS (not where it was last told, which lies further in): on the OpenArm
+  model it then presses 1.9 N on a 2000 N/m thing, 1.6 N when the guard has the twin's holding torque, where holding
+  the last setpoint pressed 10 N. No retreat is made by itself.
+- **A load the twin does not know of, on a joint already beyond its drive.** A halt leaves a standing joint that is at
+  its setpoint alone (its loop is all that holds an unknown load); a joint at its drive limit is past holding.
 
 ## A plan carried out on a tool scene (ao-6c, `custom/ao_tools.py`)
 

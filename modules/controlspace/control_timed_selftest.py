@@ -179,6 +179,34 @@ check('a restart: nothing is driven for the profile\'s restart time (%.1f ms: %d
       and abs(lr.setpoint - first_up[3]) < 1e-12 and abs(ar.q - first_up[3]) < 2e-3 and lr.carry == 0.0 and lr.source == TD.CORE and lr.enable
       and lo_.source == TD.NONE and lo_.output == 0.0 and lo_.command(enable=True) == 'rejected-invalid', (len(down), first_up, ar.q))
 
+# ---- a loop turned off and on again (an independent review: its period bookkeeping was stale, so it ran every world step)
+le = loop(6)
+le.command(setpoint=0.0, enable=True)
+te, ke = 0.0, 0
+
+
+def run_e(until):
+    global te, ke
+    while te < until - 1e-12:
+        le.advance(te, 0.01)
+        ke += 1
+        te = ke * DT
+
+
+run_e(0.2)
+le.command(enable=False)
+run_e(1.2)                                      # selftest choice: off for a second
+le.command(enable=True)
+p0, a0 = le.periods, len(le.applied)
+run_e(1.3)
+lags = [a_ - b_ for b_, a_ in le.applied[a0:]]
+want = round(0.1 / le.ctl.dt)
+check('a loop turned OFF for a second and ON again runs at its own period: %d periods in the next 0.1 s (%d are due), and each '
+      'output is applied %.2f to %.2f ms after its period began, as before it was turned off (the period that was under way '
+      'when it was turned off is forgotten; before, the loop ran once every step of the world until it had "caught up")'
+      % (le.periods - p0, want, min(lags) * 1e3, max(lags) * 1e3),
+      abs((le.periods - p0) - want) <= 1 and min(lags) > 0 and max(lags) < le.ctl.dt, (le.periods - p0, lags[:3]))
+
 # ---- what is refused
 NOSEL = dict(KEPT, timings=[t for t in KEPT['timings'] if t['action'] != 'select'])
 check('refused, never guessed: a swap over the link with no stated load timing, a swap by a way the profile has no timing for '

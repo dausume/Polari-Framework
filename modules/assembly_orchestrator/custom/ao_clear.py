@@ -14,16 +14,30 @@ that the caller's own function gives for a pose (elbow, wrist, tool, what it car
 joint-space line (sampled), and a device that is not moving STANDS where its last step left it until its next step
 starts, which counts as much as a move (an arm parked in the way is in the way).
 
-    may_meet(steps, reach, start_pose, clearance_m, samples) -> dict(ok, may_meet [...], not_checked [...])
+    may_meet(steps, reach, start_pose, clearance_m, samples, lever_m, stray_rad) -> dict(ok, may_meet [...], not_checked [...])
 
 Classical and conservative: spheres over-cover the arm, and a pair the plan does not order is taken as concurrent. A
 finding says "these two could meet", not "they will"; the cure is an `after`, a shared place, or another pose. What
 it cannot check it names (`not_checked`): a device whose steps the plan does not put in one order has no known
-start pose for each step. Pure geometry and bookkeeping: no clock, no devices, no physics.
+start pose for each step; a device of the plan with no spheres stated; a step of a kind not known to leave the arm
+where it stands. Pure geometry and bookkeeping: no clock, no devices, no physics.
+
+What makes "ok" hold BETWEEN the sampled poses and off the plan's line (an independent review built moves that passed
+through a standing arm between two samples):
+  - `lever_m` {device: m per rad}: the most any sphere centre moves per radian of any ONE joint (for turning joints:
+    the farthest a sphere centre can be from a joint's axis). Between two neighbouring samples a centre then moves at
+    most lever_m x (the sum of the joints' steps), so every point of its way is within HALF of that of one of the two
+    samples: each sampled sphere of a move is grown by that half. Few samples give false alarms, never a false ok.
+  - `stray_rad` {device: {joint: rad}}: how far each joint may be from the plan's line (lag, overshoot; the arm's
+    following-error guard is what holds a joint to it). Every sphere of the device, moving or standing, is grown by
+    lever_m x (their sum).
+What stays the caller's to make true: that the spheres cover the arm and what it carries, and that lever_m and
+stray_rad are no smaller than the arm's.
 """
 from assembly_orchestrator.custom import ao_plan as PL
 
 MOVES = ('move_to', 'path')
+STANDS = ('take', 'put_down', 'top_on', 'top_off', 'finish', 'work', 'wait')      # the kinds known to leave the arm where it stands
 
 
 def _lerp(a, b, f):
@@ -41,12 +55,14 @@ def _gap(sa, sb):
     return best
 
 
-def may_meet(steps, reach, start_pose, clearance_m, samples):
-    """steps: the plan (ao_plan.plan's shape; device steps of kind move_to / path move the arm, every other kind leaves
-    it where it stands). reach: {device: fn(pose) -> [((x, y, z) m, radius m), ...]} in ONE frame for all devices; a
-    device left out is not in this space and is not compared. start_pose: {device: pose} where each stands when the
-    plan starts. clearance_m: the least distance to keep between any two devices' spheres. samples: how many poses a
-    move is looked at between its ends (2 or more; more is finer).
+def may_meet(steps, reach, start_pose, clearance_m, samples, lever_m, stray_rad):
+    """steps: the plan (ao_plan.plan's shape; device steps of kind move_to / path move the arm, the kinds of STANDS
+    leave it where it stands, any other kind is not checked). reach: {device: fn(pose) -> [((x, y, z) m, radius m),
+    ...]} in ONE frame for all devices; a device that is NOT in this space is stated as None; a device of the plan
+    that is left out is named as not checked. start_pose: {device: pose} where each stands when the plan starts.
+    clearance_m: the least distance to keep between any two devices' spheres. samples: how many poses a move is
+    looked at between its ends (2 or more; more is finer, fewer is more cautious). lever_m, stray_rad: see the module's
+    text; stated for every device that has spheres.
     -> dict(ok: nothing could meet and everything was checked,
             may_meet: [dict(a, b: (device, step or '(at the start)', 'moving' | 'standing'), gap_m, clearance_m)],
             not_checked: [why a device could not be checked])"""
@@ -57,10 +73,28 @@ def may_meet(steps, reach, start_pose, clearance_m, samples):
     steps = PL.plan(steps)
     before = PL.before(steps)
     not_checked, occ = [], []          # occ: dict(device, step, what, spheres, during {places}, name_for_order, next)
-    for d in sorted(reach):
+    for d in sorted({s['device'] for s in steps} - set(reach)):
+        not_checked.append("device '%s' has steps in the plan and no spheres stated (reach; None says it is not in this space)" % d)
+    grow = {}
+    for d in sorted(d_ for d_, fn in reach.items() if fn is not None):
         if d not in start_pose:
             raise ValueError("may_meet: where device '%s' stands at the start is not stated" % d)
+        if not isinstance(lever_m, dict) or lever_m.get(d) is None or not lever_m[d] > 0:
+            raise ValueError("may_meet: state lever_m for device '%s' (above 0: the most a sphere centre moves per radian of one joint)" % d)
+        if not isinstance(stray_rad, dict) or not isinstance(stray_rad.get(d), dict) or set(stray_rad[d]) != set(start_pose[d]) \
+                or any(v is None or not v >= 0 for v in stray_rad[d].values()):
+            raise ValueError("may_meet: state stray_rad for every joint of device '%s' (0 or more: how far it may be from the plan's line)" % d)
+        grow[d] = lever_m[d] * sum(stray_rad[d].values())
+        fat = lambda spheres, more: [(p, r + more) for p, r in spheres]
         mine = [s for s in steps if s['device'] == d]
+        odd = [s for s in mine if s['kind'] not in MOVES + STANDS]
+        if odd:
+            not_checked.append("device '%s': step '%s' is of kind '%s', which is not known to leave the arm where it stands"
+                               % (d, odd[0]['name'], odd[0]['kind']))
+            continue
+        if not list(reach[d](dict(start_pose[d]))):
+            not_checked.append("device '%s': its reach gives no spheres" % d)
+            continue
         loose = [(a['name'], b['name']) for a, b in zip(mine, mine[1:]) if a['name'] not in before[b['name']]]
         if loose:
             not_checked.append("device '%s': the plan does not put '%s' before '%s', so where each step starts from is not known"
@@ -68,7 +102,7 @@ def may_meet(steps, reach, start_pose, clearance_m, samples):
             continue
         pose, held = dict(start_pose[d]), set()
         first = mine[0]['name'] if mine else None
-        occ.append(dict(device=d, step='(at the start)', what='standing', spheres=list(reach[d](pose)), places=set(), me=None, nxt=first))
+        occ.append(dict(device=d, step='(at the start)', what='standing', spheres=fat(reach[d](pose), grow[d]), places=set(), me=None, nxt=first))
         for i, s in enumerate(mine):
             held |= set(s['takes'])
             nxt = mine[i + 1]['name'] if i + 1 < len(mine) else None
@@ -76,12 +110,13 @@ def may_meet(steps, reach, start_pose, clearance_m, samples):
                 way = [pose] + ([s['goal']['pose']] if s['kind'] == 'move_to' else list(s['goal']['poses']))
                 swept = []
                 for a, b in zip(way, way[1:]):
+                    between = 0.5 * lever_m[d] * sum(abs(b[j] - a[j]) for j in a) / samples     # see the module's text
                     for k in range(samples + 1):
-                        swept += list(reach[d](_lerp(a, b, k / float(samples))))
+                        swept += fat(reach[d](_lerp(a, b, k / float(samples))), grow[d] + between)
                 occ.append(dict(device=d, step=s['name'], what='moving', spheres=swept, places=set(held), me=s['name'], nxt=None))
                 pose = dict(way[-1])
             held -= set(s['frees'])
-            occ.append(dict(device=d, step=s['name'], what='standing', spheres=list(reach[d](pose)), places=set(held), me=s['name'], nxt=nxt))
+            occ.append(dict(device=d, step=s['name'], what='standing', spheres=fat(reach[d](pose), grow[d]), places=set(held), me=s['name'], nxt=nxt))
 
     def apart_in_time(x, y):
         """True when the plan itself says x's and y's occupancies are never at the same time."""

@@ -700,9 +700,10 @@ check('SOMETHING IN THE WAY of this arm that gives (%.0f N a metre, met half way
       'move the drives of joints 1..7 differ from what holds the arm at the pose it passes by at most %s N m; the contact watch '
       'is three times that at each joint and says nothing in an ordinary move. With the guard alone the arm %s: the tool point '
       'presses %.0f N into the thing, %.0f mm deep (stopped: %s). With the contact watch the move is stopped %.3f s after '
-      'touching ("%s"), the most it pressed %.0f N, %.0f mm deep; but the arm then holds where it was last TOLD, which is further in, and a '
-      'second later presses %.0f N. With the guard told what the twin says each joint holds, the halt starts the loops again '
-      'where the arm IS, carrying just that: a second later it presses %.1f N'
+      'touching ("%s"), the most it pressed %.0f N, %.0f mm deep. The halt holds the arm where it IS (where it was last told lies further '
+      'in; holding there pressed 10 N before the halt was changed): a second later it presses %.1f N, with what the loops had '
+      'gathered. With the guard told what the twin says each joint holds, the loops are started again there carrying just '
+      'that: a second later it presses %.1f N'
       % (WALL_K, ' / '.join('%.2f' % kw0.worst[j] for j in JOINTS),
          'arrives' if K2['outcome']['complete'] else 'does not arrive', s2['peak'], s2['deep'] * 1e3,
          '; '.join(K2['outcome']['stopped'].values())[:70] or 'no', (e3[0]['time_s'] - s3['touched']) if e3 and s3['touched'] else float('nan'),
