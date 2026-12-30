@@ -138,6 +138,54 @@ with tempfile.TemporaryDirectory() as tmp:
           and [r['result'] for r in rec] == ['complete', 'complete', 'rounds used up', 'complete'] and not os.path.exists(CK)
           and AT.tally(rec)['steps']['drive screw']['stopped'] == {'not-seated': 3}, (JN['result'], JN['left'], other, JA['result'], [r['result'] for r in rec]))
 
+# ---- two arms, one job, one place only one of them may be in; the orchestrator dies while it is held
+on = lambda dev, steps: [dict(s, device=dev, name='%s: %s' % (dev, s['name']), after=['%s: %s' % (dev, x) for x in s['after']]) for s in steps]
+place = lambda steps: [dict(s, takes=['dock area'] if s['name'].endswith(': to dock') else [],
+                            frees=['dock area'] if s['name'].endswith(': to driver pocket') else []) for s in steps]
+TWO = place(on('left', STEPS[:4])) + place(on('right', STEPS[:4]))
+
+
+def two_stated(a_, b_):
+    st = stated(a_, on_stop='halt_all')
+    st['standing'] = dict(hold_of=hold_of, limit={'left': dict(a=9.0, b=3.0), 'right': dict(a=9.0, b=3.0)})
+    st['watches'] = [AT.ForceWatch(a_, 'left', hold_of, dict(a=0.5, b=0.15), 1.0, 0.2), AT.ForceWatch(b_, 'right', hold_of, dict(a=0.5, b=0.15), 1.0, 0.2)]
+    st['whose'] = lambda e: e['subject'].split(' ')[0]
+    return st
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    CK, RECS = os.path.join(tmp, 'two.checkpoint.json'), os.path.join(tmp, 'two.jsonl')
+    (a_, wa, da), (b_, wb, dbb) = cell(301), cell(302)
+    die_at, in_area = [3.0], []                     # the first orchestrator dies at 3.0 s: one arm is in the dock area, the other waits
+
+    def advance2():
+        a_.step()
+        b_.step()
+        in_area.append((abs(wa.q['a'] - C.POSE['dock']['a']) < 0.3, abs(wb.q['a'] - C.POSE['dock']['a']) < 0.3))
+        if die_at and wa.t >= die_at[0]:
+            die_at.pop()
+            raise Died()
+    try:
+        JB.run_job('two arms, one dock area', TWO, {'left': a_, 'right': b_}, two_stated(a_, b_), advance2, a_.arm.now, CK, RECS)
+        died = False
+    except Died:
+        died = True
+    snap = json.load(open(CK)) if os.path.exists(CK) else {}
+    da.host_dead = dbb.host_dead = True
+    for _ in range(int(round(1.0 / C.DT))):
+        advance2()
+    da.host_dead = dbb.host_dead = False
+    J2 = JB.run_job('two arms, one dock area', TWO, {'left': a_, 'right': b_}, two_stated(a_, b_), advance2, a_.arm.now, CK, RECS)
+    together = sum(1 for x, y in in_area if x and y) * C.DT
+    check('TWO ARMS in one job, and one place (the dock area) only one of them may be in. The orchestrator dies at 3.0 s with %s under '
+          'way and the place held by %s; the file says so. The next orchestrator takes the place as held by the same arm, so the '
+          'other one still waits its turn: over the whole job, the death and the second between included, both arms were near the '
+          'dock at once for %.2f s. The job completes (%d steps were left), both arms stand at their driver pockets, nothing is held'
+          % (snap.get('running'), snap.get('held'), together, len(J2['record']['plan'])),
+          died and len(snap['held']) == 1 and list(snap['held']) == ['dock area'] and together == 0.0 and J2['result'] == 'complete'
+          and J2['recovered']['interrupted'] == snap['running'] and a_.at('rack_d') == '' and b_.at('rack_d') == '' and a_.changer.running is None and b_.changer.running is None
+          and J2['record']['rounds'][-1]['outcome']['held'] == {} and not os.path.exists(CK), (died, snap, together, J2['result'], J2['recovered'], J2['left']))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 if __name__ == '__main__':
     sys.exit(0 if all(ok) else 1)
