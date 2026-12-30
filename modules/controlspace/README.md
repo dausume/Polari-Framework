@@ -109,7 +109,11 @@ under way is ended, and the joint's setpoint is put where the joint is. If its d
 pushing against something, and its loop is started again from rest so the push is taken off; if not, it was only
 lagging and its loop is left as it is (its integral part is what holds the load). Every trip is kept (`trips`).
 Without it a jammed joint is driven at its limit for the rest of the move and the settle time (3.1 s in the
-selftest's case; 0.07 s with the guard). It lives in the host's arm scene for now: on a board it belongs beside the
+selftest's case; 0.07 s with the guard). Known limit, seen on the OpenArm model in MuJoCo (`robot_mounts` `tool_scene_mujoco_selftest`): a guard tight enough to
+be useful trips BEFORE the drive reaches its limit, so the loop is left as it is and what its integral part gathered
+while the joint fell behind stays on the jam (7 % of the joint's effort on average there, where no guard leaves 100 %).
+Telling the load's share of the integral from the jam's needs the twin's holding torque; not built.
+It lives in the host's arm scene for now: on a board it belongs beside the
 loop, like the host-silence stop below, and is not in the firmware yet.
 
 ### The host goes silent (cs-19)

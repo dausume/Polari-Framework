@@ -419,6 +419,128 @@ check('STANDING after each step, on paper against the run: the paper works out w
       len(MEAS) == 7 and max(DIFF[n] for n in rest) < 0.25 and len(swap) == 3 and all(1.0 < DIFF[n] < 2.5 for n in swap) and len([x for x in STOOD['not_stated'] if 'at rest' in x]) == 7 and STOOD['ok'],
       (DIFF, STOOD['not_stated']))
 
+
+# ---- the FOLLOWING-ERROR GUARD on this arm (ArmScene.guard): the ordinary lag measured, a guard stated from it, a jam
+def prepared(seed):
+    """A fresh scene made ready as the plan check above made its own: at rest at the dock's pose, the 1 kg part held."""
+    ts_, sim_ = scene(seed, None)
+    for j_ in JOINTS:
+        sim_.d.qpos[sim_.qadr[j_]] = POSE['dock'][j_]
+    mujoco.mj_forward(sim_.m, sim_.d)
+    ts_.arm.command(POSE['dock'])
+    sim_.payload_kg = 1.0
+    ts_.run(1.0)
+    sim_.screw = True
+    return ts_, sim_
+
+
+def plan_run(ts_, sim_, plan=PLAN, each=None):
+    t0 = sim_.now()
+
+    def adv():
+        if each:
+            each(sim_.now() - t0)
+        ts_.step()
+    R = AT.run_plan(PL.Orchestrator(plan, 'halt_all'), {'arm': AT.ToolStepper(ts_, **ARGS)}, adv, ts_.arm.now, 120.0)
+    return R, t0
+
+
+def lag_of(ts_, sim_):
+    peak = dict.fromkeys(JOINTS, 0.0)
+
+    def each(_t):
+        for j in JOINTS:
+            peak[j] = max(peak[j], abs(ts_.arm.loops[j].setpoint - sim_.read(j)))
+    return plan_run(ts_, sim_, each=each)[0], peak
+
+
+LR, LAG = lag_of(*prepared(5))
+GUARD_X, GUARD_S = 3.0, 0.05            # selftest choices: 3 times the worst ordinary lag of any joint, for 50 ms
+LIM = GUARD_X * max(LAG.values())
+tsg, simg = prepared(6)
+tsg.arm.guard(dict.fromkeys(JOINTS, LIM), GUARD_S)
+GR, LAG_G = lag_of(tsg, simg)
+JK = max(range(len(JOINTS)), key=lambda k: abs(POSE['rack'][JOINTS[k]] - POSE['dock'][JOINTS[k]]))
+JJ, JAM_AT, JAM_X = JOINTS[JK], 1.0, 1e6    # the joint that turns most in the first move; jammed 1.0 s into it
+
+
+def jam_trial(guarded):
+    ts_, sim_ = prepared(7)
+    if guarded:
+        ts_.arm.guard(dict.fromkeys(JOINTS, LIM), GUARD_S)
+    dof, a = sim_.arm.dadr[JK], sim_.act[JJ]
+    pushed = [0]
+
+    def each(t):
+        if t >= JAM_AT and sim_.m.dof_damping[dof] < JAM_X * sim_.damping[JJ] * 0.5:
+            sim_.m.dof_damping[dof] = JAM_X * sim_.damping[JJ]
+        pushed[0] += abs(sim_.d.ctrl[a]) >= EFFORT[JK] * (1 - 1e-9)
+    R, t0 = plan_run(ts_, sim_, each=each)
+    row_ = [r for r in R['steps'] if r['result'] == 'stopped'][-1]         # the stop that ended the plan (after any retry)
+    q0, moved, after, held = {j: sim_.read(j) for j in JOINTS}, [0.0], [0], []
+
+    def watch(_s):
+        moved[0] = max(moved[0], max(abs(sim_.read(j) - q0[j]) for j in JOINTS))
+        after[0] += abs(sim_.d.ctrl[a]) >= EFFORT[JK] * (1 - 1e-9)
+        held.append(abs(sim_.d.ctrl[a]) / EFFORT[JK])
+    ts_.run(sim_.now() + 1.0, watch)
+    dt = sim_.m.opt.timestep
+    return dict(R=R, kind=row_['why'].split(':', 1)[0], why=row_['why'], at_s=row_['start_s'] + row_['seconds'] - t0, pushed_s=pushed[0] * dt,
+                after_s=after[0] * dt, moved=moved[0], held=float(np.mean(held)), trips=list(ts_.arm.trips), step=row_['step'],
+                tries=R['tries'][row_['step']])
+
+
+JG, JU = jam_trial(True), jam_trial(False)
+check('THE FOLLOWING-ERROR GUARD on this arm. Over the 7-step plan, the largest distance of each joint 1..7 from its setpoint '
+      'at any moment is %s rad (the ordinary lag). The guard is this selftest\'s choice from that figure: every joint may stand '
+      '%g times the worst of them, %.4f rad, from its setpoint for %g s. The same task with the guard on (another timing draw) '
+      'completes with %d trips, its largest lag %.4f rad. The selftest\'s stand-in for a JAM (not a model of one): %s\'s damping '
+      'in the model raised %.0e times, %g s into the first move, where that joint turns most (it can then turn at most %.1e rad/s '
+      'at its effort). With the guard the plan stops as a %s %.2f s into the plan, at "%s", the joint\'s drive at its limit '
+      'for %.2f s (%s, so its loop is %s); in the second after the trip the joints move %.4f rad at most and the jammed joint\'s '
+      'drive averages %.0f %% of its effort, at its limit for %.3f s. With no guard it stops as %s %.2f s into the plan, '
+      'at "%s" tried %d times, the drive at its limit for %.2f s and in the second after for %.2f s (%.0f %% on average)'
+      % (' / '.join('%.4f' % LAG[j] for j in JOINTS), GUARD_X, LIM, GUARD_S, len(tsg.arm.trips), max(LAG_G.values()), JJ[-6:], JAM_X, JAM_AT,
+         EFFORT[JK] / (JAM_X * probe.damping[JJ]), JG['kind'], JG['at_s'], JG['step'], JG['pushed_s'],
+         'tripped before it reached its limit' if not JG['trips'][0]['pushing'] else 'at its limit',
+         'left as it was, its integral part still pushing' if not JG['trips'][0]['pushing'] else 'started from rest', JG['moved'], JG['held'] * 100,
+         JG['after_s'], JU['kind'], JU['at_s'], JU['step'], JU['tries'], JU['pushed_s'], JU['after_s'], JU['held'] * 100),
+      LR['outcome']['complete'] and GR['outcome']['complete'] and not tsg.arm.trips and JG['kind'] == 'fault' and JJ in JG['why']
+      and len(JG['trips']) == 1 and JG['trips'][0]['joint'] == JJ and JG['at_s'] < JU['at_s']
+      and JG['pushed_s'] < JU['pushed_s'] and JG['after_s'] < JU['after_s'] and JU['kind'] == 'not-settled' and not JU['trips'],
+      (LAG, LAG_G, tsg.arm.trips, JG, JU))
+
+# ---- the plan SEEN THROUGH on this arm (ao_tools.supervise): the screw is not there at first and is put in later
+SEAT_S = next(r['seconds'] for r in RUN['steps'] if r['step'] == 'drive the screw')     # the ordinary seating, measured above
+QUICK_S = round(2 * SEAT_S, 1)                                                          # a selftest choice: twice that
+QPLAN = [dict(s_, goal=dict(s_['goal'], until=dict(seated_within_s=QUICK_S))) if s_['kind'] == 'work' else s_ for s_ in PLAN]
+POLICY = dict(refused='give_up', fault='give_up', event='give_up', timeout='give_up', **{'not-seated': 'resume', 'not-settled': 'resume'})
+tsv, simv = prepared(8)
+simv.screw, put_in, _stop = False, [None], tsv.stop
+
+
+def stop_v():                           # the spindle stopped after the try that did not seat: somebody puts a new screw in
+    if not simv.screw:
+        simv.screw, simv.sa, put_in[0] = True, 0.0, simv.now()
+    return _stop()
+
+
+tsv.stop = stop_v
+tv0 = simv.now()
+V = AT.supervise(QPLAN, 'halt_all', {'arm': tsv}, ARGS, tsv.step, tsv.arm.now, 120.0, POLICY, 3, {'arm': (3.0, 'smooth')})
+kinds = [r.get('stop_kinds') for r in V['rounds']]
+check('the plan SEEN THROUGH on this arm: the same 7 steps with no screw at the dock at first; the screw must seat within %.1f s '
+      '(this selftest\'s choice: twice the %.2f s the work step took above). The policy: not-seated and not-settled are made safe '
+      'and resumed, every other kind of stop gives up; at most 3 rounds. Round 1 stops %s; it is made safe by %s; a new screw '
+      'is put in %.2f s into the plan, when the spindle is stopped after that try; round %d runs the %d steps left and completes in %.2f s in all, the arm '
+      'empty and the driver in the rack'
+      % (QUICK_S, SEAT_S, ', '.join(kinds[0] or ['-']), ', '.join(V['rounds'][0].get('safe', {}).get('arm', []) or ['nothing']),
+         (put_in[0] or tv0) - tv0, len(V['rounds']), len(V['rounds'][-1]['steps']), V['time_s']),
+      QUICK_S < 5.0 and put_in[0] is not None and V['result'] == 'complete' and len(V['rounds']) == 2 and kinds[0] == ['not-seated']
+      and V['rounds'][0]['safe']['arm'] == ["safe: finish at 'dock'"] and V['rounds'][1]['run']['outcome']['complete']
+      and tsv.changer.on_arm is None and tsv.changer.seated['rack'] == 'driver' and tsv.changer.running is None,
+      (V['result'], kinds, [r.get('safe') for r in V['rounds']]))
+
 # ---- on request: the task at several move times, as figures for the physics side (TOOL_TASK_REPORT=1; not a check)
 if os.environ.get('TOOL_TASK_REPORT'):
     def tcp_length(a, b, n=200):
