@@ -166,5 +166,7 @@ compatible with as many different assembly and/or sub-assembly processes as poss
 - `mech-arm-suite-match`: builds against process steps, keyed by `RoutingOperation` name. The joint figures of a step per arm
   come from the movement side; a step without them is an open question, never a pass. Choosing the arm is the orchestrator's.
 
-A maker's model file gives one torque limit and does not say whether it can be held; it is taken as held, the high side.
+A maker's model file gives one torque limit and does not say whether it can be held; it is taken as held, the high side. So the
+maker's own stated payload stands beside it and **the smaller of the two counts** (`load_to_count_on_kg`); a step is passed for
+such an arm only with a `load_kg` its maker states it carries.
 Placeholder limits (1000 N m, 10 N m on every joint) are not taken: those arms have no load figure.

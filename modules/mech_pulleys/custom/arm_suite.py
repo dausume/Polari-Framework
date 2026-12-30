@@ -122,13 +122,20 @@ def arm_suite(manager=None, builds='', least_margin='', sampling='', **_):
         if why:
             return dict(ok=False, refusal=why)
         masses = [d.get('mass_kg') for d in D.values()]
+        said = A._j(b.get('stated_json') or '{}')
+        both = [(x, n) for x, n in ((h.get('load_everywhere_kg'), 'worked out from joint torques'),
+                                    (said.get('payload_kg'), 'stated by the maker')) if x is not None]
+        use = min(both) if both else (None, 'neither worked out nor stated')
+        if h.get('holds_itself_everywhere') is False:
+            use = (None, 'it does not hold itself everywhere')
         out.append(dict(build=b['name'], ok=True, arm=b['arm_ref'], purpose=b.get('purpose'), drives=b.get('drives_kind'),
                         joints=len(A._j(arm['joints_json'])), driven=len(D), fixed=sorted(fixed),
                         link_mass_kg=sum(l.get('mass_kg') or 0.0 for l in A._j(arm['links_json'])),
                         drives_mass_kg=None if not masses or any(x is None for x in masses) else sum(
                             float(x) * (d.get('units') or 1) for x, d in zip(masses, D.values())),
-                        drives_riding_kg=riding, open=openness(b), **h))
-    return dict(ok=True, least_margin=m, builds=out, fully_open=[b['build'] for b in out if b.get('ok') and b['open']['fully_open']],
+                        drives_riding_kg=riding, open=openness(b), load_to_count_on_kg=use[0], load_from=use[1], stated=said, **h))
+    return dict(ok=True, least_margin=m, builds=out, load_basis='load_to_count_on_kg is the smaller of the worked-out load and the '
+                'maker\'s stated one', fully_open=[b['build'] for b in out if b.get('ok') and b['open']['fully_open']],
                 basis='STATICS: weight against each joint\'s hold torque over the margin, at every sampled pose; the reach is a '
                       'bound: how far the tool point gets from the first joint at those poses',
                 not_modelled=['collisions with itself, its base or the work', 'the direction the tool must point in',
@@ -137,7 +144,8 @@ def arm_suite(manager=None, builds='', least_margin='', sampling='', **_):
 
 
 def arm_suite_match(manager=None, steps='', builds='', operations='', least_margin='', **_):
-    """analysis mech-arm-suite-match. steps: {build: [{step: RoutingOperation name, seconds, joints}]}"""
+    """analysis mech-arm-suite-match. steps: {build: [{step: RoutingOperation name, seconds, load_kg, joints}]}. A build
+    whose joint torques are a maker's file limits is only passed for a load its maker states it carries"""
     try:
         G = A._j(steps) if isinstance(steps, str) else steps
         O = A._j(operations) if operations and str(operations).strip().startswith('[') else [
@@ -176,6 +184,15 @@ def arm_suite_match(manager=None, steps='', builds='', operations='', least_marg
             unknown = [j for j, r in res.items() if r['status'] in ('not-stated', 'not-driven')]
             fails = {j: r.get('why') or r['status'] for j, r in res.items() if r['status'] in (
                 'cannot-hold', 'cannot-move', 'too-slow')}
+            said = A._j(B[b].get('stated_json') or '{}').get('payload_kg')
+            load = given[op].get('load_kg')
+            if load is not None and said is not None and float(load) > said:
+                fails['load'] = '%.3g kg asked, its maker states %.3g kg' % (float(load), said)
+            elif B[b].get('drives_kind') == 'as-published' and (load is None or said is None):
+                unknown.append('load')
+                res['load'] = dict(why='the joint torques are file limits, not known to be holdable; %s' % (
+                    'the step names no load_kg to set against the maker\'s payload' if load is None else
+                    'its maker states no payload'))
             pairs.append(dict(build=b, operation=op, can=False if fails else None if unknown or not res else True,
                               least_seconds=s.get('least_seconds'), seconds=s.get('seconds'), why='; '.join(
                                   '%s: %s' % x for x in fails.items()) or ('; '.join('%s: %s' % (

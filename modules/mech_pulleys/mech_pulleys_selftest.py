@@ -630,6 +630,16 @@ check('steps against builds: a turn of a rigid joint is not for that build but i
       _mo['op-turn'] == dict(can=['arm-openarm-b7-dock'], cannot=['arm-openarm-b-dock'], unknown=[], is_a_routing_operation=None)
       and _mo['op-seat']['can'] == ['arm-openarm-b-dock'] and _mo['op-seat']['unknown'] == ['arm-openarm-b7-dock']
       and _mo['op-heavy']['cannot'] == ['arm-openarm-b-dock'] and _ma['open_question'] == ['op-unasked', 'op-heavy'], _ma)
+_pq = {'shoulder_joint': dict(end_hold_torque_nm=2.0)}
+_mp = SU.arm_suite_match(None, builds='arm-parol6-published', steps=json.dumps({'arm-parol6-published': [
+    dict(step='light', seconds=2.0, load_kg=0.4, joints=_pq), dict(step='heavy', seconds=2.0, load_kg=2.0, joints=_pq),
+    dict(step='unsaid', seconds=2.0, joints=_pq)]}))
+_mw = {p_['operation']: p_ for p_ in _mp['pairs']}
+check('a maker\'s stated payload decides over torques read from its model file: PAROL6 works out at 2.5 kg but counts for '
+      '0.5; a 2 kg step is refused though every joint holds it, and with no load named it is open, not passed',
+      _sb['arm-parol6-published']['load_everywhere_kg'] > 2 and _sb['arm-parol6-published']['load_to_count_on_kg'] == 0.5
+      and _sb['arm-parol6-published']['load_from'] == 'stated by the maker' and _mw['light']['can'] is True
+      and _mw['heavy']['can'] is False and 'maker states 0.5' in _mw['heavy']['why'] and _mw['unsaid']['can'] is None, _mp)
 check('the suite refuses an unknown build and steps that are not stated', not SU.arm_suite(None, builds='nope')['ok']
       and not SU.arm_suite_match(None)['ok'] and not SU.arm_suite_match(None, steps='{"nope": []}')['ok'])
 check('every arm build names an arm, drives that exist for its own joints (or none), and only joints of that arm as rigid', all(

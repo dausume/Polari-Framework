@@ -17,7 +17,7 @@ class MechArmBuild(treeObject):
 
     @treeObjectInit
     def __init__(self, name='', display_name='', purpose='', arm_ref='', drives_ref='', drives_kind='', fixed_joints_json='{}',
-                 open_parts_json='[]',
+                 stated_json='{}', open_parts_json='[]',
                  basis='', is_prior=True, provenance_id='', notes='', manager=None):
         self.name = name
         self.display_name = display_name
@@ -31,6 +31,9 @@ class MechArmBuild(treeObject):
         self.drives_kind = drives_kind
         #: {joint: angle, rad}: joints this build holds rigid with a plain part in place of a drive
         self.fixed_joints_json = fixed_joints_json
+        #: what the maker states of the whole arm: {payload_kg (the lower figure of a range), payload_for_s (empty = no time
+        #: named), reach_m, basis}; the smaller of this and the worked-out load counts
+        self.stated_json = stated_json
         #: [{part, what, open: yes | no | unknown, licence, basis}]
         self.open_parts_json = open_parts_json
         self.basis = basis

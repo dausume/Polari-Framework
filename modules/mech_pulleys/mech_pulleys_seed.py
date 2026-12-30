@@ -130,9 +130,10 @@ _INSIDE = 'a bought servo: its inside is not published'
 _SURVEY = 'suite plan ROBOT_ARM_STANDARDS (2026-12-12)'
 
 
-def _arm_build(name, display, purpose, arm_ref, drives_ref, kind, parts, basis, notes='', fixed=()):
+def _arm_build(name, display, purpose, arm_ref, drives_ref, kind, parts, basis, notes='', fixed=(), stated=None):
     return dict(name=name, display_name=display, purpose=purpose, arm_ref=arm_ref, drives_ref=drives_ref, drives_kind=kind,
-                fixed_joints_json=json.dumps({j: 0.0 for j in fixed}), open_parts_json=json.dumps(parts), basis=basis,
+                fixed_joints_json=json.dumps({j: 0.0 for j in fixed}), stated_json=json.dumps(stated or {}),
+                open_parts_json=json.dumps(parts), basis=basis,
                 is_prior=True, provenance_id='mpl-11', notes=notes)
 
 
@@ -150,22 +151,28 @@ SEED_ARM_BUILDS = [
                'task mat-openarm-driver-dock-1p5s-smooth'),
     _arm_build('arm-openarm-published', 'OpenArm 2.0 as its maker builds it', 'general two-handed work', _OA,
                'openarm-published', 'as-published', _maker_parts('OpenArm 2.0', 'Apache-2.0 / CERN-OHL-S-2.0', 'Damiao geared '
-               'motors', 'no', _SURVEY + ': bought actuators', 'inside the actuators', 'no', _INSIDE), 'the maker\'s model files'),
+               'motors', 'no', _SURVEY + ': bought actuators', 'inside the actuators', 'no', _INSIDE), 'the maker\'s model files',
+               stated=dict(payload_kg=4.1, payload_for_s=60, basis='docs.openarm.dev v2.0: nominal payload 4.1 kg, held for 1 '
+                           'minute in the worst posture: not a continuous figure')),
     _arm_build('arm-parol6-published', 'PAROL6 as its maker builds it', 'desktop pick, place and light machine tending',
                'mecharm-parol6', 'parol6-published', 'as-published', _maker_parts('PAROL6', 'CERN-OHL-S-2.0', 'NEMA stepper '
                'motors with printed and bought reducers', 'no', _SURVEY + ': bought stepper motors', 'PAROL6 control board',
-               'yes', 'firmware GPL-3.0, board under the hardware licence (repository README)'), 'the maker\'s model file'),
+               'yes', 'firmware GPL-3.0, board under the hardware licence (repository README)'), 'the maker\'s model file',
+               stated=dict(payload_kg=0.5, reach_m=0.408, basis='PAROL6-Desktop-robot-arm README: 0.5 to 1 kg, reach 408 mm; '
+                           'the lower payload taken')),
     _arm_build('arm-so-arm-102-published', 'SO-ARM-102 as its maker builds it', 'light table-top handling, 300 g rated by its '
                'maker', 'mecharm-so-arm-102', 'so-arm-102-published', 'as-published', _maker_parts('SO-ARM-102',
                'CERN-OHL-P-2.0', 'Feetech STS servos', 'no', _INSIDE, 'inside the servos', 'no', _INSIDE), 'the maker\'s model '
-               'file; rated payload from its README'),
+               'file; rated payload from its README', stated=dict(payload_kg=0.3, reach_m=0.483, basis='README: rated payload 300 g, '
+               'horizontal reach 483 mm')),
     _arm_build('arm-so-101-published', 'SO-101 as its maker builds it', 'light table-top handling and teaching',
                'mecharm-so-101', '', 'as-published', _maker_parts('SO-101', 'Apache-2.0', 'Feetech STS servos', 'no', _INSIDE,
                'inside the servos', 'no', _INSIDE), 'the maker\'s model file, which states no joint torque'),
     _arm_build('arm-openmanipulator-x-published', 'OpenMANIPULATOR-X as its maker builds it', 'light table-top handling, planar '
                'reach', 'mecharm-openmanipulator-x', '', 'as-published', _maker_parts('OpenMANIPULATOR-X (simulation meshes)',
                'Apache-2.0', 'Dynamixel XM430 servos', 'no', _INSIDE, 'inside the servos', 'no', _INSIDE), 'the maker\'s model '
-               'file, which states no joint torque')]
+               'file, which states no joint torque', stated=dict(payload_kg=0.5, reach_m=0.380, basis='ROBOTIS e-manual: payload '
+               '500 g, reach 380 mm'))]
 
 
 def _knob(default, meaning, basis):
@@ -892,8 +899,8 @@ _A = [
      'point gets, the drives it carries, and which of its parts are not open. STATICS; a build whose source states no joint '
      'torque has no load figure.'),
     ('mech-arm-suite-match', 'mech_pulleys.custom.arm_suite:arm_suite_match',
-     {'steps': 'JSON {build: [{step: RoutingOperation name, seconds, joints: as mech-arm-plan-step-check}]}: the figures of each '
-               'arm doing each step, from the movement side',
+     {'steps': 'JSON {build: [{step: RoutingOperation name, seconds, load_kg, joints: as mech-arm-plan-step-check}]}: the '
+               'figures of each arm doing each step, from the movement side',
       'builds': 'MechArmBuild names (blank = all)', 'operations': 'RoutingOperation names wanted (blank = those in steps)',
       'least_margin': 'margin on every torque (default the plan rule\'s)'},
      'Arms against process steps: which build can do which step, why another cannot, which steps nobody can do and which are '
