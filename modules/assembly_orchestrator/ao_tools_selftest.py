@@ -356,5 +356,28 @@ check('a plan SEEN THROUGH under a stated policy (a stop that is not-seated or n
       and 'every kind of stop' in bad(lambda: seen_through(55, QUICK, policy={'refused': 'give_up'}))
       and 'max_rounds' in bad(lambda: seen_through(56, QUICK, rounds=0)), (V1['result'], k(V1), V2['result'], k(V2), V3['result'], k(V3), V3['rounds'][0].get('safe'), V4['result']))
 
+# ---- standing still under load: each step's end pose against what a drive holds AT REST
+def hold_of(device, pose, kg):
+    """The made-up cell's own rule: a joint holds minus its load, the carried mass at its lever."""
+    return {j: -(p['load'] - kg * C.G * p['lever']) for j, p in C.PHYS.items()}
+
+
+ts9, _w9, _d9 = C.cell(61)
+ts9.run(0.5)
+st = lambda limit: AT.screen(lambda: PL.Orchestrator(STEPS, 'continue_independent'), {'arm': TS.paper(ts9)}, ARGS,
+                             standing=dict(hold_of=hold_of, limit={'arm': limit}))
+H_drv, H_nut = hold_of('arm', None, 0.35)['a'], hold_of('arm', None, 0.40)['a']
+S_ok, S_low, S_none = st(dict(a=9.0, b=3.0)), st(dict(a=(H_drv + H_nut) / 2, b=3.0)), st(dict(a=9.0))
+check('STANDING STILL is its own check on paper (the physics side: a drive holds about half at rest of what it holds turning, and '
+      'every step ends with the arm standing for a time that is not stated). Each step\'s end pose and carried mass give what each '
+      'joint must hold; that is held to what its drive holds AT REST. With 9 N m at joint a the plan passes. With %.2f N m it '
+      'passes while the driver is carried (%.2f N m) and is refused from the step that takes the heavier nut runner on: "%s" (not during the work itself, while the dock carries the '
+      'head). A '
+      'joint whose at-rest figure is not stated is named, not passed (%s)'
+      % ((H_drv + H_nut) / 2, H_drv, S_low['stands_over'].get('take nut runner', [''])[0], [x for x in S_none['not_stated'] if 'at rest' in x][0]),
+      S_ok['ok'] and S_ok['stands_over'] == {} and not S_low['ok'] and sorted(S_low['stands_over']) == ['release again', 'take nut runner', 'to dock again']
+      and "joint 'a'" in S_low['stands_over']['take nut runner'][0] and not S_low['refused']
+      and S_none['ok'] and any("joint 'b'" in x and 'at rest' in x for x in S_none['not_stated']), (H_drv, H_nut, S_low['stands_over'], S_none['not_stated']))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

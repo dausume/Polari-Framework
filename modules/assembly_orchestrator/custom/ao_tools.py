@@ -247,15 +247,21 @@ def run_plan(orch, steppers, advance, now, max_s, on_done=None):
                 not_stated=sorted({x for st in steppers.values() for x in st.not_stated}))
 
 
-def screen(make_orch, scenes, stepper_args):
+def screen(make_orch, scenes, stepper_args, standing=None):
     """The plan on paper. make_orch(): a fresh ao_plan.Orchestrator of the plan; scenes: {device: (paper tool scene,
     [what paper() could not read])}; stepper_args: ToolStepper's stated numbers (dwell, settle_s, settled_rad,
     stalled_rad_s).
+    standing: None, or dict(hold_of=fn(device, pose, carried_kg) -> {joint: N m to hold there}, limit={device: {joint:
+    N m its drive holds AT REST with no time limit}}): the standstill check. A drive holds less standing still than
+    turning (the physics side: about half, for its reluctance motors), and every step ends with the arm standing for
+    a time that is not stated, so each step's end pose is held to the at-rest figure; a joint whose figure is not
+    stated is named, not passed.
     -> dict(ok: every step would be started and none refused; refused {step: why}; blocked {step: why};
             stuck {step: the shared place it waits for and can never get};
             time_s: the plan's time from its STATED times (moves, dwells, timed work), lower_bound: True when
             something that takes time is not stated; not_stated [..]; end {device: dict(on_arm, seated, mated,
             running)}: where everything is when the plan is over;
+            stands_over {step: [joints that would stand above what their drive holds at rest]} (any makes ok False);
             falls {step: [what is held by nothing if POWER IS LOST once that step is done]} (the changer's own
             power_lost(); empty = nothing falls at any step's end), falls_at_start the same before the first step)"""
     orch = make_orch()
@@ -263,19 +269,41 @@ def screen(make_orch, scenes, stepper_args):
     clock = lambda: max(ts.arm.now() for ts, _u in scenes.values())
     falls = {}
 
+    over, no_limit = {}, set()
+
+    def stands(name, d):
+        """Where device d's arm stands now, with what it carries: each joint's holding torque against what its drive
+        holds AT REST with no time limit (a dwell not stated is a stand of unknown length)."""
+        if standing is None:
+            return
+        ts = scenes[d][0]
+        h = standing['hold_of'](d, ts.arm.pose(), ts.carried_kg())
+        for j in ts.arm.joints:
+            lim = (standing['limit'].get(d) or {}).get(j)
+            if h is None or h.get(j) is None:
+                no_limit.add("what joint '%s' of '%s' must hold where it stands" % (j, d))
+            elif lim is None:
+                no_limit.add("what the drive of joint '%s' of '%s' holds at rest" % (j, d))
+            elif abs(h[j]) > lim * (1 + 1e-9):
+                over.setdefault(name, []).append("joint '%s' of '%s' stands at %.4g N m carrying %.3g kg; its drive holds %.4g at rest"
+                                                 % (j, d, abs(h[j]), ts.carried_kg(), lim))
+
     def held(step):
         lost = scenes[step['device']][0].changer.power_lost()
         if lost:
             falls[step['name']] = lost
+        stands(step['name'], step['device'])
+    for d in scenes:
+        stands('(at the start)', d)
     start = {d: ts.changer.power_lost() for d, (ts, _u) in scenes.items()}
     r = run_plan(orch, steppers, None, clock, 1e12, on_done=held)
     o = r['outcome']
     slow = {j for row in r['steps'] for j in ()}
     for st in steppers.values():
         slow |= set(getattr(st, 'no_speed_limit', ()))
-    unknown = sorted(set(r['not_stated']) | {u for _ts, us in scenes.values() for u in us}
+    unknown = sorted(set(r['not_stated']) | no_limit | {u for _ts, us in scenes.values() for u in us}
                      | {"whether joint '%s' may turn as fast as the plan asks (it states no speed limit)" % j for j in slow})
-    return dict(ok=o['complete'], refused=o['stopped'], blocked=o['blocked'], stuck=o['stuck'], time_s=r['time_s'], lower_bound=bool(r['not_stated']),
+    return dict(ok=o['complete'] and not over, stands_over=over, refused=o['stopped'], blocked=o['blocked'], stuck=o['stuck'], time_s=r['time_s'], lower_bound=bool(r['not_stated']),
                 not_stated=unknown, steps=r['steps'], falls=falls, falls_at_start={d: v for d, v in start.items() if v},
                 end={d: dict(on_arm=ts.changer.on_arm, seated=dict(ts.changer.seated), mated=ts.changer.mated, running=ts.changer.running)
                      for d, (ts, _u) in scenes.items()})

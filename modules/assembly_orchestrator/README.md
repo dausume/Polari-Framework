@@ -89,6 +89,10 @@ A step states its whole goal; nothing has a default. `ao_tools` carries such a p
   (`continue_independent`). In the selftest each arm has its own scene; on the OpenArm MuJoCo scene the driver task
   runs as a plan (`robot_mounts` `tool_scene_mujoco_selftest`).
 
+- **Standing still**: given what each joint must hold at a pose and what its drive holds AT REST, `screen` holds
+  every step's end pose to the at-rest figure (a drive holds less standing than turning, and a step ends with the
+  arm standing for a time that is not stated). A step that would leave a joint above it is listed (`stands_over`)
+  and the plan does not pass; a joint whose figure is not stated is named.
 - **Shared places** (`ao_plan`): a step may state `takes` and `frees`, lists of names (a dock two arms use, a stretch
   of the cell only one may be in). A device holds a name from the start of the step that takes it to the end of the
   step that frees it, and a step that takes a held name waits. Two devices that each hold what the other needs are
