@@ -20,7 +20,7 @@ VERSION = 'jgn-nut-1'
 LOADER = dict(nut_mm=10.0, nut_high_mm=7.5, slot_mm=[10.3, 7.8], print_error_mm=0.1, rib_proud_mm=0.6, rib_wide_mm=0.6, rib_long_mm=2.0, friction=0.3, relaxes_to=0.5, chute_play_mm=0.25, straight_mm=11.0, mouth_deep_mm=6.0, catch_mm=3.0, step_mm=0.6,
               # isle's MuJoCo runs, 11 straight, 3 x 3 mouth, friction 0.3: lowered by the tips until 4.5 mm in, never dropped
               seen=dict(off_mm=2.0, and_lean_or_turn_deg=5.0, off_alone_mm=2.8),
-              plate_mm=4.0, fence_mm=5.0, fence_down_mm=8.0, fence_play_mm=0.2, stick_play_mm=0.4, stick_head_mm=[24.0, 14.0, 22.0], pocket_play_mm=0.6, pocket_deep_mm=4.5, finger_mm=6.0, finger_air_mm=4.0, finger_wide_mm=14.0, floor_mm=3.0)
+              plate_mm=4.0, fence_mm=5.0, fence_down_mm=8.0, fence_play_mm=0.2, stick_play_mm=0.4, stick_head_mm=[24.0, 14.0, 22.0], pocket_play_mm=0.6, pocket_deep_mm=4.5, finger_mm=6.0, finger_air_mm=2.0, finger_wide_mm=14.0, floor_mm=3.0)
 
 
 def _num(x):
@@ -129,13 +129,13 @@ def nut_loader(manager=None, places='', long_mm='', wide_mm='', count='', nut_g=
     deep = t + (s - k['nut_mm']) / 2.0                                  # the nut ends as far inside the face as its slot is wider than it
     stick = _fuse([_mid(0, 0, s - k['stick_play_mm'], h - k['stick_play_mm'], -deep, 0.01), _mid(0, 0, A, B, 0.0, H)])
     n = int(_num(count) or len(P))
-    px, py = k['nut_mm'] + 2 * (k['finger_mm'] + k['finger_air_mm']), k['finger_wide_mm'] + 4.0
+    px, py = k['finger_wide_mm'] + 4.0, k['nut_mm'] + k['finger_mm'] + 2 * k['finger_air_mm']        # the fingers close along y: one finger and its air between two nuts
     cols = max(1, min(n, int(math.ceil(math.sqrt(n * py / px)))))
     rows = int(math.ceil(n / cols))
     q = k['nut_mm'] + k['pocket_play_mm']
     spots = [((i % cols + 0.5) * px, (i // cols + 0.5) * py) for i in range(n)]
     v = k['nut_high_mm'] + k['pocket_play_mm']
-    tray = _cut(_box(0, cols * px, 0, rows * py, 0, k['floor_mm'] + k['pocket_deep_mm']), *[_mid(a, b, q, v, k['floor_mm'], k['floor_mm'] + k['pocket_deep_mm'] + 1) for a, b in spots])
+    tray = _cut(_box(0.2, cols * px - 0.2, 0.2, rows * py - 0.2, 0, k['floor_mm'] + k['pocket_deep_mm']), *[_mid(a, b, v, q, k['floor_mm'], k['floor_mm'] + k['pocket_deep_mm'] + 1) for a, b in spots])
     G, F = _num(nut_g) or 0.9, _num(push_n) or 20.0
     checks = dict(push=dict(verdict='passes' if rb[-1]['push_n'] <= F else 'fails', most_n=rb[-1]['push_n'], given_n=F), stays=dict(verdict='passes' if rb[0]['holds_n'] >= 20 * G * 9.81e-3 else 'fails', least_n=rb[0]['holds_n'], nut_weighs_n=G * 9.81e-3,
                                                                                                                                              why='twenty times its weight, for jerks and knocks'),
@@ -144,6 +144,6 @@ def nut_loader(manager=None, places='', long_mm='', wide_mm='', count='', nut_g=
         proud=k['rib_proud_mm'], wide=k['rib_wide_mm'], long=k['rib_long_mm']), where='on the wall away from the screw\'s head, in the middle of its width, 2.5 behind the face, running along the push', over_the_printing_error=rb), checks=checks,
                 verdict='passes' if all(x['verdict'] == 'passes' for x in checks.values()) else 'fails', parts=dict(sample=dict(spec=sample(k), quantity=1), guide=dict(spec=guide, quantity=1), stick=dict(spec=stick, quantity=1), tray=dict(spec=tray, quantity=1)),
                 guide=dict(high_mm=t, chutes=len(P), mirrored=sg < 0, locates=['two edges of the part, by fences %.3g deep' % k['fence_down_mm']]), stick=dict(foot_mm=deep, head_mm=[A, B, H], nut_ends_inside_mm=(s - k['nut_mm']) / 2.0),
-                tray=dict(mm=[cols * px, rows * py, k['floor_mm'] + k['pocket_deep_mm']], nuts_at_mm=[[round(a, 2), round(b, 2)] for a, b in spots], nut_top_mm=k['floor_mm'] + k['nut_mm'], proud_mm=k['nut_mm'] - k['pocket_deep_mm'], fingers_close_along='x'),
+                tray=dict(mm=[cols * px, rows * py, k['floor_mm'] + k['pocket_deep_mm']], nuts_at_mm=[[round(a, 2), round(b, 2)] for a, b in spots], nut_top_mm=k['floor_mm'] + k['nut_mm'], proud_mm=k['nut_mm'] - k['pocket_deep_mm'], fingers_close_along='y'),
                 routes=dict(hand='guide on, a nut in every chute, push each home with the stick, guide off', machine='tips pinch a nut in the tray by its two sides and lower it until 4.5 mm of it are in the straight chute, only then let go; then take the stick by its head and push each home'),
                 not_modelled=['how a rib that has been squeezed once holds a second nut', 'nuts standing askew in the mouth'])

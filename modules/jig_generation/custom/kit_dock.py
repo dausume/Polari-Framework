@@ -5,8 +5,8 @@ Between a printer, a kit and an assembly (isle, 2026-12-30, on Dustin's two orch
 that is put down roughly in its place.
 
   part release   what it takes to get a printed part off its plate, by tilting it or by pushing it, against what an arm can give
-  kit dock       a frame with cone-topped posts: a kit set down some way off and turned slides home by its own weight; buttons that swing over its foot keep it from
-                 tipping while a bin is pulled
+  kit dock       four corner pieces with cone-topped posts: a kit set down a little off slides home by its own weight. One put down more roughly on the table is
+                 pushed home against two stops. Buttons that swing over its foot keep it from tipping while a bin is pulled
   screw tray     screws standing, heads up, each kept from turning by its own flat, with room for the arm's finger tips
 
 Solids for the CAD worker, mm. MODEL, NOT MEASURED but for the glass-bed tests named.
@@ -18,8 +18,8 @@ from polariNoCode.analysis_calls import read_only
 
 VERSION = 'jgn-kit-1'
 KIT = dict(cube_mm=20.0, cube_least_n=15.88, cube_most_n=50.59, cube_source='Spitaels et al., ESAFORM 2024, Mat. Res. Proc. 41, 90-99, doi 10.21741/9781644903131-10, CC BY 3.0: PLA cubes 20 mm wide on a glass bed kept at 60 C, pushed on a whole face',
-           arm_push_n=20.0, post_mm=20.0, post_tip_mm=4.0, post_straight_mm=8.0, post_cone_mm=8.0, play_mm=0.5, frame_mm=16.0, frame_t_mm=5.0, friction=0.3, foot_mm=6.0, button_mm=[36.0, 12.0, 6.0], pull_most_n=22.2,
-           screw_play_mm=0.3, finger_mm=6.0, finger_air_mm=4.0, finger_wide_mm=14.0, floor_mm=2.0, head_seat_mm=1.5)
+           arm_push_n=20.0, post_mm=20.0, post_tip_mm=4.0, post_straight_mm=8.0, post_cone_mm=8.0, play_mm=0.5, frame_t_mm=5.0, stop_high_mm=12.0, stop_t_mm=8.0, print_most_mm=[116.0, 116.0, 115.0], friction=0.3, foot_mm=6.0, button_mm=[36.0, 12.0, 6.0], pull_most_n=22.2,
+           screw_play_mm=0.3, finger_mm=6.0, finger_air_mm=2.0, finger_wide_mm=14.0, floor_mm=2.0, head_seat_mm=1.5)
 
 
 def _num(x):
@@ -83,7 +83,7 @@ def part_release(manager=None, foot_a_mm='', foot_b_mm='', high_mm='', arm_n='')
 
 
 @read_only
-def kit_dock(manager=None, long_mm='', wide_mm='', high_mm='', mass_kg='', pull_at_mm='', pull_n=''):
+def kit_dock(manager=None, long_mm='', wide_mm='', high_mm='', mass_kg='', pull_at_mm='', pull_n='', off_mm='', turned_deg=''):
     """analysis jgn-kit-dock"""
     k = knobs(manager)
     L, W, H, m = _num(long_mm), _num(wide_mm), _num(high_mm), _num(mass_kg)
@@ -99,29 +99,44 @@ def kit_dock(manager=None, long_mm='', wide_mm='', high_mm='', mass_kg='', pull_
         s = math.sin(math.radians(t))
         table.append(dict(turned_deg=t, off_x_mm=max(0.0, catch - 0.35 * W * s), off_y_mm=max(0.0, catch - 0.35 * L * s)))
     posts = [(sx * 0.35 * L, sy * (W / 2.0 + p + r)) for sx in (-1, 1) for sy in (-1, 1)] + [(sx * (L / 2.0 + p + r), sy * 0.35 * W) for sx in (-1, 1) for sy in (-1, 1)]
-    f, t_ = k['frame_mm'], k['frame_t_mm']
+    t_ = k['frame_t_mm']
     X, Y = L / 2.0 + p + 2 * r, W / 2.0 + p + 2 * r
     bw, bb, bt = k['button_mm']
     foot = k['foot_mm']
-    # z = 0 is where the posts begin to narrow; the kit stands on the frame at -st
-    frame = _cut(_box(-X, X, -Y, Y, -st - t_, -st), _box(-L / 2 + f, L / 2 - f, -W / 2 + f, W / 2 - f, -st - t_ - 1, -st + 1))
+    # one corner piece, the one at +x +y; the others are it, turned or mirrored. z = 0 is where the posts begin to narrow; the kit stands on it at -st
+    xi, yi = 0.35 * L - r - 3.0, 0.35 * W - r - 3.0
     one = dict(kind='screw-iso7046', d=2 * rt, L=co, dk=2 * r, dk_theo=2 * r, k=co)
-    # the worker draws its cone at the origin only: one post is a part of its own, pressed into the frame by its peg
+    # the worker draws its cone at the origin only: a post is a part of its own, pressed into its piece by its peg
     post = _fuse([_cyl(r, -st, st), _cyl(r * 0.6, -st - t_, t_ + 0.01), one])
-    holes = [_cyl(r * 0.6 + 0.1, -st - t_ - 1, t_ + 2, x, y) for x, y in posts]
-    bx = [(sx * 0.18 * L, -(W / 2.0 + p + 9.0)) for sx in (-1, 1)]       # at the rear: pulling bins to the front lifts the kit's rear
-    stands = [_cyl(7.0, -st, foot + 0.4, x, y) for x, y in bx]
-    frame = _cut(_fuse([frame] + stands), *(holes + [_cyl(2.6, -st - t_ - 1, t_ + foot + 3, x, y) for x, y in bx]))
+    mine = [(x, y) for x, y in posts if x > 0 and y > 0]
+    corner = _cut(_box(xi, X, yi, Y, -st - t_, -st), *([_cyl(r * 0.6 + 0.1, -st - t_ - 1, t_ + 2, x, y) for x, y in mine] + [_cyl(2.6, -st - t_ - 1, t_ + 2, x, y) for x, y in ((X - 8.0, Y - 8.0), (xi + 10.0, yi + 10.0))]))
+    size = [X - xi, Y - yi, t_]
+    # the stops for a kit pushed home on the table: a strip with two screw holes, its lower edge cut free of dust
+    sl = min(k['print_most_mm'][0] - 1.0, max(60.0, 0.45 * L))
+    sh, sw = k['stop_high_mm'], k['stop_t_mm']
+    stop = _cut(_fuse([_box(0.0, sl, 0.0, sw, 0.0, sh), _box(0.0, sl, 0.0, sw + 14.0, 0.0, 4.0)]), _box(-1.0, sl + 1.0, -1.0, 1.0, -1.0, 1.0), *[_cyl(2.6, -1.0, 6.0, x, sw + 7.0) for x in (10.0, sl - 10.0)])
+    stand = _cut(_fuse([_cyl(7.0, 0.0, foot + 0.4), _box(-7.0, 7.0, -21.0, 0.0, 0.0, 4.0)]), _cyl(2.6, -1.0, foot + 3.0), _cyl(2.6, -1.0, 6.0, 0.0, -15.0))
+    bx = [(sx * 0.18 * L, -(W / 2.0 + p + 8.0)) for sx in (-1, 1)]       # at the rear: pulling bins to the front lifts the kit's rear
+    off, turn = _num(off_mm), _num(turned_deg)
+    asked = None
+    if off is not None:
+        s_ = math.sin(math.radians(turn or 0.0))
+        drops = off <= catch - 0.35 * max(L, W) * s_
+        rub = k['friction'] * m * 9.81
+        asked = dict(off_mm=off, turned_deg=turn or 0.0, way='drops home' if drops else 'push home', push_n=None if drops else rub, arm_can=drops or rub <= k['arm_push_n'],
+                     free_table_mm=0.0 if drops else off + max(L, W) / 2.0 * s_ + 10.0,
+                     how='' if drops else 'the kit stands on the table; the arm pushes it with closed tips, low down: first at the middle of its rear against the two stops in front, then at its far side against the stop at the side; then the buttons')
     button = _cut(_box(-bb / 2.0, bw - bb / 2.0, -bb / 2.0, bb / 2.0, 0.0, bt), _cyl(3.2, -1.0, bt + 2))
     P, at = _num(pull_n) or k['pull_most_n'], _num(pull_at_mm) or H
     tips = P * at
     stays = m * 9.81 * W / 2.0
     lift = max(0.0, (tips - stays) / W)
-    return dict(ok=True, version=VERSION, catches=table, slope_deg=slope, slides_home=slides, play_mm=p, stands_mm=st, frame_mm=[2 * X, 2 * Y, t_], posts_at_mm=[[round(a, 2), round(b, 2)] for a, b in posts], buttons_at_mm=[[round(a, 2), round(b, 2)] for a, b in bx],
+    return dict(ok=True, version=VERSION, catches=table, slope_deg=slope, slides_home=slides, play_mm=p, stands_mm=st, asked=asked, whole_mm=[2 * X, 2 * Y], corner_mm=size, one_print=all(a <= b for a, b in zip([max(size[0], size[1])] * 2, k['print_most_mm'])), posts_at_mm=[[round(a, 2), round(b, 2)] for a, b in posts], buttons_at_mm=[[round(a, 2), round(b, 2)] for a, b in bx],
                 tipping=dict(pull_n=P, at_mm=at, tips_nmm=tips, weight_holds_nmm=stays, needs_buttons=tips * 1.5 > stays, button_holds_down_n=lift, pull_without_buttons_n=stays / 1.5 / at),
                 kit_needs=dict(foot='a lip round its lower edge, %g high and at least 6 deep, plain and with a 1 mm chamfer below; nothing else sticks out below it' % foot, rear='the lip free for %g mm at each button' % bb),
                 buttons=dict(count=2, move='swung over the lip by a push of a finger or a tip; an M5 screw is the pivot', shut='pointing at the kit'),
-                parts=dict(frame=dict(spec=frame, quantity=1), post=dict(spec=post, quantity=8), button=dict(spec=button, quantity=2)),
+                parts=dict(corner=dict(spec=corner, quantity=4), post=dict(spec=post, quantity=8), stop=dict(spec=stop, quantity=3), button=dict(spec=button, quantity=2), stand=dict(spec=stand, quantity=2)),
+                set_up='put the kit where it is to stand, lay the pieces against it with %.2g mm of card between, screw them to the table: so no frame larger than one print is needed' % p,
                 routes=dict(hand='set the kit down between the posts, push the two buttons in', machine='the same: the arm lowers the kit, lets go, then pushes each button round with a closed tip'),
                 not_modelled=['a kit whose mass lies far to one side may hang on one post: shake or press it down', 'the posts wear'])
 
@@ -139,7 +154,7 @@ def screw_tray(manager=None, size_mm='', length_mm='', count='', columns=''):
         return dict(ok=False, error=s.get('refusal'))
     c, D, hh = k['screw_play_mm'], s['head_d_mm'], s['head_h_mm']
     flat = (s.get('bed_flat') or {}).get('from_axis_mm')
-    px, py = D + 2 * (k['finger_mm'] + k['finger_air_mm']), max(D, k['finger_wide_mm']) + 4.0
+    px, py = max(D, k['finger_wide_mm']) + 4.0, D + k['finger_mm'] + 2 * k['finger_air_mm']        # the fingers close along y: one finger and its air between two heads
     cols = int(_num(columns) or max(1, round(math.sqrt(n * py / px))))
     rows = int(math.ceil(n / cols))
     seat = k['head_seat_mm']
@@ -149,9 +164,9 @@ def screw_tray(manager=None, size_mm='', length_mm='', count='', columns=''):
     for x, y in spots:
         tools.append(_cyl(d / 2.0 + c, k['floor_mm'], T, x, y))
         head = _cyl(D / 2.0 + c, T - seat, seat + 1.0, x, y)
-        # the head's flat looks along y, away from the fingers; the seat keeps a wall there
-        tools.append(_cut(head, _box(x - D, x + D, y + flat + c, y + D, T - seat - 1, T + 2)) if flat else head)
-    tray = _cut(_box(0, cols * px, 0, rows * py, 0, T), *tools)
+        # the head's flat looks along x, where no finger comes; the seat keeps a wall there
+        tools.append(_cut(head, _box(x + flat + c, x + D, y - D, y + D, T - seat - 1, T + 2)) if flat else head)
+    tray = _cut(_box(0.2, cols * px - 0.2, 0.2, rows * py - 0.2, 0, T), *tools)
     return dict(ok=True, version=VERSION, screw=s['size'] + ' x %g' % Ls, count=n, columns=cols, rows=rows, pitch_mm=[px, py], tray_mm=[cols * px, rows * py, T], head_proud_mm=hh - seat, screws_at_mm=[[round(a, 2), round(b, 2)] for a, b in spots],
-                flat_looks='+y' if flat else None, fingers_close_along='x', screw_g=s.get('mass_g'), parts=dict(tray=dict(spec=tray, quantity=1)),
+                flat_looks='+x' if flat else None, fingers_close_along='y', one_print=max(cols * px, rows * py) <= k['print_most_mm'][0], screw_g=s.get('mass_g'), parts=dict(tray=dict(spec=tray, quantity=1)),
                 note='the seat keeps each screw from turning, so its recess and its flat are where the arm expects them. A bit alone does not carry a plastic screw: the tips bring it to its hole, the driver follows')

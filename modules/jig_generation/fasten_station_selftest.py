@@ -109,8 +109,11 @@ check('a side printed standing tilts off even a hot plate; a drawer needs the pl
 kd = KD.kit_dock(M, long_mm=240, wide_mm=130, high_mm=100, mass_kg=3)
 check('a kit set down straight may be 8.5 mm off; turned by 3 degrees less, and less along its short way', near(kd['catches'][0]['off_x_mm'], 8.5) and near(kd['catches'][3]['off_y_mm'], 8.5 - 84 * math.sin(math.radians(3))) and kd['slides_home'], kd['catches'])
 check('pulling the top bin with 22 N could tip a 3 kg kit, so buttons hold it; a 12 kg one stays by itself', kd['tipping']['needs_buttons'] and not KD.kit_dock(M, long_mm=240, wide_mm=130, high_mm=100, mass_kg=12)['tipping']['needs_buttons'], kd['tipping'])
-st6 = KD.screw_tray(M, size_mm=6, length_mm=18, count=24)
-check('24 screws stand 32 apart across the fingers and 18 along, heads 5.1 proud, none can turn', st6['ok'] and st6['pitch_mm'] == [32.0, 18.0] and near(st6['head_proud_mm'], 5.1) and st6['flat_looks'] == '+y' and len(st6['screws_at_mm']) == 24, st6.get('pitch_mm'))
+st6 = KD.screw_tray(M, size_mm=6, length_mm=18, count=24, columns=6)
+rg, nr = (KD.kit_dock(M, long_mm=240, wide_mm=130, high_mm=100, mass_kg=3, off_mm=a, turned_deg=b) for a, b in ((20, 10), (4, 2)))
+check('4 mm and 2 degrees drop home; 20 mm and 10 degrees are pushed home, by 8.8 N; every piece is one small print', nr['asked']['way'] == 'drops home' and rg['asked']['way'] == 'push home' and near(rg['asked']['push_n'], 0.3 * 3 * 9.81) and rg['one_print'], (rg['asked'], rg['corner_mm']))
+check('24 screws, and 24 nuts, stand in 108 x 80, one print on the smallest printer: 18 apart, and 20 (22 for heads) where a finger goes between', st6['ok'] and st6['pitch_mm'] == [18.0, 22.0] and nl['tray']['mm'][:2] == [108.0, 80.0] and st6[
+      'one_print'] and near(st6['head_proud_mm'], 5.1) and st6['flat_looks'] == '+x' and len(st6['screws_at_mm']) == 24, st6.get('pitch_mm'))
 check('refused: parts without a foot, a kit without mass, screws without number', not any(r['ok'] for r in (KD.part_release(M), KD.kit_dock(M, long_mm=240, wide_mm=130, high_mm=100), KD.screw_tray(M, size_mm=6, length_mm=18))))
 from mech.custom.assembly_geometry import Worker, freecad_available  # noqa: E402
 ok, why = freecad_available()
