@@ -6,7 +6,8 @@ Putting nuts into side slots, by hand and by an arm in the same way (isle, 2026-
   tray    square pockets in rows, each with room beside it for the fingers: every nut stands at a known place, half proud
   guide   a plate on the part's face, held against two of its edges, with a chute over every slot: a wide mouth catches the nut, the chute sets it straight
   stick   pushes the nut home; its shoulder comes to rest on the guide, so every nut ends at the same depth
-  ribs    two small ribs in each slot that the nut squeezes flat: they hold it while the part is carried
+  rib     one small rib in each slot, on the wall away from the screw's head: the nut squeezes it flat, is held by it while the part is carried, and is
+          pressed onto the wall it will be tightened against. It stands sideways to the printer's layers, so its size does not depend on them
 
 Square nuts: a hexagon one lies in its slot corner first and is longer that way. Solids for the CAD worker, mm; the guide's z = 0 is the part's face. MODEL, NOT MEASURED.
 """
@@ -16,7 +17,7 @@ import math
 from polariNoCode.analysis_calls import read_only
 
 VERSION = 'jgn-nut-1'
-LOADER = dict(nut_mm=10.0, nut_high_mm=7.5, slot_mm=[10.3, 7.8], print_error_mm=0.1, rib_proud_mm=0.3, rib_wide_mm=0.6, rib_long_mm=2.0, friction=0.3, relaxes_to=0.5, chute_play_mm=0.25, chute_mm=14.0, catch_mm=3.0, step_mm=1.0,
+LOADER = dict(nut_mm=10.0, nut_high_mm=7.5, slot_mm=[10.3, 7.8], print_error_mm=0.1, rib_proud_mm=0.6, rib_wide_mm=0.6, rib_long_mm=2.0, friction=0.3, relaxes_to=0.5, chute_play_mm=0.25, chute_mm=14.0, catch_mm=3.0, step_mm=1.0,
               plate_mm=4.0, fence_mm=5.0, fence_down_mm=8.0, fence_play_mm=0.2, stick_play_mm=0.4, stick_head_mm=[24.0, 14.0, 22.0], pocket_play_mm=0.6, pocket_deep_mm=4.5, finger_mm=6.0, finger_air_mm=4.0, finger_wide_mm=14.0, floor_mm=3.0)
 
 
@@ -60,21 +61,34 @@ def _cut(a, *b):
 
 
 def ribs(k, press_mpa):
-    """push to seat a nut past two ribs, and what holds it after: least and most over the printing error of nut and slot. A rib squeezed by e is flat over 2 e"""
-    a, L, mu = k['slot_mm'][0], k['rib_long_mm'], k['friction']
+    """push to seat a nut past the rib, and what holds it after: least and most over the printing error of nut and slot. A rib squeezed by e is flat over 2 e; the nut
+    rubs on it and on the wall across"""
+    a, L, mu = k['slot_mm'][1], k['rib_long_mm'], k['friction']
     out = []
     for err in (-2 * k['print_error_mm'], 0.0, 2 * k['print_error_mm']):
-        e = max(0.0, (k['nut_mm'] - (a - 2 * k['rib_proud_mm']) + err) / 2.0)
+        e = max(0.0, k['nut_high_mm'] - (a - k['rib_proud_mm']) + err)
         n = press_mpa * min(2 * e, k['rib_wide_mm']) * L
         out.append(dict(squeezed_mm=e, push_n=2 * mu * n, holds_n=2 * mu * n * k['relaxes_to']))
     return out
 
 
+def sample(k):
+    """a small block with one slot, its rib and the screw's hole, to try nut, rib and screw on: the slot opens at y = 0, the screw's head is below"""
+    s, h = k['slot_mm']
+    r = k['rib_proud_mm']
+    zb = 4.0
+    block = _cut(_box(-12.0, 12.0, 0.0, 14.0, 0.0, zb + h + 4.0), _box(-s / 2, s / 2, -1.0, s, zb, zb + h), dict(kind='cylinder', r=3.3, h=zb + h + 6.0, origin=[0.0, 5.15, -1.0], axis=[0, 0, 1]))
+    y0 = 2.5 - k['rib_long_mm'] / 2.0
+    return dict(kind='fuse', base=block, tool=_box(-k['rib_wide_mm'] / 2, k['rib_wide_mm'] / 2, y0, y0 + k['rib_long_mm'], zb + h - r, zb + h + 0.5))
+
+
 @read_only
-def nut_loader(manager=None, places='', long_mm='', wide_mm='', count='', nut_g='', push_n='', mirror=''):
+def nut_loader(manager=None, places='', long_mm='', wide_mm='', count='', nut_g='', push_n='', mirror='', catch_mm=''):
     """analysis jgn-nut-loader"""
     from mech_fasteners.custom.fasteners import _g, _j, _rows
     k = knobs(manager)
+    if _num(catch_mm) is not None:
+        k['catch_mm'] = _num(catch_mm)
     try:
         P = [(float(a), float(b)) for a, b in _list(places)]
     except (TypeError, ValueError):
@@ -88,7 +102,7 @@ def nut_loader(manager=None, places='', long_mm='', wide_mm='', count='', nut_g=
     ox, oy = cx + 2 * m + 2.4, cy + 2 * m + 2.4
     near = min([max(abs(a[0] - b[0]) / ox, abs(a[1] - b[1]) / oy) for i, a in enumerate(P) for b in P[i + 1:]] or [9.0])
     if near < (ox - 1.2) / ox - 1e-9:
-        return dict(ok=False, error='two slots are too near for a chute each: they need %.3g mm along or %.3g across' % (ox - 1.2, oy - 1.2))
+        return dict(ok=False, error='two slots are too near for a chute each: they need %.3g mm along or %.3g across; a smaller mouth (catch_mm) needs less' % (ox - 1.2, oy - 1.2))
     crush = next((float(_j(_g(r, 'strengths_json'))['crush_flat']) for r in _rows(manager, 'MechPrintedPlastic') if _j(_g(r, 'strengths_json')).get('crush_flat')), None)
     if crush is None:
         return dict(ok=False, error='nothing states what a printed rib is pressed flat at')
@@ -98,7 +112,7 @@ def nut_loader(manager=None, places='', long_mm='', wide_mm='', count='', nut_g=
     x1, y1 = max(a for a, _b in P) + ox / 2.0 + 2.0, max(b for _a, b in P) + oy / 2.0 + 2.0
     flip = lambda q: dict(q, origin=[q['origin'][0], round(-q['origin'][1] - q['size'][1], 5) if sg < 0 else q['origin'][1], q['origin'][2]])  # noqa: E731
     solid = [_box(-g - f, x1, -g - f, y1, 0.0, p), _box(-g - f, -g, -g - f, y1, -k['fence_down_mm'], p), _box(-g - f, x1, -g - f, -g, -k['fence_down_mm'], p)] + [_mid(a, b, ox, oy, 0.0, t) for a, b in P]
-    steps = max(1, int(round(m / k['step_mm'])))
+    steps = max(1, int(math.ceil(m / k['step_mm'] - 1e-9)))
     tool = []
     for a, b in P:
         tool.append(_mid(a, b, cx, cy, -1.0, t + 1.0))
@@ -124,9 +138,9 @@ def nut_loader(manager=None, places='', long_mm='', wide_mm='', count='', nut_g=
     checks = dict(push=dict(verdict='passes' if rb[-1]['push_n'] <= F else 'fails', most_n=rb[-1]['push_n'], given_n=F), stays=dict(verdict='passes' if rb[0]['holds_n'] >= 20 * G * 9.81e-3 else 'fails', least_n=rb[0]['holds_n'], nut_weighs_n=G * 9.81e-3,
                                                                                                                                              why='twenty times its weight, for jerks and knocks'),
                   catch=dict(verdict='passes', nut_may_miss_by_mm=m + c / 2.0, why='mouth of the chute; without the guide a 1 mm chamfer catches 1.1'))
-    return dict(ok=True, version=VERSION, nut=dict(shape='square', across_mm=k['nut_mm'], high_mm=k['nut_high_mm'], make='mech-printed-nut, shape=square'), slot=dict(mm=k['slot_mm'], ribs=2, rib_mm=dict(
-        proud=k['rib_proud_mm'], wide=k['rib_wide_mm'], long=k['rib_long_mm']), where='one on each side wall, in the middle of the slot\'s height, where the nut\'s rear half comes to lie', over_the_printing_error=rb), checks=checks,
-                verdict='passes' if all(x['verdict'] == 'passes' for x in checks.values()) else 'fails', parts=dict(guide=dict(spec=guide, quantity=1), stick=dict(spec=stick, quantity=1), tray=dict(spec=tray, quantity=1)),
+    return dict(ok=True, version=VERSION, nut=dict(shape='square', across_mm=k['nut_mm'], high_mm=k['nut_high_mm'], make='mech-printed-nut, shape=square'), slot=dict(mm=k['slot_mm'], ribs=1, rib_mm=dict(
+        proud=k['rib_proud_mm'], wide=k['rib_wide_mm'], long=k['rib_long_mm']), where='on the wall away from the screw\'s head, in the middle of its width, 2.5 behind the face, running along the push', over_the_printing_error=rb), checks=checks,
+                verdict='passes' if all(x['verdict'] == 'passes' for x in checks.values()) else 'fails', parts=dict(sample=dict(spec=sample(k), quantity=1), guide=dict(spec=guide, quantity=1), stick=dict(spec=stick, quantity=1), tray=dict(spec=tray, quantity=1)),
                 guide=dict(high_mm=t, chutes=len(P), mirrored=sg < 0, locates=['two edges of the part, by fences %.3g deep' % k['fence_down_mm']]), stick=dict(foot_mm=deep, head_mm=[A, B, H], nut_ends_inside_mm=(s - k['nut_mm']) / 2.0),
                 tray=dict(mm=[cols * px, rows * py, k['floor_mm'] + k['pocket_deep_mm']], nuts_at_mm=[[round(a, 2), round(b, 2)] for a, b in spots], nut_top_mm=k['floor_mm'] + k['nut_mm'], proud_mm=k['nut_mm'] - k['pocket_deep_mm'], fingers_close_along='x'),
                 routes=dict(hand='guide on, a nut in every chute, push each home with the stick, guide off', machine='tips pinch a nut in the tray by its two sides, let it go in the chute\'s mouth; then take the stick by its head and push each home'),
