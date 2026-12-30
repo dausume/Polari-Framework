@@ -491,12 +491,12 @@ src = ''.join(open(os.path.join(dp, f)).read() for dp, _d, fs in os.walk(here) f
 check('no machine paths in the module source', not re.search(r'/home/|/tmp/', src))
 check('every formula is an equation row (no inline physics: the analyses call eq())',
       len(S.SEED_AXIS_EQUATION_ROWS) >= 14 and 'm * (' not in open(os.path.join(here, 'custom', 'axis_derive.py')).read())
-check('eleven analyses with run solutions and a page',
+check('twelve analyses with run solutions and a page',
       {a['name'] for a in S.SEED_MAS_ANALYSES} == {'mas-derive', 'mas-match', 'mas-lock-check', 'mas-route-plan',
                                                  'mas-limiter-check', 'mas-transfer-plan', 'mas-sequence-check',
                                                  'mas-drive-size', 'mas-scale-study', 'mas-member-check',
-                                                 'mas-lift-capability'}
-      and len(S.SEED_MAS_SOLUTIONS) == 11
+                                                 'mas-lift-capability', 'mas-coupling-seat'}
+      and len(S.SEED_MAS_SOLUTIONS) == 12
       and [n for n, _c, rows in S.MECH_AXIS_SPECS_SEED_PAIRS if n == 'DisplayDefinition' and rows])
 
 print('== review 2026-12-15: a stored option is derived-ok only when nothing it rests on is unknown ==')
@@ -614,6 +614,36 @@ check('refused cleanly: unknown route, a failed gang evaluation, no torque',
       and LCM.gang_lift(None, 'g', 'mas-route-ball-screw-eddy', compare=dict(ok=False, error='x'))['knob'] == 'gang'
       and LCM.gang_lift(None, 'g', 'mas-route-ball-screw-eddy', compare=dict(
           _cmp, ours=[dict(motor='m', torque_nm={'75': None})]))['status'] == 422)
+
+print('\n== coupling seat (three balls, three grooves) ==')
+from mech_axis_specs.custom import coupling_seat as _cs  # noqa: E402
+_h = math.radians(45.0)
+_pull = _cs.seat(0.06, 0.008, _h, 100.0, [dict(force_n=(0, 0, 30.0), at_m=(0, 0, 0))])
+_tipa = _cs.seat(0.06, 0.008, _h, 0.0, [dict(force_n=(0, 0, 0), moment_nm=(0, 1.0, 0))])
+_tipb = _cs.seat(0.06, 0.008, _h, 0.0, [dict(force_n=(0, 0, 0), moment_nm=(0, -1.0, 0))])
+check('a three-ball seat by hand: a straight pull needs its own size in preload, each contact carries the preload '
+      'over 6 sin(half angle); a tipping moment M needs M / r one way and 2 M / r the other (one ball against two)',
+      abs(_pull['preload_needed_n'] - 30.0) < 1e-9 and abs(_pull['per_unit_preload'] - 1 / (6 * math.sin(_h))) < 1e-12
+      and not _pull['lifts_off'] and abs(min(_tipa['preload_needed_n'], _tipb['preload_needed_n']) - 1 / 0.03) < 1e-9
+      and abs(max(_tipa['preload_needed_n'], _tipb['preload_needed_n']) - 2 / 0.03) < 1e-9,
+      (_pull, _tipa['preload_needed_n'], _tipb['preload_needed_n']))
+_car = json.dumps([dict(what='head', mass_kg=0.31, com_m=[0, 0, 0.06]),
+                   dict(what='part', mass_kg=1.0, com_m=[0, 0, 0.12])])
+_s1 = _cs.coupling_seat(None, 60, 8, 45, 200, _car, '', 1, 6)
+_s2 = _cs.coupling_seat(None, 60, 8, 45, 50, _car, '', 1, 6)
+_s3 = _cs.coupling_seat(None, 60, 8, 45, 200, _car, '', 3, 6)
+check('a seat carrying a head and a part: enough preload holds in every direction, too little lifts off, a move '
+      'at three g needs three times the preload; with no materials the contact pressure is unknown, not passed',
+      _s1['ok'] and _s1['holds'] and _s1['contact'] == 'unknown' and _s2['status'] == 'lifts-off'
+      and abs(_s3['preload_needed_n'] - 3 * _s1['preload_needed_n']) < 1e-6
+      and _s1['preload_margin'] > 1 > _s2['preload_margin'], (_s1.get('preload_needed_n'), _s2.get('status')))
+check('the seat check refuses without its sizes, without anything carried, and without the acceleration or the '
+      'directions stated; with no preload it answers only the preload needed',
+      not _cs.coupling_seat(None, 60, '', 45, 10, _car, '', 1, 6)['ok']
+      and not _cs.coupling_seat(None, 60, 8, 45, 10, '', '', 1, 6)['ok']
+      and not _cs.coupling_seat(None, 60, 8, 45, 10, _car, '', '', 6)['ok']
+      and not _cs.coupling_seat(None, 60, 8, 45, 10, _car, '', 1, '')['ok']
+      and _cs.coupling_seat(None, 60, 8, 45, '', _car, '', 1, 6)['holds'] is None)
 
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
 sys.exit(0 if all(_results) else 1)

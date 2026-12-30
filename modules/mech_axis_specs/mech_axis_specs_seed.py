@@ -389,6 +389,20 @@ _A = [
      'Check a lock against the load its spec asks it to hold: strength from material yield through equation rows, '
      'fail-safe engagement, the week-long hold, and the drop a fail-safe catch must absorb; writes status and '
      'result_json on the lock row.'),
+    ('mas-coupling-seat', 'coupling_seat:coupling_seat',
+     {"ball_circle_mm": "circle the three balls sit on", "ball_d_mm": "ball diameter",
+      "groove_half_angle_deg": "half angle of the V-grooves (45 = a 90 degree groove)",
+      "preload_n": "what the lock presses the seat shut with; blank = answer only the preload needed",
+      "carried_json": "[{what, mass_kg, com_m [x, y, z]}] in the coupling's frame, z from the arm side to the tool",
+      "extra_loads_json": "[{what, force_n [x, y, z], at_m, moment_nm}]: a driver's reaction, a wire's pull",
+      "acceleration_g": "how many g the carried masses are taken at: 1 standing still, more for a move",
+      "directions": "steps over the half circle the load direction is swept in, e.g. 12",
+      "ball_material": "MechMaterialOption of the balls", "groove_material": "MechMaterialOption of the grooves",
+      "yield_onset_factor": "peak contact pressure at first yield over yield strength: 1.60 for a point contact "
+                            "(Johnson, Contact Mechanics, 1985; as eq-mech-hertz-point-capacity)"},
+     'A three-ball, three-groove tool seat under what it carries, in every direction the arm may hold it: the six '
+     'contact forces, the least preload that keeps every contact shut (what the lock must give), and the contact '
+     'pressure at the heaviest contact against first yield. Frictionless; what is not stated stays unknown.'),
     ('mas-limiter-check', 'limiter_check:limiter_check', {"limiter": "MechSpeedLimiter name"},
      'Check a passive speed limiter (shorted motor windings or an eddy disc) against the fall it must slow: '
      'runaway margin, terminal speed against the target, catch energy at that speed; writes status and result_json '

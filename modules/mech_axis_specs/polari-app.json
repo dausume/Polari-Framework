@@ -70,6 +70,7 @@
    "custom/axis_equations",
    "custom/axis_derive",
    "custom/axis_match",
+   "custom/coupling_seat",
    "custom/lock_check",
    "custom/route_plan",
    "custom/limiter_check",
