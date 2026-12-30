@@ -114,8 +114,11 @@ Known and NOT caught (each is a decision or a piece of work, none is hidden):
 - **The clearance check is as true as what it is told**: that the spheres cover the arm and what it carries, and that
   `lever_m` and `stray_rad` are no smaller than the arm's. It sweeps from each arm's SETPOINTS at the start.
 - **The speed check bounds the setpoint, not the joint.** A joint catching up with a 'line' move turned 1.15 to 1.42
-  times its stated limit on the selftest's arm (an independent review's measurement; 'smooth': 1.00 to 1.08). What
-  factor to allow for is a property of the loop and is not stated anywhere yet.
+  times its stated limit on the selftest's arm ('smooth': 1.00 to 1.08). It is no longer silent: every step's row
+  names a joint SEEN faster than its stated limit, with both figures (`over_speed`), and does not stop for it. econ's
+  answer (2026-12-30): their speed limit is a rating (the fastest at which the unit still gives its hold torque
+  without end), their model ends at 565 rad/s at the motor, and nothing is modelled beyond; so moves are planned
+  'smooth', and whether to stop at the end of the simulated range is a decision still open.
 - **An arm whose guard is not told the twin's holding torque** starts a tripped loop again from rest; it has to find
   its load again and may trip in its next move (2 of 200 random jobs ended that way and stayed for a person).
 - **Something in the way that the twin has not seen** is felt only once the arm presses on it: as a jam (guard), as a

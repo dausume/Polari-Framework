@@ -96,6 +96,7 @@ class ArmScene:
         self.stopped = ''                   # why the last move stopped before its end, or ''
         self.speed_not_stated = []          # the joints of the last move that turned with no stated speed limit
         self.follow_rad, self.follow_for_s, self.load_of = {}, None, None      # guard(): how far a joint may stand from its setpoint, and for how long
+        self.fastest = {}               # joint -> the fastest it was SEEN to turn (rad/s), since whoever reads it last emptied it
         self.over_since, self.over_in_move, self.sp_seen, self.trips = {}, {}, {}, []           # joint -> since when it is beyond that (and whether that began in a move); every trip, kept
         self.full_since = {}                           # joint -> since when its drive stands at its limit
         self.guard_not_stated = list(self.joints)      # the joints with no stated following limit (all, until guard())
@@ -252,6 +253,12 @@ class ArmScene:
                 if self.spec[j].get('velocity_rad_s') is not None and ask[j] > self.spec[j]['velocity_rad_s'] * (1 + 1e-9)]
         unknown = [j for j in self.joints if self.spec[j].get('velocity_rad_s') is None and ask[j] > 0]
         return ask, ('faster than the arm\'s joints are stated to turn: ' + '; '.join(over)) if over else '', unknown
+
+    def over_speed(self):
+        """{joint: (the fastest it was seen to turn, its stated limit)} for every joint seen faster than its stated limit
+        since `fastest` was last emptied. Seen from one step of the world to the next, so sensor noise shows too."""
+        return {j: (v, self.spec[j]['velocity_rad_s']) for j, v in sorted(self.fastest.items())
+                if self.spec[j].get('velocity_rad_s') is not None and v > self.spec[j]['velocity_rad_s'] * (1 + 1e-9)}
 
     def least_seconds(self, poses, profile):
         """The shortest time the STATED joint speeds allow for this move -> (seconds, [joints that turn and state no
@@ -411,9 +418,16 @@ class ArmScene:
             self._reschedule(t)
         if self.follow_rad:
             self._guard(t)
+        was = {j: self.read(j) for j in self.joints}
         for j in self.joints:
-            self.drive(j, self.loops[j].advance(t, self.read(j)))
+            self.drive(j, self.loops[j].advance(t, was[j]))
         self._step()
+        dt = self.now() - t
+        if dt > 0:                          # how fast each joint really turned (the speed check bounds the SETPOINT only)
+            for j in self.joints:
+                v = abs(self.read(j) - was[j]) / dt
+                if v > self.fastest.get(j, 0.0):
+                    self.fastest[j] = v
 
     def run(self, until, each=None):
         while self.now() < until - 1e-12:

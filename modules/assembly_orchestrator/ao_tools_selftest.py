@@ -840,5 +840,27 @@ check('three more the review found. A stepper whose rest_s is not shorter than i
       and all(list(s_) == ['w1'] and s_['w1'].startswith('event: force_mismatch') for s_ in say_stops),
       (r_eq, r_over, H_bare, H_twin, J_bare, J_twin, SAY['result'], say_stops))
 
+# ---- how fast a joint REALLY turned, against its stated limit (the paper's check bounds the setpoint only)
+def speed_run(profile, seed):
+    ts_s, _ws, _ds = C.cell(seed, velocity=dict(a=V_LIM))
+    secs = ts_s.arm.least_seconds([ts_s.arm.pose(), C.POSE['dock']], profile)[0] * (1 + 1e-6)      # the fastest move the paper allows
+    R_ = AT.run_plan(PL.Orchestrator([dict(name='go', device='arm', kind='move_to', goal=dict(pose=C.POSE['dock'], seconds=secs, profile=profile))],
+                                     'halt_all'), {'arm': AT.ToolStepper(ts_s, **ARGS)}, ts_s.step, ts_s.arm.now, 60.0)
+    return secs, R_
+
+
+V_LIM = 1.0                                                 # rad/s for joint a: selftest choice
+(sec_l, RL), (sec_s, RS) = speed_run('line', 71), speed_run('smooth', 72)
+ol, os_ = RL['steps'][0].get('over_speed', {}), RS['steps'][0].get('over_speed', {})
+check('a joint SEEN to turn faster than it is stated to is said in its step\'s row. Joint a is stated to turn %g rad/s at most and '
+      'the move is the fastest the paper allows. As a straight ramp (%.2f s) the setpoint never asks more, yet the joint, catching '
+      'up, was seen at %.3f rad/s (%.2f times its limit); smooth (%.2f s) it was seen at %s. Neither stops the step (%s, %s): what a '
+      'drive unit does above its stated speed is its maker\'s to say'
+      % (V_LIM, sec_l, ol.get('a', {}).get('seen_rad_s', float('nan')), ol.get('a', {}).get('seen_rad_s', float('nan')) / V_LIM, sec_s,
+         ('%.3f rad/s' % os_['a']['seen_rad_s']) if 'a' in os_ else 'no more than its limit', RL['steps'][0]['result'], RS['steps'][0]['result']),
+      'a' in ol and ol['a']['limit_rad_s'] == V_LIM and ol['a']['seen_rad_s'] > V_LIM and 'b' not in ol
+      and os_.get('a', dict(seen_rad_s=0.0))['seen_rad_s'] < ol['a']['seen_rad_s'] and RL['outcome']['complete'] and RS['outcome']['complete'],
+      (sec_l, ol, sec_s, os_))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

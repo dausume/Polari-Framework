@@ -70,6 +70,8 @@ class ToolStepper:
             raise ValueError("the device is on step '%s'" % self.step['name'])
         self.step, self.t0 = step, self.ts.arm.now()
         self.trips0 = len(getattr(self.ts.arm, 'trips', ()))         # the arm's following-error trips so far (ArmScene.guard)
+        if hasattr(self.ts.arm, 'fastest'):
+            self.ts.arm.fastest.clear()                               # the fastest each joint is seen to turn is kept by step
         self.gen = self._run(step)
 
     def poll(self):
@@ -93,6 +95,11 @@ class ToolStepper:
             r = end.value
         self.rows.append(dict(step=self.step['name'], kind=self.step['kind'], start_s=self.t0, seconds=self.ts.arm.now() - self.t0,
                               result=r[0], why='' if r[0] == 'done' else '%s: %s' % (r[1], r[2])))
+        # a joint SEEN to turn faster than it is stated to (the paper's check bounds the setpoint; a joint catching up
+        # with it turns faster): said in the step's row, by joint, with both figures. It does not stop the step.
+        over = self.ts.arm.over_speed() if hasattr(self.ts.arm, 'over_speed') else {}
+        if over:
+            self.rows[-1]['over_speed'] = {j: dict(seen_rad_s=v, limit_rad_s=lim) for j, (v, lim) in over.items()}
         self.gen = None
         return r
 
