@@ -186,7 +186,7 @@ def loads(u):
 
 
 def tipping(u, out_at_once, share=None):
-    """About the front edge of the foot, `out_at_once` drawers of a column full and right out, its others empty and shut. The contents may lie heaped to the front: with a
+    """About the front edge of the foot, `out_at_once` drawers of EVERY column full and right out at the same time, the others empty and shut (one column alone: tipping_with()). The contents may lie heaped to the front: with a
     share f of the drawer filled from the front, the pull forward is f * (reach - f*d/2 - foot), worst at f = (reach - foot)/d.
     -> dict(need_kg_mm, have_kg_mm, stands, margin, worst_fill, foot_for_any_weight: a foot this long stands with no help)"""
     if out_at_once not in range(1, int(u['drawers']) + 1):
@@ -205,6 +205,20 @@ def tipping(u, out_at_once, share=None):
             + m['drawer'] * (out_at_once * (foot - out) + (u['drawers'] - out_at_once) * (foot - shut)))
     return dict(need_kg_mm=need, have_kg_mm=have, stands=have > need, margin=(have / need) if need > 0 else math.inf,
                 worst_fill=f, foot_for_any_weight=reach)
+
+
+def tipping_with(u, body, out):
+    """tipping() for a unit whose body is not the printed one, plywood boards for instance; the whole unit, not one column.
+    body: [(name, kg, back_mm: its middle's distance behind the front face, negative before it)], drawers not among them. out: for each column how many of its drawers are
+    full and right out; the others are empty and shut. -> dict(need_kg_mm, have_kg_mm, margin, body_kg)"""
+    if len(out) != int(u['columns']) or any(k not in range(int(u['drawers']) + 1) for k in out) or not any(out) or any(kg <= 0 for _, kg, _ in body):
+        raise ValueError('tipping_with: out is a number of drawers for each column, not all 0; every piece weighs more than 0')
+    one = tipping(u, 1)
+    s, foot, d = sizes(u), u['foot'], masses(u)['drawer']
+    forward, shut = s['drawer_l'] / 2.0 - u['tail'], s['drawer_l'] / 2.0
+    n = sum(out)
+    have = sum(kg * (back + foot) for _, kg, back in body) + d * (n * (foot - forward) + (u['columns'] * u['drawers'] - n) * (foot + shut))
+    return dict(need_kg_mm=n * one['need_kg_mm'], have_kg_mm=have, margin=have / (n * one['need_kg_mm']), body_kg=sum(kg for _, kg, _ in body))
 
 
 def checks(u, sag_max_mm, plan):

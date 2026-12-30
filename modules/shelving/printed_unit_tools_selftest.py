@@ -87,8 +87,14 @@ check('A FULL FLOOR MAY SAG %.1f mm, the air to the drawer below; new, at the lo
 solid4 = u['columns'] * (m['sides'] + m['top'] + m['front_sole'])
 left = 1.0 - 1.2 / solid4                                       # econ 2026-12-30: sides, middle, tops and front soles sliced at 20 % fill come out about 1.2 kg lighter in all
 light = {n: P.tipping(u, 2, dict.fromkeys(parts, left))['margin'] for n, parts in (('all four', ('sides', 'top', 'front_sole')), ('sides and tops', ('sides', 'top')), ('tops', ('top',)))}
-check('A HOLLOW FILL MAKES IT TIP: at 20 %% fill in sides, middle, tops and front soles it no longer stands with both full drawers of a column out (%.2f, solid %.2f); sides and tops %.2f; tops alone %.2f'
+check('A HOLLOW FILL MAKES IT TIP: at 20 %% fill in sides, middle, tops and front soles it no longer stands with every full drawer of the unit out (%.2f, solid %.2f); sides and tops %.2f; tops alone %.2f'
       % (light['all four'], P.tipping(u, 2)['margin'], light['sides and tops'], light['tops']), light['all four'] < 1 and light['sides and tops'] < 1 < light['tops'] < P.tipping(u, 2)['margin'] and P.tipping(u, 2, {}) == P.tipping(u, 2), light)
+mid_, kg_ = P.sizes(u)['depth'] / 2.0, {k: v * u['columns'] for k, v in m.items()}
+same = [('sides', kg_['sides'], mid_), ('top', kg_['top'], mid_), ('front sole', kg_['front_sole'], (u['foot_lap'] - u['foot']) / 2.0), ('rear sole', kg_['rear_sole'], (mid_ * 2 + u['foot_lap']) / 2.0),
+        ('back', kg_['back'], mid_ * 2 - u['back_rim'] - u['back_play'] / 2.0 - u['back_t'] / 2.0)]
+cases = {o: P.tipping_with(u, same, o)['margin'] for o in ((1, 0), (2, 0), (1, 1), (2, 2))}
+check('WHICH DRAWERS ARE OUT: tipping(u, 2) is EVERY drawer of the unit out, not one column: all four %.2f; two of one column, the other column shut, %.2f; one of each column %.2f; one alone %.2f'
+      % (cases[(2, 2)], cases[(2, 0)], cases[(1, 1)], cases[(1, 0)]), abs(cases[(2, 2)] - P.tipping(u, 2)['margin']) < 1e-9 and abs(cases[(1, 1)] - P.tipping(u, 1)['margin']) < 1e-9 and cases[(2, 0)] > cases[(2, 2)], cases)
 old = P.unit(**P.FRAMED)
 oc, os_ = P.checks(old, P.sag_limit(old), PLAN), P.sizes(old)
 check('THE FRAMED SHELF, three by two with framed fronts, %.0f x %.0f x %.0f mm: every part of its body fits both printers, nothing held speaks against it, it stands with every drawer out (x %.1f)'
