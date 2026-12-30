@@ -562,6 +562,61 @@ class ForceWatch:
         return out
 
 
+class ContactWatch:
+    """A source of `force_mismatch` events while an arm MOVES: the arm has run into something the twin has not seen.
+    A loop that meets something in its way does what it is for: it pushes harder, up to its drive's limit, and the
+    following-error guard says nothing as long as the thing gives. What shows is the drive: what each joint's loop
+    commands against what the twin says the joint HOLDS at the pose it is passing through with what it carries.
+    In an ordinary move the two differ by what it takes to speed the arm up and to turn its joints (the twin's
+    holding torque knows neither), and tol_nm must be above that: measure it on ordinary moves, state it. Anything
+    beyond it, lasting for_s, is taken as contact. Classical: one subtraction a joint.
+
+    ts, device, hold_of: as ForceWatch. tol_nm: {joint: N m}; a joint left out is not watched and is named
+    (`not_watched`). quiet_s: not looked at for this long after the arm's load changed. for_s: how long it must last.
+    Not looked at while the arm stands (ForceWatch does that) or a spindle runs. `worst` keeps the largest ordinary
+    difference seen for each joint, which is what the next tolerance is stated from."""
+
+    def __init__(self, ts, device, hold_of, tol_nm, quiet_s, for_s):
+        for k, v in (('quiet_s', quiet_s), ('for_s', for_s)):
+            if v is None or not v > 0:
+                raise ValueError('ContactWatch: state %s (above 0)' % k)
+        for j, v in tol_nm.items():
+            if j not in ts.arm.joints or v is None or not v > 0:
+                raise ValueError("ContactWatch: tol_nm for joint '%s': a joint of the arm, above 0" % j)
+        self.ts, self.device, self.hold_of, self.tol, self.quiet_s, self.for_s = ts, device, hold_of, dict(tol_nm), quiet_s, for_s
+        self.not_watched = [j for j in ts.arm.joints if j not in self.tol]
+        self.kg, self.kg_since, self.over, self.said, self.worst, self.looks = None, None, {}, set(), {j: 0.0 for j in self.tol}, 0
+
+    def poll(self):
+        ts, arm = self.ts, self.ts.arm
+        t, kg = arm.now(), ts.carried_kg()
+        if kg != self.kg or ts.changer.running is not None:
+            self.kg, self.kg_since = kg, t
+        if arm.ramp is None:
+            self.over, self.said = {}, set()            # the move is over: the next one is looked at afresh
+            return []
+        if ts.changer.running is not None or t - self.kg_since < self.quiet_s - 1e-12:
+            self.over = {}
+            return []
+        want, out = self.hold_of(self.device, arm.pose(), kg), []
+        self.looks += 1
+        for j, tol in self.tol.items():
+            if want is None or want.get(j) is None:
+                continue
+            d = arm.loops[j].output - want[j]
+            if abs(d) <= tol:
+                self.worst[j] = max(self.worst[j], abs(d))
+                self.over.pop(j, None)
+                continue
+            if t - self.over.setdefault(j, t) >= self.for_s - 1e-12 and j not in self.said:
+                self.said.add(j)
+                out.append(CO.event('force_mismatch', "%s joint '%s'" % (self.device, j), t,
+                                    'in a move, its loop commands %.4g N m where %.4g N m holds the arm at the pose it is passing; %.4g N m is '
+                                    'allowed between them for the move itself: the arm is pushing on something' % (arm.loops[j].output, want[j], tol),
+                                    magnitude=d))
+        return out
+
+
 # ---------------------------------------------------------------- the orchestrator itself may die
 
 def checkpoint_to(path):

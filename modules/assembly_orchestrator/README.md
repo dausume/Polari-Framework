@@ -87,6 +87,7 @@ Each row is carried by a selftest (the one named); "paper" is the screen before 
 | a joint's board restarts | `not_driven` | `fault`; the plan waits for the board, makes safe, resumes by policy | `ao_tools`, `tool_scene_mujoco` |
 | a board comes up with nothing running | `not_driven` after the wait | `not made safe`, the joint named: for a person | `ao_tools` |
 | the arm carries something else than stated | `ForceWatch` while it stands | `force_mismatch` event; stop or pass by the stated policy | `ao_tools`, `tool_scene_mujoco` |
+| the arm runs into something that gives (the loop pushes through, the guard is content) | `ContactWatch` while it moves; `ForceWatch` once it stands | `force_mismatch` event; the move stops there (no retreat by itself) | `ao_tools` |
 | the twin sees something (new object, laser off its sensor) | the twin's events | stop or pass by kind, only the device it concerns | `ao_tools` |
 | the orchestrator dies | the board (host silence, cs-19); the checkpoint | the spindle stops by itself; the next orchestrator halts, makes safe and takes the job up | `ao_job`, `ao_job_random`, `control_vm_firmware` |
 | the plan was changed between two runs of a job | the checkpoint's fingerprint | refused | `ao_job` |
@@ -101,7 +102,10 @@ Known and NOT caught (each is a decision or a piece of work, none is hidden):
 - **The guard is on the host**, not beside the loop on the board: a host that is slow sees a jam late.
 - **A sensor that freezes while the arm stands** reads as an arm that stands. One sensor a joint cannot tell.
 - **Two orchestrators at once on one job** (the first not dead, only slow).
-- **Something in the way that the twin has not seen.** Contact is felt only as a jam (guard) or a load (ForceWatch).
+- **Something in the way that the twin has not seen** is felt only once the arm presses on it: as a jam (guard), as a
+  drive beyond what a move takes (`ContactWatch`; its tolerance is three times an ordinary move's, so about 4 N m at
+  the selftest's joint against 12 N m without it), or as a load once it stands. Nothing sees it BEFORE contact.
+  After a contact stop the arm holds where it is, still pressing; no retreat is made by itself.
 
 ## A plan carried out on a tool scene (ao-6c, `custom/ao_tools.py`)
 

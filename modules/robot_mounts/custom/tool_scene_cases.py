@@ -37,6 +37,8 @@ class World:
         self.kg, self.sw, self.sa, self.su, self.screw = 0.0, 0.0, 0.0, 0.0, False
         self.on_arm_nm, self.taken = 0.0, []
         self.stuck = {}                 # joint -> True: it does not move (a jam), for tests of a move that does not arrive
+        self.wall = {}                  # joint -> (at_rad, N m per rad): something in the way beyond that angle, that gives
+        self.wall_nm = {j: 0.0 for j in PHYS}       # what it presses back with now
 
     def set_carried(self, loads):
         self.kg = sum(ld['mass_kg'] for ld in loads)
@@ -52,6 +54,9 @@ class World:
                 self.w[j] = 0.0
                 continue
             ext = self.on_arm_nm if j == 'b' else 0.0
+            at, k = self.wall.get(j, (None, 0.0))
+            self.wall_nm[j] = -k * (self.q[j] - at) if at is not None and self.q[j] > at else 0.0
+            ext += self.wall_nm[j]
             self.w[j] += DT * (self.u[j] + p['load'] - self.kg * G * p['lever'] + ext - p['b'] * self.w[j]) / p['J']
             self.q[j] += DT * self.w[j]
         res = min(SP['screw_nm_per_rad'] * max(self.sa, 0.0), abs(self.su)) if self.screw else 0.0

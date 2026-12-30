@@ -720,5 +720,57 @@ check('A JOINT\'S BOARD RESTARTS in the middle of a plan. In a move: the step en
       and B3['result'] == 'not made safe' and B3['rounds'][0]['not_driven'] == {'arm': {'a': 'its board is up with no controller running'}}
       and len(B3['rounds']) == 1, (B1['result'], st1, B1['rounds'][0].get('waited_s'), sb1, B2['result'], st2, B2['rounds'][0].get('safe'), sb2, B3['result'], B3['rounds'][0].get('not_driven')))
 
+# ---- something in the way that GIVES: the loop pushes through it, the guard is content; the drive shows it
+def into(seed, wall, tol, standing=False, plan=None):
+    ts_, w_, _d = C.cell(seed)
+    ts_.run(0.5)
+    w_.screw = True
+    ts_.arm.guard(dict(a=0.05, b=0.05), 0.1, None)
+    if wall:
+        w_.wall['a'] = wall
+    cw = AT.ContactWatch(ts_, 'arm', hold_of, tol, 0.3, 0.05) if tol else None
+    fw = AT.ForceWatch(ts_, 'arm', hold_of, dict(a=0.5, b=0.15), 1.0, 0.2) if standing else None
+    peak = [0.0]
+
+    def advance():
+        ts_.step()
+        peak[0] = max(peak[0], abs(w_.wall_nm['a']))
+        if w_.wall_nm['a'] and not hasattr(w_, 'touched_at'):
+            w_.touched_at = w_.t
+    r = AT.run_plan(PL.Orchestrator(plan or STEPS, 'halt_all'), {'arm': AT.ToolStepper(ts_, **ARGS)}, advance, ts_.arm.now, 120.0,
+                    events=lambda: (cw.poll() if cw else []) + (fw.poll() if fw else []), on_event=ON_EVENT, whose=lambda e: 'arm')
+    return r, cw, peak[0], ts_, w_
+
+
+WIDE = dict(a=20.0, b=5.0)                              # the drives' limits: nothing is beyond them, so this run only MEASURES
+C0, cw0, _p0, _tc0, _wc0 = into(131, None, WIDE)
+C_TOL = {j: round(3.0 * v, 2) for j, v in cw0.worst.items()}        # a selftest choice: three times the ordinary difference
+C1, cw1, _p1, _tc1, _wc1 = into(132, None, C_TOL)
+HARD, SOFT = (0.9, 40.0), (0.9, 10.0)                   # something in joint a's way from 0.9 rad on, giving 40 or 10 N m a rad
+C2, _c2, p2, tc2, wc2 = into(133, HARD, None)
+C3, cw3, p3, tc3, wc3 = into(133, HARD, C_TOL)
+STAND = [to('to dock', 'dock', []), dict(name='hold', device='arm', kind='wait', goal=dict(seconds=3.0), after=['to dock'])]
+C4, cw4, p4, _tc4, _wc4 = into(134, SOFT, C_TOL, plan=STAND)
+C5, cw5, p5, _tc5, _wc5 = into(134, SOFT, C_TOL, standing=True, plan=STAND)
+ev3, ev5 = C3['events'], C5['events']
+check('SOMETHING IN THE WAY THAT GIVES. Over the ten-step plan the drives differ from what the twin says holds the arm at the pose '
+      'it is passing by at most %.2f N m (joint a) and %.2f (joint b): what it takes to move. The contact watch is stated from '
+      'that (three times: %s N m, a selftest choice) and raises nothing in an ordinary plan. A stiff thing in joint a\'s way '
+      '(40 N m a rad from 0.9 rad): with the guard alone the move ARRIVES, the plan is complete and the arm has pressed %.1f N m '
+      'into it, never more than 0.05 rad behind its setpoint. With the contact watch the move is stopped %.3f s after touching, '
+      'at %.1f N m ("%s"); the arm then holds where it stopped, still pressing %.1f N m: a retreat is a move into what is not '
+      'known and is not made by itself. A soft thing (10 N m a rad) stays inside what a move may take (%.1f N m pressed, nothing '
+      'raised in the move); standing, the force watch finds it (%d event: %.1f N m more than the twin expects)'
+      % (cw0.worst['a'], cw0.worst['b'], ' / '.join('%.2f' % C_TOL[j] for j in ('a', 'b')), p2,
+         ev3[0]['time_s'] - wc3.touched_at if ev3 else float('nan'),
+         p3, ev3[0]['evidence'][:58] if ev3 else '', abs(wc3.wall_nm['a']), p4, len(ev5), abs(ev5[0]['magnitude']) if ev5 else float('nan')),
+      C0['outcome']['complete'] and not C0['events'] and cw0.looks > 1000 and C1['outcome']['complete'] and not C1['events']
+      and C2['outcome']['complete'] and p2 > 10.0 and not tc2.arm.trips
+      and ev3 and ev3[0]['kind'] == 'force_mismatch' and C3['outcome']['stopped'].get('to dock', '').startswith('event: force_mismatch')
+      and p3 < 0.5 * p2 and len(C3['outcome']['blocked']) == 9 and 0.05 <= ev3[0]['time_s'] - wc3.touched_at < 0.5
+      and C4['outcome']['complete'] and not C4['events'] and 2.0 < p4 < C_TOL['a']
+      and len(ev5) == 1 and 'standing' in ev5[0]['evidence'] and C5['outcome']['stopped'].get('hold', '').startswith('event: force_mismatch'),
+      (cw0.worst, C_TOL, C1['events'], p2, p3, ev3, C3['outcome'], p4, C4['events'], ev5))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
