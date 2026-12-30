@@ -467,17 +467,20 @@ check('RUNS ARE KEPT, the stopped ones exactly as the completed ones: six of the
 ts11, w11, db11 = C.cell(91, encoder=True)
 ts11.run(0.5)
 w11.screw = True
-db11.line_dead = True                                   # the encoder's line is dead before anything is asked
-S11a = screened(ts11, STEPS[:3])                        # the board has not noticed yet: it has not been asked to run
+db11.line_dead = True                                   # the encoder's line goes dead while the spindle is idle
+S11a = screened(ts11, STEPS[:3])                        # at that very instant: the board has not ticked since
+ts11.run(ts11.arm.now() + 0.2)                          # an idle board still reads its encoder every period
+S11b = screened(ts11, STEPS[:3])
 R11, _s11 = carried_out(ts11, STEPS[:3])
-S11b = screened(ts11, AT.resume(STEPS[:3], R11['outcome']))                       # now it has: the same scene, on paper again
-check('a BOARD FAULT that is there before the plan starts (random plans 27 and 29 found this). An encoder line that is dead while the '
-      'spindle is idle is not known to anybody, so the plan passes on paper. In the world the work step stops as a FAULT, not as '
-      'a refusal: "%s". Screened again from the scene as it now stands, the plan is refused ON PAPER at the work step, naming the '
-      'board\'s fault, so a resume is not tried blind'
-      % R11['outcome']['stopped'].get('drive screw', '')[:110],
-      S11a['ok'] and R11['outcome']['stopped'].get('drive screw', '').startswith('fault:') and R11['outcome']['done'] == ['to dock']
-      and not S11b['ok'] and 'fault' in S11b['refused'].get('drive screw', ''), (S11a['refused'], R11['outcome'], S11b['refused']))
+check('a BOARD FAULT that is there before the plan starts (random plans 27 and 29 found this). An encoder line that goes dead while '
+      'the spindle is IDLE is noticed by the board itself, which reads its encoder every period whether it runs or not: at the '
+      'very instant of the cut the plan still passes on paper, 0.2 s later it is refused ON PAPER at the work step, naming the '
+      'board\'s fault ("%s"), before anything moves. Carried out all the same, the work step stops as a FAULT, not as a plan '
+      'that asked the wrong thing, so the stated policy for faults applies'
+      % S11b['refused'].get('drive screw', '')[:120],
+      S11a['ok'] and not S11b['ok'] and 'fault' in S11b['refused'].get('drive screw', '') and list(S11b['refused']) == ['drive screw']
+      and R11['outcome']['stopped'].get('drive screw', '').startswith('fault:') and R11['outcome']['done'] == ['to dock'],
+      (S11a['refused'], S11b['refused'], R11['outcome']))
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
