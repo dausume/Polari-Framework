@@ -81,13 +81,18 @@ def _seg_dist(p1, q1, p2, q2):
         else:
             b = dot(d1, d2)
             den = a * e - b * b
-            s_ = min(max((b * f - c * e) / den, 0.0), 1.0) if den > tiny else 0.0
+            # all but parallel (to the lines' own lengths, not to a fixed size): any point of the first will do to start from
+            s_ = min(max((b * f - c * e) / den, 0.0), 1.0) if den > 1e-12 * a * e else 0.0
             t_ = (b * s_ + f) / e
             if t_ < 0.0:
                 s_, t_ = min(max(-c / a, 0.0), 1.0), 0.0
             elif t_ > 1.0:
                 s_, t_ = min(max((b - c) / a, 0.0), 1.0), 1.0
-    return sum((p1[k] + d1[k] * s_ - p2[k] - d2[k] * t_) ** 2 for k in range(3)) ** 0.5
+            else:
+                s_ = min(max((b * t_ - c) / a, 0.0), 1.0)     # the nearest point of the first to that point of the second: never farther
+                t_ = min(max((b * s_ + f) / e, 0.0), 1.0)
+    # a line shorter than a nanometre was taken as its first end: take its length off, so the answer is never above the true one
+    return sum((p1[k] + d1[k] * s_ - p2[k] - d2[k] * t_) ** 2 for k in range(3)) ** 0.5 - (a ** 0.5 if a <= tiny else 0.0) - (e ** 0.5 if e <= tiny else 0.0)
 
 
 def _gap(sa, sb):
@@ -101,9 +106,24 @@ def _gap(sa, sb):
                 d = ((p1[0] - p2[0]) ** 2 + (p1[1] - p2[1]) ** 2 + (p1[2] - p2[2]) ** 2) ** 0.5 - r1 - r2
             else:
                 d = _seg_dist(p1, q1, p2, q2) - r1 - r2
+            if d != d:                                          # not a number: nothing is known of this pair, so it is as close as can be
+                return float('-inf')
             if best is None or d < best:
                 best = d
     return best
+
+
+def _num(x):
+    try:
+        return x is not None and not isinstance(x, bool) and x == x and abs(x) < float('inf')
+    except TypeError:
+        return False
+
+
+def _finite(what, pose):
+    for j, v in pose.items():
+        if not _num(v):
+            raise ValueError("may_meet: %s: joint '%s' is %r, not a finite number" % (what, j, v))
 
 
 def _lever_ok(v):
@@ -137,6 +157,13 @@ def may_meet(steps, reach, start_pose, clearance_m, samples, lever_m, stray_rad)
     for d in sorted(d_ for d_, fn in reach.items() if fn is not None):
         if d not in start_pose:
             raise ValueError("may_meet: where device '%s' stands at the start is not stated" % d)
+        _finite("device '%s' at the start" % d, start_pose[d])
+        for s in steps:
+            if s['device'] == d and s['kind'] in MOVES:
+                for p in ([s['goal']['pose']] if s['kind'] == 'move_to' else s['goal']['poses']):
+                    _finite("step '%s'" % s['name'], p)
+                    if set(p) != set(start_pose[d]):
+                        raise ValueError("may_meet: step '%s' states joints %s; device '%s' has %s" % (s['name'], sorted(p), d, sorted(start_pose[d])))
         if not isinstance(lever_m, dict) or not isinstance(lever_m.get(d), dict) or set(lever_m[d]) != set(start_pose[d]) \
                 or any(not _lever_ok(v) for v in lever_m[d].values()):
             raise ValueError("may_meet: state lever_m for every joint of device '%s' (above 0: the most a sphere centre moves per radian "
@@ -157,6 +184,10 @@ def may_meet(steps, reach, start_pose, clearance_m, samples, lever_m, stray_rad)
             if len(spheres) != n:
                 raise ValueError("may_meet: device '%s' gave %d shapes at the start and %d at another pose; the count must not change"
                                  % (d, n, len(spheres)))
+            for p, r in spheres:
+                a_, b_, _r = _seg((p, r))
+                if any(not _num(v) for v in tuple(a_) + tuple(b_)) or not _num(r) or r < 0:
+                    raise ValueError("may_meet: device '%s' gave a shape that is not finite numbers with a radius of 0 or more: %r" % (d, (p, r)))
             return [(p, r + m) for (p, r), m in zip(spheres, more)]
         mine = [s for s in steps if s['device'] == d]
         odd = [s for s in mine if s['kind'] not in MOVES + STANDS]

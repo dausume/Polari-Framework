@@ -65,6 +65,8 @@ def plan(steps):
                                    or next(iter(s['goal']['until'])) not in ('seated_within_s', 'for_s')
                                    or not next(iter(s['goal']['until'].values())) > 0):
                 raise ValueError("step '%s': until is {'seated_within_s': s} or {'for_s': s}, s above 0" % name)
+            if kind == 'path' and (not isinstance(s['goal']['poses'], (list, tuple)) or len(s['goal']['poses']) < 2):
+                raise ValueError("step '%s': a path states at least two poses, the first where the arm already is" % name)
             if kind in ('move_to', 'path') and s['goal']['profile'] not in ('line', 'smooth'):
                 raise ValueError("step '%s': profile 'line' or 'smooth'" % name)
             if 'seconds' in keys and not s['goal']['seconds'] > 0:

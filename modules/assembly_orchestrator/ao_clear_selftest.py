@@ -191,6 +191,84 @@ check('a lever may be stated PER SHAPE (a shape is moved only by the joints betw
       and 'one figure for each' in bad(lambda: go(wr, lever=dict(left=dict(a=[L, L], b=L), right=PER)))
       and 'lever_m' in bad(lambda: go(wr, lever=dict(left=dict(a=[L, -1.0, L], b=L), right=PER))), (one, per, true_least, worst))
 
+# ---- found by an independent review (2026-12-30): a NaN gave a false ok; _seg_dist could say more than the true distance
+NAN = float('nan')
+wait = lambda dev: dict(name='%s: wait' % dev, device=dev, kind='wait', goal=dict(seconds=1.0))
+# the left arm stands at the shared spot; the right arm moves onto it: they meet
+in_way = [wait('left'), mv('right', 'in', MID)]
+AT_MID = dict(left=MID, right=HOME)
+C0 = go(in_way, start=AT_MID)
+nan_shape = dict(left=lambda pose: [((NAN, 0.0, 0.0), R)] + REACH['left'](pose), right=REACH['right'])   # one shape a reach cannot place
+LEV4 = dict(left=dict(a=2 * L, b=L), right=LEVER['right'])
+m_shape = bad(lambda: CL.may_meet(in_way, nan_shape, AT_MID, 0.05, SAMPLES, LEV4, STRAY0))
+m_start = bad(lambda: go(in_way, start=dict(left=dict(a=NAN, b=MID['b']), right=HOME)))
+Cg = go([mv('left', 'in', MID), wait('right')], start=dict(left=HOME, right=MID))
+m_goal = bad(lambda: go([mv('left', 'in', dict(a=NAN, b=MID['b'])), wait('right')], start=dict(left=HOME, right=MID)))   # an IK that failed
+m_inf = bad(lambda: go([dict(name='left: p', device='left', kind='path', goal=dict(poses=[HOME, dict(a=float('inf'), b=0.0)], seconds=2.0, profile='smooth'))]))
+m_joints = bad(lambda: go([mv('left', 'in', dict(MID, c=0.0)), wait('right')], start=dict(left=HOME, right=MID)))
+g_nan = CL._gap([((NAN, 0.0, 0.0), R), ((0.0, 0.0, 0.0), R)], [((0.0, 0.0, 0.0), R)])
+check('a NaN never gives a false ok (before the review a NaN shape, start pose or goal below each said ok: NaN < best is False, so '
+      '_gap kept a NaN or passed over it; a pose naming another joint was taken without a word). The control, the left arm standing at the spot and the right arm moving onto it: %d findings, the worst %.3f m into '
+      'each other; and the left arm moving onto the right arm standing there: %d. Refused: a reach that gives a shape with a NaN '
+      'centre ("%s"), a NaN start pose ("%s"), a NaN goal ("%s"), an infinite pose in a path, a step whose pose names other joints '
+      'than the device has ("%s"). And _gap of a pair whose distance is NaN is %s: nothing is known of it, so it is as close as can be'
+      % (len(C0['may_meet']), -min(x['gap_m'] for x in C0['may_meet']) if C0['may_meet'] else NAN, len(Cg['may_meet']),
+         m_shape[:60], m_start[:50], m_goal[:50], m_joints[:70], g_nan),
+      not C0['ok'] and C0['may_meet'] and not Cg['ok'] and Cg['may_meet']
+      and 'not finite' in m_shape and all('not a finite number' in m for m in (m_start, m_goal, m_inf))
+      and "states joints ['a', 'b', 'c']" in m_joints and g_nan == float('-inf'), (C0, Cg, m_shape, m_start, m_goal, m_inf, m_joints, g_nan))
+
+
+def along(P, Q, s):
+    return [P[k] + (Q[k] - P[k]) * s for k in range(3)]
+
+
+def seg_truth(p1, q1, p2, q2):
+    """The least distance between two lines found by search: a ternary search along the first (the distance to the second
+    line is convex in where one stands on the first), and for each point the nearest point of the second worked out exactly."""
+    d2 = [q2[k] - p2[k] for k in range(3)]
+    e = sum(x * x for x in d2)
+
+    def to_second(s):
+        x = along(p1, q1, s)
+        t = 0.0 if e == 0 else min(max(sum((x[k] - p2[k]) * d2[k] for k in range(3)) / e, 0.0), 1.0)
+        return math.dist(x, along(p2, q2, t))
+    lo, hi = 0.0, 1.0
+    for _ in range(80):                                       # selftest choice: (2/3)^80 of the line's length, ~1e-14
+        m1, m2 = lo + (hi - lo) / 3, hi - (hi - lo) / 3
+        if to_second(m1) < to_second(m2):
+            hi = m2
+        else:
+            lo = m1
+    return min(to_second((lo + hi) / 2), to_second(0.0), to_second(1.0))
+
+
+# the reviewer's case: two near-parallel lines about 60 micrometres long that CROSS
+X = ([0.25050292104079963, 0.16959849841355146, -0.007128844995601957], [0.2505442891901721, 0.1696006702864117, -0.007146901205336632],
+     [0.2504966550793201, 0.16959821304115658, -0.007133460785870988], [0.2505549304176215, 0.16960118536503133, -0.007144195114224963])
+x_got, x_true = CL._seg_dist(*X), seg_truth(*X)
+x_grid = min(math.dist(along(X[0], X[1], i / 2000.0), along(X[2], X[3], j / 400.0)) for i in range(2001) for j in range(401)
+             if abs(j / 400.0 - i / 2000.0) < 0.6)              # the reviewer's dense grid, cut to the band where the lines meet
+rnd7 = random.Random(5)                                         # selftest choice
+over7, worst7 = 0, 0.0
+for _ in range(600):                                            # selftest choice: near-parallel lines of 1 um to 1 mm that cross
+    sc = 10 ** rnd7.uniform(-6, -3)
+    P1 = [rnd7.uniform(-1, 1) for _k in range(3)]
+    dv = [rnd7.uniform(-1, 1) * sc for _k in range(3)]
+    Q1 = [P1[k] + dv[k] for k in range(3)]
+    eps, centre = 10 ** rnd7.uniform(-12, -3), along(P1, Q1, rnd7.uniform(0, 1))
+    dd = [dv[k] * rnd7.uniform(0.5, 3) + eps * rnd7.uniform(-1, 1) * sc for k in range(3)]
+    P2, Q2 = [centre[k] - dd[k] * 0.5 for k in range(3)], [centre[k] + dd[k] * 0.5 for k in range(3)]
+    o = CL._seg_dist(P1, Q1, P2, Q2) - seg_truth(P1, Q1, P2, Q2)
+    over7 += o > 1e-12                                          # selftest choice: a picometre, far below anything a clearance is
+    worst7 = max(worst7, o)
+check('the distance between two lines is never MORE than the true least one, also for near-parallel very short lines (before the '
+      'review an absolute 1e-18 test of a*e - b*b took such lines as parallel and returned the distance from an end): the reviewer\'s '
+      'two crossing lines of about 60 um: _seg_dist %.3g m, a search %.3g m, a 2001 x 401 grid %.3g m (before: 5.67e-06). 600 random '
+      'near-parallel crossing lines of 1 um to 1 mm: %d above the search by more than a picometre, the most %.3g m'
+      % (x_got, x_true, x_grid, over7, worst7),
+      x_got <= x_true + 1e-12 and x_got <= x_grid + 1e-12 and over7 == 0 and worst7 < 1e-12, (x_got, x_true, x_grid, over7, worst7))
+
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 if __name__ == '__main__':
     sys.exit(0 if all(ok) else 1)

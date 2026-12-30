@@ -251,6 +251,15 @@ check('under `continue_independent` a device whose step STOPPED is given nothing
       and [s['name'] for s in rf.ready()] == ['B1'] and rf.outcome()['stopped'].keys() == {'A1'}
       and 'not ready' in bad(lambda: rf.refused('A1', 'again')), (after_stop, ci.outcome(), rf.outcome()))
 
+# ---- found by an independent review (2026-12-30): a path of no poses or one passed, and ao_envelope divided by zero
+PATH = lambda poses: [dict(name='p', device='arm', kind='path', goal=dict(poses=poses, seconds=1.0, profile='smooth'))]
+p_none, p_one = bad(lambda: AP.plan(PATH([]))), bad(lambda: AP.plan(PATH([dict(a=0.0)])))
+p_two = bad(lambda: AP.plan(PATH([dict(a=0.0), dict(a=0.5)])))
+check('a PATH states at least two poses, the first where the arm already is (the arm scene\'s follow asks the same): a path of no '
+      'poses is refused before anything moves ("%s"), and so is one of one pose; a path of two poses is a plan ("%s")'
+      % (p_none[:90], p_two or 'no refusal'),
+      'at least two poses' in p_none and 'at least two poses' in p_one and p_two == '', (p_none, p_one, p_two))
+
 
 def main():
     print('%d/%d checks passed' % (sum(ok), len(ok)))

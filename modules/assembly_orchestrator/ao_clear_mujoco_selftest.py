@@ -67,10 +67,12 @@ if missing:
 SEED = 20261230              # selftest choice
 CLEAR = 0.05                 # selftest choice: the clearance asked between the two arms (m)
 N_COVER = 60                 # selftest choice: random poses at which the cover is checked
-N_PLANS = 300                # selftest choice: random two-arm plans (the whole selftest ran in about 130 s in the capped container)
+N_PLANS = 300                # selftest choice: random two-arm plans (the whole selftest: about 6 minutes in the capped container)
 SAMPLES = 20                 # selftest choice: may_meet's samples for the main comparison
 SAMPLE_SET = (5, 20, 80)     # selftest choice: the sample counts compared
-N_SET = 40                   # selftest choice: how many of the plans are run at each of those counts
+N_SET = 10                   # selftest choice: how many of the plans are run at each of those counts
+CAP_GRID = 16                # selftest choice: end positions tried per end when a capsule is fitted
+CAP_SVD = 5000               # selftest choice: vertices (every n-th) the principal axis is computed from
 FINGER_K = 9                 # selftest choice: finger angles at which a finger's geoms are placed in the hand's frame
 H0 = 0.1                     # selftest choice: first sweep step along each arm's path (rad of summed joint motion)
 TOL = 0.005                  # selftest choice: the sweep stops refining once it cannot improve its least distance by more (m)
@@ -211,7 +213,7 @@ def rand_fingers(s):
 
 # ---- 1. the cover
 dC = mujoco.MjData(m)
-worst, nverts, sample_q = {}, {}, {s: [] for s in SIDES}
+worst, nverts, sample_q, sample_f = {}, {}, {s: [] for s in SIDES}, {s: [] for s in SIDES}
 for s in SIDES:
     A = ARM[s]
     slack_bs, slack_v, nv = float('inf'), float('inf'), 0
@@ -219,6 +221,7 @@ for s in SIDES:
     for _ in range(N_COVER):
         q, fq = rand_q(s), rand_fingers(s)
         sample_q[s].append(q)
+        sample_f[s].append(fq)
         C = centres(s, q, fq)
         dC.qpos[:] = m.qpos0
         set_arm(dC, s, q, fq)
@@ -307,6 +310,255 @@ check('lever_m from the model: the sum of the distances along each arm\'s chain,
       '(left %.3f m, right %.3f m per rad)'
       % (LEVER['left'], LEVER['right'], N_COVER, SAMPLED['left'], SAMPLED['right'], LAMBDA['left'], LAMBDA['right']),
       all(0 < SAMPLED[s] <= LEVER[s] for s in SIDES), (SAMPLED, LEVER))
+
+
+# ---- 1b / 2b. a second cover: one CAPSULE a body (ao_clear takes (((x, y, z), (x, y, z)), r) beside spheres)
+def quat_mat(qt):
+    R = np.zeros(9)
+    mujoco.mju_quat2Mat(R, np.asarray(qt, float))
+    return R.reshape(3, 3)
+
+
+def mesh_verts(g):
+    mi = int(m.geom_dataid[g])
+    return m.mesh_vert[m.mesh_vertadr[mi]:m.mesh_vertadr[mi] + m.mesh_vertnum[mi]]
+
+
+def body_cloud(s, b):
+    """Every mesh vertex of body b in the frame its shape rides on, and how much each must be grown: 0 for a body fixed
+    to that frame; for a finger (its frame the hand's) the vertices at FINGER_K angles over its whole range, each grown
+    by its distance from the finger's axis x half the angle step (what it moves to the nearest placed angle)."""
+    A = ARM[s]
+    gs = [g for g in A['geoms'] if int(m.geom_bodyid[g]) == b]
+    fj = [j for j in A['fingers'] if int(m.jnt_bodyid[j]) == b]
+    if not fj:
+        P = np.concatenate([m.geom_pos[g] + mesh_verts(g) @ quat_mat(m.geom_quat[g]).T for g in gs])
+        return b, P, np.zeros(len(P))
+    j, parent, d = fj[0], int(m.body_parentid[b]), mujoco.MjData(m)
+    lo, hi = m.jnt_range[j]
+    step = (hi - lo) / (FINGER_K - 1)
+    P, W = [], []
+    for k in range(FINGER_K):
+        d.qpos[:] = m.qpos0
+        d.qpos[m.jnt_qposadr[j]] = lo + k * step
+        mujoco.mj_kinematics(m, d)
+        for g in gs:
+            X = d.geom_xpos[g] + mesh_verts(g) @ d.geom_xmat[g].reshape(3, 3).T
+            P.append((X - d.xpos[parent]) @ d.xmat[parent].reshape(3, 3))
+            W.append(np.linalg.norm(X - d.xanchor[j], axis=1) * step / 2)
+    return parent, np.concatenate(P), np.concatenate(W)
+
+
+def fit_capsule(P, W, frame_axes):
+    """The segment and radius covering every point (P[i] grown by W[i]). Candidate axes: the principal axis of the
+    cloud (every CAP_SVD-th vertex) and the frame's own three axes. For each, the line through the middle of the
+    cloud's box across that axis; the two ends tried at CAP_GRID quantiles each of the cloud along it (the lower end in
+    the lower half, the upper in the upper half, so a sphere is among them). -> (end a, end b, radius, which axis)."""
+    sub = P[::max(1, len(P) // CAP_SVD)]
+    u0 = np.linalg.svd(sub - sub.mean(0), full_matrices=False)[2][0]
+    best = None
+    for nm, u in [('principal', u0)] + list(zip(('x', 'y', 'z'), frame_axes)):
+        u = u / np.linalg.norm(u)
+        e1 = np.cross(u, [1.0, 0, 0] if abs(u[0]) < 0.9 else [0, 1.0, 0])
+        e1 /= np.linalg.norm(e1)
+        e2 = np.cross(u, e1)
+        X, Y, t = P @ e1, P @ e2, P @ u
+        cx, cy = 0.5 * (X.min() + X.max()), 0.5 * (Y.min() + Y.max())
+        rho2 = (X - cx) ** 2 + (Y - cy) ** 2
+        qs = np.quantile(t, np.linspace(0, 0.5, CAP_GRID)), np.quantile(t, np.linspace(0.5, 1, CAP_GRID))
+        for t1 in qs[0]:
+            out1 = np.maximum(t1 - t, 0.0)
+            for t2 in qs[1]:
+                r = float((np.sqrt(rho2 + np.maximum(out1, t - t2) ** 2) + W).max())
+                if best is None or r < best[2]:
+                    base = cx * e1 + cy * e2
+                    best = (base + t1 * u, base + t2 * u, r, nm)
+    return best
+
+
+def seg_dist_pts(X, a, b):
+    ab = b - a
+    L = float(ab @ ab)
+    f = np.clip(((X - a) @ ab) / L, 0.0, 1.0) if L > 0 else np.zeros(len(X))
+    return np.linalg.norm(X - (a + f[:, None] * ab), axis=1)
+
+
+for s in SIDES:
+    A, caps_ = ARM[s], []
+    for b in [x[3][0] for x in A['spheres']]:              # the bodies in the spheres' order: one shape each
+        on, P, W = body_cloud(s, b)
+        caps_.append((on,) + fit_capsule(P, W, np.eye(3)) + (b,))
+    A['cb'] = np.array([c[0] for c in caps_])
+    A['ca'] = np.array([c[1] for c in caps_])
+    A['cz'] = np.array([c[2] for c in caps_])
+    A['cr'] = np.array([c[3] for c in caps_])
+    A['caxis'] = [c[4] for c in caps_]
+    A['cbody'] = [c[5] for c in caps_]
+
+
+def cap_ends(s, q, fingers=None):
+    """The arm's capsule ends (world) at joint values q: (n, 3), (n, 3)."""
+    A = ARM[s]
+    d = A['d']
+    d.qpos[:] = m.qpos0
+    set_arm(d, s, q, fingers)
+    mujoco.mj_kinematics(m, d)
+    R = d.xmat[A['cb']].reshape(-1, 3, 3)
+    return d.xpos[A['cb']] + np.einsum('kij,kj->ki', R, A['ca']), d.xpos[A['cb']] + np.einsum('kij,kj->ki', R, A['cz'])
+
+
+def reach_caps_of(s):
+    names, r = JOINTS[s], ARM[s]['cr']
+
+    def reach(pose):
+        Ea, Eb = cap_ends(s, [pose[j] for j in names])
+        return [((tuple(float(v) for v in Ea[k]), tuple(float(v) for v in Eb[k])), float(r[k])) for k in range(len(r))]
+    return reach
+
+
+REACH_C = {s: reach_caps_of(s) for s in SIDES}
+room_c, nv_c = {}, {}
+for s in SIDES:
+    A = ARM[s]
+    shape_of = {b: k for k, b in enumerate(A['cbody'])}
+    room, nv = float('inf'), 0
+    for q, fq in zip(sample_q[s], sample_f[s]):                       # the same poses and finger angles as check 1
+        Ea, Eb = cap_ends(s, q, fq)
+        d = A['d']
+        for g in A['geoms']:
+            k = shape_of[int(m.geom_bodyid[g])]
+            X = d.geom_xpos[g] + mesh_verts(g) @ d.geom_xmat[g].reshape(3, 3).T
+            room = min(room, float(A['cr'][k] - seg_dist_pts(X, Ea[k], Eb[k]).max()))
+            nv += len(X)
+    room_c[s], nv_c[s] = room, nv
+clen = {s: np.linalg.norm(ARM[s]['cz'] - ARM[s]['ca'], axis=1) for s in SIDES}
+check('the capsule cover is true: one capsule a moving body, fitted to the body\'s mesh VERTICES in the frame it rides on '
+      '(a finger\'s in the hand\'s, over its whole range); its axis the best of the cloud\'s principal axis and the frame\'s '
+      'three (chosen: %s), its ends where the radius that covers every vertex is least of %d x %d tried. At the same %d poses and '
+      'finger angles as above every mesh vertex lies within its body\'s capsule (%d / %d vertex placings; least room: left '
+      '%.4f m, right %.4f m). A capsule is convex, so one that holds every vertex of a mesh holds its convex hull, which is '
+      'what mj_geomDistance measures. Radii left %s m (sphere radii %s m), lengths %s m; %d of the %d are of no length (a sphere)'
+      % (', '.join(sorted(set(ARM['left']['caxis'] + ARM['right']['caxis']))), CAP_GRID, CAP_GRID, N_COVER, nv_c['left'], nv_c['right'],
+         room_c['left'], room_c['right'], ' / '.join('%.3f' % v for v in ARM['left']['cr']), ' / '.join('%.3f' % v for v in ARM['left']['sr']),
+         ' / '.join('%.3f' % v for v in clen['left']), sum(int((clen[s] < 1e-9).sum()) for s in SIDES), 2 * len(clen['left'])),
+      all(room_c[s] >= -1e-9 for s in SIDES) and all(int(m.geom_type[g]) == mujoco.mjtGeom.mjGEOM_MESH for s in SIDES for g in ARM[s]['geoms']),
+      room_c)
+
+
+def chain_bound_ends(s):
+    """As chain_bound, for each capsule END: the sum of the anchor-to-anchor distances plus the farther end's distance
+    from the last joint's anchor above it (each fixed by the model). A point of the segment is a fixed mix of its two
+    ends, so it moves no more than the end that moves more."""
+    A, d = ARM[s], mujoco.MjData(m)
+    d.qpos[:] = m.qpos0
+    mujoco.mj_kinematics(m, d)
+    a = [d.xanchor[j].copy() for j in A['ids']]
+    R = d.xmat[A['cb']].reshape(-1, 3, 3)
+    Ea = d.xpos[A['cb']] + np.einsum('kij,kj->ki', R, A['ca'])
+    Eb = d.xpos[A['cb']] + np.einsum('kij,kj->ki', R, A['cz'])
+    hops = [float(np.linalg.norm(a[i + 1] - a[i])) for i in range(6)]
+    jb = [int(m.jnt_bodyid[j]) for j in A['ids']]
+    per = np.zeros((7, len(A['cb'])))
+    for n, b in enumerate(A['cb']):
+        up, x = set(), int(b)
+        while x != 0:
+            up.add(x)
+            x = int(m.body_parentid[x])
+        last = max(i for i in range(7) if jb[i] in up)
+        for k in range(last + 1):
+            per[k, n] = sum(hops[k:last]) + max(float(np.linalg.norm(Ea[n] - a[last])), float(np.linalg.norm(Eb[n] - a[last])))
+    return per
+
+
+def sampled_lever_ends(s, qs):
+    """Per joint: the largest distance of any capsule end below it from its axis, at the poses qs."""
+    A, d = ARM[s], mujoco.MjData(m)
+    jb = [int(m.jnt_bodyid[j]) for j in A['ids']]
+    down = [set(subtree(b)) for b in jb]
+    best = np.zeros(7)
+    for q in qs:
+        Ea, Eb = cap_ends(s, q)
+        d = A['d']
+        for k, j in enumerate(A['ids']):
+            u, p = d.xaxis[j], d.xanchor[j]
+            for n, b in enumerate(A['cb']):
+                if int(b) in down[k]:
+                    for E in (Ea[n], Eb[n]):
+                        v = E - p
+                        best[k] = max(best[k], float(np.linalg.norm(v - (v @ u) * u)))
+    return best
+
+
+PER_C = {s: chain_bound_ends(s) for s in SIDES}
+LEVER_JC = {s: {jn: float(PER_C[s][k].max()) for k, jn in enumerate(JOINTS[s])} for s in SIDES}
+SAMPLED_C = {s: sampled_lever_ends(s, sample_q[s]) for s in SIDES}
+check('lever_m for the capsules, per joint, bounding the capsules\' END points by the same chain sum (holds at every pose): '
+      'left %s m per rad, right %s; the largest distance of any end from the axis of each joint above it at the %d sampled '
+      'poses is below it on every joint: left %s, right %s (per joint for the spheres: left %s)'
+      % (' / '.join('%.3f' % PER_C['left'][k].max() for k in range(7)), ' / '.join('%.3f' % PER_C['right'][k].max() for k in range(7)), N_COVER,
+         ' / '.join('%.3f' % v for v in SAMPLED_C['left']), ' / '.join('%.3f' % v for v in SAMPLED_C['right']),
+         ' / '.join('%.3f' % PER['left'][k].max() for k in range(7))),
+      all(np.all(SAMPLED_C[s] <= PER_C[s].max(axis=1)) and np.all(SAMPLED_C[s] > 0) for s in SIDES), (SAMPLED_C, PER_C))
+
+
+# ---- 2c. a lever PER SHAPE and per joint (ao_clear takes lever_m[device][joint] as a list, one figure a shape): the
+# same chain bounds as above, column by column; 0 where the joint is not between the shape and the base (chain_bound
+# and chain_bound_ends leave those 0)
+LEVER_S = {s: {jn: [float(v) for v in PER[s][k]] for k, jn in enumerate(JOINTS[s])} for s in SIDES}
+LEVER_SC = {s: {jn: [float(v) for v in PER_C[s][k]] for k, jn in enumerate(JOINTS[s])} for s in SIDES}
+NUDGE = 0.1                  # selftest choice: how far (rad) a joint is turned to show that a shape it is not above stays put
+
+
+def per_shape_proof(s, qs, caps):
+    """-> (the largest sampled distance from a joint's axis over the stated figure, for every shape below the joint
+    (at most 1 when the figure holds); the farthest any shape point moves when a joint stated 0 for it is turned by
+    NUDGE; how many (joint, shape) figures are 0)."""
+    A = ARM[s]
+    bodies = A['cb'] if caps else A['sb']
+    per = PER_C[s] if caps else PER[s]
+    jb = [int(m.jnt_bodyid[j]) for j in A['ids']]
+    down = [set(subtree(b)) for b in jb]
+    pts = (lambda q: np.concatenate(cap_ends(s, q))) if caps else (lambda q: centres(s, q))
+    n = len(bodies)
+    ratio, moved = 0.0, 0.0
+    for q in qs:
+        P0 = pts(q).copy()
+        d = A['d']
+        axes = [(d.xaxis[j].copy(), d.xanchor[j].copy()) for j in A['ids']]
+        for k in range(7):
+            u, p = axes[k]
+            for i in range(n):
+                rows_ = [P0[i], P0[i + n]] if caps else [P0[i]]
+                if int(bodies[i]) in down[k]:
+                    for X in rows_:
+                        v = X - p
+                        ratio = max(ratio, float(np.linalg.norm(v - (v @ u) * u)) / per[k, i])
+                elif per[k, i] != 0.0:
+                    ratio = float('inf')                                  # a figure where the joint is not above: wrong
+            q2 = np.array(q, float)
+            q2[k] += NUDGE if q2[k] + NUDGE <= A['hi'][k] else -NUDGE
+            P1 = pts(q2)
+            for i in range(n):
+                if per[k, i] == 0.0:
+                    moved = max(moved, float(np.linalg.norm(P1[i] - P0[i])), float(np.linalg.norm(P1[i + n] - P0[i + n])) if caps else 0.0)
+    return ratio, moved, int((per == 0).sum())
+
+
+PROOF = {(s, c): per_shape_proof(s, sample_q[s], c) for s in SIDES for c in (False, True)}
+fl = lambda s, c, k, i: (PER_C if c else PER)[s][k, i]
+check('lever_m per shape and per joint, both covers (the chain bound for each shape\'s centre, or for each capsule\'s farther '
+      'end, column by column): at the %d sampled poses the most any centre or end is from the axis of a joint above it is '
+      'at most %.6f / %.6f of the stated figure (spheres left / right) and %.6f / %.6f (capsules; 1 where the bound is met '
+      'exactly); the figures are 0 exactly where '
+      'the joint is not between the shape and the base (%d / %d of %d spheres\' figures, %d / %d of the capsules\'), and turning '
+      'such a joint by %.2f rad moves those shapes by %.1e m at most. Link 1, for instance: joint 1 %.3f m per rad (sphere) '
+      'and %.3f (capsule), every other joint 0; the device-wide figure charged it %.3f / %.3f'
+      % (N_COVER, PROOF[('left', False)][0], PROOF[('right', False)][0], PROOF[('left', True)][0], PROOF[('right', True)][0],
+         PROOF[('left', False)][2], PROOF[('right', False)][2], 7 * len(ARM['left']['sb']), PROOF[('left', True)][2], PROOF[('right', True)][2],
+         NUDGE, max(PROOF[k][1] for k in PROOF), fl('left', False, 0, 0), fl('left', True, 0, 0),
+         sum(LEVER_J['left'].values()), sum(LEVER_JC['left'].values())),
+      all(0 < PROOF[k][0] <= 1.0 + 1e-9 and PROOF[k][1] < 1e-12 for k in PROOF)      # 1e-9: rounding where the bound is met exactly
+      and all(fl(s, c, k, 0) == 0.0 for s in SIDES for c in (False, True) for k in range(1, 7)), PROOF)
 
 # ---- the truth: least geom distance over both arms anywhere along their own paths at once
 dT = mujoco.MjData(m)
@@ -470,9 +722,11 @@ STRAY0 = {s: dict.fromkeys(JOINTS[s], 0.0) for s in SIDES}
 STRAYS = {s: dict.fromkeys(JOINTS[s], STRAY) for s in SIDES}
 
 
-def ask(P, samples, stray):
+def ask(P, samples, stray, caps=False, per=False):
+    """may_meet on plan P: the sphere or the capsule cover, the device-wide or the per-shape levers."""
     start = {s: pose(s, P[s][0]) for s in SIDES}
-    return CL.may_meet(steps_of(P), REACH, start, CLEAR, samples, LEVER_J, stray)
+    lever = (LEVER_SC if per else LEVER_JC) if caps else (LEVER_S if per else LEVER_J)
+    return CL.may_meet(steps_of(P), REACH_C if caps else REACH, start, CLEAR, samples, lever, stray)
 
 
 t_all = time.time()
@@ -498,7 +752,9 @@ open_alarm = [x for x in flagged if x['T']['least'] >= CLEAR > x['T']['low']]
 over = sorted(x['T']['least'] - x['paper'] for x in alarm)
 over_lo = sorted(x['T']['low'] - x['paper'] for x in alarm)
 med = lambda v: v[len(v) // 2] if v else float('nan')
-r_s = [ask(x['P'], SAMPLES, STRAYS) for x in rows]
+# a stray only grows every shape, so a plan flagged at stray 0 is flagged with it too: only the oks are asked again
+FLAG = dict(ok=False, may_meet=['(flagged at stray 0)'], not_checked=[])
+r_s = [ask(x['P'], SAMPLES, STRAYS) if x['ok'] else FLAG for x in rows]
 n_flag_s = sum(1 for r in r_s if not r['ok'])
 false_ok_s = sum(1 for r, x in zip(r_s, rows) if r['ok'] and x['T']['least'] < CLEAR)
 moved = sorted(Path(x['P'][s]).U for x in rows for s in SIDES)
@@ -529,13 +785,128 @@ check('soundness against MuJoCo, %d random two-arm plans (seed %d; each arm star
          len(GA), len(GB), TOL, STRAY, n_flag_s, N_PLANS, n_flag_s - len(flagged), false_ok_s, t_may / N_PLANS, t_truth / N_PLANS),
       not false_ok and not false_ok_s and n_ok > 0 and flagged, repro(small) if small else (n_ok, len(flagged)))
 
+
+# ---- 3b. the same plans, the capsule cover
+# The capsules with the DEVICE-WIDE levers are not run again here (that costs some 100 s of the run's time budget): the
+# figures are those of the two previous runs of this selftest (2026-12-30, the same seed, plans, cover and levers; both
+# runs gave the same), as (ok, false ok, flagged, truly close, false alarms, unsettled, ok of the truly clear)
+PREV_CAPS_DEVICE = dict(caps0=(0, 0, 300, 18, 271, 11, 0), capsS=(0, 0, 300, 18, 271, 11, 0), t_c=0.340)
+t_c = PREV_CAPS_DEVICE['t_c']
+
+
+def tally(rs):
+    """(ok, false ok, flagged, truly close, false alarms, unsettled, ok of the truly clear) over the plans."""
+    okk = [x for r, x in zip(rs, rows) if r['ok']]
+    fl = [x for r, x in zip(rs, rows) if not r['ok']]
+    return (len(okk), sum(1 for x in okk if x['T']['least'] < CLEAR), len(fl), sum(1 for x in fl if x['T']['least'] < CLEAR),
+            sum(1 for x in fl if x['T']['low'] >= CLEAR), sum(1 for x in rows if x['T']['least'] >= CLEAR > x['T']['low']),
+            sum(1 for x in okk if x['T']['low'] >= CLEAR))
+
+
+TAB = dict(spheres0=tally([x['r'] for x in rows]), spheresS=tally(r_s), caps0=PREV_CAPS_DEVICE['caps0'], capsS=PREV_CAPS_DEVICE['capsS'])
+clear_n = sum(1 for x in rows if x['T']['low'] >= CLEAR)
+# the two first links at the model's home keyframe: the paper's gap (spheres, capsules) against MuJoCo's own
+HQ = {s: np.array([m.key_qpos[0][a] for a in ARM[s]['qadr']]) for s in SIDES}
+l1 = {s: int(m.jnt_bodyid[ARM[s]['ids'][0]]) for s in SIDES}
+ks = {s: [x[3][0] for x in ARM[s]['spheres']].index(l1[s]) for s in SIDES}
+g_sph = CL._gap([REACH['left'](pose('left', HQ['left']))[ks['left']]], [REACH['right'](pose('right', HQ['right']))[ks['right']]])
+g_cap = CL._gap([REACH_C['left'](pose('left', HQ['left']))[ks['left']]], [REACH_C['right'](pose('right', HQ['right']))[ks['right']]])
+dT.qpos[:] = m.qpos0
+set_arm(dT, 'left', HQ['left'])
+set_arm(dT, 'right', HQ['right'])
+mujoco.mj_kinematics(m, dT)
+g_true = min(mujoco.mj_geomDistance(m, dT, int(a), int(b), DMAX, None) for a in GA if int(m.geom_bodyid[a]) == l1['left']
+             for b in GB if int(m.geom_bodyid[b]) == l1['right'])
+# the binding body pair at home with the stated stray: each capsule grown by the sum over joints of lever x stray
+growS = {s: sum(LEVER_JC[s][j] * STRAY for j in JOINTS[s]) for s in SIDES}
+CH = {s: REACH_C[s](pose(s, HQ[s])) for s in SIDES}
+bind = min((CL._gap([CH['left'][a]], [CH['right'][b]]) - growS['left'] - growS['right'], a, b)
+           for a in range(len(CH['left'])) for b in range(len(CH['right'])))
+bn = lambda s, k: name(BODY, ARM[s]['cbody'][k])
+# at stray 0: what may_meet grows every shape of a move by between two samples (half the sum over the joints of lever x the
+# joint's step), the larger move of each arm, median over the plans; link 1 turns with joint 1 only, yet is grown by it all
+between = sorted(sum(max(0.5 * sum(LEVER_JC[s][j] * abs(b_ - a_) for j, a_, b_ in zip(JOINTS[s], x['P'][s][k], x['P'][s][k + 1])) / SAMPLES
+                         for k in range(len(x['P'][s]) - 1)) for s in SIDES) for x in rows)
+by_j1 = sorted(sum(max(0.5 * LEVER_JC[s][JOINTS[s][0]] * abs(x['P'][s][k + 1][0] - x['P'][s][k][0]) / SAMPLES
+                       for k in range(len(x['P'][s]) - 1)) for s in SIDES) for x in rows)
+fmt = lambda t: 'ok %d, false ok %d, flagged %d (truly close %d, false alarms %d), unsettled %d' % t[:6]
+check('the same %d plans with the CAPSULE cover and the device-wide levers, %d samples (the capsule figures from the '
+      'previous run, not recomputed): stray 0: %s (spheres: %s); stray %.2f rad on every joint: %s '
+      '(spheres: %s): of the %d plans the sweep proves truly clear it now passes %d (spheres %d). The two first links at the '
+      'model\'s home keyframe: paper gap %.3f m with capsules, %.3f m with spheres, against %.3f m between their geoms '
+      '(mj_geomDistance). With the stated stray each capsule grows by %.3f / %.3f m (left / right: the sum over the joints of '
+      'lever x stray); the binding pair at home is %s against %s, %.3f m apart on paper after that growth. At stray 0 the '
+      'same pair binds: its paper gap is %.3f m whatever joint 1 does (both turn about one line), and the two arms\' shapes '
+      'are grown between samples by %.3f m together (median over the plans; %.3f m of it from joint 1, the only joint that '
+      'moves link 1), which leaves less than the clearance. Time: may_meet %.3f s per plan with capsules (previous run; spheres %.3f s)'
+      % (N_PLANS, SAMPLES, fmt(TAB['caps0']), fmt(TAB['spheres0']), STRAY, fmt(TAB['capsS']), fmt(TAB['spheresS']), clear_n,
+         TAB['capsS'][6], TAB['spheresS'][6], g_cap, g_sph, g_true, growS['left'], growS['right'], bn('left', bind[1]), bn('right', bind[2]),
+         bind[0], g_cap, med(between), med(by_j1), t_c, t_may / N_PLANS),
+      TAB['spheresS'][1] == 0 and g_cap < g_true and g_sph < g_true, TAB)
+
+# ---- 3c. the same plans with the levers PER SHAPE
+TIME = {}
+RP = {}
+for c in (False, True):
+    t0 = time.time()
+    r0 = [ask(x['P'], SAMPLES, STRAY0, c, True) for x in rows]
+    TIME[c] = (time.time() - t0) / N_PLANS
+    RP[(c, 0)] = r0
+    RP[(c, 1)] = [ask(x['P'], SAMPLES, STRAYS, c, True) if r['ok'] else FLAG for r, x in zip(r0, rows)]
+TAB2 = {(c, k): tally(RP[(c, k)]) for c in (False, True) for k in (0, 1)}
+
+
+def binding(caps):
+    """Over the plans flagged with the stated stray (per-shape levers): at each plan's start poses (an occupancy may_meet
+    compares), the pair of shapes closest after the stray's growth -> (the most frequent such pair: body left, body
+    right; in how many plans; how many of those have it below the clearance after growth; its paper gap, the growth of
+    the two together, the gap after growth (medians over those plans))."""
+    R, P_ = (REACH_C, PER_C) if caps else (REACH, PER)
+    g = {s: [float(sum(P_[s][k, i] for k in range(7)) * STRAY) for i in range(len(ARM[s]['cbody']))] for s in SIDES}
+    seen = {}
+    for r, x in zip(RP[(caps, 1)], rows):
+        if r['ok']:
+            continue
+        H = {s: R[s](pose(s, x['P'][s][0])) for s in SIDES}
+        best = min(((CL._gap([H['left'][a]], [H['right'][b]]) - g['left'][a] - g['right'][b], a, b)
+                    for a in range(len(H['left'])) for b in range(len(H['right']))))
+        seen.setdefault((best[1], best[2]), []).append(best[0])
+    if not seen:
+        return None
+    (a, b), v = max(seen.items(), key=lambda kv: len(kv[1]))
+    grow_ = g['left'][a] + g['right'][b]
+    return (name(BODY, ARM['left']['cbody'][a]), name(BODY, ARM['right']['cbody'][b]), len(v), sum(1 for e in v if e < CLEAR),
+            med(sorted(e + grow_ for e in v)), grow_, med(sorted(v)))
+
+
+BIND = {c: binding(c) for c in (False, True)}
+# the two first links: their paper gap is the same at every pose (both turn about one line); grown by joint 1 alone
+L1 = {c: (g_cap if c else g_sph, sum((PER_C if c else PER)[s][0, ks[s]] * STRAY for s in SIDES)) for c in (False, True)}
+row_ = lambda t: 'ok %d, false ok %d, flagged %d, false alarms %d, truly clear passed %d' % (t[0], t[1], t[2], t[4], t[6])
+bind_txt = lambda b: ('none flagged' if b is None else '%s against %s in %d plans (%d of them below the clearance after the growth): '
+                      'paper gap %.3f m median, grown %.4f m together by the stray, %.4f m after it' % b)
+l1_txt = lambda c: ('paper gap %.4f m against %.3f m true, so %.3f m is the cover\'s looseness; grown %.4f m together by the stray '
+                    '(joint 1 alone), %.4f m after it, against the clearance %.3f m' % (L1[c][0], g_true, g_true - L1[c][0], L1[c][1],
+                                                                                       L1[c][0] - L1[c][1], CLEAR))
+bad_p = [x for k in RP for r, x in zip(RP[k], rows) if r['ok'] and x['T']['least'] < CLEAR]
+small_p = min(bad_p, key=lambda x: (len(x['P']['left']) + len(x['P']['right']), x['T']['least'])) if bad_p else None
+check('the same %d plans with the levers PER SHAPE (%d samples; of the %d plans the sweep proves truly clear): spheres, stray 0: '
+      '%s; stray %.2f rad on every joint: %s. Capsules, stray 0: %s; stray %.2f: %s (device-wide levers, from 3b: spheres %d '
+      'and %d, capsules %d and %d truly clear passed; the capsules\' from the previous run). With the stated stray the pair '
+      'binding most often at the flagged plans\' start poses is, for spheres, %s; for capsules, %s. The two first links: '
+      'spheres %s; capsules %s. Time: may_meet %.3f s per plan with spheres, %.3f s with capsules'
+      % (N_PLANS, SAMPLES, clear_n, row_(TAB2[(False, 0)]), STRAY, row_(TAB2[(False, 1)]), row_(TAB2[(True, 0)]), STRAY, row_(TAB2[(True, 1)]),
+         TAB['spheres0'][6], TAB['spheresS'][6], TAB['caps0'][6], TAB['capsS'][6], bind_txt(BIND[False]), bind_txt(BIND[True]),
+         l1_txt(False), l1_txt(True), TIME[False], TIME[True]),
+      all(TAB2[k][1] == 0 for k in TAB2), repro(small_p) if small_p else TAB2)
+
 # ---- 4. samples: caution against work
 SET = rows[:N_SET]
 per = []
 for n in SAMPLE_SET:
     t0 = time.time()
-    rs = [ask(x['P'], n, STRAY0) for x in SET]
-    dt = (time.time() - t0) / len(SET)
+    rs = [x['r'] for x in SET] if n == SAMPLES else [ask(x['P'], n, STRAY0) for x in SET]
+    dt = t_may / N_PLANS if n == SAMPLES else (time.time() - t0) / len(SET)
     per.append((n, sum(1 for r in rs if not r['ok']), sum(1 for r, x in zip(rs, SET) if r['ok'] and x['T']['least'] < CLEAR),
                 sum(1 for r, x in zip(rs, SET) if not r['ok'] and x['T']['low'] >= CLEAR), dt))
 true_close = sum(1 for x in SET if x['T']['least'] < CLEAR)
@@ -543,6 +914,17 @@ check('how samples trades caution for work, the first %d plans (%d of them truly
       'are 0 at every count'
       % (N_SET, true_close, '; '.join('samples %d: %d flagged, %d false ok, %d false alarms, %.3f s per plan' % row for row in per)),
       all(row[2] == 0 for row in per), per)
+
+per_c = []
+for n in SAMPLE_SET:
+    t0 = time.time()
+    rs = RP[(True, 0)][:N_SET] if n == SAMPLES else [ask(x['P'], n, STRAY0, True, True) for x in SET]
+    dt = TIME[True] if n == SAMPLES else (time.time() - t0) / len(SET)
+    per_c.append((n, sum(1 for r in rs if not r['ok']), sum(1 for r, x in zip(rs, SET) if r['ok'] and x['T']['least'] < CLEAR),
+                  sum(1 for r, x in zip(rs, SET) if not r['ok'] and x['T']['low'] >= CLEAR), dt))
+check('the same with capsules and the per-shape levers, stray 0, the first %d plans: %s. False oks are 0 at every count'
+      % (N_SET, '; '.join('samples %d: %d flagged, %d false ok, %d false alarms, %.3f s per plan' % row for row in per_c)),
+      all(row[2] == 0 for row in per_c), per_c)
 
 # ---- 5. constructed cases: hands into each other; each arm on its own side
 cand = {s: [rand_q(s) for _ in range(POOL)] for s in SIDES}

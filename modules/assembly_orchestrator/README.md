@@ -118,8 +118,10 @@ Known and NOT caught (each is a decision or a piece of work, none is hidden):
   once) it gave no false ok on 300 random two-arm plans at 5, 20 or 80 samples. Its price at 20 samples, with the
   lever stated per joint: 245 called ok, 55 flagged, of which 18 truly come too close and 26 are false alarms (135
   when one lever stood for all joints). With every joint allowed 0.04 rad off the line (the tool scene's guard) all
-  300 are flagged: the two first links turn about one axis 0.176 m apart and their spheres all but touch (0.014 m),
-  so any allowance closes the gap. Tighter covers (capsules) are the way to make it usable with a real stray.
+  300 were flagged, because every shape was grown by the reach of ALL joints. With the lever stated per shape (a
+  shape is moved only by the joints between it and the base) the same stray passes 181 of the 271 plans that are
+  truly clear, still with no false ok. Capsules fitted for the least radius are no gain yet: at the two first links,
+  which turn about one line 0.176 m apart, the capsule leaves 0.055 m on paper and the sphere 0.085 m.
 - **The clearance check is as true as what it is told**: that the spheres cover the arm and what it carries, and that
   `lever_m` and `stray_rad` are no smaller than the arm's. It sweeps from each arm's SETPOINTS at the start.
 - **The speed check bounds the setpoint, not the joint.** A joint catching up with a 'line' move turned 1.15 to 1.42
@@ -240,6 +242,16 @@ the fastest setpoint speed, in how long it is reached from rest, the mean and gr
 and the most each joint holds standing still (the paper screen's `stands`), each with the task and step it comes
 from. A straight-ramp move asks its speed in no time, so it is named and left out of the accelerations; a hold the
 twin could not state is named, never 0. The row is what goes to the physics side; the figures come back as a plan.
+A path that bends or turns back at one of its poses is named the same way: the arm scene smooths a path as a whole,
+so at the corner the setpoint's speed changes at once.
+
+`short_of(row, drives)` holds a stated drive plan against the row before any simulation: speed against the speed
+limit, hold against the hold at rest, and the drive's own inertia times the setpoint's greatest speeding-up against
+the peak torque. All three are lower bounds, so "short" is certain and "not refuted" proves nothing. On the OpenArm
+it calls the seven-joint plan sized for another task short at joint 3 on speed and on its own inertia (54 N m asked,
+45.3 peak) and does not refute the one sized for this task; the MuJoCo runs say the same
+(`robot_mounts/arm_drive_plan_mujoco_selftest.py`). What the paper cannot see is the loop: in those runs the loops ask
+1.1 to 1.3 times the peak torque of the move followed exactly, and a plan's margin must cover that.
 
 ## Arm-alignment lasers (`custom/ao_lasers.py`)
 

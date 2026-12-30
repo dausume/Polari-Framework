@@ -653,6 +653,20 @@ for tag, plan in CONFIGS:
     RUN, m_, blew = plan_run(ts, sim)
     first_txt, move_s = '', TASK_S
     rec['run15'] = RUN
+    if plan is not None:
+        # the plan against the row, on paper (three lower bounds a joint): what it calls short must not complete in the run
+        SO = EN.short_of(RES['baseline']['envelope']['joints']['arm'],
+                         {JOINTS[n - 1]: dict(speed_rad_s=r['speed_rad_s'], hold_nm=r['hold_nm'], peak_nm=r['peak_nm'], inertia_kg_m2=r['inertia_kg_m2'])
+                          for n, r in plan['joints'].items()})
+        rec['short_of'] = SO
+        check('%s, 2b. AGAINST THE ROW ON PAPER (ao_envelope.short_of: speed, hold, and the drive\'s own inertia x the setpoint\'s '
+              'greatest speeding-up against its peak; lower bounds, so "short" is certain and "not refuted" proves nothing): %s; not '
+              'refuted: %s%s. The run at %.1f s then %s'
+              % (who, ('SHORT: ' + '; '.join('%s (%s)' % (nm(j), ', '.join(w)) for j, w in sorted(SO['short'].items()))) if SO['short'] else 'nothing short',
+                 ', '.join(nm(j) for j in SO['not_refuted']) or 'none',
+                 ('; no drive stated for %d joints' % len([u for u in SO['not_stated'] if 'no drive' in u])) if SO['not_stated'] else '',
+                 TASK_S, 'COMPLETES' if RUN['outcome']['complete'] else 'DOES NOT COMPLETE'),
+              not (SO['short'] and RUN['outcome']['complete']) and len(SO['short']) + len(SO['not_refuted']) == len(dn), SO)
     if plan is not None and worst_move[1][0] > TASK_S + 1e-9:
         stopped0 = '; '.join('"%s" %s' % (k, v[:100]) for k, v in RUN['outcome'].get('stopped', {}).items())
         move_s = float(np.ceil(worst_move[1][0] / SLOWER_STEP_S - 1e-9) * SLOWER_STEP_S)
@@ -694,6 +708,13 @@ for tag, plan in CONFIGS:
         f_id = rec['ideal'][ks] / stated(plan, dn, 'peak_nm')
         id_txt = '%s N m (%s of the peak column%s)' % (fmt(rec['ideal'][ks]), fmt(f_id), ('; NOT MET: ' + '; '.join(
             '%s %.2f times its peak' % (nm(DJ[i]), f_id[i]) for i in range(len(dn)) if f_id[i] > 1)) if np.any(f_id > 1) else '')
+    # what the LOOP asks over what the move asks: the run's peak torque over the peak of exact following, per joint. A drive
+    # plan's margin on the move followed exactly must cover this ratio. A joint at its torque limit in the run is capped, so
+    # its ratio is a lower bound and is marked.
+    rec['loop_over'] = pk[ks] / rec['ideal'][ks]
+    id_txt += '; THE LOOP\'S RATIO, run peak over exact-following peak: %s%s' % (
+        fmt(rec['loop_over']), '' if not np.any(at_lim[ks] > 0) else ' (a lower bound for %s, capped at the torque limit)' % ', '.join(
+            nm(DJ[i]) if plan is not None else str(JOINTS[i]) for i in range(len(ks)) if at_lim[ks][i] > 0))
     stopped = '; '.join('"%s" %s' % (k, v[:80]) for k, v in RUN['outcome'].get('stopped', {}).items())
     check('%s, 3. THE RUN (7 steps, moves %.1f s %s, from the dock with the 1 kg part): %s%s in %.2f s%s. %s ask '
           'peak %s N m, RMS %s N m, at the torque limit for %s s: %s. Peak speed %s rad/s (%s)%s; worst following error %s rad (all 7 joints: %.4f). '
