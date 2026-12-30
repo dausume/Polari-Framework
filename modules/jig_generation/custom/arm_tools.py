@@ -3,7 +3,7 @@
 
 Two tools a robot arm needs to build a shelf (isle, 2026-12-30): long thin finger tips that go between panels, and a screwdriver head.
 
-  grip tips     a pair of flat metal bars in printed saddles over the arm's own finger ends. A jaw that swings on two pivots does not close parallel: the
+  grip tips     a pair of flat metal bars on printed sleeves over the free stub at the end of each of the arm's own fingers. A jaw that swings on two pivots does not close parallel: the
                 bars are toed in so that they are parallel at one thickness, and a rubber pad takes up the rest. Their last bit is narrowed to go into a
                 sunk screw hole, where they hold by spreading
   driver head   a small stepper that turns the bit directly. Its current is its clutch: it stalls at the torque asked. The motor is chosen so that even
@@ -18,8 +18,8 @@ from polariNoCode.analysis_calls import read_only
 
 VERSION = 'jgn-armtool-1'
 #: the jaw: OpenArm 2.0 pinch gripper, openarm_description (Apache-2.0): joint_origins, joint_limits, reference_points, the finger's collision mesh
-ARM_TOOL = dict(jaw='OpenArm 2.0 pinch gripper', pivot_half_mm=18.0, pivot_to_grasp_mm=70.0, finger_end_mm=101.9, finger_torque_nm=7.0, open_most_deg=45.0, end_bar_mm=[55.0, 8.5, 13.2], use_of_torque=0.6,
-                reach_beyond_mm=90.0, thick_mm=6.0, wide_mm=14.0, pad_mm=1.5, inward_mm=4.0, parallel_at_mm=14.0, pad_deep_mm=15.0, end_long_mm=7.0, end_round_mm=11.8, saddle_wall_mm=2.0, clamp_long_mm=26.0, screw_mm=4.0,
+ARM_TOOL = dict(jaw='OpenArm 2.0 pinch gripper', pivot_half_mm=18.0, pivot_to_grasp_mm=70.0, stub_mm=[18.4, 8.5, 13.2], stub_from_pivot_mm=88.7, stub_side_mm=18.2, finger_torque_nm=7.0, open_most_deg=45.0, use_of_torque=0.6,
+                reach_beyond_mm=90.0, thick_mm=6.0, wide_mm=14.0, pad_mm=1.5, parallel_at_mm=14.0, pad_deep_mm=15.0, end_long_mm=7.0, end_round_mm=11.8, wall_mm=3.0, behind_mm=14.0, before_mm=25.0, screw_mm=4.0,
                 friction_pad=0.5, friction_bare=0.2, jerk=1.5, tip_material='aluminium-6061-t6', pad_stretch_most=0.35,
                 slim_mm=25.0, slim_long_mm=75.0, bit_socket='mbh-ring-socket-hex-6.35', end_plate_mm=6.0, current_scatter=0.15, extra_kg=0.12)
 NOT_MODELLED = ['how the rubber creeps and wears', 'the play in the jaw\'s pivots', 'slipping while the arm speeds up sideways']
@@ -75,6 +75,16 @@ def swing(k, half_gap, inward):
     return (lo + hi) / 2.0
 
 
+def toe_in(k):
+    """(toe angle, how far the pad's face stands inside the finger's own at the tip): the bar lies on a seat that starts one wall inside the stub and slopes inward so
+    that the two faces are parallel at the thickness asked"""
+    toe = 5.0
+    for _ in range(60):
+        inward = k['wall_mm'] + k['thick_mm'] + math.tan(math.radians(toe)) * (k['pivot_to_grasp_mm'] + k['reach_beyond_mm'] - k['stub_from_pivot_mm'] + k['behind_mm'])
+        toe = 0.5 * toe + 0.5 * swing(k, k['parallel_at_mm'] / 2.0, inward)
+    return toe, inward
+
+
 def twist_arm(a, b):
     """mean distance from the middle of a pad a x b: what friction has against turning, mm"""
     n = 40
@@ -103,18 +113,20 @@ def grip_tips(manager=None, thickness_mm='', holes_apart_mm='', hole_d_mm='', ho
         return dict(ok=False, error='%.3g mm less a pad of %.3g leaves too thin a bar' % (k['thick_mm'], k['pad_mm']))
     E, y = E / 1e6 if E > 1e6 else E * 1e3 if E < 1e3 else E, y / 1e6 if y > 1e5 else y
     R = k['pivot_to_grasp_mm'] + k['reach_beyond_mm']
-    toe = swing(k, k['parallel_at_mm'] / 2.0, k['inward_mm'])
+    toe, inward = toe_in(k)
     press = k['finger_torque_nm'] * 1e3 / R
     use = press * k['use_of_torque']
-    free = R - k['finger_end_mm']
+    free = R - k['stub_from_pivot_mm'] - k['before_mm']
     I, Z = k['wide_mm'] * bar ** 3 / 12.0, k['wide_mm'] * bar ** 2 / 6.0
     bend = use * free ** 3 / (3.0 * E * I)
     stress = press * free / Z
     plates = []
     for t in T:
-        off = swing(k, t / 2.0, k['inward_mm']) - toe
+        off = swing(k, t / 2.0, inward) - toe
+        back = math.radians(off + toe)
+        rear = 2 * (k['pivot_half_mm'] - (k['pivot_half_mm'] + k['wall_mm'] + k['thick_mm'] - k['pad_mm']) * math.cos(back) + (k['stub_from_pivot_mm'] - k['behind_mm']) * math.sin(back))
         eats = abs(math.tan(math.radians(off))) * k['pad_deep_mm'] / 2.0
-        plates.append(dict(thickness_mm=t, swings_deg=off + toe, out_of_parallel_deg=off, pad_must_give_mm=eats, ok=eats <= k['pad_stretch_most'] * k['pad_mm'] and off + toe <= k['open_most_deg']))
+        plates.append(dict(thickness_mm=t, swings_deg=off + toe, out_of_parallel_deg=off, pad_must_give_mm=eats, gap_at_the_rear_mm=rear, ok=rear > 0.5 and eats <= k['pad_stretch_most'] * k['pad_mm'] and off + toe <= k['open_most_deg']))
     m = _num(mass_kg)
     arm = twist_arm(k['wide_mm'], k['pad_deep_mm'])
     mu = k['friction_pad']
@@ -133,14 +145,15 @@ def grip_tips(manager=None, thickness_mm='', holes_apart_mm='', hole_d_mm='', ho
     e = k['end_round_mm']
     if ap and hd and deep:
         out_ = ap / 2.0 + hd / 2.0 - k['thick_mm']                       # the bar's outer side presses, the pad looks inward and does nothing
-        a = swing(k, out_, k['inward_mm'])
+        a = swing(k, out_, inward)
         tilt = a - toe
         room = hd - (k['thick_mm'] * math.cos(math.radians(tilt)) + deep * math.sin(math.radians(tilt)))
         top = _num(mass_kg)
         spread = dict(swings_deg=a, tilt_in_hole_deg=tilt, room_mm=room, fits=e < hd - 0.4 and room > 0.3 and a <= k['open_most_deg'], carries_kg=2 * k['friction_bare'] * use / 9.81 / k['jerk'], friction=k['friction_bare'])
         checks['spread'] = dict(verdict='passes' if spread['fits'] else 'fails', **spread)
     # solids. The bar: x across, y its thickness (inner side y = 0 is where the pad is glued), z along it from its rear end
-    L = k['clamp_long_mm'] + free + k['pad_deep_mm'] / 2.0
+    hold_long = k['behind_mm'] + k['before_mm']
+    L = hold_long + free + k['pad_deep_mm'] / 2.0
     z1 = L - k['end_long_mm']
     n = 24
     half = min(k['wide_mm'], e) / 2.0
@@ -150,23 +163,22 @@ def grip_tips(manager=None, thickness_mm='', holes_apart_mm='', hole_d_mm='', ho
     right = sorted([p for p in sect if p[0] > 0] + [(edge, 0.0), (edge, bar)], key=lambda p: p[1])
     end = right + [(-x, v) for x, v in right[::-1]]
     d = k['screw_mm']
-    holes = [_cyl(d / 2.0 + 0.2, bar + 2.0, (0, -1.0, z), (0, 1, 0)) for z in (6.0, k['clamp_long_mm'] - 6.0)]
+    holes = [_cyl(d / 2.0 + 0.2, bar + 2.0, (0, -1.0, z), (0, 1, 0)) for z in (5.0, hold_long - 4.5)]
     tip = _cut(_fuse([_box(-k['wide_mm'] / 2.0, k['wide_mm'] / 2.0, 0.0, bar, 0.0, z1), _prism(end, z1 - 0.5, k['end_long_mm'] + 0.5)]), *holes)
-    # the saddle: a sleeve over the finger's end bar, with a sloped seat for the tip on its outer side. Section in x = along the finger, y = outward, drawn by width
-    wb, hb, lb = k['end_bar_mm']
-    w = k['saddle_wall_mm']
-    c = 0.2
-    t_ = math.tan(math.radians(toe))
-    seat = k['clamp_long_mm']
-    y0 = hb + 2 * c + w
-    block = _fuse([_box(-w, lb + 2 * c + w, -w, y0, -(wb / 2 + c + w), wb / 2 + c + w), _prism([(-w, y0 - 0.5), (seat - w, y0 - 0.5), (seat - w, y0 + 1.0 + d + 3.0), (-w, y0 + 1.0 + d + 3.0 + seat * t_)], -k['wide_mm'] / 2 - 3.0, k['wide_mm'] + 6.0)])
-    saddle = _cut(block, _box(-w - 1.0, lb + 2 * c, 0.0, hb + 2 * c, -(wb / 2 + c), wb / 2 + c))
+    # the sleeve, drawn in section and pulled along the stub: x along the finger from the stub's rear, y outward from its inner face; the seat slopes inward, to -y
+    ws, hs, ls = k['stub_mm']
+    w, c, t_ = k['wall_mm'], 0.2, math.tan(math.radians(toe))
+    x0, x1, top = -k['behind_mm'], k['before_mm'], hs + c + w
+    wide = ws - 0.4
+    sleeve = _cut(_prism([(x0, -w), (x1, -w - (x1 - x0) * t_), (x1, top), (x0, top)], -wide / 2.0, wide), _box(-c, ls + c, -c, hs + c, -wide, wide),
+                  *[_cyl(d / 2.0 + 0.2, top + 40.0, (x0 + z * math.cos(math.radians(toe)), -30.0, 0.0), (0, 1, 0)) for z in (5.0, hold_long - 4.5)], _cyl(1.4, 10.0, (ls / 2.0, hs - 1.0, 0.0), (0, 1, 0)))
     order = ('fails', 'unknown', 'passes')
     return dict(ok=True, version=VERSION, jaw=k['jaw'], checks=checks, verdict=min((q['verdict'] for q in checks.values()), key=order.index), hold=hold, toe_deg=toe, parallel_at_mm=k['parallel_at_mm'],
                 tip=dict(material=mat, bar_mm=[k['wide_mm'], bar, round(L, 1)], pad_mm=[k['wide_mm'], k['pad_deep_mm'], k['pad_mm']], end_mm=dict(across=e, long=k['end_long_mm']), mass_g=k['wide_mm'] * bar * L * 2.7e-3,
-                         reach_from_pivot_mm=R, end_beyond_working_point_mm=k['pad_deep_mm'] / 2.0), parts=dict(tip=dict(spec=tip, quantity=2), saddle=dict(spec=saddle, quantity=2)),
-                make=dict(tip='sawn from flat bar, two holes, its end filed round; pad: rubber sheet glued on the inner side, right to the end and cut to its shape', saddle='printed; mirrored for the other finger'),
-                not_modelled=NOT_MODELLED + ['the finger\'s true shape behind its end bar: the saddle is drawn on the collision mesh\'s box and must be tried on'],
+                         reach_from_pivot_mm=R, end_beyond_working_point_mm=k['pad_deep_mm'] / 2.0), parts=dict(tip=dict(spec=tip, quantity=2), sleeve=dict(spec=sleeve, quantity=2)),
+                jaw_change=dict(working_point_to_the_side_mm=k['stub_side_mm'], why='the tips sit on the free stubs, beside the middle of the jaw', stub_twisted_by_nm=use * (R - k['stub_from_pivot_mm'] - k['stub_mm'][2] / 2.0) * 1e-3,
+                                stub_stress_mpa=use * (R - k['stub_from_pivot_mm'] - k['stub_mm'][2] / 2.0) / (0.215 * k['stub_mm'][2] * k['stub_mm'][1] ** 2), stub_material='not stated in the files read'), make=dict(tip='sawn from flat bar, two holes, its end filed round; pad: rubber sheet glued on the inner side, right to the end and cut to its shape', sleeve='printed on its side; the same part for both fingers, turned over; slid onto the stub and held by one M3 screw'),
+                not_modelled=NOT_MODELLED + ['the finger\'s true shape: the sleeve is drawn on its collision mesh and must be tried on'],
                 assumed=['friction of rubber on printed plastic %.2g, of bare metal %.2g' % (mu, k['friction_bare']), 'only %.0f %% of the jaw\'s torque used for long: its lasting torque is not stated' % (100 * k['use_of_torque'])])
 
 
