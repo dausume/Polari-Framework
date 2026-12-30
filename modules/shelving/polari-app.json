@@ -45,7 +45,8 @@
    "objects/shelving/ShelvingStowageResult",
    "objects/shelving/ShelvingGridLayout",
    "objects/shelving/ShelvingBinPlacement",
-   "objects/shelving/ShelvingScenario"
+   "objects/shelving/ShelvingScenario",
+   "objects/shelving/ShelvingEmulation"
   ],
   "basis": [
    "shelving_basis"
@@ -53,7 +54,8 @@
   "seed": [
    "shelving_seed",
    "shelving_gridfinity_seed",
-   "shelving_scenario_seed"
+   "shelving_scenario_seed",
+   "shelving_emulation_seed"
   ],
   "selftests": [
    "agent_curriculum_selftest",
@@ -66,12 +68,14 @@
    "printed_screw_selftest",
    "printed_unit_selftest",
    "printed_unit_tools_selftest",
+   "shelving_emulation_selftest",
    "shelving_gridfinity_selftest",
    "shelving_selftest"
   ],
   "custom": [
    "custom/agent_curriculum",
    "custom/agent_transit",
+   "custom/emulations",
    "custom/microfactory_action",
    "custom/microfactory_hoist",
    "custom/microfactory_jig_lift",
@@ -96,7 +100,8 @@
   "ShelvingStowageResult",
   "ShelvingGridLayout",
   "ShelvingBinPlacement",
-  "ShelvingScenario"
+  "ShelvingScenario",
+  "ShelvingEmulation"
  ],
  "imports": [
   [
@@ -149,6 +154,18 @@
    [
     "SEED_SHELVING_SCENARIO_ANALYSES",
     "SEED_SHELVING_SCENARIO_SOLUTIONS"
+   ]
+  ],
+  [
+   "shelving.objects.shelving.ShelvingEmulation",
+   [
+    "ShelvingEmulation"
+   ]
+  ],
+  [
+   "shelving.shelving_emulation_seed",
+   [
+    "SEED_SHELVING_EMULATIONS"
    ]
   ]
  ],

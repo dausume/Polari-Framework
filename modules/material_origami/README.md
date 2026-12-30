@@ -89,3 +89,7 @@ tests.
 - The fuse height go / no-go gauge (jig_generation, for mech_protection crush fuses).
 - Unfolding through FreeCAD SheetMetal.
 - Fold jigs, which belong to the separate `jig_generation` module (§4b).
+
+**Folded panels (2026-12-30)**: `custom/folded_panel.like_solid` says how stiff thin plywood folded into a hollow panel would be beside a
+solid board, and how much wood it takes (Dustin: thin plywood folded to act like thicker parts). It does not judge the corners, and no
+load-bearing tight fold for plywood is held yet. `python3 -m material_origami.folded_panel_selftest`

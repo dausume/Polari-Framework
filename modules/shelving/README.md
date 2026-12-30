@@ -61,3 +61,9 @@ The screw and nut (`custom/printed_screw.py`): econ's printed M6 x 1 (0.3 mm of 
 numpy alone. That the pair turns freely is not proven until one is printed.
 
     PYTHONPATH=.:.. python3 -m shelving.printed_screw_selftest
+
+## Emulated shelves and their real partners (`ShelvingEmulation`, `shelving_emulation_seed.py`)
+
+A printed shelf in the shape of plywood, T-slot, V-slot, slotted angle, strut, folded plywood or square tube proves the shapes, not the
+material. Each row therefore owes a partner designed, simulated AND built in the material it emulates (Dustin 2026-12-30);
+`custom/emulations.owed(row)` says what is missing and which tools or rules are not held yet. All seven owe all three.
