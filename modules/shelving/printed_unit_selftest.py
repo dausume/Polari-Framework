@@ -20,9 +20,9 @@ def bad(fn):
 
 
 BED = (250, 220, 270)
-PLAN = dict(along_mpa=3.0, across_mpa=2.0, e_long_mpa=1000.0, source='made up for this selftest')
+PLAN = dict(along_mpa=3.0, across_mpa=2.0, shear_mpa=1.0, screw_n=30.0, e_long_mpa=1000.0, source='made up for this selftest')
 ONE = dict(inside_w=120, inside_d=120, inside_h=40, drawers=3, drawer_wall=4, drawer_floor=5, drawer_front=4, tail=60, flange_out=5, flange_t=8,
-           bearing=15, play_side=.4, play_up=.3, side_t=10, land_t=8, plate_t=6, back_t=5, foot=40, screw_d=8, screw_pitch=1.25, base_screws_rear=2, screw_wall=1, foot_lap=50, foot_t=6, side_print='lying')
+           bearing=15, play_side=.4, play_up=.3, side_t=14, land_t=8, top_t=6, back_t=5, foot=40, foot_lap=50, sole_t=12, head_d=12, head_h=6.6, head_rim=1, head_under=5, side_print='lying')
 u = P.unit(**ONE)
 l, s, m, t, c = P.loads(u), P.sizes(u), P.masses(u), P.tipping(u), P.checks(u, 1.0, PLAN)
 
@@ -41,12 +41,12 @@ def tips(u, fill):
     far = u['drawer_wall'] + u['inside_d']
     x = far - fill * u['inside_d'] / 2
     parts = [(P.loads(u)['contents_kg'] * fill, x), (m_['drawer'], s_['drawer_l'] / 2 - u['tail'])] + [(m_['drawer'], -s_['drawer_l'] / 2)] * (u['drawers'] - 1)
-    parts += [(m_[k], -s_['depth'] / 2) for k in ('sides', 'top', 'base')] + [(m_['back'], -(s_['depth'] - u['back_t'] / 2)), (m_['foot'], (foot - u['foot_lap']) / 2)]
+    parts += [(m_[k], -s_['depth'] / 2) for k in ('sides', 'top')] + [(m_['back'], -(s_['depth'] - u['back_t'] / 2)), (m_['front_sole'], (foot - u['foot_lap']) / 2), (m_['rear_sole'], -(s_['depth'] + u['foot_lap']) / 2)]
     return sum(kg * (x_ - foot) for kg, x_ in parts)
 
 
 scan = max((tips(u, i / 1000.0), i / 1000.0) for i in range(1001))
-no_foot = P.unit(**dict(ONE, foot=0, foot_lap=0))
+no_foot = P.unit(**dict(ONE, foot=0))
 long_foot = P.unit(**dict(ONE, foot=P.tipping(u)['foot_for_any_weight']))
 check('STANDING WITH THE DRAWER OUT: the worst fill found by scanning (%.1f %%, heaped to the front) is the one the rule gives (%.1f %%), and the balance agrees; '
       'with a 40 mm foot it stands x %.2f, without a foot it falls (x %.2f), with a foot out to the drawer\'s front nothing pulls it over'
@@ -66,11 +66,12 @@ flat = P.checks(u, 1.0, dict(PLAN, across_mpa=1.0))['groove stress']['verdict']
 check('NO STRESS IS EVER CALLED OK: %d stresses are within the stated plan, the highest %.0f %% of it; a flange at %.0f MPa is ruled out (15 MPa broke within hours). '
       'The land between grooves is held to the figure ACROSS the layers when the side is printed lying (%s), along them when it stands (%s)'
       % (len(stresses), 100 * max(v['of_plan'] for v in stresses.values()), weak['value'], flat, turned),
-      len(stresses) == 8 and all(v['verdict'] == 'within plan' for v in stresses.values()) and weak['verdict'] == 'ruled out' and flat == 'over plan'
+      len(stresses) == 7 and all(v['verdict'] == 'within plan' for v in stresses.values()) and weak['verdict'] == 'ruled out' and flat == 'over plan'
       and turned == 'within plan' and 'source' in bad(lambda: P.checks(u, 1.0, dict(PLAN, source=''))), stresses)
-check('NOTHING HELD RULES THIS ONE OUT; a drawer too wide for the printer is named. M8 x 1.25 has 36.6 mm2 and M6 x 1 20.1 mm2 (ISO 898-1)',
+check('NOTHING HELD RULES THIS ONE OUT; a drawer too wide for the printer is named; so are a head too wide for the side it sits under and a thin sole',
       P.against(u, BED, 1.0, PLAN) == [] and any('printer' in w for w in P.against(P.unit(**dict(ONE, inside_w=240)), BED, 9.0, PLAN))
-      and round(P.stress_area(8, 1.25), 1) == 36.6 and round(P.stress_area(6, 1.0), 1) == 20.1, P.against(u, BED, 1.0, PLAN))
+      and any('room for the head' in w for w in P.against(P.unit(**dict(ONE, head_d=16)), BED, 1.0, PLAN))
+      and any('sole under' in w for w in P.against(P.unit(**dict(ONE, sole_t=9)), BED, 1.0, PLAN)), P.against(u, BED, 1.0, PLAN))
 check('REFUSED: a size left out, a groove through the side plate, a flange shorter than its play, a tail with no lever',
       all((bad(lambda: P.unit(**{k: v for k, v in ONE.items() if k != 'foot'})), bad(lambda: P.unit(**dict(ONE, side_t=5))),
            bad(lambda: P.unit(**dict(ONE, flange_out=.3))), bad(lambda: P.loads(P.unit(**dict(ONE, tail=15)))))))

@@ -5,7 +5,8 @@ A small shelving unit with pull-out drawers in which EVERY part, screws included
 nuts and bolts, and as a jewelry box; it must stand with a drawer full of steel bolts, and a drawer pulled all the way out
 stays in the unit). Forces only: which sizes can be ruled out, before anything is drawn.
 
-The unit: two side plates with grooves, a base with a FOOT plate under it that reaches out in front, a top, a back. Every
+The unit: two side plates with grooves, standing on two SOLES side by side (the front one reaches out as a foot), a top, a
+back. Screws come up through the soles, heads sunk, into printed nuts held in slots of the sides: no thread in a plate. Every
 part is one piece on the printers stated (Dustin 2026-12-30: each part must fit both the Prusa CORE One and the Voron 0.2). Each drawer has a
 flange along both sides that runs in the grooves, and a TAIL behind the box: when the box is fully out, the tail is still
 in. The grooves are closed at the front, so a drawer goes in from behind and the back plate, put on last, locks it in: the
@@ -34,11 +35,11 @@ STEEL_KG_M3 = 7850.0      # solid carbon steel; the upper bound for a drawer of 
 PLA_KG_M3 = 1240.0        # Fiberlogy Easy PLA, supplier figure in Kukla et al. 2022 (10.3390/ma15248740) Table 1
 BREAKS_MPA = 15.0         # Waseem et al. 2020 (10.3390/polym12122962) Table 3: 25 C, MakerBot PLA, 39 of 39 broke, 1.18-2.25 h
 KEYS = ('inside_w', 'inside_d', 'inside_h', 'drawers', 'drawer_wall', 'drawer_floor', 'drawer_front', 'tail', 'flange_out',
-        'flange_t', 'bearing', 'play_side', 'play_up', 'side_t', 'land_t', 'plate_t', 'back_t', 'foot', 'screw_d', 'screw_pitch',
-        'base_screws_rear', 'screw_wall', 'foot_lap', 'foot_t')
+        'flange_t', 'bearing', 'play_side', 'play_up', 'side_t', 'land_t', 'top_t', 'back_t', 'foot', 'foot_lap', 'sole_t',
+        'head_d', 'head_h', 'head_rim', 'head_under')
 SIDE_PRINT = ('standing', 'lying')   # standing: the drawer's way is up on the printer, so a groove's land is loaded along the layers
 NOT_MODELLED = ('a person pulling hard, or leaning, on an open drawer', 'more than one drawer out', 'the shock when a drawer '
-                'hits its stop', 'thread shear and screw torque (no PLA shear figure is held)', 'heat: PLA softens near 60 C',
+                'hits its stop', 'the slots and nuts in the sides (not laid out), screw torque', 'heat: PLA softens near 60 C',
                 'wear of the grooves')
 
 
@@ -52,16 +53,14 @@ def unit(**u):
     if bad:
         raise ValueError('unit: state exactly these sizes: %s (wrong or missing: %s)' % (', '.join(KEYS), ', '.join(bad)))
     for k, v in u.items():
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0 or (v == 0 and k not in ('foot', 'foot_lap')):
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0 or (v == 0 and k != 'foot'):
             raise ValueError('unit: %s must be a number above 0 (foot may be 0), got %r' % (k, v))
-    if any(u[k] != int(u[k]) for k in ('drawers', 'base_screws_rear')):
-        raise ValueError('unit: drawers and base_screws_rear are whole numbers')
+    if u['drawers'] != int(u['drawers']):
+        raise ValueError('unit: drawers is a whole number')
     if u['flange_out'] <= u['play_side']:
         raise ValueError('unit: the flange (%g mm) does not reach past its side play (%g mm)' % (u['flange_out'], u['play_side']))
     if u['side_t'] <= u['flange_out']:
         raise ValueError('unit: the groove for a %g mm flange cuts through a %g mm side' % (u['flange_out'], u['side_t']))
-    if (u['foot'] == 0) != (u['foot_lap'] == 0):
-        raise ValueError('unit: a foot laps under the base (foot_lap above 0); no foot has no lap')
     if u['bearing'] > u['tail']:
         raise ValueError('unit: the flange cannot bear over %g mm with a tail of %g mm' % (u['bearing'], u['tail']))
     return dict(u, side_print=side_print)
@@ -75,7 +74,7 @@ def sizes(u):
     pitch = box_h + 2 * u['play_up'] + u['land_t']
     # the flange stands out into the groove; the box itself runs clear of the side plates by play_side
     return dict(box_w=box_w, box_l=box_l, box_h=box_h, pitch=pitch, width=box_w + 2 * u['play_side'] + 2 * u['side_t'],
-                depth=box_l + u['tail'] + u['back_t'], height=u['drawers'] * pitch + 2 * u['plate_t'],
+                depth=box_l + u['tail'] + u['back_t'], height=u['drawers'] * pitch + u['top_t'] + u['sole_t'],
                 drawer_l=box_l + u['tail'])
 
 
@@ -84,9 +83,10 @@ def masses(u):
     s, k = sizes(u), PLA_KG_M3 * 1e-9
     drawer = k * (s['box_w'] * s['box_l'] * u['drawer_floor'] + 2 * u['drawer_wall'] * u['inside_h'] * s['drawer_l']
                   + s['box_w'] * u['inside_h'] * (u['drawer_front'] + u['drawer_wall']))
-    side_h = s['height'] - 2 * u['plate_t']
-    return dict(drawer=drawer, sides=2 * k * u['side_t'] * side_h * s['depth'], top=k * s['width'] * s['depth'] * u['plate_t'],
-                base=k * s['width'] * s['depth'] * u['plate_t'], foot=k * s['width'] * (u['foot'] + u['foot_lap']) * u['foot_t'],
+    side_h = u['drawers'] * s['pitch']
+    return dict(drawer=drawer, sides=2 * k * u['side_t'] * side_h * s['depth'], top=k * s['width'] * s['depth'] * u['top_t'],
+                front_sole=k * s['width'] * (u['foot'] + u['foot_lap']) * u['sole_t'],
+                rear_sole=k * s['width'] * (s['depth'] - u['foot_lap']) * u['sole_t'],
                 back=k * u['back_t'] * s['width'] * side_h)
 
 
@@ -120,27 +120,23 @@ def tipping(u):
     mid = s['depth'] / 2.0
     out = s['drawer_l'] / 2.0 - u['tail']
     shut = -(s['drawer_l'] / 2.0)
-    have = ((m['sides'] + m['top'] + m['base']) * (mid + foot) + m['foot'] * (foot + u['foot_lap']) / 2.0
+    have = ((m['sides'] + m['top']) * (mid + foot) + m['front_sole'] * (foot + u['foot_lap']) / 2.0
+            + m['rear_sole'] * (foot + (s['depth'] + u['foot_lap']) / 2.0)
             + m['back'] * (s['depth'] - u['back_t'] / 2.0 + foot)
             + m['drawer'] * ((foot - out) + (u['drawers'] - 1) * (foot - shut)))
     return dict(need_kg_mm=need, have_kg_mm=have, stands=have > need, margin=(have / need) if need > 0 else math.inf,
                 worst_fill=f, foot_for_any_weight=reach)
 
 
-def stress_area(d, pitch):
-    """ISO 898-1 nominal stress area of a 60 degree metric thread, mm^2."""
-    return math.pi / 4.0 * (d - 0.9382 * pitch) ** 2
-
-
 def checks(u, sag_max_mm, plan):
     """-> {name: dict(verdict, value, unit, what)}; verdict 'ruled out' | 'over plan' | 'within plan' | 'open' | 'ok'.
-    sag_max_mm: the floor sag the caller accepts. plan: dict(along_mpa, across_mpa: the steady stress planned with; e_long_mpa:
-    the modulus after long load, or None; source: where they come from)."""
+    sag_max_mm: the floor sag the caller accepts. plan: dict(along_mpa, across_mpa: the steady stress planned with; shear_mpa: steady shear
+    between layers; screw_n: steady pull on one screw; e_long_mpa: the modulus after long load, or None; source: where they come from)."""
     if not sag_max_mm > 0:
         raise ValueError('checks: state the sag you accept, above 0 mm')
-    if set(plan) != {'along_mpa', 'across_mpa', 'e_long_mpa', 'source'} or not plan['source']:
-        raise ValueError('checks: plan states along_mpa, across_mpa, e_long_mpa (or None) and their source')
-    if not (plan['along_mpa'] > 0 and plan['across_mpa'] > 0 and (plan['e_long_mpa'] is None or plan['e_long_mpa'] > 0)):
+    if set(plan) != {'along_mpa', 'across_mpa', 'shear_mpa', 'screw_n', 'e_long_mpa', 'source'} or not plan['source']:
+        raise ValueError('checks: plan states along_mpa, across_mpa, shear_mpa, screw_n, e_long_mpa (or None) and their source')
+    if not (all(plan[k] > 0 for k in ('along_mpa', 'across_mpa', 'shear_mpa', 'screw_n')) and (plan['e_long_mpa'] is None or plan['e_long_mpa'] > 0)):
         raise ValueError('checks: the planning figures are above 0')
 
     def _stress(mpa, along, what):
@@ -170,20 +166,22 @@ def checks(u, sag_max_mm, plan):
                                    else 'along', 'the land between two grooves, the side printed %s' % u['side_print'])
     out['groove pressure'] = _stress(side / (u['bearing'] * (u['flange_out'] - u['play_side'])), 'pressing', 'flange on groove; held to the figure for pull: '
                                      'none is held for steady pressing')
-    # the base must hold the sides down behind: the drawer's moment, less nothing for the unit's own weight
-    lever = s['depth'] - u['back_t']
-    pull = l['moment_nmm'] / lever / u['base_screws_rear']
-    out['base screw stress'] = _stress(pull / stress_area(u['screw_d'], u['screw_pitch']), 'along', 'screw printed LYING: each rear screw of the base, %.0f N, tightening NOT counted' % pull)
+    # the flange's root is sheared between its layers (drawer printed floor down); the peak of a parabola, 1.5 x the mean
+    tau = 1.5 * side / (u['bearing'] * u['flange_t'])
+    out['flange shear'] = dict(verdict='over plan' if tau > plan['shear_mpa'] * (1 + 1e-9) else 'within plan', value=tau, unit='MPa',
+                               of_plan=tau / plan['shear_mpa'], along='between layers', what='drawer flange at its root')
     if u['foot'] > 0:
         # at worst the whole unit, one drawer full and out, is carried by the front edge of the foot
         on = l['contents_n'] + G * (sum(m.values()) + m['drawer'] * (u['drawers'] - 1))
-        out['foot stress'] = _stress(6 * on * u['foot'] / (s['width'] * u['foot_t'] ** 2), 'along', 'foot plate at the unit\'s face')
-        out['foot screw stress'] = _stress(on * u['foot'] / u['foot_lap'] / 2.0 / stress_area(u['screw_d'], u['screw_pitch']),
-                                           'along', 'screw printed LYING: each of two screws at the back of the lap, '
-                                           '%.0f N, tightening NOT counted' % (on * u['foot'] / u['foot_lap'] / 2.0))
-    room = u['screw_d'] + 2 * u['screw_wall']
-    out['room for the screw'] = dict(verdict='ok' if u['side_t'] >= room - 1e-9 else 'ruled out', value=u['side_t'] - room, unit='mm',
-                                     what='a screw into the edge of a side plate, %g mm of plastic round it' % u['screw_wall'])
+        pull = on * u['foot'] / u['foot_lap'] / 2.0
+        out['foot stress'] = _stress(6 * on * u['foot'] / (s['width'] * u['sole_t'] ** 2), 'along', 'front sole at the unit\'s face')
+        out['sole screw pull'] = dict(verdict='over plan' if pull > plan['screw_n'] * (1 + 1e-9) else 'within plan', value=pull, unit='N',
+                                      of_plan=pull / plan['screw_n'], what='each of two screws at the back of the front sole, screw printed LYING, '
+                                      'tightening NOT counted')
+    out['room for the head'] = dict(verdict='ok' if u['side_t'] >= u['head_d'] + 2 * u['head_rim'] - 1e-9 else 'ruled out',
+                                    value=(u['side_t'] - u['head_d']) / 2.0, unit='mm', what='plastic between a head under the middle of a side and the sole\'s edge')
+    out['sole under the head'] = dict(verdict='ok' if u['sole_t'] >= u['head_h'] + u['head_under'] - 1e-9 else 'ruled out', value=u['sole_t'] - u['head_h'],
+                                      unit='mm', what='plastic left of the sole where a head is sunk')
     out['droop'] = dict(verdict='ok', value=2 * u['play_up'] * s['box_l'] / u['tail'], unit='mm', what='the open drawer\'s front '
                         'dips this far from the groove play alone')
     out['stands'] = dict(verdict='ok' if t['stands'] else 'ruled out', value=t['margin'], unit='x', what='holds against '
@@ -194,13 +192,19 @@ def checks(u, sag_max_mm, plan):
 def parts(u):
     """Outer sizes of every part as it lies on the bed (x, y, z), and how many."""
     s = sizes(u)
-    side_h = s['height'] - 2 * u['plate_t']
+    side_h = u['drawers'] * s['pitch']
     out = {'drawer': (u['drawers'], (s['box_w'] + 2 * u['flange_out'], s['drawer_l'], s['box_h'])),
-           'side': (2, (side_h, u['side_t'], s['depth']) if u['side_print'] == 'standing' else (side_h, s['depth'], u['side_t'])), 'top': (1, (s['width'], s['depth'], u['plate_t'])),
-           'base': (1, (s['width'], s['depth'], u['plate_t'])), 'back': (1, (s['width'], side_h, u['back_t']))}
-    if u['foot'] > 0:
-        out['foot'] = (1, (s['width'], u['foot'] + u['foot_lap'], u['foot_t']))
+           'side': (2, (side_h, u['side_t'], s['depth']) if u['side_print'] == 'standing' else (side_h, s['depth'], u['side_t'])), 'top': (1, (s['width'], s['depth'], u['top_t'])),
+           'front sole': (1, (s['width'], u['foot'] + u['foot_lap'], u['sole_t'])),
+           'rear sole': (1, (s['width'], s['depth'] - u['foot_lap'], u['sole_t'])), 'back': (1, (s['width'], side_h, u['back_t']))}
     return out
+
+
+#: how each part must be printed for the planning figures to apply (econ's direction model, 2026-12-30): all solid
+PRINT_AS = {'drawer': 'floor down; lines along the outline at the flanges',
+            'side': 'standing on its front or back edge; outline lines through the whole land between two grooves, no crossed fill there',
+            'front sole': 'flat; lines front to back (0/180), NOT the usual crossed 45 degrees',
+            'rear sole': 'flat', 'top': 'flat', 'back': 'flat', 'screw': 'lying', 'nut': 'flat, hole upright, lines along the outline'}
 
 
 def fits_printer(u, room_mm):
