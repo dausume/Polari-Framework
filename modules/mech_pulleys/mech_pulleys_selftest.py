@@ -494,6 +494,23 @@ check('plan steps against planned drives: 39 N m of hold over a margin of 1.3 le
       and near(_sc[0]['joints']['joint1']['standing_heat_w'], 26.0 * 18.0 / 39.0)
       and near(_sc[0]['standing_heat_w'], 12.0) and _sc[2]['standing_heat_w'] is None
       and not DP.plan_step_check(None, plan='no-such-plan', steps='[]')['ok'], _sc)
+_tk = dict(joint_speed_rad_s=1.0, reach_time_s=2.0, peak_seconds=4.0, joint_speeds_rad_s={'a': 3.0},
+           joint_reach_times_s={'a': 0.5})
+_dh = AT.duty_hold_and_reach(dict(torques=[[5.0, 7.0]], joints=[dict(name='a'), dict(name='b')]), [[0.2, 0.4]], _tk)
+_wt = next(r_ for r_ in S.SEED_ARM_TASKS if r_['name'] == 'mat-openarm-named-tasks')
+_wk = json.loads(_wt['parameters_json'])
+_src = {r_['name']: json.loads(r_['parameters_json']) for r_ in S.SEED_ARM_TASKS}
+check('a task gives a joint its own speed and its own time to reach it: 0.2 kg m2 to 3 rad/s in 0.5 s adds 1.2 N m; '
+      'a joint with none takes the task\'s (0.4 kg m2 to 1 rad/s in 2 s: 0.2 N m). The task row that covers the '
+      'named tasks is derived from their rows: per joint the fastest speed and the quickest speeding-up of any',
+      near(_dh[0]['duty'][2]['output_torque_nm'], 5.0 + 1.2) and near(_dh[1]['duty'][2]['output_torque_nm'], 7.2)
+      and _dh[0]['duty'][1]['output_speed_rad_s'] == 3.0
+      and _wk['joint_speeds_rad_s']['default']['joint1'] == _src['mat-openarm-long-reach-3s'][
+          'joint_speeds_rad_s']['default']['joint1']
+      and _wk['joint_speeds_rad_s']['default']['joint3'] == _src['mat-openarm-driver-dock-1p5s-smooth'][
+          'joint_speeds_rad_s']['default']['joint3']
+      and near(_wk['joint_reach_times_s']['default']['joint3'], 0.75)
+      and near(_wk['joint_reach_times_s']['default']['joint1'], 1.5), (_dh, _wk))
 check('a reduction as two whole numbers: (10 + 90) / 10 twice is 100 to 1; a cord drum adds its own turns',
       DP.whole_ratio([dict(sun_teeth=10, ring_teeth=90)] * 2) == [100, 1]
       and DP.whole_ratio([dict(sun_teeth=22, ring_teeth=114), dict(sun_teeth=16, ring_teeth=56)]) == [306, 11])

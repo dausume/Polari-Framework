@@ -569,6 +569,40 @@ SEED_ARM_TASKS += [
                    'limit; the arm settled 0.003-0.005 rad off its target')]
 
 
+def _worst_of(name, label, text, rows):
+    """one task that covers several: per joint the fastest speed of any of them and the quickest speeding-up of any
+    of them (which may come from different tasks), so the time to reach the speed is the one over the other"""
+    base = SEED_ARM_TASKS[0]
+    K = json.loads(base['parameters_json'])
+    speeds, times = {}, {}
+    for j in sorted({j for r in rows for j in json.loads(r['parameters_json'])['joint_speeds_rad_s']['default']}):
+        each = [(json.loads(r['parameters_json'])['joint_speeds_rad_s']['default'][j],
+                 json.loads(r['parameters_json'])['reach_time_s']['default']) for r in rows]
+        speeds[j] = max(v for v, _t in each)
+        times[j] = speeds[j] / max(v / t for v, t in each)
+    names = ', '.join(r['name'] for r in rows)
+    K['joint_speed_rad_s'] = _knob(max(speeds.values()), 'the speed of a joint the task states none for',
+                                   'the fastest joint of: ' + names)
+    K['joint_speeds_rad_s'] = _knob(speeds, 'each joint\'s fastest speed over the tasks covered, rad/s',
+                                    'DERIVED from the task rows ' + names)
+    K['joint_reach_times_s'] = _knob(times, 'each joint\'s time to reach its speed: its fastest speed over its '
+                                            'quickest speeding-up in any of the tasks covered',
+                                     'DERIVED from the task rows ' + names)
+    K['reach_time_s'] = _knob(min(times.values()), 'time to reach the speed, for a joint none is stated for',
+                              'the shortest of the joints\' own')
+    return dict(base, name=name, label=label, description=text, parameters_json=json.dumps(K), is_default=False,
+                basis='derived from the task rows ' + names + ': an arm sized for this row is sized for each of them',
+                provenance_id='mpl-10')
+
+
+SEED_ARM_TASKS += [_worst_of(
+    'mat-openarm-named-tasks', 'Every named task that is within reach, as one',
+    'Per joint the fastest speed and the quickest speeding-up of the dock task at 3 s and 1.5 s and of the long '
+    'reaches at 3 s. The long reaches at 1.5 s are left out: no unit of up to 8 motors a joint meets them.',
+    [r for r in SEED_ARM_TASKS if r['name'] in ('mat-openarm-driver-dock-3s-smooth',
+                                                'mat-openarm-driver-dock-1p5s-smooth', 'mat-openarm-long-reach-3s')])]
+
+
 SEED_DRIVE_PLAN_RULES = [dict(
     name='mdpr-own-srm-fewest-motors', label='Our own reluctance motor, the fewest motors that keep the margin',
     description='Every driven joint gets our own axial reluctance motor in a gang behind planetary stages. Motor '

@@ -58,7 +58,8 @@ def duty_hold_and_reach(S, inertia, K):
         v = j.get('velocity_rad_s')
         asked = (K.get('joint_speeds_rad_s') or {}).get(j['name'], K['joint_speed_rad_s'])   # a joint's own, else all
         speed = asked if v is None else min(asked, v)
-        acc = None if speed is None else turn * speed / K['reach_time_s']
+        reach = (K.get('joint_reach_times_s') or {}).get(j['name'], K['reach_time_s'])     # a joint's own, else all
+        acc = None if speed is None else turn * speed / reach
         duty = [dict(point='hold', output_torque_nm=hold, output_speed_rad_s=0.0, seconds=None,
                      basis='TASK: the most weight puts on the joint at any sampled pose, held still without end'),
                 dict(point='rated', output_torque_nm=hold, output_speed_rad_s=speed, seconds=None,
@@ -67,7 +68,7 @@ def duty_hold_and_reach(S, inertia, K):
                 dict(point='peak', output_torque_nm=None if acc is None else hold + acc, output_speed_rad_s=None,
                      seconds=K['peak_seconds'],
                      basis='TASK: the rated torque + %.3g kg m2 (point masses, worst pose) brought to that speed in '
-                           '%.3g s' % (turn, K['reach_time_s']))]
+                           '%.3g s' % (turn, reach))]
         out.append(dict(joint=j['name'], hold_nm=hold, inertia_kg_m2=turn, speed_rad_s=speed, accelerate_nm=acc,
                         duty=duty, stated_effort_nm=j.get('effort_nm'),
                         peak_share_of_stated_effort=None if acc is None or not j.get('effort_nm')
