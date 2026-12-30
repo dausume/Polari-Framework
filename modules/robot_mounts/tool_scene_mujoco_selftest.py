@@ -362,8 +362,26 @@ ARGS = dict(dwell={}, settle_s=3.0, settled_rad=min(0.003, tsp.tol), stalled_rad
 SCR = AT.screen(lambda: PL.Orchestrator(PLAN, 'halt_all'), {'arm': TS.paper(tsp)}, ARGS)
 WRONG = AT.screen(lambda: PL.Orchestrator([dict(s_, goal=dict(s_['goal'], torque_nm=BIT_NM * 50)) if s_['kind'] == 'work' else s_ for s_ in PLAN], 'halt_all'),
                   {'arm': TS.paper(tsp)}, ARGS)
+def hold_of(device, pose, carried_kg):
+    """What each joint holds standing at a pose: the model's own gravity terms there, and the weight of what the scene
+    says is carried plus the part in the hand, all at the tool point (the head's centre of mass is put there)."""
+    d = mujoco.MjData(simp.m)
+    d.qpos[:] = simp.m.qpos0
+    for j in JOINTS:
+        d.qpos[simp.qadr[j]] = pose[j]
+    mujoco.mj_forward(simp.m, d)
+    f = np.zeros(simp.m.nv)
+    kg = carried_kg + simp.payload_kg
+    if kg:
+        mujoco.mj_applyFT(simp.m, d, kg * np.asarray(simp.m.opt.gravity), np.zeros(3), d.site_xpos[simp.arm.site], simp.body, f)
+    return {j: float(d.qfrc_bias[simp.arm.dadr[k]] - f[simp.arm.dadr[k]]) for k, j in enumerate(JOINTS)}
+
+
+STOOD = AT.screen(lambda: PL.Orchestrator(PLAN, 'halt_all'), {'arm': TS.paper(tsp)}, ARGS, standing=dict(hold_of=hold_of, limit={}))
+MEAS = {}
 orch = PL.Orchestrator(PLAN, 'halt_all')
-RUN = AT.run_plan(orch, {'arm': AT.ToolStepper(tsp, **ARGS)}, tsp.step, tsp.arm.now, 120.0)
+RUN = AT.run_plan(orch, {'arm': AT.ToolStepper(tsp, **ARGS)}, tsp.step, tsp.arm.now, 120.0,
+                  on_done=lambda s_: MEAS.__setitem__(s_['name'], {j: float(simp.d.ctrl[simp.act[j]]) for j in JOINTS}))
 op = RUN['outcome']
 check('the task as a STEP PLAN of the symbolic orchestrator, on this arm: 7 steps (to the rack, take the driver, to the dock, drive '
       'the screw with the arm letting go, release, back, put the driver away). Screened on paper from where the scene stands it '
@@ -375,6 +393,31 @@ check('the task as a STEP PLAN of the symbolic orchestrator, on this arm: 7 step
       and op['complete'] and set(RUN['tries'].values()) == {1} and RUN['time_s'] > SCR['time_s'] and tsp.changer.on_arm is None
       and tsp.changer.seated['rack'] == 'driver' and SCR['end']['arm']['on_arm'] is None and SCR['end']['arm']['seated']['rack'] == 'driver'
       and SCR['falls'] == {}, (SCR['refused'], SCR['not_stated'], WRONG['refused'], op, RUN['tries'], SCR['falls']))
+
+# what each joint holds standing after each step: the paper's figure against what the loops in fact commanded there
+DIFF = {n: max(abs(STOOD['stands'][n]['arm'][j] - MEAS[n][j]) for j in JOINTS) for n in MEAS}
+WORST = {n: max(JOINTS, key=lambda j: abs(STOOD['stands'][n]['arm'][j]) / EFFORT[JOINTS.index(j)]) for n in MEAS}
+print('     standing after each step (paper N m | commanded N m | the maker\'s effort limit, which is for turning):')
+for n in [s_['name'] for s_ in PLAN]:
+    j = WORST[n]
+    print('       %-20s %s  %7.2f | %7.2f | %5.1f   (largest difference over the joints %.2f)'
+          % (n, j, STOOD['stands'][n]['arm'][j], MEAS[n][j], EFFORT[JOINTS.index(j)], DIFF[n]))
+rest = [s_['name'] for s_ in PLAN if s_['kind'] in ('move_to', 'work')]            # the arm has stood or moved under this load for a while
+swap = [s_['name'] for s_ in PLAN if s_['kind'] in ('take', 'finish', 'put_down')]   # the load changed a moment ago
+check('STANDING after each step, on paper against the run: the paper works out what every joint holds where a step leaves the arm, '
+      'with what it then carries; the loops\' own commands at the moment each step was done differ from it by at most %.2f N m '
+      'over the %d steps that are moves or work. Right after a step that CHANGES the load (take, release, put down) the commands '
+      'are still the old load\'s, %.2f to %.2f N m off: the head\'s weight arrives at once and the loops take it up over the '
+      'following move (a finding: a load change is a disturbance the loops see late; the paper figure is where they end up). '
+      'The most loaded joint stands at %.1f N m (%s after "%s"), '
+      '%.0f %% of the maker\'s effort limit, which is a limit for turning: what these drives hold AT REST is not stated, so all '
+      '%d joints are named and the standstill check passes nothing by default'
+      % (max(DIFF[n] for n in rest), len(rest), min(DIFF[n] for n in swap), max(DIFF[n] for n in swap), max(abs(STOOD['stands'][n]['arm'][WORST[n]]) for n in MEAS),
+         WORST[max(MEAS, key=lambda n: abs(STOOD['stands'][n]['arm'][WORST[n]]))], max(MEAS, key=lambda n: abs(STOOD['stands'][n]['arm'][WORST[n]])),
+         100 * max(abs(STOOD['stands'][n]['arm'][WORST[n]]) / EFFORT[JOINTS.index(WORST[n])] for n in MEAS),
+         len([x for x in STOOD['not_stated'] if 'at rest' in x])),
+      len(MEAS) == 7 and max(DIFF[n] for n in rest) < 0.25 and len(swap) == 3 and all(1.0 < DIFF[n] < 2.5 for n in swap) and len([x for x in STOOD['not_stated'] if 'at rest' in x]) == 7 and STOOD['ok'],
+      (DIFF, STOOD['not_stated']))
 
 # ---- on request: the task at several move times, as figures for the physics side (TOOL_TASK_REPORT=1; not a check)
 if os.environ.get('TOOL_TASK_REPORT'):

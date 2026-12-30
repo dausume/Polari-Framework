@@ -291,6 +291,7 @@ def screen(make_orch, scenes, stepper_args, standing=None):
             something that takes time is not stated; not_stated [..]; end {device: dict(on_arm, seated, mated,
             running)}: where everything is when the plan is over;
             stands_over {step: [joints that would stand above what their drive holds at rest]} (any makes ok False);
+            stands {step: {device: {joint: N m it holds once that step is done}}} (with standing; '(at the start)' too);
             falls {step: [what is held by nothing if POWER IS LOST once that step is done]} (the changer's own
             power_lost(); empty = nothing falls at any step's end), falls_at_start the same before the first step)"""
     orch = make_orch()
@@ -298,7 +299,7 @@ def screen(make_orch, scenes, stepper_args, standing=None):
     clock = lambda: max(ts.arm.now() for ts, _u in scenes.values())
     falls = {}
 
-    over, no_limit = {}, set()
+    over, no_limit, stood = {}, set(), {}
 
     def stands(name, d):
         """Where device d's arm stands now, with what it carries: each joint's holding torque against what its drive
@@ -307,6 +308,7 @@ def screen(make_orch, scenes, stepper_args, standing=None):
             return
         ts = scenes[d][0]
         h = standing['hold_of'](d, ts.arm.pose(), ts.carried_kg())
+        stood.setdefault(name, {})[d] = None if h is None else dict(h)
         for j in ts.arm.joints:
             lim = (standing['limit'].get(d) or {}).get(j)
             if h is None or h.get(j) is None:
@@ -332,7 +334,7 @@ def screen(make_orch, scenes, stepper_args, standing=None):
         slow |= set(getattr(st, 'no_speed_limit', ()))
     unknown = sorted(set(r['not_stated']) | no_limit | {u for _ts, us in scenes.values() for u in us}
                      | {"whether joint '%s' may turn as fast as the plan asks (it states no speed limit)" % j for j in slow})
-    return dict(ok=o['complete'] and not over, stands_over=over, refused=o['stopped'], blocked=o['blocked'], stuck=o['stuck'], time_s=r['time_s'], lower_bound=bool(r['not_stated']),
+    return dict(ok=o['complete'] and not over, stands_over=over, stands=stood, refused=o['stopped'], blocked=o['blocked'], stuck=o['stuck'], time_s=r['time_s'], lower_bound=bool(r['not_stated']),
                 not_stated=unknown, steps=r['steps'], falls=falls, falls_at_start={d: v for d, v in start.items() if v},
                 end={d: dict(on_arm=ts.changer.on_arm, seated=dict(ts.changer.seated), mated=ts.changer.mated, running=ts.changer.running)
                      for d, (ts, _u) in scenes.items()})
