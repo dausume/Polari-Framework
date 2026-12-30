@@ -511,6 +511,18 @@ check('a task gives a joint its own speed and its own time to reach it: 0.2 kg m
           'joint_speeds_rad_s']['default']['joint3']
       and near(_wk['joint_reach_times_s']['default']['joint3'], 0.75)
       and near(_wk['joint_reach_times_s']['default']['joint1'], 1.5), (_dh, _wk))
+_lr = dict(motor=dict(rotor_inertia_kg_m2=1e-4, hold=dict(hold_torque_worst_nm=1.0),
+                      curve=[dict(speed_rad_s=10.0, continuous_torque_nm=0.2),
+                             dict(speed_rad_s=400.0, continuous_torque_nm=0.2)]),
+           gearbox=dict(ratio=100.0, efficiency=1.0, inertia_at_input_kg_m2=0.0))
+_ld = [dict(point='peak', output_torque_nm=5.0, output_speed_rad_s=None)]
+_l1 = DP.ratio_with_own_inertia(_lr, _ld, 1, 1.0, 2.0, 1)
+_l2 = DP.ratio_with_own_inertia(_lr, _ld, 1, 1.0, 2.0, 1, 1.25)
+check('what a position loop asks above the move multiplies the whole peak, the unit\'s own speeding-up included: '
+      '0.2 N m x 100 against 5 + 1e-4 x 100^2 x 2 = 7 N m is a margin of 2.857, and 2.286 with a loop factor of '
+      '1.25; the rule\'s factor is a knob with the run it was measured in as its basis',
+      near(_l1[1], 20.0 / 7.0) and near(_l2[1], 20.0 / 7.0 / 1.25)
+      and 'isle' in json.loads(S.SEED_DRIVE_PLAN_RULES[0]['parameters_json'])['loop_peak_factor']['basis'], (_l1, _l2))
 check('a reduction as two whole numbers: (10 + 90) / 10 twice is 100 to 1; a cord drum adds its own turns',
       DP.whole_ratio([dict(sun_teeth=10, ring_teeth=90)] * 2) == [100, 1]
       and DP.whole_ratio([dict(sun_teeth=22, ring_teeth=114), dict(sun_teeth=16, ring_teeth=56)]) == [306, 11])
