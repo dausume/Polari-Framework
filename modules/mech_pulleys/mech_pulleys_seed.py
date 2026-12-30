@@ -635,6 +635,11 @@ SEED_DRIVE_PLAN_RULES = [dict(
                                   'planned drive taken. A property of the loop (one rule for every joint, poles at '
                                   '12 rad/s, 10 ms period, the move\'s acceleration not fed ahead), not of the '
                                   'drive: the movement side lowers it when the loop changes. 1 leaves it out'),
+        'own_ratio_step_down': _knob(0.9, 'when the gear space makes no set at the reduction chosen with the unit\'s '
+                                          'own inertia counted, the reduction is multiplied by this and tried again',
+                                     'KNOB: finer than the 14 % steps the reduction was weighed in'),
+        'own_ratio_steps_down': _knob(6, 'how many times', 'KNOB: down to about half the reduction chosen; 0 takes '
+                                                           'the refusal as it is'),
         'own_inertia_ratio_steps': _knob(25, 'how many reductions, from the rule\'s own down to a twenty-fifth of '
                                          'it, are weighed for the most margin with the unit\'s own inertia counted',
                                          'KNOB: steps of about 14 %, finer than the gear sets found differ'),

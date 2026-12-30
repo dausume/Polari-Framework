@@ -150,6 +150,15 @@ def one_joint(manager, solve, K, E, request, duty, kept, extra, speed_up_rad_s2=
                         break
                     d = with_own(own, j_own)
                     nxt = run(d, reduction=R)
+                    for _down in range(int(K.get('own_ratio_steps_down') or 0) if _round == 0 else 0):
+                        # the gear space may make no set at exactly this reduction (teeth, face widths): a little
+                        # less reduction asks less of the unit's own inertia, so step down until one is found
+                        if nxt.get('ok') or 'no gearbox' not in str(nxt.get('refusal')):
+                            break
+                        R *= K['own_ratio_step_down']
+                        own = j_own * speed_up_rad_s2 * (R / res['gearbox']['ratio']) ** 2
+                        d = with_own(own, j_own)
+                        nxt = run(d, reduction=R)
                     if not nxt.get('ok'):
                         res = nxt
                         break

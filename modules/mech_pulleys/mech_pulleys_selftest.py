@@ -423,6 +423,28 @@ _o0, _t0 = DP.one_joint(None, _fake_solve, dict(_Kp, gear_spaces=['some-gears'])
                         None, {})
 _o1, _t1 = DP.one_joint(None, _fake_solve, dict(_Kp, gear_spaces=['some-gears']), dict(joint='j', units=1), 'r', _dj,
                         None, {}, speed_up_rad_s2=50.0)
+_asked = []
+
+
+def _gappy_solve(manager, reduction='', **kw):
+    """a gear space with no set at the first reduction asked for: it makes one only at 0.85 of it or less"""
+    if reduction:
+        _asked.append(float(reduction))
+        if float(reduction) > 0.85 * _asked[0]:
+            return dict(ok=False, refusal='no gearbox in some-gears makes %.4g : 1' % float(reduction))
+    return _fake_solve(manager, reduction=reduction, **kw)
+
+
+_Kg = dict(_Kp, gear_spaces=['some-gears'], own_ratio_step_down=0.9, own_ratio_steps_down=6, loop_peak_factor=1.0)
+_o2, _t2 = DP.one_joint(None, _gappy_solve, _Kg, dict(joint='j', units=1), 'r', _dj, None, {}, speed_up_rad_s2=50.0)
+_first = len(_asked) and _asked[0]
+_o3, _t3 = DP.one_joint(None, _gappy_solve, dict(_Kg, own_ratio_steps_down=0), dict(joint='j', units=1), 'r', _dj,
+                        None, {}, speed_up_rad_s2=50.0)
+check('a gear space with no set at the reduction chosen with the unit\'s own inertia counted is asked again a '
+      'step lower until it makes one (0.9 twice is under 0.85), never taken as "this many motors cannot"; with no '
+      'steps allowed the refusal stands in what was tried',
+      _o2['met'] and near(_t2[0]['reduction'], _first * 0.81) and _asked[:3] == [_first, _first * 0.9, _first * 0.81]
+      and any('no gearbox' in str(t_.get('refusal')) for t_ in _t3), (_o2, _t2, _asked[:4]))
 check('a unit must speed up its own rotors and gears too: (motors x rotor + gears) x reduction squared x the '
       'task\'s speeding up is added to the peak asked, and more motors are taken when that breaks the margin; '
       'with no speeding up stated nothing is added',
