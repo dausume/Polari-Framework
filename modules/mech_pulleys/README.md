@@ -141,6 +141,13 @@ Three more analyses stand on the plan's rows, for the movement side to call:
 - `mech-arm-joint-move-time`: the least time one planned drive takes over an angle against a load.
 - `mech-arm-plan-step-check`: a movement plan's steps against the planned drives (can hold, can move in time,
   least time); joints with no drive or a missing figure are named, never passed.
+  Each step also gives the copper heat of standing still at its end, taken with the torque held.
+
+A plan is only as good as the task row it is sized for. A task row may give each joint its own speed
+(`joint_speeds_rad_s`) and its own time to reach it (`joint_reach_times_s`); `mat-openarm-named-tasks` is derived
+from the measured task rows as the worst of them per joint. The rule's `loop_peak_factor` multiplies the peak of a
+move for what a position loop asks above the move followed exactly (measured on the movement side's model,
+provisional: it moves with the loop tuning).
 
 All seven OpenArm joints map to a drive request (the elbow requests stand for joints 3 and 4, the wrist requests
 for 5, 6 and 7); no cord route is laid out for the roll joints, so those are planned on-joint.
