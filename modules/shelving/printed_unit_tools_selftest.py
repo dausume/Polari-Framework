@@ -85,6 +85,14 @@ oc, os_ = P.checks(old, 1.0, PLAN), P.sizes(old)
 check('THE OLD BOX, three by two with framed fronts, %.0f x %.0f x %.0f mm: every part of its body fits both printers, nothing held speaks against it, it stands with every drawer out (x %.1f)'
       % (3 * os_['width'], os_['depth'], os_['height'], oc['stands, all out']['value']), P.against(old, both['room_mm'], 1.0, PLAN) == [] and old['columns'] * old['drawers'] == 6 and old['stop'] == 'fixed'
       and F.fits(both, (os_['drawer_l'] + P.FRONT['rail_out'], os_['box_w'] + 10, os_['box_h'])) and F.fits(both, (os_['depth'] + P.FRONT['top_over'], os_['width'], old['top_t'])), P.against(old, both['room_mm'], 1.0, PLAN))
+H = importlib.import_module('maker_kits.custom.handles')
+pulls = {}
+for style, f in P.FRONTS.items():
+    h = H.handle(style, 'grip', float(f['bar_h']), float(f['clear'] + f['bar_t']), float(f['clear']), float(f['bar_long']), f['clear'] / 2.0, 'shape')
+    pulls[style] = (h['out_mm'], H.who(h, 2.4))
+check('TWO HANDLES FOR ONE FRONT: the full bar stands %g mm out of its plate and suits people without pinching; the slim one stands %g mm out and is NOT shown to (%s)'
+      % (pulls['full bar'][0], pulls['slim bar'][0], pulls['slim bar'][1]['people']['why'][0]), pulls['full bar'][1]['accessible'] and not pulls['slim bar'][1]['accessible']
+      and pulls['slim bar'][0] < pulls['full bar'][0] and all(F.fits(both, (f['plate_w'], f['plate_h'], f['plate_t'] + f['clear'] + f['bar_t'])) for f in P.FRONTS.values()), pulls)
 for name, (n, size) in P.parts(u).items():
     print('  %d x %-7s %.0f x %.0f x %.0f mm' % (n, name, *size))
 for name, v in k.items():

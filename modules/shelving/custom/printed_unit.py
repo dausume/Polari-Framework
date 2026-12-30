@@ -74,6 +74,9 @@ ANTIQUE = dict(FIRST, columns=3, inside_d=60)
 #: room behind it and the length that maker_kits.custom.handles asks for people, and the height a jaw closes on (20)
 FRONT = dict(plate_w=112, plate_h=46, plate_t=10, frame=13, sunk=3, mitre=0.8, rail_out=5, rail_mouth=12, rail_wide=20, rail_play=0.3, clear=32, bar_long=65, post=8, bar_t=8, bar_h=20,
              top_over=10)
+#: the handle of a front plate is a choice (Dustin 2026-12-30: "Make it configurable and try both"). 'slim bar' stands out less and looks nearer the original;
+#: its room for fingers is LESS than the figures maker_kits.custom.handles holds for people (32 x 65 mm), so it is not shown to suit them
+FRONTS = {'full bar': FRONT, 'slim bar': dict(FRONT, clear=20, bar_long=50, post=6, bar_t=6, bar_h=10)}
 
 
 def unit(**u):
