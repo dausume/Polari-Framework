@@ -4,7 +4,7 @@
 THE FRAME OF A BENCH: slotted aluminium bars that carry the top and hold the drawer cabinets off the ground, so that the cabinets carry only themselves (econ's search 2026-12-31: cabinets are at most 590
 high on our laser, a bench is 900). Dustin the same day: above a certain size "dedicated shelving where the top of the shelving is the assembly space".
 
-  build(order, stock)    -> dict(fits, best, others, why_not, not_checked): bar and bracing chosen, the lightest first, then those with fewer parts
+  build(order, stock)    -> dict(fits, best, others, why_not, not_checked): bar and bracing chosen, the lightest of each kind, lightest first
   order   dict(bays_mm [clear width between the legs, for each cabinet], deep_mm (of the frame, front to back), high_mm (upper side of the frame), lift_mm (upper side of the bars the cabinets stand on),
           cabinet_kg [each, full], top_kg (the top and what lies on it, spread), press_n (a press or a leaning person, anywhere on the top), push_n (sideways, at the top), sway_mm (allowed for that push),
           sag_mm (allowed of the top's bars), load_factor)
@@ -14,27 +14,60 @@ high on our laser, a bench is 900). Dustin the same day: above a certain size "d
   BRACES  none, or two crossed steel wires in the back of one bay and in both outer sides, where nobody reaches in. Only the pulled one works.
 
 Legs are taken as fixed to the top bars and free to turn at the ground: slotted joints yield, so this errs to the safe side only as far as the joints hold, which is a test still owed (sample-slip-t-slot).
-Bars: mech.custom.families.extrusion_lattice, 6063-T5 as bar_unit holds it. mm, N, MPa, kg; pure. The loads are the caller's to state, none is assumed here.
+BARS OF TWO KINDS. Slotted aluminium: mech.custom.families.extrusion_lattice, 6063-T5 as bar_unit holds it; bought, and there is no metal saw among our tools. LAYERED PLYWOOD (econ 2026-12-31): square,
+glued from strips of the 6 mm sheet, the grain along the bar, cut on our laser. A strip is at most as long as the laser's bed, so every layer has butt joints; they are staggered evenly, never two at one
+place. For that the bar pays twice: everywhere it is reckoned WITHOUT ONE OUTER LAYER, as if the joint sat at the worst place, and its stress may be no more than the glue can hand past a joint to the next
+layer within the distance to the next one. mm, N, MPa, kg; pure. The loads are the caller's to state, none is assumed here.
 """
 import json
 import math
 
 from polariNoCode.analysis_calls import read_only
 from shelving.custom import bar_unit as B
+from shelving.custom import plywood_cabinet as PC
 
 G = 9.80665
 #: bars by their preset name; use: share of the yield point; wire: steel, diameter, stress allowed (soft DC01's, as case_studies), stiffness
-STOCK = dict(bars=('20x20-4', '30-4', '40x40-4-s10'), use=0.75, wire=2.0, wire_mpa=105.0, wire_e=210000.0, turn=1.0)
+STOCK = dict(bars=('20x20-4', '30-4', '40x40-4-s10', 'plywood-6', 'plywood-8', 'plywood-10'), use=0.75, wire=2.0, wire_mpa=105.0, wire_e=210000.0, turn=1.0)
 _SEC = {}
 
 
-def bar(name):
-    if name not in _SEC:
+#: birch plywood of 6.5 mm along its outer grain, in the plane of the sheet, characteristic: pulled, pressed, and the mean stiffness (Handbook of Finnish Plywood, table 3-2, as plywood_cabinet.SOURCE)
+IN_PLANE = dict(pull=42.2, press=29.3, e=9844.0)
+
+
+def bar(name, use=0.75):
+    """-> dict(kind, size, area, i, z, e (at once), e_long (after years), allow MPa, kg_m)"""
+    if (name, use) in _SEC:
+        return _SEC[name, use]
+    if name.startswith('plywood-'):
+        n, (t, plies) = int(name.split('-')[1]), PC.KNOBS['stock']['thick']
+        size, room = n * t, max(PC.KNOBS['bed_mm']) - 2 * PC.KNOBS['edge_mm']
+        h = size - t                                             # one outer layer cut through
+        i, gone = size * h ** 3 / 12.0, PC.LASTS / PC.SAFETY
+        lap = PC.allowed(plies)['between'] * (room / n) / t      # what the glue hands over between one joint and the next, as stress in a layer
+        out = dict(kind='plywood', size=size, area=size * size, i=i, z=i / (h / 2.0), e=IN_PLANE['e'], e_long=IN_PLANE['e'] / (1 + PC.SAGS_ON), allow=min(IN_PLANE['pull'] * gone, IN_PLANE['press'] * gone, lap),
+                   lap_mpa=lap, stagger=room / n, layers=n, strip=room, kg_m=size * size * PC.DENSITY * 1e-6)
+    else:
         from mech.custom.families import extrusion_lattice as X
-        spec = X.presets()[name]['spec']
+        spec, m = X.presets()[name]['spec'], B.MATERIALS['metal']
         s = X.build(X.FAMILY, spec, emit_equations=False)['section']
-        _SEC[name] = dict(size=float(X.SYSTEMS[spec['system']]['pitch_mm']), area=float(s['area_mm2']), i=float(min(s['ixx_mm4'], s['iyy_mm4'])), z=float(min(s['wx_mm3'], s['wy_mm3'])))
-    return _SEC[name]
+        out = dict(kind='slotted aluminium', size=float(X.SYSTEMS[spec['system']]['pitch_mm']), area=float(s['area_mm2']), i=float(min(s['ixx_mm4'], s['iyy_mm4'])), z=float(min(s['wx_mm3'], s['wy_mm3'])), e=m['e'],
+                   e_long=m['e'], allow=use * m['yield_mpa'], kg_m=float(s['area_mm2']) * m['kg_m3'] * 1e-6)
+    _SEC[name, use] = out
+    return out
+
+
+def strips(cut, s):
+    """a frame's plywood bars as strips: -> (how many, whole sheets of the laser's bed). Off-cuts are used again only within one length: a little too many, never too few"""
+    k, count = PC.KNOBS, 0
+    for _, n, long_ in cut:
+        full, rest = divmod(long_, s['strip'])
+        count += n * s['layers'] * int(full)
+        if rest > 1e-6:
+            count += math.ceil(n * s['layers'] / max(1, math.floor((s['strip'] + k['gap_mm']) / (rest + k['gap_mm']))))
+    row = math.floor((min(k['bed_mm']) - 2 * k['edge_mm'] + k['gap_mm']) / (s['size'] + k['gap_mm']))
+    return count, math.ceil(count / row)
 
 
 def lengths(o, b):
@@ -48,19 +81,19 @@ def lengths(o, b):
 
 
 def judge(o, name, braced, st):
-    s, m = bar(name), B.MATERIALS['metal']
-    b, e, f = s['size'], m['e'], o['load_factor']
+    s = bar(name, st['use'])
+    b, e, f = s['size'], s['e'], o['load_factor']
     n = len(o['bays_mm'])
     wide, most = max(o['bays_mm']), max(o['cabinet_kg'])
     run = sum(o['bays_mm'])
     leg = o['high_mm'] - 2 * b
     cut = lengths(o, b)
-    kg = sum(c * l for _, c, l in cut) * s['area'] * m['kg_m3'] * 1e-9
-    allow = st['use'] * m['yield_mpa']
+    kg = sum(c * l for _, c, l in cut) * s['kg_m'] * 1e-3
+    allow = s['allow']
     # the top's bars: half the spread load of their bay on each, and the press on the middle of one
     q = o['top_kg'] * G / run / 2.0
     top_mpa = f * (q * wide ** 2 / 8.0 + o['press_n'] * wide / 4.0) / s['z']
-    top_sag = (5 * q * wide ** 4 / 8.0 + o['press_n'] * wide ** 3) / (48.0 * e * s['i'])
+    top_sag = (5 * q * wide ** 4 / 8.0 / s['e_long'] + o['press_n'] * wide ** 3 / e) / (48.0 * s['i'])      # what lies there for years, and a press for a moment
     # the bars under the cabinets, each half of the heaviest
     c = most * G / 2.0 / wide
     lift_mpa = f * c * wide ** 2 / 8.0 / s['z']
@@ -80,13 +113,16 @@ def judge(o, name, braced, st):
     sway = max(v['sway'] for v in out.values())
     crush = down / s['area'] + max(v['leg_mpa'] for v in out.values())
     free = 1.0 if braced else 2.0                                   # held at its head by the braces, or not
-    buckle = math.pi ** 2 * e * s['i'] / (free * leg) ** 2
+    buckle = math.pi ** 2 * s['e_long'] * s['i'] / (free * leg) ** 2
     wire = max(v['wire_mpa'] for v in out.values())
     why = [w for w, bad in (('the bars under the top bear %.0f MPa, %.0f allowed' % (top_mpa, allow), top_mpa > allow), ('they sag %.1f mm, %.1f allowed' % (top_sag, o['sag_mm']), top_sag > o['sag_mm']),
                             ('the bars under the cabinets bear %.0f MPa, %.0f allowed' % (lift_mpa, allow), lift_mpa > allow), ('the top sways %.1f mm when pushed, %.1f allowed' % (sway, o['sway_mm']), sway > o['sway_mm']),
                             ('a leg bears %.0f MPa, %.0f allowed' % (crush, allow), crush > allow), ('a leg bears %.0f N and would buckle at %.0f' % (down, buckle), down > st['use'] * buckle),
                             ('a wire bears %.0f MPa, %.0f allowed' % (wire, st['wire_mpa']), wire > st['wire_mpa'])) if bad]
-    return dict(bar=name, size_mm=b, braced=braced, kg=kg, parts=sum(c for _, c, _ in cut) + (6 if braced else 0), cut=cut, why=why, sway_mm=sway, sag_mm=top_sag, top_mpa=top_mpa, leg_n=down, wire_mpa=wire,
+    count, sheets = strips(cut, s) if s['kind'] == 'plywood' else (0, 0)
+    bed = PC.KNOBS['bed_mm'][0] * PC.KNOBS['bed_mm'][1] * 1e-6
+    return dict(bar=name, kind=s['kind'], strips=count, sheets_used={'%g' % PC.KNOBS['stock']['thick'][0]: dict(count=sheets, m2=sheets * bed)} if sheets else {}, bar_m=sum(c * l for _, c, l in cut) * 1e-3,
+                size_mm=b, braced=braced, kg=kg, parts=sum(c for _, c, _ in cut) + (6 if braced else 0), cut=cut, why=why, sway_mm=sway, sag_mm=top_sag, top_mpa=top_mpa, leg_n=down, wire_mpa=wire,
                 cabinet_joint_n=f * most * G / 4.0, press_joint_n=f * (o['press_n'] + q * wide) / 2.0)
 
 
@@ -98,13 +134,15 @@ def build(order, st):
         raise ValueError('bench_frame: the cabinets stand somewhere between the ground and the top')
     rows = [judge(order, n, w, st) for n in st['bars'] for w in (False, True)]
     good = sorted((r for r in rows if not r['why']), key=lambda r: (r['kg'], r['parts']))
-    front = []
-    for r in good:
-        if not front or r['parts'] < front[-1]['parts']:
-            front.append(r)
-    return dict(fits=bool(front), best=front[0] if front else None, others=front[1:], ruled_out=[r for r in rows if r['why']], why_not='' if front else '; '.join(rows[-1]['why']),
-                not_checked=['at what force a slotted joint slips: a cabinet asks %.0f N of each of its four, a press %.0f N' % ((front[0]['cabinet_joint_n'], front[0]['press_joint_n']) if front else (0, 0)),
-                             'whether the bench tips with drawers out: the search does that with all its weights', 'the top itself', 'how cabinets are fastened to their bars', 'no metal saw is among our tools yet'])
+    front, kinds = [], {}
+    for r in good:                                               # the lightest of each kind and bracing: which is cheaper is for the caller, who has the prices
+        kinds.setdefault((r['kind'], r['braced']), r)
+    front = sorted(kinds.values(), key=lambda r: (r['kg'], r['parts']))
+    b = front[0] if front else None
+    return dict(fits=bool(front), best=b, others=front[1:], ruled_out=[r for r in rows if r['why']], why_not='' if front else '; '.join(rows[-1]['why']),
+                not_checked=['corners: a cabinet asks %.0f N of each of its four, a press %.0f N; at what force a slotted joint slips or a lapped plywood corner gives is not held' % ((b['cabinet_joint_n'], b['press_joint_n']) if b else (0, 0)),
+                             'whether corners are as stiff as taken here: legs fixed to the top bars', 'whether the bench tips with drawers out: the search does that with all its weights', 'the top itself', 'how cabinets are fastened to their bars',
+                             'slotted bars: no metal saw is among our tools yet', 'plywood bars: damp, and how well eight layers are pressed'])
 
 
 @read_only

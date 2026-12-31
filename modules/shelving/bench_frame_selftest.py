@@ -34,11 +34,20 @@ thin = {(r['bar'], r['braced']): r for r in a['ruled_out'] + [a['best']] + a['ot
 x, y = F.judge(o(), '20x20-4', False, F.STOCK), F.judge(o(), '20x20-4', True, F.STOCK)
 leg = 880.0 - 40.0
 check('SWAY BY HAND: six legs, each 3 E I / h3, pushed with 200 N give %.0f mm; crossed wires cut that to %.1f' % (x['sway_mm'], y['sway_mm']), abs(x['sway_mm'] - 200.0 / (6 * 3 * 68900.0 * s['i'] / leg ** 3)) < 1e-9 and y['sway_mm'] < x['sway_mm'] / 10)
-check('IT CHOOSES bar and bracing for the loads, says why the others will not do, and offers fewer parts for more weight', a['fits'] and all(r['why'] for r in a['ruled_out']) and all(r['parts'] < b['parts'] and r['kg'] >= b['kg'] for r in a['others']))
+check('IT CHOOSES bar and bracing for the loads, says why the others will not do, and offers both kinds of bar for the caller to price', a['fits'] and all(r['why'] for r in a['ruled_out']) and all(r['kg'] >= b['kg'] for r in a['others'])
+      and {r['kind'] for r in [b] + a['others']} == {'plywood', 'slotted aluminium'}, [(r['bar'], r['why']) for r in a['ruled_out']])
+for r in [b] + a['others']:
+    print('  %s%s: %.1f kg, %.1f m, %s; sways %.1f mm, top bars bear %.1f MPa' % (r['bar'], ' braced' if r['braced'] else '', r['kg'], r['bar_m'], '%d strips on %d sheets' % (r['strips'], r['sheets_used']['6']['count']) if r['strips'] else 'bought bar', r['sway_mm'], r['top_mpa']))
+w, m = F.bar('plywood-8'), F.bar('30-4')
+check('A PLYWOOD BAR OF 48 x 48, BY HAND: without one outer layer 48 x 42, so %.2f kN m2 against %.2f for the 30 mm aluminium; its glue between joints %.0f mm apart lets it bear %.1f MPa, the wood alone would allow %.1f'
+      % (w['e'] * w['i'] * 1e-9, m['e'] * m['i'] * 1e-9, w['stagger'], w['allow'], F.IN_PLANE['press'] * 0.6 / 1.3), abs(w['i'] - 48 * 42 ** 3 / 12) < 1e-6 and abs(w['stagger'] - 590 / 8) < 1e-9 and abs(w['lap_mpa'] - 1.78 * 0.6 / 1.3 * 590 / 8 / 6) < 1e-9
+      and w['allow'] == min(w['lap_mpa'], F.IN_PLANE['press'] * 0.6 / 1.3), w)
+c, sh = F.strips([('x', 2, 590.0), ('y', 3, 200.0)], w)
+check('strips and sheets by hand: 2 bars of 590 and 3 of 200 make 16 + 12 strips, 7 on a sheet', (c, sh) == (28, 4), (c, sh))
 light = F.build(o(press_n=50.0, push_n=20.0, cabinet_kg=[5.0, 5.0], top_kg=5.0), F.STOCK)['best']
 check('a light bench gets less: %.1f kg against %.1f' % (light['kg'], b['kg']), light['kg'] < b['kg'])
 n = sum(c * l for _, c, l in b['cut'])
-check('its cut list is all of it: %.1f m of bar' % (n / 1000), abs(n * F.bar(b['bar'])['area'] * 2700e-9 - b['kg']) < 1e-9 and sum(c for w, c, _ in b['cut'] if w == 'leg') == 6)
+check('its cut list is all of it: %.1f m of bar' % (n / 1000), abs(n * F.bar(b['bar'])['kg_m'] * 1e-3 - b['kg']) < 1e-9 and sum(c for w, c, _ in b['cut'] if w == 'leg') == 6)
 no = F.build(o(press_n=60000.0), F.STOCK)
 check('what no bar holds is refused with the reason; so are a load missing and a lift above the top', not no['fits'] and no['why_not'] and refused(lambda: F.build(o(cabinet_kg=[28.0]), F.STOCK)) and refused(lambda: F.build(o(lift_mm=900.0), F.STOCK)), no)
 import json  # noqa: E402
