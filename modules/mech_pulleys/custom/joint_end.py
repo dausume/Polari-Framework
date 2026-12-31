@@ -151,7 +151,7 @@ def joint_end(manager=None, end='', drive='', stage='', hung_kg='', hung_at_mm='
                  planet_pin=dict(spec=a_pin[0], quantity=n, material='steel', make='cut from ground rod'))
     # the whole unit on a scale: its row weighs magnetic parts, copper and gears only (mechanical drive box: plates, rods, shafts, bearings, drivers and sensing not counted)
     drow = next(r for r in _rows(manager, 'MechArmJointDrive') if _g(r, 'name') == drive)
-    al, fe = sk['ends_rho'], 7.85
+    al, fe, bare = sk['ends_rho'], 7.85, _num(_g(drow, 'bare_mass_kg')) or _num(_g(drow, 'mass_kg'))
     ring = lambda d_out, d_in, long_mm, rho: math.pi / 4.0 * (d_out ** 2 - d_in ** 2) * long_mm * 1e-6 * rho   # noqa: E731
     long_ = json.loads(_g(drow, 'box_json') or '{}').get('length_mm') or 0.0
     kg = dict(output=ring(disc, min(hole, f['circle_mm'] - 2 * d_scr - 2 * k['wall_mm']), tf, al) + ring(bore, 0.0, web, al) + ring(bore, s['spindle_hole_mm'], z_front - z_rear - k['step_mm'], al) + ring(plate, hole, t1 + k['step_mm'] / 2.0, al)
@@ -160,7 +160,7 @@ def joint_end(manager=None, end='', drive='', stage='', hung_kg='', hung_at_mm='
               spacers=ring(bore + 4, bore, between, al) + ring(out, out - 4, between, al), planet_pins=n * ring(pin['size_mm'], 0.0, t1 + t2 + high, fe), bearings=2 * ring(out, bore, wide, fe) * sk['ring_full'],
               middle_and_rear_plate=2 * ring(k['across_mm'], 0.0, base_t, al) * k['plate_full'], rods=int(sk['rods']) * (ring(sk['rod_mm'] * 0.9, 0.0, long_ + k['rod_beyond_mm'], fe) + 4 * k['nut_kg']), motor_shaft=ring(k['motor_shaft_mm'], 0.0, long_, fe),
               boards_and_small=k['boards_kg'])
-    weighs = dict(row_kg=_num(_g(drow, 'mass_kg')), adds_kg=round(sum(kg.values()), 3), whole_kg=round(_num(_g(drow, 'mass_kg')) + sum(kg.values()), 3), parts_kg={a: round(b, 3) for a, b in kg.items()}, basis='pieces drawn here by their measures; plates, rods, shaft '
+    weighs = dict(bare_kg=bare, adds_kg=round(sum(kg.values()), 3), whole_kg=round(bare + sum(kg.values()), 3), parts_kg={a: round(b, 3) for a, b in kg.items()}, basis='pieces drawn here by their measures; plates, rods, shaft '
                   'and boards ESTIMATED: not drawn; no brake, no cable')
     clash = dict(planets=planets, bearings=[dict(kind='cut', base=_cyl(out / 2.0 - 0.02, z, wide), tool=_cyl(bore / 2.0 + 0.02, z - 1.0, wide + 2.0)) for z in (z_front - wide, z_rear)], pins=a_pin)
     fails = [w for w, no in (('the planet carrier', not c['ok']), ('the flange\'s thread', seat['ends']['thread'] != 'passes'), ('the seat', seat['verdict'] != 'found'), ('the wall between flange and spindle', joins * sk['margin'] > k['post_mpa'])) if no]

@@ -96,7 +96,12 @@ def _published(plan, arm_ref, joints, armature, basis):
                  status='published', basis=basis, is_prior=True, provenance_id='mpl-11') for j in joints]
 
 
-SEED_JOINT_DRIVES = [dict(d, is_prior=True, provenance_id='mpl-10') for d in _PLAN_DRIVES] + _published(
+def _whole(d):
+    """the plans kept here were found before units were weighed whole: the bare weight stays, the whole one by the rule of unit_adds_kg (0.62 kg + 0.33 a motor)"""
+    return dict(d, bare_mass_kg=d['mass_kg'], mass_kg=round(d['mass_kg'] + 0.62 + 0.33 * d['motors_per_unit'], 4), is_prior=True, provenance_id='mpl-10', notes=((d.get('notes') or '') + ' found with bare weights on the arm unless its basis says WHOLE units').strip())
+
+
+SEED_JOINT_DRIVES = [_whole(d) for d in _PLAN_DRIVES] + _published(
     'openarm-published', 'mecharm-openarm-v2-with-hand', _OPENARM_JOINTS, None,
     'joint limits of enactic/openarm_description (Apache-2.0)')
 for _a in _ARMS:
@@ -131,9 +136,21 @@ _INSIDE = 'a bought servo: its inside is not published'
 _SURVEY = 'suite plan ROBOT_ARM_STANDARDS (2026-12-12)'
 
 
+def _w(what, link, at, kg):
+    return dict(what=what, link=link, at_m=at, mass_kg=kg)
+
+
+#: the bought motors in the maker's link masses, gone where our drives or plain parts stand (weights: their makers')
+_NO_MOTORS = [_w('bought motor of joint 2, gone', 'link1', [0, -.06, 0], -.896), _w('bought motor of joint 3, gone', 'link2', [0, 0, -.066], -.362), _w('bought motor of joint 4, gone', 'link3', [0, 0, -.15], -.362),
+              _w('bought motor of joint 5, gone', 'link4', [0, 0, -.07], -.3), _w('bought motor of joint 6, gone', 'link5', [0, 0, -.12], -.3), _w('bought motor of joint 7, gone', 'link6', [0, 0, 0], -.3)]
+_ROD_ARM = _NO_MOTORS + [_w('our upper arm less the maker\'s pieces, with screws', 'link3', [0, 0, -.05], .83), _w('our forearm less the maker\'s pieces, with screws', 'link4', [0, 0, -.1], .335), _w('two rods and cranks', 'link4', [0, 0, -.155], .12),
+                         _w('wrist block, shaft, bushes less the maker\'s joint 7 pieces', 'link5', [0, 0, -.12], .15)]
+
+
 def _arm_build(name, display, purpose, arm_ref, drives_ref, kind, parts, basis, notes='', fixed=(), stated=None):
     return dict(name=name, display_name=display, purpose=purpose, arm_ref=arm_ref, drives_ref=drives_ref, drives_kind=kind,
                 fixed_joints_json=json.dumps({j: 0.0 for j in fixed}), stated_json=json.dumps(stated or {}),
+                swaps_json=json.dumps(_ROD_ARM if name == 'arm-openarm-a-rods' else _NO_MOTORS if kind == 'own' else []),
                 open_parts_json=json.dumps(parts), basis=basis,
                 is_prior=True, provenance_id='mpl-11', notes=notes)
 
@@ -739,6 +756,8 @@ SEED_DRIVE_PLAN_RULES = [dict(
         'gear_spaces': _knob(['mgs-planetary-small', 'mgs-planetary-small-three-stage'],
                              'MechanicalGearboxSpace rows looked in, in turn',
                              'two stages first (fewer parts), three where the reduction is past them'),
+        'unit_adds_kg': _knob({'any': 0.62, 'each_motor': 0.33}, 'what a unit weighs beyond its magnetic parts, copper and gears: plates, rods, shaft, bearings, joint end, boards; kg, + kg for each motor',
+                              'ESTIMATE through the four units of arm-openarm-a-rods as mech-joint-end weighs them (0.87 and 0.98 with one motor, 1.26 and 1.27 with two); no brake, no cables. Until 2026-12-31 nothing was added: earlier plans are too light'),
         'own_inertia_rounds': _knob(3, 'how many times a unit is solved again with the torque to speed up its own '
                                     'rotors and gears added to the peak', 'KNOB: the two agree within 2 % in two '
                                     'or three rounds; 0 leaves the unit\'s own inertia out'),

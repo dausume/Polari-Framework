@@ -1685,7 +1685,7 @@ PLAN_DRIVES += [{'name': 'majd-openarm-a-rods-joint1',
   'supply_w_continuous': 35.50299,
   'supply_w_peak': None,
   'mass_kg': 1.29703,
-  'com_m_json': 'null',
+  'com_m_json': '[0.0, 0.0, -0.0045]',
   'box_json': '{"length_mm": 99.88, "across_mm": 117.0}',
   'rest_rule_json': '{"host_silent": null, "host_silent_why": "a safety decision, not made here", "brake": false, '
                     '"gear_efficiency": 0.9528, "runs_back": true, "gear_efficiency_driven_back": 0.9528, '

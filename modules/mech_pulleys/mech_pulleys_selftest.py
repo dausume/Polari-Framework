@@ -604,6 +604,9 @@ check('a joint that cannot hold the arm itself gives no load and says so; one wi
       'not a limit', _h2['load_everywhere_kg'] is None and _h2['holds_itself_everywhere'] is False
       and _h3['load_everywhere_kg'] is None and 'no hold torque for j1' in _h3['why'] and _h4['load_everywhere_kg'] == math.inf,
       (_h2, _h3, _h4))
+_sw = {b['build']: b for b in SU.arm_suite(None)['builds']}
+check('the build for making holds a kilogram in every pose with whole drives and its own pieces; the maker\'s motors are not counted beside ours', 1.0 < _sw['arm-openarm-a-rods']['load_everywhere_kg'] < 1.3 and abs(_sw['arm-openarm-a-rods']['drives_mass_kg'] - 13.16) < 0.1
+      and abs(_sw['arm-openarm-published']['link_mass_kg'] - _sw['arm-openarm-a-general']['link_mass_kg'] - 2.52) < 0.01, _sw['arm-openarm-a-rods'])
 _two, _ride = SU.with_drives(_rod, {'j1': dict(mounting='on-joint', mass_kg=2.0, units=1, com_m_json='[0.05, 0, 0]')})
 _l2 = json.loads(_two['links_json'])[0]
 check('a drive that rides on a joint adds its weight there: 2 kg at 0.25 and 2 kg at 0.05 m are 4 kg at 0.15 m',
@@ -611,9 +614,9 @@ check('a drive that rides on a joint adds its weight there: 2 kg at 0.25 and 2 k
 _su = SU.arm_suite(None, builds='arm-openarm-b-dock, arm-openarm-b7-dock, arm-parol6-published, arm-so-101-published')
 _sb = {b_['build']: b_ for b_ in _su['builds']}
 check('the suite: a build with rigid roll joints and drives on its base holds more than the seven-joint one that carries '
-      '10.7 kg of drives; an arm whose maker states no torques has no figure; none is fully open yet, and it says which parts',
+      '15.5 kg of drives, weighed whole; an arm whose maker states no torques has no figure; none is fully open yet, and it says which parts',
       _sb['arm-openarm-b-dock']['load_everywhere_kg'] > 2 * _sb['arm-openarm-b7-dock']['load_everywhere_kg']
-      and near(_sb['arm-openarm-b7-dock']['drives_riding_kg'], 10.70, 1e-2)
+      and near(_sb['arm-openarm-b7-dock']['drives_riding_kg'], 15.49, 1e-2)
       and _sb['arm-so-101-published']['load_everywhere_kg'] is None and not _su['fully_open']
       and _sb['arm-openarm-b-dock']['open']['not_known'] == ['encoder', 'motor driver', 'mounting']
       and _sb['arm-parol6-published']['open']['not_open'] == ['motors'], _su)
@@ -683,7 +686,7 @@ check('the four joint ends of the arm pass: carrier, thread, seat, the wall betw
 check('the bearings pass over every flange', all(r['seat']['bore_mm'] >= r['flange']['outside_mm'] for r in _je.values()))
 _c = _je['joint2']['carrier']
 check('a planet pin by hand: 74.4 N m on 4 planets at 25 mm, half as much again for the busiest = 1116 N; 10 mm presses its bush with 17.4', abs(_c['planet_n'] - 74.35643e3 / 100 * 1.5) < 2 and _c['pin']['size_mm'] == 10.0 and abs(_c['pin']['bush_mpa'] - 1115.3 / 64) < 0.1, _c)
-check('a unit weighs more than its magnetic parts and gears: plates, rods, shaft, bearings, end', all(0.8 < r['weighs']['adds_kg'] < 1.4 and abs(r['weighs']['whole_kg'] - r['weighs']['row_kg'] - sum(r['weighs']['parts_kg'].values())) < 0.01 for r in _je.values()), {k: r['weighs'] for k, r in _je.items()})
+check('a unit weighs more than its magnetic parts and gears: plates, rods, shaft, bearings, end', all(0.8 < r['weighs']['adds_kg'] < 1.4 and abs(r['weighs']['whole_kg'] - r['weighs']['bare_kg'] - sum(r['weighs']['parts_kg'].values())) < 0.01 for r in _je.values()), {k: r['weighs'] for k, r in _je.items()})
 check('teeth too narrow for the pins\' bushes are refused with reasons; no stage is refused', JE.joint_end(None, end='maje-openarm-a-rods-joint4', stage=dict(sun_teeth=18, planet_teeth=18, planets=4, module_mm=1.0, face_width_mm=3.6))['verdict'] == 'fails'
       and not JE.joint_end(None, drive='majd-openarm-a-rods-joint2', hung_kg=5, hung_at_mm=50)['ok'])
 import os as _os  # noqa: E402
