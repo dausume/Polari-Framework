@@ -152,9 +152,9 @@ def judge(o, name, braced, st):
         count = 1 if way == 'sideways' else 2                       # wires pulled at a time: one bay's back, both outer sides
         k_wire = count * st['wire_e'] * math.pi * st['wire'] ** 2 / 4.0 / diag * cos ** 2 if braced else 0.0
         k = legs * each + k_wire
-        x = o['push_n'] / k
+        x, hard = o['push_n'] / k, max(o['push_n'], 2.0 * ask['push_n']) / k      # sway for a person; strength for whichever pushes harder, a sudden one twice
         ring = math.sqrt(k * 1e3 / (o['top_kg'] + ask['kg'] + kg / 2.0)) / (2.0 * math.pi)       # half the frame moves with the top; the cabinets below are left out
-        out[way] = dict(sway=x, machines=2.0 * ask['push_n'] / k, hz=ring, leg_mpa=f * each * x * leg / s['z'], wire_mpa=f * k_wire * x / count / cos / (math.pi * st['wire'] ** 2 / 4.0) if braced else 0.0)
+        out[way] = dict(sway=x, machines=2.0 * ask['push_n'] / k, hz=ring, leg_mpa=f * each * hard * leg / s['z'], wire_mpa=f * k_wire * hard / count / cos / (math.pi * st['wire'] ** 2 / 4.0) if braced else 0.0)
     sway = max(v['sway'] for v in out.values())
     shift, hz = max(v['machines'] for v in out.values()), min(v['hz'] for v in out.values())
     apart = [m['name'] for m in o['machines'] if not m['shares_top']]
@@ -175,7 +175,7 @@ def judge(o, name, braced, st):
             count, sheets = count + x[0], sheets + x[1]
     bed = PC.KNOBS['bed_mm'][0] * PC.KNOBS['bed_mm'][1] * 1e-6
     return dict(bar=name, kind=s['kind'], strips=count, sheets_used={'%g' % PC.KNOBS['stock']['thick'][0]: dict(count=sheets, m2=sheets * bed)} if sheets else {}, bar_m=sum(c * l for _, c, l in cut) * 1e-3,
-                size_mm=b, top_bar_high_mm=high, braced=braced, kg=kg, parts=sum(c for _, c, _ in cut) + (6 if braced else 0), cut=cut, why=why, sway_mm=sway, machines_push_n=ask['push_n'], machines_sway_mm=shift, hz=hz, sag_mm=top_sag, top_mpa=top_mpa, leg_n=down, wire_mpa=wire,
+                size_mm=b, top_bar_high_mm=high, braced=braced, kg=kg, parts=sum(c for _, c, _ in cut) + (6 if braced else 0), cut=cut, why=why, sway_mm=sway, machines_push_n=ask['push_n'], machines_sway_mm=shift, hz=hz, sag_mm=top_sag, top_mpa=top_mpa, leg_mpa=crush, leg_n=down, wire_mpa=wire,
                 cabinet_joint_n=f * most * G / 4.0, press_joint_n=f * (o['press_n'] + q * wide) / 2.0)
 
 
