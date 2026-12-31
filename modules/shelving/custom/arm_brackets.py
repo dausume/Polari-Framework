@@ -139,6 +139,7 @@ def upper_arm(o):
     return best or dict(ok=False, why=why or 'no plate as thick as the pins ask for')
 
 
+HEAD = 10.0                                                        # an M5 head and the key for it
 THICK = (8.0, 10.0, 12.0, 14.0, 15.0, 16.0, 18.0, 20.0, 22.0, 25.0)
 
 
@@ -193,7 +194,7 @@ def shoulder(o):
         if o['back_mm'] - t < o['front_mm']:
             break
         # tilt about y, out of the ring's plane: all of it beside the rods next to the foot, half of it across the middle; the torque about x bends the ring's two sides against each other
-        cuts = {'beside the rods': (m, chord(a) - 2.0 * o['rod_mm']), 'across the middle': (m / 2.0, chord(0.0)), 'in the neck': (m, max(neck, 1.0))}
+        cuts = {'beside the rods': (m, chord(a) - 2.0 * o['rod_mm']), 'across the middle': (m / 2.0, chord(0.0)), 'in the neck': (m, max(neck - 2.0 * HEAD, 1.0))}       # less the ways of two screw heads cut into it
         mpa = {k: q / (w * t * t / 6.0) for k, (q, w) in cuts.items()}
         side = t_ / (r0 + r1) * a / ((r1 - r0) * t * t / 6.0)
         mpa['the ring\'s sides under the torque'] = side

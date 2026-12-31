@@ -132,6 +132,7 @@
    "custom/scale_transfer",
    "custom/bar_parts",
    "custom/freecad/printed_solids",
+   "custom/freecad/arm_bracket_solids",
    "custom/builders",
    "custom/plywood_cabinet",
    "custom/support_net",

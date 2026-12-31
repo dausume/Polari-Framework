@@ -43,7 +43,7 @@ p = B.base_plate(b())
 check('THE PLATE OF JOINT 1, 130 x 130 with a hole of 80: %.0f mm of 5052 do, %.2f kg, %.0f MPa beside a rod, %.0f N on a bolt' % (p['thick_mm'], p['kg'], p['mpa'], p['bolt_pull_n']), p['ok'] and p['thick_mm'] == 10.0
       and abs(p['mpa'] - (1.5 * 82000 / 107 * 112 / 4) / ((25 - 6.6) * 100 / 6)) < 1e-9 and abs(p['bolt_pull_n'] - 1.5 * 82000 / 224) < 1e-9)
 check('a plate as narrow as the maker\'s, 79, or a wider hole does not take the rods, and says so', 'edge' in B.base_plate(b(size_mm=79.0, bolts_mm=60.0))['why'][0] and any('middle hole' in w for w in B.base_plate(b(hole_mm=100.0))['why']))
-u = lambda **c: dict(dict(torque_nm=74.0, tilt_nm=76.0, works_nm=17.0, hand_mm=314.0, shift_mm=0.3, elbow_mm=[-220.0, 30.0], free_mm=[[-40.0, 41.0], [-255.0, -185.0], [-5.0, 65.0]], body_mm=62.0, pins=dict(thick_mm=6.0), front_mm=40.0,
+u = lambda **c: dict(dict(torque_nm=74.0, tilt_nm=76.0, works_nm=17.0, hand_mm=314.0, shift_mm=0.3, elbow_mm=[-220.0, 30.0], free_mm=[[-40.0, 41.0], [-255.0, -185.0], [-5.0, 65.0]], body_mm=64.0, pins=dict(thick_mm=6.0), front_mm=40.0,
                       metal='aluminium', factor=1.5), **c)
 a = B.upper_arm(u())
 print('  upper arm: box %.0f x %.0f, back %.0f, sides %.0f, cover %.0f mm; %.2f kg; %.0f MPa, the hand moves %.2f mm' % (a['wide_mm'], a['deep_mm'], a['back_mm'], a['side_mm'], a['cover_mm'], a['kg'], a['mpa'], a['shift_mm']))
@@ -65,13 +65,13 @@ flat = (81 + 2 * a['side_mm']) * a['back_mm'] ** 3 / 3.0
 check('CLOSED IT TWISTS %.0f times less than its back plate alone, open' % (a['section']['j'] / flat), a['section']['j'] > 20 * flat)
 check('a stiffer wish asks for more metal; no room in front, and it says what is missing', B.upper_arm(u(shift_mm=0.05)).get('kg', 99) > a['kg'] and not B.upper_arm(u(front_mm=10.0))['ok'] and not B.upper_arm(u(shift_mm=0.001))['ok'] and 'hand' in B.upper_arm(u(shift_mm=0.001))['why'])
 arm8 = B.upper_arm(u(pins=dict(thick_mm=8.0)))
-sh = lambda **c: dict(dict(torque_nm=74.0, tilt_nm=82.0, hole_mm=92.0, rods_mm=107.0, rod_mm=6.6, ring_mm=122.0, back_mm=35.0, front_mm=9.0, foot_mm=[64.0, 72.0], axis_z_mm=30.0, circle_mm=32.0, screw_mm=5.0, neck_mm=None, arm=arm8,
-                      swing_deg=[10.0, 190.0], air_mm=0.5, metal='aluminium', factor=1.5), **c)
+sh = lambda **c: dict(dict(torque_nm=74.0, tilt_nm=82.0, hole_mm=92.0, rods_mm=107.0, rod_mm=6.6, ring_mm=120.0, back_mm=35.0, front_mm=9.0, foot_mm=[64.0, 72.0], axis_z_mm=30.0, circle_mm=32.0, screw_mm=5.0, neck_mm=None, arm=arm8,
+                      swing_deg=[10.0, 190.0], air_mm=1.5, metal='aluminium', factor=1.5), **c)
 q = B.shoulder(sh())
 print('  upper arm with 8 mm at the flange: %.2f kg; shoulder: %s' % (arm8['kg'], 'ring %.0f thick, neck %.0f wide, foot %.0f high, %.2f kg from a block of %.0f x %.0f x %.0f; %s' % (q['thick_mm'], q['neck_mm'], q['foot_high_mm'], q['kg'], *q['block_mm'], ', '.join('%s %.0f' % v for v in q['mpa'].items())) if q['ok'] else q['why']))
 check('THE SHOULDER PIECE holds and the arm swings clear of it, 190 degrees one way and 10 the other', q['ok'] and q['neck_mm'] >= q['foot_high_mm'])
 run_ = B.swept(arm8, [10.0, 190.0], 0.0)
-grid = [(x, y_, z) for x in range(-61, 73, 3) for y_ in range(-61, 62, 3) for z in (q['z_mm'][0], 35.0) if 46 <= math.hypot(x, y_) <= 61 or (30 < x and math.hypot(x, y_) > 46 and abs(y_) <= q['neck_mm'] / 2)]
+grid = [(x, y_, z) for x in range(-61, 73, 3) for y_ in range(-61, 62, 3) for z in (q['z_mm'][0], 35.0) if 46 <= math.hypot(x, y_) <= 60 or (30 < x and math.hypot(x, y_) > 46 and abs(y_) <= q['neck_mm'] / 2)]
 check('point by point: none of %d points of ring, neck and foot is ever run over; a square plate instead of the ring would be' % len(grid), not any(run_(*g) for g in grid) and run_(-58.0, -58.0, 30.0) and run_(-58.0, 58.0, 30.0), ([g for g in grid if run_(*g)][:5], [run_(i * 58.0, k * 58.0, 30.0) for i in (-1, 1) for k in (-1, 1)]))
 check('a neck too wide, a swing too far toward the post, a ring too large: each is named', 'neck' in B.shoulder(sh(neck_mm=115.0))['why'][0] and not B.shoulder(sh(swing_deg=[70.0, 190.0]))['ok'] and 'ring' in B.shoulder(sh(ring_mm=135.0))['why'][0])
 check('what is not stated is asked for', refused(lambda: B.flange({})) and refused(lambda: B.flange(f('joint1', pins=1))) and refused(lambda: B.base_plate({})) and refused(lambda: B.upper_arm({})) and refused(lambda: B.shoulder({})))
