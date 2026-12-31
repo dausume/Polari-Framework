@@ -99,7 +99,9 @@ def shelving_seed_pairs():
     from shelving.shelving_scenario_seed import shelving_scenario_seed_pairs
     # Printed stand-ins for real building systems and the real partners they owe
     from shelving.shelving_emulation_seed import shelving_emulation_seed_pairs
-    for cname, cls, rows in shelving_gridfinity_seed_pairs() + shelving_scenario_seed_pairs() + shelving_emulation_seed_pairs():
+    # Structural Shelving: case studies, test pieces, search ranges and their page
+    from shelving.structural_shelving_seed import structural_shelving_seed_pairs
+    for cname, cls, rows in shelving_gridfinity_seed_pairs() + shelving_scenario_seed_pairs() + shelving_emulation_seed_pairs() + structural_shelving_seed_pairs():
         hit = [k for k, e in enumerate(pairs) if e[0] == cname]
         if hit:
             pairs[hit[-1]] = (cname, pairs[hit[-1]][1], list(pairs[hit[-1]][2]) + list(rows))

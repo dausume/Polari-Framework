@@ -47,7 +47,10 @@
    "objects/shelving/ShelvingBinPlacement",
    "objects/shelving/ShelvingScenario",
    "objects/shelving/ShelvingEmulation",
-   "objects/shelving/ShelvingDrawerContents"
+   "objects/shelving/ShelvingDrawerContents",
+   "objects/shelving/StructuralCaseStudy",
+   "objects/shelving/StructuralSample",
+   "objects/shelving/StructuralParameterRange"
   ],
   "basis": [
    "shelving_basis"
@@ -56,7 +59,8 @@
    "shelving_seed",
    "shelving_gridfinity_seed",
    "shelving_scenario_seed",
-   "shelving_emulation_seed"
+   "shelving_emulation_seed",
+   "structural_shelving_seed"
   ],
   "selftests": [
    "agent_curriculum_selftest",
@@ -76,7 +80,9 @@
    "printed_unit_tools_selftest",
    "shelving_emulation_selftest",
    "shelving_gridfinity_selftest",
-   "shelving_selftest"
+   "shelving_selftest",
+   "metal_unit_selftest",
+   "structural_shelving_selftest"
   ],
   "custom": [
    "custom/agent_curriculum",
@@ -101,7 +107,13 @@
    "custom/remote/hf_transit_job",
    "custom/shelving_gridfinity",
    "custom/shelving_records",
-   "custom/shelving_scenario"
+   "custom/shelving_scenario",
+   "custom/case_studies",
+   "custom/metal_unit",
+   "custom/wire_unit"
+  ],
+  "page": [
+   "structural_shelving_page"
   ]
  },
  "classes": [
@@ -116,7 +128,10 @@
   "ShelvingBinPlacement",
   "ShelvingScenario",
   "ShelvingEmulation",
-  "ShelvingDrawerContents"
+  "ShelvingDrawerContents",
+  "StructuralCaseStudy",
+  "StructuralSample",
+  "StructuralParameterRange"
  ],
  "imports": [
   [
@@ -188,10 +203,30 @@
    [
     "SEED_SHELVING_EMULATIONS"
    ]
+  ],
+  [
+   "shelving.objects.shelving.StructuralCaseStudy",
+   [
+    "StructuralCaseStudy"
+   ]
+  ],
+  [
+   "shelving.objects.shelving.StructuralSample",
+   [
+    "StructuralSample"
+   ]
+  ],
+  [
+   "shelving.objects.shelving.StructuralParameterRange",
+   [
+    "StructuralParameterRange"
+   ]
   ]
  ],
  "seedPairs": "shelving.shelving_seed:SHELVING_SEED_PAIRS",
- "pages": [],
+ "pages": [
+  "shelving.structural_shelving_page:SEED_STRUCTURAL_SHELVING_PAGE_DISPLAYS"
+ ],
  "derivedSeeds": false,
  "initialData": false,
  "selftests": [

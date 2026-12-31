@@ -1134,6 +1134,10 @@ FEATURE_IMPORT_BLOCKS = (
         ('shelving.objects.shelving.ShelvingEmulation', ('ShelvingEmulation',)),
         ('shelving.objects.shelving.ShelvingDrawerContents', ('ShelvingDrawerContents',)),
         ('shelving.shelving_emulation_seed', ('SEED_SHELVING_EMULATIONS',)),
+        # Structural Shelving: case studies of small shelves in many materials, their test pieces and search ranges
+        ('shelving.objects.shelving.StructuralCaseStudy', ('StructuralCaseStudy',)),
+        ('shelving.objects.shelving.StructuralSample', ('StructuralSample',)),
+        ('shelving.objects.shelving.StructuralParameterRange', ('StructuralParameterRange',)),
     )),
     ('climate', (
         ('climate.climate_basis', (

@@ -1,0 +1,216 @@
+"""
+@module shelving.custom.case_studies
+
+STRUCTURAL SHELVING: small shelves of one size and one task, made in many materials and ways, kept as CASE STUDIES (Dustin 2026-12-30: "a sampling for how different materials behave and can be used at
+different sampling sizes ... proofing for how different techniques like die-formed parts, anisotropic properties, etc, and used for establishing our appropriate structural parameter searches").
+
+  case_rows()        StructuralCaseStudy   one shelf in one material and way, with what is predicted, what limits it and what is measured
+  sample_rows()      StructuralSample      one test piece: its size, its direction, what we expect to read, what was read
+  range_rows()       StructuralParameterRange   where a search for that material has to look: from what is needed at a span up to what our tools can work
+  strip_load(...), modulus_from(...)       a strip on two supports: the weight for a wanted sag; the stiffness a measured sag shows
+  thickness(...)     the least floor thickness for a span; compare(sample) how far a measurement lies from its prediction
+
+Every predicted figure is computed here from the design modules when the rows are made, none is typed in. A material figure that is not held stays None and is said to be open. mm, N, MPa; pure.
+"""
+import json
+import math
+
+from polariNoCode.analysis_calls import read_only
+from shelving.custom import metal_unit as M
+from shelving.custom import plywood_drawer as D
+from shelving.custom import plywood_unit as W
+from shelving.custom import printed_unit as P
+from shelving.custom import wire_unit as S
+
+G = 9.80665
+STATES = ('planned', 'sized', 'drawn', 'made', 'tested')
+USE = 0.75                                # share of a strength figure that may be used (Dustin 2026-12-30)
+#: e, yield MPa, density kg/m3: None = not held. Typical figures, not of our own sheets: that is what the samples are for
+STOCK = {
+    'plywood along': dict(ref='birch-plywood', e=14750.0, limit=None, kg_m3=650.0, src='birch plywood, outer grain along the span: cited by econ 2026-12-30; density 630 to 680'),
+    'plywood across': dict(ref='birch-plywood', e=1300.0, limit=None, kg_m3=650.0, src='birch plywood, outer grain across the span: cited by econ 2026-12-30'),
+    'aluminium': dict(ref='al-5052', e=70000.0, limit=193.0, kg_m3=2680.0, src='5052-H32: 28 ksi yield (onlinemetals.com), 70 GPa (smithmetal.com), 2.68 g/cm3; typical'),
+    'steel': dict(ref='steel-dc01', e=210000.0, limit=140.0, kg_m3=7850.0, src='DC01: 140 MPa is the low end ArcelorMittal states; 210 GPa and 7850 kg/m3 usual for steel'),
+}
+SPANS = (50.0, 82.4, 150.0, 300.0)      # the sampling sizes: a floor this wide
+
+
+def strip_load(e, wide, t, span, sag):
+    """grams in the middle of a strip on two supports that make it sag so far"""
+    return 48.0 * e * wide * t ** 3 / 12.0 * sag / span ** 3 / G * 1000.0
+
+
+def modulus_from(grams, sag, wide, t, span):
+    if min(grams, sag, wide, t, span) <= 0:
+        raise ValueError('modulus_from: every measurement is above 0')
+    return grams / 1000.0 * G * span ** 3 / (48.0 * wide * t ** 3 / 12.0 * sag)
+
+
+def thickness(span, q, e, limit, sag):
+    """-> (least thickness, what sets it) of a floor held at two sides under q N/mm2"""
+    by_sag = (5.0 * q * span ** 4 * 12.0 / (384.0 * e * sag)) ** (1 / 3.0)
+    if limit is None:
+        return by_sag, 'sag; strength open'
+    by_stress = math.sqrt(6.0 * q * span ** 2 / 8.0 / (USE * limit))
+    return (by_sag, 'sag') if by_sag >= by_stress else (by_stress, 'strength')
+
+
+def compare(row):
+    """-> dict(ratio, off_percent, passed) of a sample with a measurement, or None while there is none. passed: at least what was asked, for a sample with a pass value"""
+    g = row.get if isinstance(row, dict) else lambda k, d=None: getattr(row, k, d)
+    if g('measured_value') in (None, ''):
+        return None
+    m, p, need = float(g('measured_value')), g('predicted_value'), g('pass_value')
+    return dict(ratio=m / p if p else None, off_percent=100.0 * (m / p - 1) if p else None, passed=None if need is None else m >= need)
+
+
+def _p(what, value, unit, limit=None, basis='computed'):
+    return dict(what=what, value=None if value is None else round(value, 3), unit=unit, limit=limit, basis=basis)
+
+
+def _case(name, label, material, stock, techniques, state, design, teaches, weakest, predicted, open_, tools, size=None, tags=(), files='', needs='shelf-2x2-steel-filled'):
+    words = [label, material, stock, state, teaches, weakest] + list(techniques) + list(tags) + list(open_)
+    return dict(name=name, display_name=label, structure='shelf, 2 columns of 2 drawers', material_ref=material, stock=stock, techniques_json=json.dumps(list(techniques)), state=state, design_ref=design,
+                requirement=needs, teaches=teaches, weakest=weakest, size_mm_json=json.dumps(size), predicted_json=json.dumps(predicted), measured_json='[]', open_json=json.dumps(list(open_)), our_tools_only=tools,
+                tags=', '.join(tags), files_ref=files, search_text=' '.join(str(w) for w in words if w).lower(), is_prior=True, provenance_id='structural-shelving', notes='')
+
+
+REQUIREMENT = 'four drawers of 82.4 x 69 x 44 mm inside, each filled solid with steel (1.96 kg); a full drawer right out stays in; the shelf stands 2.5 times over with all four full and out; a floor sags 0.6 mm at most; no part above 0.75 of its strength figure'
+
+
+def _printed(foot, share=None):
+    u = P.unit(**dict(P.FIRST, foot=foot))
+    return u, P.tipping(u, 2, share=share)['margin'], sum(k * (u['columns'] if n != 'drawer' else u['columns'] * u['drawers']) for n, k in P.masses(u, share).items())
+
+
+def case_rows():
+    out = []
+    u, margin, kg = _printed(P.FIRST['foot'])
+    s = P.sizes(u)
+    out.append(_case('case-shelf-printed-solid', 'Printed PLA shelf, solid', 'pla', 'PLA filament', ['3D printed', 'printed screws and nuts'], 'drawn', 'shelving.custom.printed_unit:FIRST',
+                     'layers: a printed part is weaker across its layers than along them, and creeps under a load that stays', 'creep of the drawer floors and grooves',
+                     [_p('weight', kg, 'kg'), _p('stands, all four full and out', margin, 'times', P.STANDS), _p('sag of a drawer floor', None, 'mm', 0.6, 'open: no stiffness after long load is held')],
+                     ['stiffness of printed PLA after months under load'], True, (s['width'] + s['box_w'] + 2 * u['play_side'], s['depth'] + u['foot'], s['height']), ('anisotropic', 'creep', 'baseline'),
+                     '~/work/printed-unit-parts'))
+    left = {'drawer': .5, 'sides': .5, 'top': .5, 'front_sole': .5, 'rear_sole': .5, 'back': .5}
+    out.append(_case('case-shelf-printed-hollow', 'Printed PLA shelf, hollow fill', 'pla', 'PLA filament', ['3D printed', 'hollow fill'], 'sized', 'shelving.custom.printed_unit:FIRST',
+                     'weight is part of the structure: a lighter print saves plastic and falls over sooner. Kept although it fails', 'tipping',
+                     [_p('stands, all four full and out, if every part kept half its weight', _printed(P.FIRST['foot'], left)[1], 'times', P.STANDS, 'computed for a stated half; the slicer\'s own shares differ')],
+                     ['a longer foot for it is not solved'], True, None, ('failed design', 'infill')))
+    d = W.design(dict(W.FIRST))
+    q, lo, hi = D.demands(d['u'], W.FIRST['drawer_t'], STOCK['plywood along']['e']), *[W.stands(d, dict(body=k, drawer=k)) for k in (600.0, 700.0)]
+    size = (d['width'], d['depth'] + W.FIRST['foot'], d['height'])
+    body = [_p('weight', lo['kg'], 'kg', None, 'at 600 kg/m3'), _p('stands, all four full and out', lo['margin'], 'times', P.STANDS, 'at 600 kg/m3'), _p('the same, heavy sheet', hi['margin'], 'times', P.STANDS, 'at 700 kg/m3'),
+            _p('sag of a drawer floor, grain left to right', q['floor_sag_mm'], 'mm', 0.6), _p('sag if the floor were cut the other way', D.demands(d['u'], W.FIRST['drawer_t'], STOCK['plywood across']['e'])['floor_sag_mm'], 'mm', 0.6),
+            _p('load on a corner joint', q['fold_n_per_mm'], 'N/mm')]
+    out.append(_case('case-shelf-plywood-layers', 'Plywood shelf, glued laser-cut layers, finger-jointed drawers', 'birch-plywood', 'birch plywood 6 and 3 mm', ['laser cut', 'glued layers', 'finger joint'], 'drawn',
+                     'shelving.custom.plywood_unit:FIRST', 'grain: the same sheet is about eleven times stiffer along its outer grain than across it, so how a piece is laid on the sheet decides if it works', 'corner joints of the drawers',
+                     body, ['strength of a finger joint in 3 mm plywood', 'kerf and cutting speed of our laser'], True, size, ('anisotropic', 'wood', 'grain', 'laser'), '~/work/plywood-shelf'))
+    out.append(_case('case-shelf-plywood-folded', 'Plywood shelf, drawers folded from one piece', 'birch-plywood', 'birch plywood 6 and 3 mm', ['V-groove fold', 'tape hinge', 'glued', 'CNC'], 'drawn', 'shelving.custom.plywood_drawer:net',
+                     'folding: one piece and four glued mitres against five pieces with fingers, in the same shelf', 'glued mitre of a fold', body, ['strength of a glued V fold in 3 mm plywood'], True, size,
+                     ('industrial origami', 'anisotropic', 'grain', 'wood', 'fold'), '~/work/plywood-shelf'))
+    for key, name, label, foot, tag in (('aluminium', 'case-shelf-aluminium-bent', 'Aluminium sheet shelf, bent and riveted', M.FIRST['foot'], 'milled'), ('steel', 'case-shelf-steel-bent', 'Steel sheet shelf, bent and riveted', M.STEEL_FOOT, 'sheared')):
+        m = STOCK[key]
+        e = M.design(dict(M.FIRST, foot=foot))
+        st, dm = M.stands(e, m['kg_m3']), M.demands(e, m['e'])
+        out.append(_case(name, label, m['ref'], '%s sheet %.1f mm' % (key, M.FIRST['t']), ['bent on a leaf', 'blind rivets', tag], 'drawn', 'shelving.custom.metal_unit:FIRST',
+                         'the same drawing in two metals: steel is three times as stiff and heavy, yet the softer steel yields before the aluminium does', 'the ledge a drawer hangs on',
+                         [_p('weight', st['kg'], 'kg'), _p('stands, all four full and out', st['margin'], 'times', P.STANDS), _p('sag of a drawer floor', dm['floor_sag_mm'], 'mm', 0.6),
+                          _p('stress in the ledge', dm['ledge_mpa'], 'MPa', USE * m['limit']), _p('stress in the foot', dm['foot_mpa'], 'MPa', USE * m['limit']), _p('load on a ledge end', dm['front_n'] / 2.0, 'N')],
+                         ['springback', 'K factor', 'strength of a 3.2 mm blind rivet in this sheet'], True, (e['width'], e['depth'] + foot, e['height']), ('sheet metal', 'bending', 'ductile', 'isotropic'), '~/work/metal-shelf'))
+    k = S.need(55.0, 4)
+    r = S.search(k, (1.6, 2.0, 2.5, 3.0, 4.0, 5.0), (5.0, 8.0, 10.0, 15.0, 20.0), STOCK['steel']['e'], USE * STOCK['steel']['limit'])
+    out.append(_case('case-shelf-steel-wire', 'Shelf of nothing but steel wire', 'steel-low-carbon-wire', 'low-carbon steel wire', ['wire bending', 'wrapped, brazed or welded joints'], 'sized', 'shelving.custom.wire_unit:search',
+                     'a frame: thin bars where the load is and nothing between them; wire size and spacing are traded against one another', 'the joints, and the feet',
+                     [_p('floor wire', r['floor']['d'], 'mm'), _p('floor wire spacing', r['floor']['pitch'], 'mm'), _p('sag of a floor wire', r['floor']['sag'], 'mm', 0.6), _p('stress in a floor wire', r['floor']['mpa'], 'MPa', USE * 140.0),
+                      _p('one basket', r['floor']['kg'], 'kg'), _p('rail wire', r['rail'] and r['rail']['d'], 'mm'), _p('foot wire, four feet of 55 mm', r['foot'] and r['foot']['d'], 'mm')],
+                     ['strength of a joint of two wires', 'how the joints are made: no welder and no wire bender is among our tools', 'yield point of the wire: that of soft DC01 sheet is used, drawn wire is stronger', 'its foot: not solved until it is drawn'],
+                     False, None, ('frame', 'wire', 'mesh', 'basket')))
+    for name, label, ref, stock, tech, teaches, weak, open_ in (
+            ('case-shelf-concrete-cast', 'Cast concrete or geopolymer shelf', 'concrete', 'fine-grained concrete, cast', ['cast in a printed mould'], 'strong when pressed, weak when pulled: sizes follow from the pulled side', 'bending of thin slabs',
+             ['bending strength of our mix', 'least thickness that can be cast sound']),
+            ('case-shelf-ceramic', 'Ceramic shelf', 'ceramic', 'clay body, pressed or slip cast, fired', ['pressed or slip cast', 'fired'], 'brittle, and it shrinks when fired: sizes must be planned ahead', 'a sudden crack from a small flaw',
+             ['shrinkage', 'bending strength', 'no kiln is chosen']),
+            ('case-shelf-steel-die-formed', 'Steel shelf with die-formed drawers', 'steel-dc01', 'steel sheet', ['die formed', 'drawn in a press'], 'forming: the sheet thins in the corners and hardens where it is worked, so the part is not the sheet it came from', 'thinned corners',
+             ['how deep this sheet can be drawn in one step', 'press force', 'the die itself'])):
+        out.append(_case(name, label, ref, stock, tech, 'planned', '', teaches, weak, [], open_, False, None, ('brittle',) if 'steel' not in name else ('press', 'forming', 'ductile')))
+    return out
+
+
+def _sample(name, label, case, material, technique, direction, size, how, predicted, unit, gives, need=None, state='planned', files='', basis='computed'):
+    words = (label, material, technique, direction, how, gives, state)
+    return dict(name=name, display_name=label, case_ref=case, material_ref=material, technique=technique, direction=direction, size_mm_json=json.dumps(size), how=how, predicted_value=None if predicted is None else round(predicted, 3),
+                pass_value=need, measured_value=None, unit=unit, gives=gives, state=state, files_ref=files, basis=basis, search_text=' '.join(w for w in words if w).lower(), is_prior=True,
+                provenance_id='structural-shelving', notes='')
+
+
+def sample_rows():
+    out, span, wide, sag = [], 300.0, 50.0, 3.0
+    for key, t, case, tech, way in (('plywood along', 3.0, 'case-shelf-plywood-layers', 'laser cut', 'outer grain along the strip'), ('plywood across', 3.0, 'case-shelf-plywood-layers', 'laser cut', 'outer grain across the strip'),
+                                    ('aluminium', 1.0, 'case-shelf-aluminium-bent', 'milled', 'along the rolling direction'), ('aluminium', 1.0, 'case-shelf-aluminium-bent', 'milled', 'across the rolling direction'),
+                                    ('steel', 1.0, 'case-shelf-steel-bent', 'sheared', 'along the rolling direction'), ('steel', 1.0, 'case-shelf-steel-bent', 'sheared', 'across the rolling direction')):
+        m = STOCK[key]
+        out.append(_sample('sample-strip-%s' % (key.replace(' ', '-') if ' ' in key else '%s-%s' % (key, way.split()[0])), 'Bending strip, %s, %s' % (key.split()[0], way), case, m['ref'], tech, way, (340.0, wide, t),
+                           'lay it on two supports %.0f mm apart and add weight in the middle until it sags %.0f mm; write down the weight' % (span, sag), strip_load(m['e'], wide, t, span, sag), 'g',
+                           'stiffness, by modulus_from(weight, sag, width, measured thickness, span)', basis=m['src']))
+    corner = 7.5
+    for name, label, case, ref, tech, files in (
+            ('sample-corner-finger', 'Corner of 3 mm plywood, finger joint, glued', 'case-shelf-plywood-layers', 'birch-plywood', 'finger joint', 'corner_test_3mm_sheet_1.dxf'),
+            ('sample-corner-v-fold', 'Corner of 3 mm plywood, V fold, glued', 'case-shelf-plywood-folded', 'birch-plywood', 'V-groove fold', 'folded_corner_test_3mm_cnc.dxf'),
+            ('sample-corner-aluminium-plain', 'Corner of 1 mm aluminium, plain bend', 'case-shelf-aluminium-bent', 'al-5052', 'bent on a leaf', 'bend_test.dxf'),
+            ('sample-corner-aluminium-slots', 'Corner of 1 mm aluminium, slotted fold', 'case-shelf-aluminium-bent', 'al-5052', 'slotted fold (industrial origami)', ''),
+            ('sample-corner-steel-plain', 'Corner of 1 mm steel, plain bend', 'case-shelf-steel-bent', 'steel-dc01', 'bent on a leaf', 'bend_test.dxf')):
+        out.append(_sample(name, label, case, ref, tech, 'load opens the corner', (50.0, 65.0, 65.0), 'hold the upright leg, hang weight 50 mm from the corner until it breaks or stays bent; at least 7.5 N (0.77 kg)', None, 'N',
+                           'strength of the corner; pass at four times what a drawer\'s corner bears', corner, 'drawn' if files else 'planned', files))
+    for key in ('aluminium', 'steel'):
+        out.append(_sample('sample-springback-%s' % key, 'Test bend, %s 1 mm, inside radius 1' % key, 'case-shelf-%s-bent' % key, STOCK[key]['ref'], 'bent on a leaf', 'across the rolling direction', (50.0, 65.0, 65.0),
+                           'measure the blank, bend it to the 90 degree stop, let go, measure the angle and both legs', None, 'degrees', 'springback, and the K factor by material_origami.custom.bend_allowance.k_from_test', None, 'drawn', 'bend_test.dxf'))
+    r = 2.0
+    out.append(_sample('sample-wire-bending', 'Bending test of one 2 mm wire', 'case-shelf-steel-wire', 'steel-low-carbon-wire', 'straight wire', 'along the wire', (340.0, r), 'on two supports 300 mm apart, weight in the middle until it sags 3 mm',
+                       48.0 * 210000.0 * math.pi * r ** 4 / 64.0 * sag / span ** 3 / G * 1000.0, 'g', 'stiffness of the wire; go on until it stays bent for its yield point', basis=STOCK['steel']['src']))
+    out.append(_sample('sample-wire-joint', 'Joint of two crossed 2 mm wires', 'case-shelf-steel-wire', 'steel-low-carbon-wire', 'wrapped, brazed or welded', 'along one of the wires', (50.0, 50.0), 'hold one wire, pull the other along itself until it slips',
+                       None, 'N', 'which way of joining wire can carry a basket'))
+    for name, label, case in (('sample-tip-aluminium', 'Tipping test, aluminium shelf', 'case-shelf-aluminium-bent'), ('sample-tip-plywood', 'Tipping test, plywood shelf', 'case-shelf-plywood-layers'), ('sample-tip-printed', 'Tipping test, printed shelf', 'case-shelf-printed-solid')):
+        c = next(x for x in case_rows() if x['name'] == case)
+        v = next(x['value'] for x in json.loads(c['predicted_json']) if x['what'].startswith('stands, all four'))
+        out.append(_sample(name, label, case, c['material_ref'], 'whole shelf', 'to the front', json.loads(c['size_mm_json']), 'all drawers right out, load them evenly, heaped to the front, until the rear lifts; divide by what four drawers full of steel pull', v, 'times',
+                           'whether the tipping formula holds', P.STANDS))
+    return out
+
+
+def range_rows():
+    """floors at the sampling spans under a drawer's load, sag held to the same share of the span as in the shelf"""
+    u = P.unit(**P.FIRST)
+    load = P.loads(u)
+    q, share, out = load['contents_n'] / (u['inside_w'] * u['inside_d']), P.sag_limit(u) / u['inside_w'], []
+    top = {'plywood along': (6.0, 'one pass of our laser, about 6 mm of birch (a secondary source)'), 'plywood across': (6.0, 'one pass of our laser, about 6 mm of birch (a secondary source)'),
+           'aluminium': (None, 'open: no milling figure is held for this alloy'), 'steel': (None, 'open: what our ironworker shears and notches cleanly is not held')}
+    for key, m in STOCK.items():
+        for span in SPANS:
+            t, by = thickness(span, q, m['e'], m['limit'], share * span)
+            high, why = top[key]
+            words = ('floor thickness', key, m['ref'], by, '%g mm span' % span)
+            out.append(dict(name='range-floor-%s-%g' % (key.replace(' ', '-'), span), display_name='Floor thickness, %s, %g mm span' % (key, span), material_ref=m['ref'], direction=key.split()[1] + ' the outer grain' if ' ' in key else 'any',
+                            parameter='floor thickness', span_mm=span, low=round(t, 3), high=high, unit='mm', set_by=by, reachable='no' if high is not None and t > high else 'yes' if high is not None else 'open',
+                            basis='load %.4f N/mm2 (a drawer solid with steel, 44 deep); sag 1/%d of the span; %s; upper end: %s' % (q, round(1 / share), m['src'], why), search_text=' '.join(words).lower(), is_prior=True,
+                            provenance_id='structural-shelving', notes='held at two sides only, on the safe side'))
+    return out
+
+
+@read_only
+def strip_result(manager=None, grams=None, sag_mm=None, width_mm=None, thickness_mm=None, span_mm=300.0, sample=''):
+    """the analysis shelving-strip-result: a measured strip -> its stiffness, and how far it lies from the figure our searches use"""
+    try:
+        e = modulus_from(*[float(x) for x in (grams, sag_mm, width_mm, thickness_mm, span_mm or 300.0)])
+    except (TypeError, ValueError):
+        return dict(ok=False, error='grams, sag_mm, width_mm and thickness_mm are measured numbers above 0')
+    key = str(sample or '').replace('sample-strip-', '').rsplit('-', 1)[0] if 'plywood' not in str(sample) else str(sample).replace('sample-strip-', '').replace('-', ' ')
+    used = STOCK.get(key, {}).get('e')
+    return dict(ok=True, modulus_mpa=round(e, 1), used_in_searches_mpa=used, off_percent=None if used is None else round(100 * (e / used - 1), 1), sample=sample or None,
+                note='enter the measurement on the StructuralSample row; the figure in use is a typical one until our own is taken over')
+
+
+def find(rows, text='', **field):
+    """rows whose words hold every word of text, and whose fields are as given: the same narrowing the page's search box does"""
+    words = str(text).lower().split()
+    return [r for r in rows if all(w in r['search_text'] or w in r['name'] for w in words) and all(r.get(k) == v for k, v in field.items())]
