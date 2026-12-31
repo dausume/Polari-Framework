@@ -119,14 +119,16 @@ def _pairs():
     from polariApiServer.displayDefinition import DisplayDefinition
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
-    from maker_kits.maker_kits_basis import (KitGripOption, KitHandler, KitPartsList, KitSharedFeature, KitStorageDesign, KitStorageKnobs, KitStoragePlace, MakerKit,
+    from maker_kits.maker_kits_basis import (KitBenchArm, KitGripOption, KitHandler, KitPartsList, KitSharedFeature, KitSheetMaterial, KitStorageDesign, KitStorageKnobs, KitStoragePlace, MakerKit,
                                              MakerKitContainerPart, MakerKitLine)
     from maker_kits.maker_kits_page import SEED_KITS_PAGE_DISPLAYS
+    from maker_kits.maker_kits_storage_seed import ROWS as STORAGE_ROWS
     return [('MakerKit', MakerKit, []), ('MakerKitLine', MakerKitLine, []),
             ('MakerKitContainerPart', MakerKitContainerPart, []),
             ('KitHandler', KitHandler, SEED_KIT_HANDLERS), ('KitGripOption', KitGripOption, SEED_KIT_GRIP_OPTIONS),
             ('KitSharedFeature', KitSharedFeature, SEED_KIT_SHARED_FEATURES),
             ('KitPartsList', KitPartsList, SEED_KIT_PARTS_LISTS), ('KitStorageKnobs', KitStorageKnobs, SEED_KIT_STORAGE_KNOBS),
+            *((n, c, [dict(r, is_prior=True, provenance_id='kst-3', _converge=tuple(x for x in r if x != 'name')) for r in STORAGE_ROWS[n]]) for n, c in (('KitSheetMaterial', KitSheetMaterial), ('KitBenchArm', KitBenchArm))),
             ('KitStorageDesign', KitStorageDesign, []), ('KitStoragePlace', KitStoragePlace, []),
             ('AnalysisDefinition', AnalysisDefinition, SEED_KIT_ANALYSES),
             ('SolutionDefinition', SolutionDefinition, SEED_KIT_SOLUTIONS),

@@ -18,6 +18,7 @@ def check(what, ok, got=''):
     print('  [%s] %s%s' % ('PASS' if ok else 'FAIL', what, '' if ok else ' :: %s' % (got,)))
 
 
+_HK = dict(K.KNOBS, materials=K.rows_held(None, 'KitSheetMaterial'), arms=K.rows_held(None, 'KitBenchArm'))
 M = SimpleNamespace(objectTables={'KitPartsList': {r['name']: r for r in S.SEED_KIT_PARTS_LISTS}, 'KitStorageKnobs': {r['name']: r for r in S.SEED_KIT_STORAGE_KNOBS}})
 V = json.loads(S.SEED_KIT_PARTS_LISTS[0]['parts_json'])
 ORDER = json.loads(S.SEED_KIT_PARTS_LISTS[0]['order_json'])
@@ -82,7 +83,7 @@ check('trays are printed in one piece and there is one for every section and pri
 check('no floor passes its planning stress or sags more than 1/150', all(d['floor_sag_mm'] <= W / 150 + .01 for r in R.values() for d, L, W in drawers(r)))
 
 check('plywood keeps to what the laser cuts in one piece: 559 in one column, 267 in two, 336 deep, sides of 590', all(u['material'] != 'plywood' or u['inside_mm'][0] <= {1: 559, 2: 267}.get(u['columns'], 169.7) and u['inside_mm'][1] <= 336 for r in R.values() for u in r['best']['units'])
-      and not K.unit([dict(d) for d in K.fill(K.clean([dict(name='a', size_mm=[90, 50, 20], g=5, count=9)], 1)[0], 560., 300., K.KNOBS)[0]], 560., 300., 1, 'plywood', K.MATERIALS['plywood'], K.KNOBS, 'kit', {})['ok'])
+      and not K.unit([dict(d) for d in K.fill(K.clean([dict(name='a', size_mm=[90, 50, 20], g=5, count=9)], 1)[0], 560., 300., K.KNOBS)[0]], 560., 300., 1, 'plywood', _HK['materials']['plywood'], _HK, 'kit', {})['ok'])
 check('a bench says that it needs base rails as deep as its top, and that the cabinets alone fall over', 'falls over' in R[5]['best']['stands'] and R[5]['best']['units'][0]['top']['rails_mm'][2] == 665 and R[5]['best']['units'][0]['top']['margin_without_rails'] < 1, R[5]['best']['stands'])
 print('\n== 3. arrangement, retrieval, several products ==')
 mixed = K.storage_search(M, parts_list='voron-0.2', kits=5, arrangement='mixed')
@@ -240,7 +241,7 @@ check('heavy drives lie alone and below what is lighter', held_ and all(d['holds
 _oa = next(r for r in S.SEED_KIT_PARTS_LISTS if r['name'] == 'openarm-own-a')
 _ap = json.loads(_oa['parts_json'])
 _kg = sum(p['g'] * p['count'] for p in _ap) / 1000
-check('the four-joint arm: four drives of ours with their ends, the bench carries the weight of its parts, the maker\'s motors only in the hand', sum(p['need'] == 'heavy' for p in _ap) == 4 and abs(K.ARMS['openarm-own-a']['kg'] - _kg) < 0.2 and [p['name'] for p in _ap if 'DM4' in p['name']] == ['Hand motor DM4310'], _kg)
+check('the four-joint arm: four drives of ours with their ends, the bench carries the weight of its parts, the maker\'s motors only in the hand', sum(p['need'] == 'heavy' for p in _ap) == 4 and abs(_HK['arms']['openarm-own-a']['kg'] - _kg) < 0.2 and [p['name'] for p in _ap if 'DM4' in p['name']] == ['Hand motor DM4310'], _kg)
 _one = K.storage_search(M, parts_list='openarm-own-a')
 _lies = {}
 for q in __import__('maker_kits.custom.kit_storage_keep', fromlist=['places']).places(_one):
@@ -250,6 +251,9 @@ _hv = [K.storage_search(M, parts_list=l, arms='1', arm='openarm-own-a').get('arm
 check('what one arm cannot lift is named: nothing of the Voron, the four drives of the arm itself', _hv[0].get('too_heavy') == [] and [x['part'] for x in _hv[1].get('too_heavy', [])] == ['Our drive for joint%d' % i for i in (2, 1, 4, 6)], _hv)
 _tn = json.loads(next(r for r in S.SEED_KIT_PARTS_LISTS if r['name'] == 'voron-0.2')['turning_json'])
 check('the printer is turned over three times while it is built, all about one axis and with little torque; it ends upright', len(_tn['turns']) == 3 and sum(t['turns_deg'] for t in _tn['turns']) == 360 and max(t['torque_nm'] for t in _tn['turns']) < 1.0 and _tn['turns'][-1]['to'] == 'upright', _tn)
+_cheap = [dict(r, usd_m2_mm=r['usd_m2_mm'] / 2) for r in __import__('maker_kits.maker_kits_storage_seed', fromlist=['ROWS']).ROWS['KitSheetMaterial']]
+_half, _full = (K.storage_search(SimpleNamespace(objectTables=dict(M.objectTables, **t)), parts_list='voron-0.2', materials_json='["plywood"]')['best']['sheet_usd'] for t in ({'KitSheetMaterial': {r['name']: r for r in _cheap}}, {}))
+check('materials and arms are rows: half the price in the row, half the cost of sheet; one arm is the default and every arm names its build', abs(_half * 2 - _full) < 0.3 and [a['is_default'] for a in _HK['arms'].values()].count(True) == 1 and all(a['build_ref'].startswith('arm-') for a in _HK['arms'].values()), (_half, _full))
 # a store kept as rows
 from maker_kits.custom import kit_storage_keep as KK  # noqa: E402
 W = SimpleNamespace(objectTables=dict(M.objectTables))

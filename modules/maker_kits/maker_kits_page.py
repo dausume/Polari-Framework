@@ -110,7 +110,9 @@ SEED_KITS_PAGE_DISPLAYS.append(_page(
      _row(2, [_table('store-reasons', 0, 7, 'Why the other sizes fell out, and what nobody has checked', 'KitStorageDesign', columns='title,why_this_form,built_by,refused_json,not_checked_json,asked_json'),
               _table('store-lists', 1, 5, 'Parts lists to choose from', 'KitPartsList', columns='name,display_name,source,licence,left_out_json,notes',
                      description='A new product needs one row here: size, weight and number of every part.')]),
-     _row(3, [_table('store-knobs', 0, 12, 'The choices behind the search', 'KitStorageKnobs', columns='name,knobs_json,basis_json')])],
+     _row(3, [_table('store-arms', 0, 6, 'Arms a bench may carry', 'KitBenchArm', columns='name,build_ref,is_default,lifts_kg,kg,reach_mm,motors,not_yet'),
+              _table('store-sheets', 1, 6, 'Sheet materials', 'KitSheetMaterial', columns='name,floors_mm_json,usd_m2_mm,plan_mpa,blank_mm_json,basis')]),
+     _row(4, [_table('store-knobs', 0, 12, 'The choices behind the search', 'KitStorageKnobs', columns='name,knobs_json,basis_json')])],
     title='Kit Storage', scope_query=['store']))
 
 for _display in SEED_KITS_PAGE_DISPLAYS:

@@ -46,13 +46,16 @@
    "objects/kit/KitStorageKnobs",
    "objects/kit/_shared",
    "objects/kit/KitStorageDesign",
-   "objects/kit/KitStoragePlace"
+   "objects/kit/KitStoragePlace",
+   "objects/kit/KitSheetMaterial",
+   "objects/kit/KitBenchArm"
   ],
   "basis": [
    "maker_kits_basis"
   ],
   "seed": [
-   "maker_kits_seed"
+   "maker_kits_seed",
+   "maker_kits_storage_seed"
   ],
   "selftests": [
    "handles_selftest",
@@ -82,7 +85,9 @@
   "KitPartsList",
   "KitStorageKnobs",
   "KitStorageDesign",
-  "KitStoragePlace"
+  "KitStoragePlace",
+  "KitSheetMaterial",
+  "KitBenchArm"
  ],
  "imports": [
   [
