@@ -362,10 +362,13 @@ def unit(drawers, W, D, cols, name, m, k, form, product, cabs=1):
         if room < t:
             why.append('the drawers are %d mm too tall to lie under a top at %g mm' % (t - room, k['bench_height_mm']))
         leg = k['bench_leg_mm'] * ty * (k['bench_height_mm'] - t) if cabs == 1 else 0.0
-        add = tx * ty * t + leg
+        rails = (2 * cabs + (1 if cabs == 1 else 0)) * k['bench_leg_mm'] * k['bench_plinth_mm'] * ty       # two under each cabinet, one under the leg panel
+        add = tx * ty * t + leg + rails
         usd += add * 1e-6 * wm['usd_m2_mm']
         topkg = add * 1e-9 * wm['rho']
         top = dict(size_mm=[round(tx), round(ty), t], work_height_mm=k['bench_height_mm'], span_mm=round(span), knee_room_mm=round(max(gap, 0)), kg=round(topkg, 1), knob_work_kg=k['bench_work_kg'])
+        alone = (body + topkg) * (D + back + 6) / 2.0 / max((load + own) * D / 2.0, 1e-9)      # on the cabinets' own depth, every drawer out
+        top.update(rails_mm=[k['bench_leg_mm'], k['bench_plinth_mm'], round(ty)], margin_without_rails=round(alone, 2))
         half, still, wide, deep, tall = ty / 2.0, body + topkg, tx, ty, k['bench_height_mm']
     else:
         half, still = deep / 2.0, body
@@ -381,11 +384,14 @@ def unit(drawers, W, D, cols, name, m, k, form, product, cabs=1):
         if max(wide, deep, tall) > k['kit_longest_mm']:
             why.append('%d mm long, a kit is held to %g' % (max(wide, deep, tall), k['kit_longest_mm']))
     fixed = foot > k['foot_most_mm']
+    stands = ('opened one drawer at a time' if form == 'kit' else 'fixed to a wall or one drawer at a time') + ': a foot of %d mm would be needed' % foot if fixed else 'by itself with feet %d mm out' % foot if foot else 'by itself'
+    if top:
+        stands += ', but only on base rails as long as the top is deep (%d mm), fastened to the cabinets: on the cabinets alone it %s (%.2f with every drawer out)' % (ty, 'falls over' if alone < 1 else 'misses %g' % k['tip_margin'] if alone < k['tip_margin'] else 'stands too', alone)
     if b and form == 'kit' and foot and not fixed and D + foot > b['deep_mm']:
         why.append('base and top in one piece allow %d mm of depth and foot on our laser' % b['deep_mm'])
     return dict(ok=not why, why=why, form=form, material=name, inside_mm=[W, D], columns=cols, cabinets=cabs, outer_mm=[round(wide), round(deep), round(tall)], stacked_units=stacked, drawers=[[dict(d) for d in c] for c in col], n_drawers=len(drawers),
                 sheet_usd=round(usd, 1), empty_kg=round(body + own + (top or {}).get('kg', 0.0), 1), load_kg=round(load, 2), total_kg=round(total + (top or {}).get('kg', 0.0), 1), lift_limit_kg=round(limit, 1) if form == 'kit' else None,
-                foot_mm=foot, stands=('opened one drawer at a time' if form == 'kit' else 'fixed to a wall or one drawer at a time') + ': a foot of %d mm would be needed' % foot if fixed else 'by itself with feet %d mm out' % foot if foot else 'by itself', top=top,
+                foot_mm=foot, stands=stands, top=top,
                 room_litre=round(wide * deep * tall * 1e-6, 1))
 
 
@@ -594,5 +600,5 @@ def storage_search(manager=None, parts_list='', parts_json='', kits='', form='',
                 easiest=brief(min(forms[chosen], key=lambda u: (u['foot_mm'] > k['foot_most_mm'], u['opened'], u['sheet_usd']))) if chosen else None,
                 part_kits=used, tray_print_kg=kg, tray_usd=round(kg * k['tray_usd_kg'], 1), tried=tried, passed=sum(len(v) for v in forms.values()), refused=dict(refused.most_common(8)), knobs=k, knob_basis=KNOB_BASIS,
                 material_basis={m: MATERIALS[m]['basis'] for m in mats},
-                not_checked=['the strength of any joint', 'how a drawer slides and stops', 'the top and the leg panel of a bench: larger than the blank, so in layers with staggered joints, not designed', 'how units standing on each other are held together', 'the plinth of a bench, and its cabinets as legs of the top', 'weights and sizes marked assumed in the parts list', 'cables, tools and packaging not in the list',
+                not_checked=['the strength of any joint', 'how a drawer slides and stops', 'the top and the leg panel of a bench: larger than the blank, so in layers with staggered joints, not designed', 'how units standing on each other are held together', 'how the base rails are fastened to the cabinets, and the cabinets as legs of the top', 'weights and sizes marked assumed in the parts list', 'cables, tools and packaging not in the list',
                              'how a hand or gripper gets hold of a tray, and its reach', 'time to fetch: openings are counted, not timed', 'making time', 'nothing built or loaded yet'])

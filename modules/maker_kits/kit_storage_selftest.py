@@ -74,6 +74,7 @@ check('no floor passes its planning stress or sags more than 1/150', all(d['floo
 
 check('plywood keeps to what the laser cuts in one piece: 559 in one column, 267 in two, 336 deep, sides of 590', all(u['material'] != 'plywood' or u['inside_mm'][0] <= {1: 559, 2: 267}.get(u['columns'], 169.7) and u['inside_mm'][1] <= 336 for r in R.values() for u in r['best']['units'])
       and not K.unit([dict(d) for d in K.fill(K.clean([dict(name='a', size_mm=[90, 50, 20], g=5, count=9)], 1)[0], 560., 300., K.KNOBS)[0]], 560., 300., 1, 'plywood', K.MATERIALS['plywood'], K.KNOBS, 'kit', {})['ok'])
+check('a bench says that it needs base rails as deep as its top, and that the cabinets alone fall over', 'falls over' in R[5]['best']['stands'] and R[5]['best']['units'][0]['top']['rails_mm'][2] == 665 and R[5]['best']['units'][0]['top']['margin_without_rails'] < 1, R[5]['best']['stands'])
 print('\n== 3. arrangement, retrieval, several products ==')
 mixed = K.storage_search(M, parts_list='voron-0.2', kits=5, arrangement='mixed')
 easy = K.storage_search(M, parts_list='voron-0.2', kits=2, rank='retrieval')
