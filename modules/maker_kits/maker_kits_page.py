@@ -85,6 +85,34 @@ SEED_KITS_PAGE_DISPLAYS = [_page(
     title='Maker Kits',
     scope_query=['kit'])]
 
+_S = '{scope:store}'
+_KEEP = _form('kit-run-storage-keep', [
+    ('title', 'Name of the store'), ('parts_list', 'Parts list, e.g. voron-0.2 or openarm-own-b7'), ('kits', 'For how many products'),
+    ('products_json', 'Or several products, JSON: [{"parts_list": "voron-0.2", "kits": 5}, {"parts_list": "openarm-own-b7", "kits": 2}]'),
+    ('form', 'auto | kit (carried boxes) | bench (drawers under the work top)'), ('arms', 'Robot arms on the bench (blank = none)'),
+    ('robot_ready', 'For how many products parts are set out for a robot (blank = 1 with an arm)'), ('rank', 'cost | retrieval (fewest drawers opened)'),
+    ('materials_json', 'Materials, JSON: ["plywood", "steel"] (blank = both)'), ('knobs_json', 'Other choices, JSON, e.g. {"bench_height_mm": 850} (optional)')],
+    'Search and keep', 'Kept - pick it in the table. Nothing passes? The row says why.')
+
+SEED_KITS_PAGE_DISPLAYS.append(_page(
+    'kit-storage', 'kit-storage',
+    'Kit Storage: from a parts list to the boxes or the bench that hold it, and the place of every part. Small stores become boxes a person can carry, large ones drawers under the work top. '
+    'Calculated from sheet prices and simple strength rules; none has been built yet. A bench with arms takes a few minutes to search.',
+    'KitStorageDesign',
+    [_row(0, [_table('stores', 0, 8, 'Stores - click one', 'KitStorageDesign',
+                     columns='title,verdict,form,material,boxes,drawers,wide_mm,deep_mm,high_mm,empty_and_full_kg,kinds,pieces,total_usd,sheet_usd,trays_usd,drawers_opened',
+                     select_field='current_ref', select_scope='store', selected_value=_S,
+                     description='One row = one store that was asked for. Prices are sheet and trays only: no screws, no slides, no work.'),
+              _component('store-search', 1, 4, 'Search a store', 'door-form', _KEEP, description='The cheapest store that passes every limit is kept under its name.')], min_height=320),
+     _row(1, [_table('store-places', 0, 12, 'Where every part lies', 'KitStoragePlace',
+                     columns='part,pieces,words,from_left_mm,from_front_mm,place_mm,shares_with', filter_field='design_ref', filter_value=_S, empty_text='Pick a store above.',
+                     description='Drawers count from the bottom. from left / from front = the corner of the place, in the tray or straight in the drawer.')], min_height=320),
+     _row(2, [_table('store-reasons', 0, 7, 'Why the other sizes fell out, and what nobody has checked', 'KitStorageDesign', columns='title,why_this_form,built_by,refused_json,not_checked_json,asked_json'),
+              _table('store-lists', 1, 5, 'Parts lists to choose from', 'KitPartsList', columns='name,display_name,source,licence,left_out_json,notes',
+                     description='A new product needs one row here: size, weight and number of every part.')]),
+     _row(3, [_table('store-knobs', 0, 12, 'The choices behind the search', 'KitStorageKnobs', columns='name,knobs_json,basis_json')])],
+    title='Kit Storage', scope_query=['store']))
+
 for _display in SEED_KITS_PAGE_DISPLAYS:
     _definition = _json.loads(_display['definition'])
     for _r in _definition['rows']:

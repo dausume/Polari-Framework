@@ -224,5 +224,22 @@ al = {(a['thread_mm'], a['long_mm']): [k['head_high_mm'] for k in a['kinds']] fo
 check('screws of one length with other heads are pointed out, not merged: M3 x 6, 8 and 10, round heads of 2 mm against cap heads of 3', set(al) == {(3.0, 6.0), (3.0, 8.0), (3.0, 10.0)} and al[(3.0, 10.0)] == [2.0, 3.0] and not both['shared_stock'], (al, both['shared_stock']))
 check('heavy drives lie alone and below what is lighter', held_ and all(d['holds'] == ['heavy'] for d in held_ if 'heavy' in d['holds']) and all(c[i]['kg'] >= c[i + 1]['kg'] - 1e-9 for u in both['best']['units'] for c in u['drawers'] for i in range(len(c) - 1)))
 
+# a store kept as rows
+from maker_kits.custom import kit_storage_keep as KK  # noqa: E402
+W = SimpleNamespace(objectTables=dict(M.objectTables))
+kp = KK.keep(W, title='One Voron', parts_list='voron-0.2', kits='1', form='', arms='')
+rows_ = list(W.objectTables.get('KitStoragePlace', {}).values())
+lies = {}
+for q in rows_:
+    lies[q['part']] = lies.get(q['part'], 0) + q['pieces']
+check('a kept store has a place for every piece, trays opened up', kp.get('ok') and lies == asked(V, 1) and all(q['design_ref'] == kp['current_ref'] for q in rows_) and any(q['tray'] for q in rows_) and any(not q['tray'] for q in rows_), kp)
+kp2 = KK.keep(W, title='One Voron', parts_list='voron-0.2', kits='1')
+kp3 = KK.keep(W, title='One Voron', parts_list='voron-0.2', kits='1', materials_json='["steel"]')
+check('asked again: nothing doubled; asked otherwise under the same title: one design, a new revision, its own places', kp2['current_ref'] == kp['current_ref'] and len(W.objectTables['KitStorageDesign']) == 1 and kp3['current_ref'] != kp['current_ref']
+      and sum(q['design_ref'] == kp['current_ref'] for q in W.objectTables['KitStoragePlace'].values()) == len(rows_) and W.objectTables['KitStorageDesign']['store:one-voron']['material'] == 'steel')
+no = KK.keep(W, title='Too heavy', parts_json=json.dumps([dict(name='block', size_mm=[100, 100, 100], g=60000, count=3)]), form='kit')
+check('a store that cannot be is kept with its reasons; no title or an unknown list: refused', no.get('ok') and no['verdict'] == 'nothing passes' and json.loads(W.objectTables['KitStorageDesign']['store:too-heavy']['refused_json'])
+      and not KK.keep(W, parts_list='voron-0.2')['ok'] and not KK.keep(W, title='x', parts_list='nothing')['ok'], no)
+
 print('\n%d/%d checks passed' % (sum(_r), len(_r)))
 sys.exit(0 if all(_r) else 1)

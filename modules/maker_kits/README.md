@@ -79,3 +79,6 @@ many products, and any `KitStorageKnobs` to change, and gives drawers in which e
 `openarm_own_b7_*.json`: one OpenArm 2.0 (CERN-OHL-S-2.0) with our own seven drives (simulated, none built) in place of the bought ones; hand motor still bought; how our drives are fastened is not designed.
 
     PYTHONPATH=.:modules python3 -m maker_kits.kit_storage_selftest
+
+`kit-storage-keep` runs the same search under a title and keeps the answer: one `KitStorageDesign`, and a `KitStoragePlace` for every place a part has (box, column, drawer from the bottom, tray, corner). The page `/display/kit-storage`
+runs it and shows both. Asked again under the same title the design gets a new revision; older places are not deleted, only no longer shown.

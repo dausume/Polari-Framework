@@ -239,8 +239,8 @@ check('maker_kits calls shelving and mech by analysis name: it imports no shelvi
       not re.search(r'^\s*(from|import)\s+shelving', src, re.M))
 names = {r['name'] for r in KS.SEED_KIT_ANALYSES}
 check('seeded analyses maker-kit-derive / -set-status with maker-kit-run-* solutions and the maker-kits page',
-      names == {'maker-kit-derive', 'maker-kit-set-status', 'kit-storage-search'} and {s['name'] for s in KS.SEED_KIT_SOLUTIONS}
-      == {'maker-kit-run-derive', 'maker-kit-run-set-status', 'kit-run-storage-search'})
+      names == {'maker-kit-derive', 'maker-kit-set-status', 'kit-storage-search', 'kit-storage-keep'} and {s['name'] for s in KS.SEED_KIT_SOLUTIONS}
+      == {'maker-kit-run-derive', 'maker-kit-run-set-status', 'kit-run-storage-search', 'kit-run-storage-keep'})
 
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
 sys.exit(0 if all(_results) else 1)

@@ -19,6 +19,20 @@ def _j(x):
     return json.dumps(x, sort_keys=True)
 
 
+_STORE_PARAMS = {
+        'parts_list': 'a KitPartsList by name, e.g. voron-0.2', 'parts_json': 'or the parts themselves, JSON as in KitPartsList.parts_json',
+        'kits': 'how many products the store holds parts for (default 1)',
+        'products_json': 'several products in one store, JSON [{name, parts_list | parts, kits, product, order}]; equal parts become one stock',
+        'form': 'auto (default) | kit: boxes a person carries | bench: drawers under the top the thing is put together on',
+        'arrangement': 'auto (default) | part kits: a lift-out tray for each section | by need | mixed',
+        'arms': 'robot arms on the bench top (default 0)', 'arm': 'which: openarm-own-b7 (default, our own drives) | openarm-own-a | openarm-published | so-arm-102 | openmanipulator-x',
+        'robot_ready': 'for how many of the products every small part lies in a place of its own with a grip, in trays by shelving-part-trays (default 1 with an arm, else 0); the rest stays poured',
+        'trays_made': 'laser (default): trays for a robot from plywood layers | printed',
+        'rank': 'cost (default) | retrieval: fewest drawers opened for a build',
+        'product_json': 'JSON {size_mm: [wide, deep, high]} of the finished thing, for a bench', 'materials_json': 'JSON list of plywood, steel (default both)',
+        'knobs_json': 'JSON of any knob of KitStorageKnobs to use other than the row says'}
+_KEEP_PARAMS = {'title': 'the name the store is kept under', **_STORE_PARAMS}
+
 _A = [
     ('maker-kit-derive', 'kit_derive:derive', {
         'title': 'kit title (the kit name is kit:<slug of the title>)',
@@ -36,20 +50,11 @@ _A = [
     ('maker-kit-set-status', 'kit_derive:set_status', {
         'kit': 'kit name (kit:...)', 'status': 'planned | kitted | shipped | ingested | assembled'},
      'Move a kit along its life: planned, kitted, shipped, ingested (by an assembly microfactory), assembled.'),
-    ('kit-storage-search', 'kit_storage:storage_search', {
-        'parts_list': 'a KitPartsList by name, e.g. voron-0.2', 'parts_json': 'or the parts themselves, JSON as in KitPartsList.parts_json',
-        'kits': 'how many products the store holds parts for (default 1)',
-        'products_json': 'several products in one store, JSON [{name, parts_list | parts, kits, product, order}]; equal parts become one stock',
-        'form': 'auto (default) | kit: boxes a person carries | bench: drawers under the top the thing is put together on',
-        'arrangement': 'auto (default) | part kits: a lift-out tray for each section | by need | mixed',
-        'arms': 'robot arms on the bench top (default 0)', 'arm': 'which: openarm-own-b7 (default, our own drives) | openarm-own-a | openarm-published | so-arm-102 | openmanipulator-x',
-        'robot_ready': 'for how many of the products every small part lies in a place of its own with a grip, in trays by shelving-part-trays (default 1 with an arm, else 0); the rest stays poured',
-        'trays_made': 'laser (default): trays for a robot from plywood layers | printed',
-        'rank': 'cost (default) | retrieval: fewest drawers opened for a build',
-        'product_json': 'JSON {size_mm: [wide, deep, high]} of the finished thing, for a bench', 'materials_json': 'JSON list of plywood, steel (default both)',
-        'knobs_json': 'JSON of any knob of KitStorageKnobs to use other than the row says'},
+    ('kit-storage-search', 'kit_storage:storage_search', _STORE_PARAMS,
      'From any parts list and a spec to the drawers that hold it: every part gets a place, every drawer a floor thick enough, the whole a form (carried kit or bench), material, cost of sheet and '
      'the drawers opened for one build. Hard limits refuse, with reasons; the rest is ranked. A model: nothing built yet.'),
+    ('kit-storage-keep', 'kit_storage_keep:keep', _KEEP_PARAMS,
+     'kit-storage-search under a title, its answer kept as rows: one KitStorageDesign and a KitStoragePlace for every place a part has. The page Kit Storage reads them.'),
 ]
 
 SEED_KIT_ANALYSES = [dict(name=n, domain='maker_kits', callable_ref='maker_kits.custom.' + fn, description=d,
@@ -112,7 +117,7 @@ def _pairs():
     from polariApiServer.displayDefinition import DisplayDefinition
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
-    from maker_kits.maker_kits_basis import (KitGripOption, KitHandler, KitPartsList, KitSharedFeature, KitStorageKnobs, MakerKit,
+    from maker_kits.maker_kits_basis import (KitGripOption, KitHandler, KitPartsList, KitSharedFeature, KitStorageDesign, KitStorageKnobs, KitStoragePlace, MakerKit,
                                              MakerKitContainerPart, MakerKitLine)
     from maker_kits.maker_kits_page import SEED_KITS_PAGE_DISPLAYS
     return [('MakerKit', MakerKit, []), ('MakerKitLine', MakerKitLine, []),
@@ -120,6 +125,7 @@ def _pairs():
             ('KitHandler', KitHandler, SEED_KIT_HANDLERS), ('KitGripOption', KitGripOption, SEED_KIT_GRIP_OPTIONS),
             ('KitSharedFeature', KitSharedFeature, SEED_KIT_SHARED_FEATURES),
             ('KitPartsList', KitPartsList, SEED_KIT_PARTS_LISTS), ('KitStorageKnobs', KitStorageKnobs, SEED_KIT_STORAGE_KNOBS),
+            ('KitStorageDesign', KitStorageDesign, []), ('KitStoragePlace', KitStoragePlace, []),
             ('AnalysisDefinition', AnalysisDefinition, SEED_KIT_ANALYSES),
             ('SolutionDefinition', SolutionDefinition, SEED_KIT_SOLUTIONS),
             ('DisplayDefinition', DisplayDefinition, SEED_KITS_PAGE_DISPLAYS)]

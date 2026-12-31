@@ -44,7 +44,9 @@
    "objects/kit/KitSharedFeature",
    "objects/kit/KitPartsList",
    "objects/kit/KitStorageKnobs",
-   "objects/kit/_shared"
+   "objects/kit/_shared",
+   "objects/kit/KitStorageDesign",
+   "objects/kit/KitStoragePlace"
   ],
   "basis": [
    "maker_kits_basis"
@@ -63,7 +65,8 @@
    "custom/handles",
    "custom/kit_handlers",
    "custom/shared_features",
-   "custom/kit_storage"
+   "custom/kit_storage",
+   "custom/kit_storage_keep"
   ],
   "page": [
    "maker_kits_page"
@@ -77,7 +80,9 @@
   "KitGripOption",
   "KitSharedFeature",
   "KitPartsList",
-  "KitStorageKnobs"
+  "KitStorageKnobs",
+  "KitStorageDesign",
+  "KitStoragePlace"
  ],
  "imports": [
   [
