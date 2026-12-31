@@ -103,7 +103,7 @@
    "pad_brake_selftest",
    "rope_drum_selftest",
    "turning_cradle_selftest",
-   "plate_store_selftest",
+   "storage_kinds_selftest",
    "size_ladder_selftest",
    "openarm_plan_a_selftest"
   ],
@@ -161,7 +161,7 @@
    "custom/pad_brake",
    "custom/rope_drum",
    "custom/turning_cradle",
-   "custom/plate_store",
+   "custom/storage_kinds",
    "custom/size_ladder",
    "custom/sway",
    "custom/floors",
