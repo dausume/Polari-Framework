@@ -536,6 +536,9 @@ _A = (
      {'size_mm': 'screw size', 'head_d_mm': 'head', 'bore_d_mm': 'free hole', 'hand_miss_mm': 'how far a hand misses (optional)', 'hand_tilt_deg': 'and leans'},
      'A sleeve that rides on the bit of any hand drill and fits the same socket and dock: how far the bit must stand out, where it lets go of the screw, '
      'what it catches, and a test of whether the dock helps by hand.'),
+    ('jgn-tray-tips', 'tray_tips',
+     {'widths_mm': 'JSON list of the widths to be gripped, mm', 'mass_kg': 'the heaviest part', 'knobs_json': 'JSON of TRAY_TIPS knobs to change: reach, width, bar, rubber, how round the face is, how far it opens'},
+     'Narrow finger tips for parts in trays, on sleeves over the arm\'s own fingers: a bar with a rubber face rounded along its length, so that a swinging jaw meets a part squarely at every width. MODEL, not made.'),
     ('jgn-grip-tips', 'grip_tips',
      {'thickness_mm': 'JSON list of the plates to be held', 'holes_apart_mm': 'two sunk holes to hold a part by, spreading', 'hole_d_mm': 'their size', 'hole_deep_mm': 'their depth', 'mass_kg': 'heaviest part',
       'offset_mm': 'its middle to the side of the pads', 'reach_beyond_mm': 'beyond the jaw\'s own point (90)', 'thick_mm': 'of a tip, pad included (6)', 'wide_mm': '(14)', 'material': 'of the bar', 'torque_nm': 'of the jaw\'s finger (its limit)'},

@@ -51,7 +51,7 @@ ks = {k['name'] for k in T['JigKnobSet']}
 check('knob-set refs resolve', all(not s['knob_set_ref'] or s['knob_set_ref'] in ks for s in T['JigStrategy']))
 check('a built / designed strategy names its generator', all(s['generator'] for s in T['JigStrategy']
                                                               if s['build_status'] in ('built', 'designed')))
-check('one solution per analysis', len(SEED_JGN_ANALYSES) == len(SEED_JGN_SOLUTIONS) == 25)
+check('one solution per analysis', len(SEED_JGN_ANALYSES) == len(SEED_JGN_SOLUTIONS) == 26)
 
 print('== migration step 1: rows equal mech.custom.assembly_jigs ==')
 from mech.custom import assembly_jigs as aj

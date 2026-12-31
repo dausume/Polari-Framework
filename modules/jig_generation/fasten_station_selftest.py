@@ -132,6 +132,11 @@ ff, fr = (Z.fasten_jig(M, size_mm=6, bore_d_mm=12.6, stations=s, width_mm=116, e
 thin = [SM.slab_mould(None, long_mm=184, wide_mm=100, thick_mm=t, holes_at_mm=[]) for t in (5.5, 6)]
 check('a slab without holes is at least three grains thick: 5.5 fails, 6 passes', thin[0]['fails'] == ['grains_in_thickness'] and thin[1]['verdict'] == 'passes', [t['verdict'] for t in thin])
 check('2 x 2 shelf with foot 40: front sole from its rear edge and rear sole from its own, each one plate; over both rows they are wider than a Voron 0.2 prints', all(r['ok'] and len(r['jigs']) == 1 and r['jigs'][0]['box_mm'][0] <= 116 < r['jigs'][0]['box_mm'][1] for r in (ff, fr)), [r['jigs'][0]['box_mm'] for r in (ff, fr)])
+from jig_generation.custom import arm_tools as AT  # noqa: E402
+tt = AT.tray_tips(M, widths_mm=[2, 5.6, 22, 63.1, 66], mass_kg=0.5)
+check('tray tips: from 2 to 66 mm the round face meets the part, square at 22, and half a kilo is held', tt['ok'] and tt['verdict'] == 'passes' and tt['gripped'] == 5 and abs(tt['widths'][2]['off_square_deg']) < .1, tt.get('error') or (tt['verdict'], tt['fails'], tt['widths']))
+check('tray tips: where the round face is met = crown x sin of what is off square; the thin place behind it is judged; a wider part and 5 kg are refused', all(abs(w['meets_at_mm'] - 50 * math.sin(math.radians(w['off_square_deg']))) < .1 for w in tt['widths'])
+      and not AT.tray_tips(M, widths_mm=[97])['widths'][0]['ok'] and tt['bar']['neck_mm'] < 2 and AT.tray_tips(M, widths_mm=[20], knobs_json=dict(bar_mm=2.6))['fails'] == ['the bar'] and AT.tray_tips(M, widths_mm=[20], mass_kg=5)['fails'] == ['the weight'])
 from mech.custom.assembly_geometry import Worker, freecad_available  # noqa: E402
 ok, why = freecad_available()
 if not ok:
@@ -142,6 +147,7 @@ else:
     try:
         specs = {'jig': j['jigs'][0]['spec'], 'twin': tw['jigs'][1]['spec'], 'own': own['jigs'][0]['spec'], 'rail': rw['jigs'][0]['spec'], 'bush': s6['parts']['bush']['spec'], 'dock': s6['parts']['dock']['spec'],
                  'peg': s6['parts']['lock-peg']['spec'], 'dockpeg': s6['parts']['dock-peg']['spec'], 'sleeve': dr['parts']['sleeve']['spec'], 'gauge': dr['parts']['gauge']['spec'], 'fingertip': gt['parts']['tip']['spec'], 'sleeve2': gt['parts']['sleeve']['spec'], **{'nl-' + n: v['spec'] for n, v in nl['parts'].items()}, **{'kd-' + n: v['spec'] for n, v in kd['parts'].items()}, 'screwtray': st6['parts']['tray']['spec'], **{'sm-' + n: v['spec'] for n, v in sm['parts'].items()}, 'plate-foot40': ff['jigs'][0]['spec'], 'plate-rear40': fr['jigs'][0]['spec'],
+                 'traytip': tt['parts']['tip']['spec'], 'traysleeve': tt['parts']['sleeve']['spec'],
                  **{'%s-%s' % (n, a): v['spec'] for n, p in P.items() for a, v in p['parts'].items()}}
         for d in (8, 12):
             specs.update({'%s%d' % (n, d): Z.fasten_station(M, size_mm=d)['parts'][n]['spec'] for n in ('bush', 'dock')})
