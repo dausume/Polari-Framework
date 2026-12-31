@@ -43,7 +43,11 @@ _HVY, _HVY_DOC = 'shelving-heavy-lift', 'Pieces too heavy for an arm: pulley hoi
 _HVY_PARAMS = {'order_json': 'JSON {arm {name, holds_kg, hand_bears_n (optional)}, hoists [{name, pull_n, falls_most, loss, loss_basis, rope_breaks_n, block_kg, hand_kg, hook_mm [low, high], fences [{what, side motor|load, rope_n}], even_pull (optional)}], lifts {jig: {capacity_n, low_mm, high_mm, holds, hand_kg}}, pieces [{name, kg, jig, bolt_mm, lug_mm, arrives_mm, over_mm, on_lift, jig_bears_n, lugs_mm, clamps_mm, bolts_mm}]}'}
 SEED_STRUCTURAL_SHELVING_ANALYSES.append(dict(name=_HVY, domain='shelving', callable_ref='shelving.custom.heavy_lift:lift_build', description=_HVY_DOC, params_json=json.dumps(_HVY_PARAMS), enabled=True,
                                               is_prior=False, provenance_id='structural-shelving', notes=''))
-SEED_STRUCTURAL_SHELVING_SOLUTIONS = [_solution(_NAME, _PARAMS, _DOC), _solution(_CAB, _CAB_PARAMS, _CAB_DOC), _solution(_FRAME, _FRAME_PARAMS, _FRAME_DOC), _solution(_TRAY, _TRAY_PARAMS, _TRAY_DOC), _solution(_TOP, _TOP_PARAMS, _TOP_DOC), _solution(_POST, _POST_PARAMS, _POST_DOC), _solution(_MNT, _MNT_PARAMS, _MNT_DOC), _solution(_HVY, _HVY_PARAMS, _HVY_DOC)]
+_BRK, _BRK_DOC = 'shelving-motor-brake', 'A brake that springs shut when the power goes, for the motor shaft of a hoist: springs, disc and magnet for the torque and room given.'
+_BRK_PARAMS = {'order_json': 'JSON {torque_nm, mu_low, mu_basis, gap_mm, wear_mm, across_mm, deep_mm, shaft_mm, supply_v}'}
+SEED_STRUCTURAL_SHELVING_ANALYSES.append(dict(name=_BRK, domain='shelving', callable_ref='shelving.custom.motor_brake:brake_build', description=_BRK_DOC, params_json=json.dumps(_BRK_PARAMS), enabled=True,
+                                              is_prior=False, provenance_id='structural-shelving', notes=''))
+SEED_STRUCTURAL_SHELVING_SOLUTIONS = [_solution(_NAME, _PARAMS, _DOC), _solution(_CAB, _CAB_PARAMS, _CAB_DOC), _solution(_FRAME, _FRAME_PARAMS, _FRAME_DOC), _solution(_TRAY, _TRAY_PARAMS, _TRAY_DOC), _solution(_TOP, _TOP_PARAMS, _TOP_DOC), _solution(_POST, _POST_PARAMS, _POST_DOC), _solution(_MNT, _MNT_PARAMS, _MNT_DOC), _solution(_HVY, _HVY_PARAMS, _HVY_DOC), _solution(_BRK, _BRK_PARAMS, _BRK_DOC)]
 
 
 #: what people enter: the boot must not write over it

@@ -95,7 +95,8 @@
    "bench_top_selftest",
    "arm_post_selftest",
    "arm_mounts_selftest",
-   "heavy_lift_selftest"
+   "heavy_lift_selftest",
+   "motor_brake_selftest"
   ],
   "custom": [
    "custom/agent_curriculum",
@@ -137,7 +138,8 @@
    "custom/bench_top",
    "custom/arm_post",
    "custom/arm_mounts",
-   "custom/heavy_lift"
+   "custom/heavy_lift",
+   "custom/motor_brake"
   ],
   "page": [
    "structural_shelving_page"
