@@ -14,6 +14,7 @@ import json
 import math
 
 from polariNoCode.analysis_calls import read_only
+from polariNoCode.row_values import value
 
 VERSION = 'mjs-1'
 G = 9.80665
@@ -22,7 +23,7 @@ PITCH = {3.0: 0.5, 4.0: 0.7, 5.0: 0.8, 6.0: 1.0}
 
 
 def _g(r, k):
-    return r.get(k) if isinstance(r, dict) else getattr(r, k, None)
+    return value(r, k)
 
 
 def _num(x):

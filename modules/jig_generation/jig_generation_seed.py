@@ -585,7 +585,7 @@ SEED_JGN_ANALYSES = [dict(name=n, domain='jig_generation', callable_ref={'fold_c
                                                                     'toggle_press': 'jig_generation.custom.toggle_press:toggle_press',
                                                                     'unit_placement': 'jig_generation.custom.unit_placement:unit_placement',
                                                                     **{f: 'jig_generation.custom.fasten_station:' + f for f in ('fasten_station', 'fasten_jig', 'pin_inserter', 'drill_adapter')},
-                                                                    **{f: 'jig_generation.custom.arm_tools:' + f for f in ('grip_tips', 'driver_head')}, 'nut_loader': 'jig_generation.custom.nut_loader:nut_loader', **{f: 'jig_generation.custom.kit_dock:' + f for f in ('part_release', 'kit_dock', 'screw_tray')}, 'slab_mould': 'jig_generation.custom.slab_mould:slab_mould'}
+                                                                    **{f: 'jig_generation.custom.arm_tools:' + f for f in ('grip_tips', 'driver_head', 'tray_tips')}, 'nut_loader': 'jig_generation.custom.nut_loader:nut_loader', **{f: 'jig_generation.custom.kit_dock:' + f for f in ('part_release', 'kit_dock', 'screw_tray')}, 'slab_mould': 'jig_generation.custom.slab_mould:slab_mould'}
                           .get(fn, 'jig_generation.custom.jig_checks:' + fn),
                           description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV,
                           notes='arc jgn') for n, fn, p, d in _A]

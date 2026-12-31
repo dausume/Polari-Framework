@@ -24,6 +24,7 @@ import json
 import math
 
 from mech_fasteners.custom import bit_solid as B, profiles as PF
+from polariNoCode.row_values import value  # noqa: E402
 
 MISES = 1.0 / math.sqrt(3.0)
 GRIPS = ('form', 'friction', 'set-screw', 'key')
@@ -34,7 +35,7 @@ def _j(v):
 
 
 def _g(row, key, default=None):
-    v = row.get(key, default) if isinstance(row, dict) else getattr(row, key, default)
+    v = value(row, key, default)
     return default if v is None else v
 
 
