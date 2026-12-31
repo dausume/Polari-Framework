@@ -8,10 +8,10 @@ from mech_pulleys.objects.pulley import MechPulleyRouting, MechPulleySystem  # n
 from mech_pulleys.objects.bay import MechDriveBayLayout, MechDriveBay  # noqa: F401
 from mech_pulleys.objects.variation import (MechArmVariationAxis, MechArmDriveArrangement,  # noqa: F401
                                             MechArmSupplyRule, MechArmTask, MechArmDrivePlanRule,
-                                            MechArmJointDrive, MechArmBuild, MechArmJointFace, MechArmJointRule)
+                                            MechArmJointDrive, MechArmBuild, MechArmJointFace, MechArmJointRule, MechArmJointEnd)
 from mech_pulleys.objects.wire import MechWireKind, MechWireFeed, MechWireStation  # noqa: F401
 
 MECH_PULLEYS_CLASSES = [MechArmDefinition, MechArmSampling, MechArmSampleSet, MechPulleyRouting, MechPulleySystem,
                         MechDriveBayLayout, MechDriveBay, MechArmVariationAxis, MechArmDriveArrangement,
-                        MechArmSupplyRule, MechArmTask, MechArmDrivePlanRule, MechArmJointDrive, MechArmBuild, MechArmJointFace, MechArmJointRule,
+                        MechArmSupplyRule, MechArmTask, MechArmDrivePlanRule, MechArmJointDrive, MechArmBuild, MechArmJointFace, MechArmJointRule, MechArmJointEnd,
                         MechWireKind, MechWireFeed, MechWireStation]

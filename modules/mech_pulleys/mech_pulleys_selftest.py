@@ -675,6 +675,41 @@ check('a pin held on one side bends: at 50 degrees each way it takes 6 mm, not 4
 check('a joint that turns 80 degrees each way is refused, and a hub too thick leaves no room', not RP.rod_pair(None, torque_nm=1, apart_mm=100, angle_deg=80, hub_mm=10, room_mm=40, reach_mm=100)['ok']
       and RP.rod_pair(None, torque_nm=18.5, apart_mm=121, angle_deg=45, hub_mm=70, room_mm=45, reach_mm=98)['verdict'] == 'none')
 
+from mech_pulleys.custom import joint_end as JE  # noqa: E402
+_je = {r['name'][-6:]: JE.joint_end(None, end=r['name']) for r in S.SEEDS['MechArmJointEnd']}
+check('the four joint ends of the arm pass: carrier, thread, seat, the wall between flange and spindle', len(_je) == 4 and all(r.get('verdict') == 'passes' for r in _je.values()), {k: r.get('fails') or r.get('error') or r.get('why') for k, r in _je.items()})
+check('the bearings pass over every flange', all(r['seat']['bore_mm'] >= r['flange']['outside_mm'] for r in _je.values()))
+_c = _je['joint2']['carrier']
+check('a planet pin by hand: 74.4 N m on 4 planets at 25 mm, half as much again for the busiest = 1116 N; 10 mm presses its bush with 17.4', abs(_c['planet_n'] - 74.35643e3 / 100 * 1.5) < 2 and _c['pin']['size_mm'] == 10.0 and abs(_c['pin']['bush_mpa'] - 1115.3 / 64) < 0.1, _c)
+check('a unit weighs more than its magnetic parts and gears: plates, rods, shaft, bearings, end', all(0.8 < r['weighs']['adds_kg'] < 1.4 and abs(r['weighs']['whole_kg'] - r['weighs']['row_kg'] - sum(r['weighs']['parts_kg'].values())) < 0.01 for r in _je.values()), {k: r['weighs'] for k, r in _je.items()})
+check('teeth too narrow for the pins\' bushes are refused with reasons; no stage is refused', JE.joint_end(None, end='maje-openarm-a-rods-joint4', stage=dict(sun_teeth=18, planet_teeth=18, planets=4, module_mm=1.0, face_width_mm=3.6))['verdict'] == 'fails'
+      and not JE.joint_end(None, drive='majd-openarm-a-rods-joint2', hung_kg=5, hung_at_mm=50)['ok'])
+import os as _os  # noqa: E402
+if _os.environ.get('POLARI_FREECAD_PYTHON'):
+    import itertools  # noqa: E402
+    import tempfile  # noqa: E402
+    from mech.custom.assembly_geometry import Worker  # noqa: E402
+    _sp = {}
+    for _j, _r in _je.items():
+        for _k, _v in _r['parts'].items():
+            _sp['%s--%s' % (_j, _k)] = _v['spec']
+        for _k, _l in _r['bodies'].items():
+            for _i, _v in enumerate(_l):
+                _sp['%s--%s%d' % (_j, _k, _i)] = _v
+    _w = Worker()
+    try:
+        with tempfile.TemporaryDirectory() as _t:
+            _b = _w('build', specs=_sp, cache_dir=_t)
+        _bad = [k for k, v in _b.items() if not v.get('valid') or v.get('solids') != 1]
+        check('all %d pieces are one valid solid each: nothing hangs together on a mere edge' % len(_sp), not _bad, _bad)
+        _w('place', bodies={k: dict(key=k, pos=[0, 0, 0], rot=[[1, 0, 0], [0, 1, 0], [0, 0, 1]]) for k in _sp})
+        _hit = [(a, c) for j in _je for a, c in itertools.combinations([k for k in _sp if k.startswith(j) and not k.endswith('planet_pin')], 2) if _w('pairs', pairs=[[a, c]])[0]['common_mm3'] > 0.05]
+        check('no piece of a joint end cuts into another: bearings, spacers, planets and pins in their places', not _hit, _hit)
+        check('the weights by measures are the solids\' weights within 8 percent, never the lighter by more than 4', all(abs(_b['%s--%s' % (j, p)]['volume_mm3'] * 2.7e-6 / r['weighs']['parts_kg'][p] - 0.98) < 0.06 for j, r in _je.items() for p in ('output', 'housing')),
+              {(j, p): round(_b['%s--%s' % (j, p)]['volume_mm3'] * 2.7e-6 / r['weighs']['parts_kg'][p], 3) for j, r in _je.items() for p in ('output', 'housing')})
+    finally:
+        _w.close()
+
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))
 sys.exit(0 if n_ok == len(CHECKS) else 1)

@@ -123,6 +123,8 @@ def joint_seat(manager=None, drive='', brake='', side_n='', hung_kg='', hung_at_
         pins = pinned(T, tilt, turn['count'], turn['circle_mm'], turn['thread_mm'], k)
     # spindle: twist and bending together, hollow; the flange needs room for its screws round the circle
     need_d = (32.0 * math.sqrt((tilt * k['margin']) ** 2 + 0.75 * (T * k['margin']) ** 2) * 1e3 / (math.pi * k['spindle_mpa'])) ** (1 / 3.0)
+    # flange and spindle in one piece: the bearings go on over the flange, so their bore is no smaller than it
+    disc_least = _num(_g(face, 'turn_circle_mm')) + 3.0 * _num(_g(face, 'turn_thread_mm')) - k['disc_may_lose_mm']
     tried, seat = [], None
     for code, bore, out, wide in k['rings']:
         c0, ball, z = ring_c0(bore, out, k)
@@ -130,7 +132,7 @@ def joint_seat(manager=None, drive='', brake='', side_n='', hung_kg='', hung_at_
         hollow = (1 - (inner / bore) ** 4) ** (1 / 3.0) * bore
         for s in k['spread_mm']:
             front = (tilt * 1e3 / s) + F + weight
-            ok = c0 >= k['margin'] * front and hollow >= need_d
+            ok = c0 >= k['margin'] * front and hollow >= need_d and (not k['over_flange'] or bore >= disc_least)
             tried.append(dict(bearing=code, spread_mm=s, front_n=round(front), static_n=round(c0), spindle_as_solid_mm=round(hollow, 1), ok=ok))
             if ok:
                 long_ = s + wide + k['web_mm'] + k['flange_mm']
