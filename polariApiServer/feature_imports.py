@@ -1139,6 +1139,7 @@ FEATURE_IMPORT_BLOCKS = (
         ('shelving.objects.shelving.StructuralSample', ('StructuralSample',)),
         ('shelving.objects.shelving.StructuralParameterRange', ('StructuralParameterRange',)),
         ('shelving.objects.shelving.StructuralSourceStudy', ('StructuralSourceStudy',)),
+        ('shelving.objects.shelving.StructuralSizePoint', ('StructuralSizePoint',)),
     )),
     ('climate', (
         ('climate.climate_basis', (

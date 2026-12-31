@@ -59,7 +59,7 @@ SEED_STRUCTURAL_SHELVING_SOLUTIONS = [_solution(_NAME, _PARAMS, _DOC), _solution
 
 
 #: what people enter: the boot must not write over it
-_ENTERED = {'StructuralCaseStudy': ('state', 'measured_json', 'notes'), 'StructuralSample': ('state', 'measured_value', 'notes'), 'StructuralParameterRange': ('notes',), 'StructuralSourceStudy': ('notes',)}
+_ENTERED = {'StructuralCaseStudy': ('state', 'measured_json', 'notes'), 'StructuralSample': ('state', 'measured_value', 'notes'), 'StructuralParameterRange': ('notes',), 'StructuralSourceStudy': ('notes',), 'StructuralSizePoint': ('notes',)}
 
 
 def _follow(cname, rows):
@@ -75,9 +75,12 @@ def structural_shelving_seed_pairs():
     from shelving.objects.shelving.StructuralCaseStudy import StructuralCaseStudy
     from shelving.objects.shelving.StructuralParameterRange import StructuralParameterRange
     from shelving.objects.shelving.StructuralSample import StructuralSample
+    from shelving.objects.shelving.StructuralSizePoint import StructuralSizePoint
     from shelving.objects.shelving.StructuralSourceStudy import StructuralSourceStudy
+    from shelving.custom.structural_size_points import SIZE_POINTS
     from shelving.structural_shelving_page import SEED_STRUCTURAL_SHELVING_PAGE_DISPLAYS
     return [('AnalysisDefinition', AnalysisDefinition, [dict(r, _converge=('callable_ref', 'description', 'params_json')) for r in SEED_STRUCTURAL_SHELVING_ANALYSES]), ('SolutionDefinition', SolutionDefinition, [dict(r, _converge=('definition', 'contract_json')) for r in SEED_STRUCTURAL_SHELVING_SOLUTIONS]),
             ('StructuralCaseStudy', StructuralCaseStudy, _follow('StructuralCaseStudy', c.case_rows())), ('StructuralSample', StructuralSample, _follow('StructuralSample', c.sample_rows())), ('StructuralParameterRange', StructuralParameterRange, _follow('StructuralParameterRange', c.range_rows())),
             ('StructuralSourceStudy', StructuralSourceStudy, _follow('StructuralSourceStudy', c.source_rows())),
+            ('StructuralSizePoint', StructuralSizePoint, _follow('StructuralSizePoint', SIZE_POINTS)),
             ('DisplayDefinition', DisplayDefinition, SEED_STRUCTURAL_SHELVING_PAGE_DISPLAYS)]

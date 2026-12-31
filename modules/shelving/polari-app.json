@@ -51,7 +51,8 @@
    "objects/shelving/StructuralCaseStudy",
    "objects/shelving/StructuralSample",
    "objects/shelving/StructuralParameterRange",
-   "objects/shelving/StructuralSourceStudy"
+   "objects/shelving/StructuralSourceStudy",
+   "objects/shelving/StructuralSizePoint"
   ],
   "basis": [
    "shelving_basis"
@@ -101,7 +102,8 @@
    "arm_brackets_selftest",
    "pad_brake_selftest",
    "rope_drum_selftest",
-   "turning_cradle_selftest"
+   "turning_cradle_selftest",
+   "size_ladder_selftest"
   ],
   "custom": [
    "custom/agent_curriculum",
@@ -156,7 +158,9 @@
    "custom/arm_brackets",
    "custom/pad_brake",
    "custom/rope_drum",
-   "custom/turning_cradle"
+   "custom/turning_cradle",
+   "custom/size_ladder",
+   "custom/structural_size_points"
   ],
   "page": [
    "structural_shelving_page"
@@ -178,7 +182,8 @@
   "StructuralCaseStudy",
   "StructuralSample",
   "StructuralParameterRange",
-  "StructuralSourceStudy"
+  "StructuralSourceStudy",
+  "StructuralSizePoint"
  ],
  "imports": [
   [
@@ -273,6 +278,12 @@
    "shelving.objects.shelving.StructuralSourceStudy",
    [
     "StructuralSourceStudy"
+   ]
+  ],
+  [
+   "shelving.objects.shelving.StructuralSizePoint",
+   [
+    "StructuralSizePoint"
    ]
   ]
  ],

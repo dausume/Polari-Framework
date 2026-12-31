@@ -82,15 +82,15 @@ check('TEN BARS TO A STRENGTH TO PLAN WITH: mean %.1f, spread %.2f gives %.1f MP
 from shelving import shelving_seed  # noqa: E402
 from shelving import structural_shelving_seed as SS  # noqa: E402
 pairs = {p[0]: p for p in shelving_seed.shelving_seed_pairs()}
-made = {n: [pairs[n][1](**{a: b for a, b in row.items() if a != '_converge'}) for row in pairs[n][2]] for n in ('StructuralCaseStudy', 'StructuralSample', 'StructuralParameterRange', 'StructuralSourceStudy')}
-check('seeded with the module, every class takes every field, and a boot never writes over what people entered', [len(v) for v in made.values()] == [len(cases), len(samples), len(ranges), len(C.source_rows())] and not [
+made = {n: [pairs[n][1](**{a: b for a, b in row.items() if a != '_converge'}) for row in pairs[n][2]] for n in ('StructuralCaseStudy', 'StructuralSample', 'StructuralParameterRange', 'StructuralSourceStudy', 'StructuralSizePoint')}
+check('seeded with the module, every class takes every field, and a boot never writes over what people entered', [len(v) for v in made.values()] == [len(cases), len(samples), len(ranges), len(C.source_rows()), len(pairs['StructuralSizePoint'][2])] and not [
     1 for n in ('StructuralCaseStudy', 'StructuralSample') for row in pairs[n][2] if {'measured_json', 'measured_value', 'state', 'notes'} & set(row['_converge'])] and made['StructuralSample'][0].how)
 page = json.loads(pairs['DisplayDefinition'][2][-1]['definition'])
 items = [i['componentProps'] for r_ in page['rows'] for i in r_['items']]
 tables, forms = ([i['inputs'] for i in items if i['componentName'] == n] for n in ('class-rows-table', 'door-form'))
 cols = lambda t: set((t.get('columns') or '').split(','))
-check('THE PAGE: every table reads one of the four classes and only columns they have; cases, pieces, ranges and sources have a search box; the form runs a seeded solution', len(tables) == 5 and all(
-    cols(t) <= set(vars(made[t['className']][0])) for t in tables) and sum(bool(t.get('searchable')) for t in tables) == 4 and forms[0]['action']['body_template']['solutionName'] in {s['name'] for s in SS.SEED_STRUCTURAL_SHELVING_SOLUTIONS}
+check('THE PAGE: every table reads one of the five classes and only columns they have; cases, pieces, ranges, sizes and sources have a search box; the form runs a seeded solution', len(tables) == 6 and all(
+    cols(t) <= set(vars(made[t['className']][0])) for t in tables) and sum(bool(t.get('searchable')) for t in tables) == 5 and forms[0]['action']['body_template']['solutionName'] in {s['name'] for s in SS.SEED_STRUCTURAL_SHELVING_SOLUTIONS}
     and set(forms[0]['action']['body_template']['inputParams']) == set(json.loads(SS.SEED_STRUCTURAL_SHELVING_ANALYSES[0]['params_json'])), (len(tables), [t.get('className') for t in tables], [t.get('columns') for t in tables], forms))
 shown = next(t for t in tables if t.get('selectScope') == 'case' or 'techniques_json' in t['columns'])['columns'].split(',')
 box = lambda text: {c['name'] for c in cases if all(any(w in str(c[k]).lower() for k in shown) for w in text.split())}      # what the page's search box does: words in the columns shown

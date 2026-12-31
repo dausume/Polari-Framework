@@ -1,0 +1,231 @@
+"""
+@module shelving.custom.size_ladder
+
+THE SAMPLE SHELVES GROWN STEP BY STEP (Dustin 2026-12-31): the small ones of case_studies, each drawer filled solid with steel, are the lower bound; from there one size at a time grows, the drawer's width, its depth, the
+number of levels, by the same rule and with the same calculators, to see which limit takes over where.
+
+  point(family, wide, deep, levels, stock)   one shelf at one size with one thickness: its feet found anew (it must stand 2.5 times over), and for every limit how many times the planned load it allows
+  step(family, wide, deep, levels)           the same twice: `stretched`, with the small shelf's own thickness, and `fitted`, with the thinnest of our stocks that holds, or why none does
+  ladder(family)                             the three ways up from the small shelf, one size changed at a time
+  turns(rows)                                where the governing limit changes along a way
+
+times: 1.0 = just what the rule allows: sag 0.6 mm, three quarters of a strength figure, plywood after ten years. Below 1 it fails. A limit nobody has a figure for is listed in `unknown` with what is asked of it.
+All computed, none built. mm, kg, N, MPa.
+"""
+import math
+
+from shelving.custom import angle_unit as A
+from shelving.custom import bar_unit as B
+from shelving.custom import case_studies as C
+from shelving.custom import metal_unit as M
+from shelving.custom import plywood_cabinet as PC
+from shelving.custom import plywood_drawer as D
+from shelving.custom import plywood_unit as W
+from shelving.custom import printed_unit as P
+from shelving.custom import wire_unit as S
+
+SAG, STANDS, FEET_MOST = 0.6, P.STANDS, 260
+WIDE = (82.4, 100.0, 125.0, 150.0, 200.0, 250.0, 300.0)
+DEEP = (69.0, 85.0, 100.0, 125.0, 150.0, 200.0, 250.0)
+LEVELS = (2, 3, 4, 6, 8)
+BASE = dict(wide=82.4, deep=69.0, levels=2)
+WAYS = dict(wider=('wide', WIDE), deeper=('deep', DEEP), higher=('levels', LEVELS))
+#: thicknesses of our stock, the small shelf's own first
+STOCKS = {'plywood': (3.0, 6.0), 'aluminium sheet': (1.0, 1.5, 2.0, 3.0), 'steel sheet': (1.0, 1.5, 2.0, 3.0), 'steel wire': (1.6, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0), 'T-slot aluminium': (20.0,), 'V-slot aluminium': (20.0,),
+          'steel angle': (1.5, 2.0, 3.0), 'printed PLA': (4.4,)}
+LONG = PC.LASTS / PC.SAFETY
+
+
+def _feet(solve_):
+    """the shortest foot that does, whole mm; solve_(foot) -> margin"""
+    def solve(foot):
+        try:
+            return solve_(foot)
+        except ZeroDivisionError:                                  # a foot as long as a drawer comes out: nothing pulls it over
+            return math.inf
+    lo, hi = 1, FEET_MOST
+    if solve(hi) < STANDS:
+        return None
+    while lo < hi:
+        mid = (lo + hi) // 2
+        lo, hi = (lo, mid) if solve(mid) >= STANDS else (mid + 1, hi)
+    return lo
+
+
+def _tip(g, own_kg, foot, wide, thick):
+    """MPa in a plate foot, every drawer full and out and the whole shelf's weight on its front edge"""
+    on = 9.80665 * (own_kg + 2 * g['drawers'] * 7850.0 * g['inside_w'] * g['inside_d'] * 44.0 * 1e-9)
+    return on * foot / (wide * thick ** 2 / 6.0)
+
+
+def _plywood(g, t):
+    body = 6.0 if t < 5 else 9.0                                    # a drawer of 6 wants a runner too thick for a groove in 6: layers of 6 and 3 glued
+    make = lambda foot: W.design(dict(W.FIRST, **g, drawer_t=t, body_t=body, foot=foot))
+    rho = dict(body=600.0, drawer=600.0)
+    foot = _feet(lambda f: W.stands(make(f), rho)['margin'])
+    if foot is None:
+        return None
+    d = make(foot)
+    q, st, ply = D.demands(d['u'], t, C.STOCK['plywood along']['e']), W.stands(d, rho), PC.PLIES[3 if t < 5 else 5]
+    times = {'sag of a drawer floor': SAG / q['floor_sag_mm'], 'bending of a drawer floor': ply['bend'][0] * LONG / q['floor_bending_mpa'], 'bending of a drawer side': ply['bend'][0] * LONG / q['side_bending_mpa'],
+             'glue of a runner': ply['between'] * LONG / q['runner_glue_mpa'],
+             'bending of the foot': PC.PLIES[5]['bend'][0] * LONG / _tip(g, st['kg'], foot, d['width'], 2.0 * body)}
+    return dict(foot=foot, kg=st['kg'], stands=st['margin'], size=(d['width'], d['depth'] + foot, d['height']), times=times, unknown={'corner joint, N a mm': q['fold_n_per_mm']})
+
+
+def _sheet(key):
+    def run(g, t):
+        m = C.STOCK[key]
+        # a thicker sheet is bent round a radius of its own thickness, and the gap the ledge stands in grows with both
+        make = lambda foot: M.design(dict(M.FIRST, **g, t=t, r=t, gap=M.FIRST['gap'] + 2.0 * (t - 1.0), foot=foot))
+        foot = _feet(lambda f: M.stands(make(f), m['kg_m3'])['margin'])
+        if foot is None:
+            return None
+        d = make(foot)
+        q, st, may = M.demands(d, m['e']), M.stands(d, m['kg_m3']), C.USE * m['limit']
+        times = {'sag of a drawer floor': SAG / q['floor_sag_mm'], 'bending of a drawer floor': may / q['floor_mpa'], 'the ledge a drawer hangs on': may / q['ledge_mpa'], 'bending of the foot': may / q['foot_mpa']}
+        return dict(foot=foot, kg=st['kg'], stands=st['margin'], size=(d['width'], d['depth'] + foot, d['height']), times=times, unknown={'a rivet, N': q['rivet_n']})
+    return run
+
+
+def _slot(slot):
+    def run(g, _):
+        make = lambda foot: B.design(dict(B.FIRST, **g, slot=slot, foot=foot))
+        foot = _feet(lambda f: B.stands(make(f), 'metal')['margin'])
+        if foot is None:
+            return None
+        d = make(foot)
+        q, st, may = B.demands(d, 'metal'), B.stands(d, 'metal'), C.USE * B.MATERIALS['metal']['yield_mpa']
+        return dict(foot=foot, kg=st['kg'], stands=st['margin'], size=(d['width'], d['depth'] + foot, d['height']), times={'the front bar': may / q['cross_mpa'], 'the rail': may / q['rail_mpa'], 'bending of the foot': may / q['foot_mpa']},
+                    unknown={'slip of a front joint, N': q['slip_n'], 'sag of the printed drawer floors: stiffness of PLA after months': None})
+    return run
+
+
+def _angle(g, t):
+    make = lambda foot: A.design(dict(A.FIRST, **g, t=t, foot=foot))
+    foot = _feet(lambda f: A.stands(make(f), 'metal')['margin'])
+    if foot is None:
+        return None
+    d = make(foot)
+    q, st, may = A.demands(d, 'metal'), A.stands(d, 'metal'), C.USE * A.MATERIALS['metal']['yield_mpa']
+    return dict(foot=foot, kg=st['kg'], stands=st['margin'], size=(d['width'], d['depth'] + foot, d['height']), times={'the lip a drawer slides on': may / q['lip_mpa'], 'the rail': may / q['rail_mpa'], 'bending of the foot': may / q['foot_mpa']},
+                unknown={'a front bolt pulled up, N': q['bolt_up_n'], 'sag of the printed drawer floors: stiffness of PLA after months': None})
+
+
+def _printed(g, _):
+    make = lambda foot: P.unit(**dict(P.FIRST, **g, foot=foot))
+    lev = g['drawers']
+    foot = _feet(lambda f: P.tipping(make(f), lev)['margin'])
+    if foot is None:
+        return None
+    u = make(foot)
+    s = P.sizes(u)
+    kg = sum(k * (u['columns'] if n != 'drawer' else u['columns'] * lev) for n, k in P.masses(u).items())
+    q = D.demands(u, u['drawer_floor'])
+    return dict(foot=foot, kg=kg, stands=P.tipping(u, lev)['margin'], size=(s['width'] + s['box_w'] + 2 * u['play_side'], s['depth'] + foot, s['height']),
+                times={'bending of the foot': C.USE * P.BREAKS_MPA / _tip(g, kg, foot, s['width'] + s['box_w'] + 2 * u['play_side'], u['sole_t'])},
+                unknown={'stiffness the floor needs after months, MPa': q['floor_e_needed_mpa'], 'bending of the floor, MPa': q['floor_bending_mpa']})
+
+
+def _wire(g, floor_most):
+    """floor_most: the thickest floor wire that may be used; rails and feet as thick as they must be"""
+    wires, e, may = STOCKS['steel wire'], C.STOCK['steel']['e'], C.USE * C.STOCK['steel']['limit']
+
+    def need(foot):
+        u = P.unit(**dict(P.FIRST, drawer_wall=3, drawer_floor=3, drawer_front=3, **g))
+        load, n = P.loads(u), 2 * g['drawers']
+        return dict(across=u['inside_w'], deep=u['inside_d'], high=u['inside_h'], q=load['contents_n'] / (u['inside_w'] * u['inside_d']), hang_n=load['contents_n'] / 2.0, rail=P.sizes(u)['drawer_l'], sag=SAG, foot=foot, feet=4,
+                    front_n=n * load['contents_n'], unit=u)
+    k = need(60.0)
+    floor = S.search(k, tuple(w for w in wires if w <= floor_most), (5.0, 8.0, 10.0, 15.0, 20.0), e, may)['floor']
+    if floor is None:
+        f = S.floor(k, floor_most, floor_most + 3.4, e)              # as close as wire can be laid and still be a grid
+        return dict(foot=None, kg=None, stands=None, size=None, times={'sag of a floor wire': k['sag'] / f['sag'], 'bending of a floor wire': may / f['mpa']}, unknown={})
+    pick = lambda fn, kk, sag: next((d for d in wires if fn(kk, d, e)['mpa'] <= may and fn(kk, d, e)['sag'] <= sag), None)
+    rail = pick(S.rail, k, k['sag'])
+    times = {'sag of a floor wire': k['sag'] / floor['sag'], 'bending of a floor wire': may / floor['mpa']}
+    if rail is None:
+        r = S.rail(k, wires[-1], e)
+        return dict(foot=None, kg=None, stands=None, size=None, times=dict(times, **{'sag of a rail': k['sag'] / r['sag'], 'bending of a rail': may / r['mpa']}), unknown={})
+    for foot in range(10, FEET_MOST):
+        kk = need(float(foot))
+        fw = pick(S.foot, kk, 1.0)
+        fr = S.frame(kk, floor['kg'], rail, fw or wires[-1], 3.0)
+        if fr['margin'] >= STANDS:
+            f, r = S.foot(kk, fw or wires[-1], e), S.rail(k, rail, e)
+            times.update({'sag of a rail': k['sag'] / r['sag'], 'bending of a rail': may / r['mpa'], 'sag of a foot': 1.0 / f['sag'], 'bending of a foot': may / f['mpa']})
+            return dict(foot=foot, kg=fr['kg'], stands=fr['margin'], size=fr['size_mm'], times=times, unknown={'a joint of two wires at a rail, N': k['hang_n'] / 2.0})
+    return None
+
+
+RUN = {'plywood': _plywood, 'aluminium sheet': _sheet('aluminium'), 'steel sheet': _sheet('steel'), 'steel wire': _wire, 'T-slot aluminium': _slot('t-slot'), 'V-slot aluminium': _slot('v-slot'), 'steel angle': _angle, 'printed PLA': _printed}
+FAMILIES = tuple(RUN)
+
+
+def point(family, wide, deep, levels, stock):
+    g = dict(inside_w=wide, inside_d=deep, drawers=levels)
+    n, each, litres = 2 * levels, 7850.0 * wide * deep * 44.0 * 1e-9, wide * deep * 44.0 * 1e-6
+    out = dict(family=family, wide=wide, deep=deep, levels=levels, stock_mm=stock, drawers=n, planned_kg=each, all_kg=n * each, inside_l=n * litres)
+    try:
+        r = RUN[family](g, stock)
+    except ValueError as exc:
+        return dict(out, ok=False, why='its drawing cannot be made so: %s' % exc, times={}, unknown={}, governs='', least=None, foot=None, kg=None)
+    if r is None:
+        return dict(out, ok=False, why='no foot up to %d mm keeps it from tipping' % FEET_MOST, times={}, unknown={}, governs='tipping', least=None, foot=None, kg=None)
+    governs = min(r['times'], key=r['times'].get) if r['times'] else ''
+    least = r['times'].get(governs)
+    bad = ['%s: %.2f of what it must bear' % (k, v) for k, v in sorted(r['times'].items(), key=lambda q: q[1]) if v < 1.0]
+    size = r['size']
+    vol = size[0] * size[1] * size[2] * 1e-6 if size else None
+    return dict(out, ok=not bad and r['foot'] is not None, why='; '.join(bad), governs=governs, least=least, times=r['times'], unknown=r['unknown'], foot=r['foot'], kg=r['kg'], stands=r['stands'], size_mm=size, carries_per_kg=out['all_kg'] / r['kg'] if r['kg'] else None,
+                space_share=out['inside_l'] / vol if vol else None, foot_share=r['foot'] / size[1] if size else None)
+
+
+def step(family, wide, deep, levels):
+    stocks = STOCKS[family]
+    if family == 'steel wire':                                      # its floor wire is chosen by the search: stretched = the small shelf's 1.6
+        first, tries = point(family, wide, deep, levels, 1.6), [point(family, wide, deep, levels, w) for w in stocks]
+    else:
+        tries = [point(family, wide, deep, levels, t) for t in stocks]
+        first = tries[0]
+    good = [q for q in tries if q['ok']]
+    return dict(stretched=first, fitted=min(good, key=lambda q: q['stock_mm']) if good else None, why='' if good else tries[-1]['why'])
+
+
+def ladder(family):
+    out = {}
+    for way, (what, sizes) in WAYS.items():
+        out[way] = [dict(size=v, **step(family, **dict(BASE, **{what: v}))) for v in sizes]
+    return out
+
+
+def turns(rows):
+    """[(size, governing limit, times)] of the stretched shelf wherever the governing limit is another than one step before, and the first size at which it fails"""
+    out, last = [], None
+    for r in rows:
+        q = r['stretched']
+        if q['governs'] != last:
+            out.append((r['size'], q['governs'], q['least']))
+            last = q['governs']
+    return dict(changes=out, fails_at=next((r['size'] for r in rows if not r['stretched']['ok']), None), none_at=next((r['size'] for r in rows if r['fitted'] is None), None))
+
+
+def rows():
+    """every point as a StructuralSizePoint row; custom.structural_size_points holds them, for this takes some 20 s"""
+    out = []
+    for family in FAMILIES:
+        for way, points in ladder(family).items():
+            what = WAYS[way][0]
+            for r in points:
+                s, g = r['stretched'], r['fitted']
+                size = '%g %s' % (r['size'], {'wide': 'mm wide', 'deep': 'mm deep', 'levels': 'levels'}[what])
+                need = (g or s)['unknown']
+                row = dict(name='size-%s-%s-%s' % (family.lower().replace(' ', '-'), way, ('%g' % r['size']).replace('.', '-')), display_name='%s, %s: %s' % (family, way, size), family=family, way=way, size=size, wide_mm=s['wide'],
+                           deep_mm=s['deep'], levels=s['levels'], drawers=s['drawers'], planned_each_kg=round(s['planned_kg'], 2), planned_all_kg=round(s['all_kg'], 1), inside_l=round(s['inside_l'], 2), stretched_holds=s['ok'], governs=s['governs'],
+                           stretched_text='%.2f times the planned load: %s' % (s['least'], s['governs']) if s['least'] is not None else s['why'],
+                           fitted_text='%g mm, foot %d mm' % (g['stock_mm'], g['foot']) if g else 'none of our stocks: %s' % r['why'], fitted_governs='%.2f times: %s' % (g['least'], g['governs']) if g else '',
+                           weight_text='%.2f kg' % g['kg'] if g else '', carries_text='%.1f kg for each kg of shelf' % g['carries_per_kg'] if g else '', space_text='%.0f %%' % (100 * g['space_share']) if g else '',
+                           unknown_text='; '.join('%s: %s' % (k, 'open' if v is None else '%.3g' % v) for k, v in need.items()), is_prior=True, provenance_id='structural-shelving', notes='')
+                row['search_text'] = ' '.join(str(row[k]) for k in ('display_name', 'governs', 'fitted_text', 'fitted_governs', 'unknown_text')).lower()
+                out.append(row)
+    return out
