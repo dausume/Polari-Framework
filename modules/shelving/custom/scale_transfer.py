@@ -6,7 +6,7 @@ A strength is never scaled down by itself: a test is compared with our part firs
 
   SOURCES                      published tests, with sizes, results and how far they were read
   transfer(source, part)       -> dict(carries [words], differs [words], strength_usable): what may be taken over
-  least_thickness(grain_mm)    a slab at least three times as thick as its largest grain (ACI 318-19, 26.4.2.1)
+  least_thickness(grain_mm)    a slab at least three times as thick as its largest grain (US Army training manual EN5466, public domain; the same in ACI 318-19, 26.4.2.1)
   beam(...)                    a plain shelf on two supports: stress, sag, own weight (the document's formulas)
   size_fit(bars)               our OWN bars of three thicknesses or more -> strength of a thick one and how it changes with thickness
 

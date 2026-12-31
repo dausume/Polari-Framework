@@ -58,7 +58,8 @@ TOLERANCE_K = {0.95: {5: 4.203, 10: 2.911, 20: 2.396, 30: 2.220}, 0.99: {5: 5.74
 
 
 def strength_from(bars, share):
-    """mean - k x standard deviation of our own bars' strengths, MPa: with 95 % confidence `share` of all such parts are stronger. Between the counts in the table the smaller one's k is taken. It assumes
+    """bars: broken pieces of the PART'S OWN size, thickness and span, not small bars (econ 2026-12-30: scatter among bars explains 7 % of what a plate loses, 48 % was measured).
+    mean - k x standard deviation of their strengths, MPa: with 95 % confidence `share` of all such parts are stronger. Between the counts in the table the smaller one's k is taken. It assumes
     normally spread strengths, and parts no larger than the bars: brittle parts grow weaker with size, so make the bars as thick as the part and in the same way."""
     if share not in TOLERANCE_K or len(bars) < 5 or min(bars) <= 0:
         raise ValueError('strength_from: share 0.95 or 0.99, and five bars or more, each above 0')
@@ -255,14 +256,14 @@ def sample_rows():
     out.append(_sample('sample-angle-lip-printed', 'Lip of a printed rail under a load that stays', 'case-shelf-angle-printed', 'pla', '3D printed', 'across the leg', (50.0, 25.0, 25.0, 4.0), 'bolt 50 mm of printed angle down by one leg, hang 28 N (2.9 kg) from the free edge of the other, measure the sag every day for a month',
                        None, 'mm', 'whether the printed lip creeps or breaks; the steel one is loaded alike'))
     for key, tech, case in (('geopolymer', 'cast in a printed mould', 'case-shelf-concrete-cast'), ('fired-clay', 'pressed and fired', 'case-shelf-ceramic')):
-        m, b, near = STOCK[key], 40.0, 100.0
+        m, b, near = STOCK[key], float(P.FIRST['inside_d']), P.FIRST['inside_w']      # a plate as the floor itself: small bars of the same mix can bear twice as much (Le Chi and Louda 2019)
         t = T.least_thickness(m['grain']) if m.get('grain') else 3.0      # as thick as the floor it stands for
-        out.append(_sample('sample-bar-%s' % key, 'Bar broken in bending, %s; make ten alike' % key.replace('-', ' '), case, m['ref'], tech, 'one direction; for clay also across the pressing', (130.0, b, t),
-                           'on two supports 100 mm apart, add weight in the middle until it breaks; ten bars, because brittle ones scatter; made just like the part', m['limit'] * b * t ** 2 / 6.0 * 4.0 / near / G * 1000.0, 'g', 'the strength to plan with, by strength_from(ten strengths, 0.95 or 0.99)', basis=m['src']))
+        out.append(_sample('sample-plate-%s' % key, 'Plate of a drawer floor\'s size broken in bending, %s; make ten alike' % key.replace('-', ' '), case, m['ref'], tech, 'one direction; for clay also across the pressing', (near + 30.0, b, t),
+                           'on two supports 82.4 mm apart, add weight along the middle until it breaks; ten plates, because brittle ones scatter; made just like the part: a small bar would look too strong', m['limit'] * b * t ** 2 / 6.0 * 4.0 / near / G * 1000.0, 'g', 'the strength to plan with, by strength_from(ten strengths, 0.95 or 0.99)', basis=m['src']))
     m = STOCK['geopolymer']
     for t in (12.0, 24.0):
-        out.append(_sample('sample-bar-geopolymer-%g' % t, 'The same bar, %g mm thick; make ten alike' % t, 'case-shelf-concrete-cast', m['ref'], 'cast in a printed mould', 'one direction', (t * 100.0 / 6.0 + 30.0, 40.0, t),
-                           'as the 6 mm bar, on supports %.0f mm apart, so that all are of one shape seen from the side' % (t * 100.0 / 6.0), None, 'g', 'how strength changes with thickness, by scale_transfer.size_fit of all three', basis='no published figure is taken over: see the sources'))
+        out.append(_sample('sample-plate-geopolymer-%g' % t, 'The same plate, %g mm thick; make ten alike' % t, 'case-shelf-concrete-cast', m['ref'], 'cast in a printed mould', 'one direction', (t * P.FIRST['inside_w'] / 6.0 + 30.0, float(P.FIRST['inside_d']), t),
+                           'as the 6 mm plate, on supports %.0f mm apart, so that all are of one shape seen from the side' % (t * P.FIRST['inside_w'] / 6.0), None, 'g', 'how strength changes with thickness, by scale_transfer.size_fit of all three', basis='no published figure is taken over: see the sources'))
     return out
 
 
@@ -292,12 +293,12 @@ def range_rows():
         for span in SPANS:
             t, by = thickness(span, q, m['e'], m['limit'], share * span)
             if m.get('grain') and T.least_thickness(m['grain']) > t:
-                t, by = T.least_thickness(m['grain']), 'three grains of sand (ACI 318-19, 26.4.2.1)'
+                t, by = T.least_thickness(m['grain']), 'three grains of sand, not strength'
             high, why = top[key]
             words = ('floor thickness', key, m['ref'], by, '%g mm span' % span)
             out.append(dict(name='range-floor-%s-%g' % (key.replace(' ', '-'), span), display_name='Floor thickness, %s, %g mm span' % (key, span), material_ref=m['ref'], direction=key.split()[1] + ' the outer grain' if ' ' in key else 'any',
                             parameter='floor thickness', span_mm=span, low=round(t, 3), high=high, unit='mm', set_by=by, reachable='no' if high is not None and t > high else 'yes' if high is not None else 'open',
-                            basis='load %.4f N/mm2 (a drawer solid with steel, 44 deep); sag 1/%d of the span; %s; upper end: %s' % (q, round(1 / share), m['src'], why), search_text=' '.join(words).lower(), is_prior=True,
+                            basis='load %.4f N/mm2 (a drawer solid with steel, 44 deep); sag 1/%d of the span; a cast slab at least three grains thick (US Army EN5466; ACI 318-19 26.4.2.1); %s; upper end: %s' % (q, round(1 / share), m['src'], why), search_text=' '.join(words).lower(), is_prior=True,
                             provenance_id='structural-shelving', notes='held at two sides only, on the safe side'))
     return out
 
