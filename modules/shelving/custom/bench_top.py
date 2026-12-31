@@ -9,6 +9,7 @@ THE TOP OF THE ASSEMBLY BENCH, and a corner of its frame to test (bench_frame.co
       Sheets of 6 mm glued flat. The laser cuts at most 590 x 390, so every layer is laid from tiles; from layer to layer their joints lie elsewhere, and the grain turns a quarter. So at any place at most one
       layer is cut through: the top is reckoned WITHOUT ONE LAYER everywhere, and its stress may be no more than the glue hands over between one joint and the next.
       It is taken as a plate resting on its four bars, free to turn there, the press on a round spot in its middle (Roark, plates, simply supported rectangle, load over a small circle).
+      optional arms [{arm, bolts_mm, shoulder_mm, nearest_mm}]: arms bolted right through it, see tilts(): their tilting is added, and what their bolts do to the wood
   corner_test(...)                     the pieces of one such corner to cut, glue and load
 
 mm, N, MPa, kg; pure; strengths as plywood_cabinet and bench_frame hold them. Untested, like everything here.
@@ -34,6 +35,34 @@ def _roark(ratio):
         if ratio <= r1:
             f = (ratio - r0) / (r1 - r0)
             return b0 + f * (b1 - b0), a0 + f * (a1 - a0)
+
+
+#: birch plywood pressed on its face, N/mm2 (Handbook of Finnish Plywood, 2002, page 30, remark 'Bearing on face'). Whether factors are in it already is not said there: ours are taken off once more
+PRESS_FLAT = 9.0
+#: washers under the top, mm across; a hole takes M6
+WASHER = 18.0
+
+
+def tilts(m):
+    """what an arm asks of the bolts that hold it: m dict(arm (a name in bench_frame.ARMS), bolts_mm (four bolts in a square, so far apart), shoulder_mm (how high its shoulder stands over the top), nearest_mm (the
+    nearest thing it could press on, from the shoulder)). It hangs out sideways with what it holds, and jams: the torque of its shoulder pushes back at the nearest point, straight above, so that the shoulder's own
+    height comes on top; or it speeds up, taken twice at full reach. -> dict(moment_nmm, side_n: pull on the two bolts of one side, bolt_n)"""
+    a = F.ARMS[m['arm']]
+    if min(m['bolts_mm'], m['nearest_mm']) <= 0 or m['shoulder_mm'] < 0 or m['nearest_mm'] > a['reach_mm']:
+        raise ValueError('bench_top: an arm states bolts_mm, shoulder_mm and nearest_mm, no farther than its reach of %g mm' % a['reach_mm'])
+    hangs = (a['moving_kg'] / 2.0 + a['held_kg']) * G * a['reach_mm']
+    jam = a['jam_n'] * a['reach_mm'] * (1.0 + m['shoulder_mm'] / m['nearest_mm'])
+    jolt = 2.0 * a['jolt_n'] * (a['reach_mm'] + m['shoulder_mm'])
+    moment = hangs + max(jam, jolt)
+    return dict(moment_nmm=moment, side_n=moment / m['bolts_mm'], bolt_n=moment / m['bolts_mm'] / 2.0)
+
+
+def tilt_bears(m, h, f):
+    """MPa in a top `h` thick (its cut layer left out) beside those bolts. One side pulls up, the other presses down, `s` apart: far off they cancel, so the edges of the plate do not count (Roark, circular plate
+    under a small load, one minus the other): 3 F / 2 pi h2 (1.3 ln(s / r) + 1). Two bolts s apart act as one spot of radius sqrt(r s)"""
+    s = m['bolts_mm']
+    r = min(s, math.sqrt(max(WASHER / 2.0, 0.325 * h) * s))
+    return 3.0 * f * tilts(m)['side_n'] / (2.0 * math.pi * h ** 2) * (1.3 * math.log(s / r) + 1.0)
 
 
 def _seams(whole, most):
@@ -71,7 +100,10 @@ def _tiles(o, n, room):
 
 def build(order):
     need = {'wide_mm', 'deep_mm', 'bay_mm', 'span_mm', 'press_n', 'patch_mm', 'top_kg', 'sag_mm', 'load_factor', 'grid_mm'}
-    if set(order) != need or min(order[k] for k in need - {'grid_mm', 'press_n', 'top_kg'}) <= 0 or min(order['grid_mm'], order['press_n'], order['top_kg']) < 0 or order['load_factor'] < 1:
+    arms = order.get('arms', [])
+    if any(set(m) != {'arm', 'bolts_mm', 'shoulder_mm', 'nearest_mm'} or m['arm'] not in F.ARMS for m in arms):
+        raise ValueError('bench_top: an arm states arm (%s), bolts_mm, shoulder_mm, nearest_mm' % ', '.join(F.ARMS))
+    if set(order) - {'arms'} != need or min(order[k] for k in need - {'grid_mm', 'press_n', 'top_kg'}) <= 0 or min(order['grid_mm'], order['press_n'], order['top_kg']) < 0 or order['load_factor'] < 1:
         raise ValueError('bench_top: an order states %s' % ', '.join(sorted(need)))
     o, k = order, PC.KNOBS
     t, plies = k['stock']['thick']
@@ -86,13 +118,21 @@ def build(order):
         r = max(o['patch_mm'] / 2.0, 0.325 * h)
         f = o['load_factor']
         press = 3.0 * f * o['press_n'] / (2.0 * math.pi * h ** 2) * (1.3 * math.log(2.0 * short_ / (math.pi * r)) + beta)
+        tilt = max((tilt_bears(m, h, f) for m in arms), default=0.0)       # added to the press as if both met at one place: on the safe side
         q = o['top_kg'] * G / (o['wide_mm'] * o['deep_mm'])
         lies = f * 6.0 * q * short_ ** 2 / 8.0 / h ** 2               # as a strip over the shorter way: on the safe side
         sag = alpha * o['press_n'] * short_ ** 2 / (e * h ** 3) + (1 + PC.SAGS_ON) * 5.0 * q * short_ ** 4 / (384.0 * e * h ** 3 / 12.0)
         lap = PC.PLIES[plies]['between'] * SHORT * stagger / t
         allow = min(lap, 22.8 * SHORT, 32.8 * SHORT)                   # pressed and pulled across the grain, the weaker way
-        why = [w for w, x in (('bears %.1f MPa, %.1f allowed' % (press + lies, allow), press + lies > allow), ('bears %.1f MPa for years, %.1f allowed' % (lies, allow * PC.LASTS / PC.SHORT_LASTS), lies > allow * PC.LASTS / PC.SHORT_LASTS),
+        why = [w for w, x in (('bears %.1f MPa, %.1f allowed' % (press + lies + tilt, allow), press + lies + tilt > allow), ('bears %.1f MPa for years, %.1f allowed' % (lies, allow * PC.LASTS / PC.SHORT_LASTS), lies > allow * PC.LASTS / PC.SHORT_LASTS),
                               ('gives %.2f mm, %.2f allowed' % (sag, o['sag_mm']), sag > o['sag_mm'])) if x]
+        held = []
+        for m in arms:
+            p = f * tilts(m)['bolt_n']
+            dent, shear = p / (math.pi / 4.0 * (WASHER ** 2 - HOLE ** 2)), p / (math.pi * WASHER * h)
+            held.append(dict(arm=m['arm'], bolt_n=p, dent_mpa=dent, dent_allow=PRESS_FLAT * SHORT, shear_mpa=shear, shear_allow=9.5 * SHORT))
+            why += ['a washer of %s presses %.1f MPa into the wood, %.1f allowed: larger washers, or bolts farther apart' % (m['arm'], dent, PRESS_FLAT * SHORT)] if dent > PRESS_FLAT * SHORT else []
+            why += ['a bolt of %s pulls through: %.1f MPa, %.1f allowed' % (m['arm'], shear, 9.5 * SHORT)] if shear > 9.5 * SHORT else []
         if why:
             last = '%d layers: %s' % (n, '; '.join(why))
             continue
@@ -108,8 +148,8 @@ def build(order):
         sheets, bad = PC.blanks(pieces, k)
         bed = k['bed_mm'][0] * k['bed_mm'][1] * 1e-6
         return dict(fits=not bad, why_not=bad, layers=n, thick_mm=n * t, stagger_mm=stagger, pieces=pieces, sheets=sheets, sheets_used={t: dict(count=len(sheets), m2=len(sheets) * bed)}, holes=len(holes),
-                    kg=sum(p['area_mm2'] for p in pieces) * t * PC.DENSITY * 1e-9, checks=dict(mpa=press + lies, allow=allow, sag_mm=sag, sag_allow=o['sag_mm']), thinner=last,
-                    not_checked=['a blow, a dropped machine', 'a press right at an edge that stands out over the frame', 'how evenly so many layers are pressed: larger than our sheet press, so by weights or clamps', 'what a threaded insert holds, and the tilting of an arm bolted to it'])
+                    kg=sum(p['area_mm2'] for p in pieces) * t * PC.DENSITY * 1e-9, arms=held, checks=dict(mpa=press + lies + tilt, tilt_mpa=tilt, allow=allow, sag_mm=sag, sag_allow=o['sag_mm']), thinner=last,
+                    not_checked=['a blow, a dropped machine', 'a press right at an edge that stands out over the frame', 'how evenly so many layers are pressed: larger than our sheet press, so by weights or clamps', 'what a threaded insert holds: arms are taken as bolted right through', 'an arm near an edge or at a joint between two holes\' rows; whether its foot plate is stiff', 'how far the top tilts under an arm, which moves its hand'])
     return dict(fits=False, why_not=['no top up to %d layers will do; %s' % (MOST_LAYERS, last)])
 
 

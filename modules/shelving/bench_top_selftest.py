@@ -53,6 +53,16 @@ bx = [(p['name'], b) for p in t['pieces'] for b in W.boxes(p)]
 vol = sum(p['area_mm2'] * p['t'] for p in t['pieces'])
 check('THE CORNER TO TEST: %d strips, none in another, together a whole L; it must hold %.0f kg hung 500 mm out, its %s should give at about %.0f' % (len(t['pieces']), t['load_kg'], t['first'], t['breaks_kg']), not any(W.clashes([p], [q]) for (_, p), (_, q) in itertools.combinations(bx, 2))
       and abs(vol - 48 * 48 * (524 + 476)) < 1e-6 and 0 < t['load_kg'] < t['breaks_kg'])
+arm = lambda **c: dict(dict(arm='openarm-own-b7', bolts_mm=200.0, shoulder_mm=100.0, nearest_mm=330.0), **c)
+q = T.tilts(arm())
+by = 13.0 * T.G * 267.0 + 2.0 * T.G * 534.0 + 235.0 * 534.0 * (1 + 100.0 / 330.0)
+check('AN ARM TILTS WHAT IT IS BOLTED TO, by hand: hanging out and jammed %.0f N m, so %.0f N on each of the two bolts of one side, 200 mm apart' % (q['moment_nmm'] / 1000, q['bolt_n']), abs(q['moment_nmm'] - by) < 1e-6 and abs(q['bolt_n'] - by / 400.0) < 1e-9)
+rows = {(n, s): T.build(o(arms=[arm(arm=n, bolts_mm=s)])) for n in ('so-arm-102', 'openarm-v2', 'openarm-own-a', 'openarm-own-b7') for s in (100.0, 200.0, 300.0)}
+for (n, s), x in rows.items():
+    print('  %-15s bolts %.0f apart: %s' % (n, s, '%d layers, %.0f N a bolt, washer %.1f of %.1f MPa' % (x['layers'], x['arms'][0]['bolt_n'], x['arms'][0]['dent_mpa'], x['arms'][0]['dent_allow']) if x['fits'] else x['why_not'][0]))
+check('THE FARTHER APART ITS BOLTS THE THINNER THE TOP; the stronger arm needs no less than the weaker', all((rows[n, 300.0].get('layers', 99)) <= rows[n, 200.0].get('layers', 99) <= rows[n, 100.0].get('layers', 99) for n in ('so-arm-102', 'openarm-v2', 'openarm-own-a', 'openarm-own-b7'))
+      and all(rows['so-arm-102', s].get('layers', 99) <= rows['openarm-own-b7', s].get('layers', 99) for s in (100.0, 200.0, 300.0)))
+check('a washer that would sink in is said by name; an arm we do not hold, or a contact beyond its reach, is refused', any('washer' in w for w in T.build(o(arms=[arm(bolts_mm=30.0)]))['why_not']) and refused(lambda: T.build(o(arms=[arm(arm='x')]))) and refused(lambda: T.build(o(arms=[arm(nearest_mm=900.0)]))))
 p = T.top_build(order_json=json.dumps(o()))
 check('by name, as JSON', p['ok'] and p['fits'] and p['tiles'] == len(a['pieces']) and json.dumps(p) and not T.top_build(order_json='{}')['ok'])
 print('%d/%d checks passed' % (sum(ok), len(ok)))

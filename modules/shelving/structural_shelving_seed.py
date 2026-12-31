@@ -28,7 +28,7 @@ _TRAY_PARAMS = {'order_json': 'one order, or a list of them to be cut as one lot
 SEED_STRUCTURAL_SHELVING_ANALYSES.append(dict(name=_TRAY, domain='shelving', callable_ref='shelving.custom.part_trays:trays_build', description=_TRAY_DOC, params_json=json.dumps(_TRAY_PARAMS), enabled=True,
                                               is_prior=False, provenance_id='structural-shelving', notes=''))
 _TOP, _TOP_DOC = 'shelving-bench-top', 'The top of an assembly bench from laser-cut plywood tiles glued in layers: how many layers carry the loads, with no two joints at one place.'
-_TOP_PARAMS = {'order_json': 'JSON {wide_mm, deep_mm, bay_mm, span_mm, press_n, patch_mm, top_kg, sag_mm, load_factor, grid_mm (0 = no holes)}'}
+_TOP_PARAMS = {'order_json': 'JSON {wide_mm, deep_mm, bay_mm, span_mm, press_n, patch_mm, top_kg, sag_mm, load_factor, grid_mm (0 = no holes), arms (optional) [{arm, bolts_mm, shoulder_mm, nearest_mm}]}'}
 SEED_STRUCTURAL_SHELVING_ANALYSES.append(dict(name=_TOP, domain='shelving', callable_ref='shelving.custom.bench_top:top_build', description=_TOP_DOC, params_json=json.dumps(_TOP_PARAMS), enabled=True,
                                               is_prior=False, provenance_id='structural-shelving', notes=''))
 SEED_STRUCTURAL_SHELVING_SOLUTIONS = [_solution(_NAME, _PARAMS, _DOC), _solution(_CAB, _CAB_PARAMS, _CAB_DOC), _solution(_FRAME, _FRAME_PARAMS, _FRAME_DOC), _solution(_TRAY, _TRAY_PARAMS, _TRAY_DOC), _solution(_TOP, _TOP_PARAMS, _TOP_DOC)]
