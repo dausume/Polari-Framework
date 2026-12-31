@@ -1,7 +1,7 @@
 """
 @module shelving.custom.freecad.upper_arm_solids
 
-Plan A's whole upper arm as solids, from sizes.json (arm, shoulder, two, plate, elbow, forearm_order: arm_brackets), run by FreeCAD's python in the CAD container beside arm_bracket_solids.py: upper_arm_solids.py <folder>. Frame as there.
+Plan A's whole upper arm as solids, from sizes.json (arm, shoulder, two, plate, elbow, edges, forearm_order: arm_brackets), run by FreeCAD's python in the CAD container beside arm_bracket_solids.py: upper_arm_solids.py <folder>. Frame as there.
 STEP of each part; checks_arm.json: valid single solids, none in another, the elbow bent 0 to 140 degrees with the bodies econ states for joint 4's and 6's drives (2026-12-31), and the arm with joint 4's drive swung 190 and 10
 degrees about joint 2 past shoulder, base plate and drives: least air of each pair, and where.
 """
@@ -62,6 +62,12 @@ def parts(d):
     right = right.cut(cyl(10.5, 20, (35, EY, EZ), X))
     for y, z in ring_of(4, 20.5, 45.0):
         block, right = block.cut(cyl(1.65, 40, (28, EY + y, EZ + z), X)), right.cut(cyl(2.25, 20, (35, EY + y, EZ + z), X))
+    for q in d['edges']['places_mm']:                                # M4 along the edges: threads in the back's edges, rivet nuts of 6 in the cover's flanges
+        y = 30.0 - q
+        for x, side in ((-41.0, 'l'), (32.0, 'r')):
+            b, cover = b.cut(cyl(1.65, 10.0 if side == 'r' else 11.0, (x, y, -4.0), X)), cover.cut(cyl(3.0, 10.0, (x, y, -19.0), X))
+        for z in (-4.0, -19.0):
+            left, right = left.cut(cyl(2.25, 9, (-46, y, z), X)), right.cut(cyl(2.25, 9, (38, y, z), X))
     p.update(back=b, cover=cover, left=left, right=right, holder=holder, block=block)
     return p
 

@@ -37,6 +37,9 @@ the same circle between screws, which take the turning; the screws bear the tilt
       crank_wide_mm, hub_mm (radius), shaft_mm, pin_mm (across the shaft), stop_mm (pin), stop_r_mm, metal, factor)
   lighter(order)     what may be milled away where little is asked: -> dict(ok, why, mpa, shift_mm)
       order dict(arm (row of upper_arm), works_nm, hand_mm, shift_mm, tilt_nm, torque_nm, back_left_mm (what stays of the back plate outside flange and edges), pair_n (elbow_end), holder_left_mm, ring_mm, hole_mm, elbow_torque_nm, shaft_mm, bore_mm, wrist_nm, metal, factor)
+  edges(order)       the screws along the edges of the upper arm's box: a closed box is stiff only if its edges hand the twist round, so much a millimetre. M4 through the side plates into the edges of the back plate, and into
+      rivet nuts in the flanges of the cover -> dict(ok, why, pitch_mm, each_n, places_mm)
+      order dict(arm (row of upper_arm), tilt_nm, long_mm (of the box), flange_mm (the cover's sheet), end_mm (first and last screw from the box's ends), metal, factor)
   base_plate(order)  joint 1's new mounting plate: the unit's body behind it, its bearing housing through a hole in the middle, four rods on their circle, its own bolts at the corners -> dict(ok, why, holes, kg, pull on the
       bolts, bending)
       order dict(size_mm, thick_mm or None, hole_mm, rods_mm (circle), rod_mm (hole), bolts_mm (square, apart), bolt_mm (hole), tilt_nm, torque_nm, metal, factor)
@@ -394,6 +397,24 @@ def lighter(o):
     allow['the bored shaft'] = USE * SHEAR * 140.0
     why = ['%s: %.0f MPa, %.0f allowed' % (k, v, allow[k]) for k, v in mpa.items() if v > allow[k]] + (['the hand moves %.2f mm, %.2f allowed' % (shift, o['shift_mm'])] if shift > o['shift_mm'] else [])
     return dict(ok=not why, why=why, mpa=mpa, shift_mm=shift)
+
+
+def edges(o):
+    if set(o) != {'arm', 'tilt_nm', 'long_mm', 'flange_mm', 'end_mm', 'metal', 'factor'} or not o['arm'].get('ok') or o['long_mm'] <= 2.0 * o['end_mm']:
+        raise ValueError('arm_brackets: edges state arm, tilt_nm, long_mm, flange_mm, end_mm, metal, factor')
+    y, _, _ = _metal(o['metal'])
+    a = o['arm']
+    flow = o['factor'] * o['tilt_nm'] * 1e3 / (2.0 * a['section']['ring'])      # N along each mm of every edge, all of the tilt as twist
+    thin = min(a['side_mm'], o['flange_mm'])
+    run = o['long_mm'] - 2.0 * o['end_mm']
+    for n in range(3, 60):                                          # the fewest that do
+        pitch = run / (n - 1)
+        each = flow * o['long_mm'] / n
+        mpa = {'an M4': each / M4_AREA, 'a hole of the thinner sheet': each / (4.0 * thin)}
+        allow = {'an M4': USE * SHEAR * LAP_YIELD, 'a hole of the thinner sheet': USE * y}
+        if all(v <= allow[k] for k, v in mpa.items()) and pitch <= 40.0:      # and no sheet of 2 to 3 mm left free over more than 40
+            return dict(ok=True, why=[], flow_n_mm=flow, screws=n, pitch_mm=pitch, each_n=each, mpa=mpa, places_mm=[o['end_mm'] + i * pitch for i in range(n)])
+    return dict(ok=False, why=['no row of screws will do'])
 
 
 def base_plate(o):
