@@ -53,6 +53,15 @@ check('THIN WIRE ONLY: a rail of two 2 mm wires pulls %.0f N in each, a foot ben
 br = [x for x in ranges if x['set_by'] == 'strength; sag open']
 check('BRITTLE ONES by strength alone, sag said to be open: geopolymer %.1f mm and fired clay %.1f mm for the drawer floor; their stated scatter is not allowed for and the row says so' % tuple(x['low'] for x in br if x['span_mm'] == 82.4), len(br) == 8
       and all('NOT allowed for' in x['basis'] and x['high'] is None for x in br))
+ten = [10 + 1.5 * z for z in (-1.5, -1.0, -0.7, -0.3, 0.0, 0.0, 0.3, 0.7, 1.0, 1.5)]
+q = C.strength_from(ten, 0.95)
+try:
+    C.strength_from(ten[:4], 0.95)
+    few = False
+except ValueError:
+    few = True
+check('TEN BARS TO A STRENGTH TO PLAN WITH: mean %.1f, spread %.2f gives %.1f MPa; surer means less, more bars mean more, four bars are refused' % (q['mean'], q['spread'], q['use']), abs(q['use'] - (q['mean'] - 2.911 * q['spread'])) < 1e-9 and few
+      and C.strength_from(ten, 0.99)['use'] < q['use'] < C.strength_from(ten * 2, 0.95)['use'] and C.strength_from(ten + [10.0], 0.95)['k'] == 2.911)
 from shelving import shelving_seed  # noqa: E402
 from shelving import structural_shelving_seed as SS  # noqa: E402
 pairs = {p[0]: p for p in shelving_seed.shelving_seed_pairs()}

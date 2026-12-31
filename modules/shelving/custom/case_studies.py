@@ -8,6 +8,7 @@ different sampling sizes ... proofing for how different techniques like die-form
   sample_rows()      StructuralSample      one test piece: its size, its direction, what we expect to read, what was read
   range_rows()       StructuralParameterRange   where a search for that material has to look: from what is needed at a span up to what our tools can work
   strip_load(...), modulus_from(...)       a strip on two supports: the weight for a wanted sag; the stiffness a measured sag shows
+  strength_from(bars, share)               ten broken bars -> the strength to plan with (then USE on top)
   thickness(...)     the least floor thickness for a span; compare(sample) how far a measurement lies from its prediction
 
 Every predicted figure is computed here from the design modules when the rows are made, none is typed in. A material figure that is not held stays None and is said to be open. mm, N, MPa; pure.
@@ -46,6 +47,22 @@ def modulus_from(grams, sag, wide, t, span):
     if min(grams, sag, wide, t, span) <= 0:
         raise ValueError('modulus_from: every measurement is above 0')
     return grams / 1000.0 * G * span ** 3 / (48.0 * wide * t ** 3 / 12.0 * sag)
+
+
+#: k for a one-sided lower tolerance limit at 95 % confidence: NIST/SEMATECH e-Handbook 7.2.6.3, by the noncentral t (econ 2026-12-30, computed again here). {share of parts stronger: {bars: k}}
+TOLERANCE_K = {0.95: {5: 4.203, 10: 2.911, 20: 2.396, 30: 2.220}, 0.99: {5: 5.741, 10: 3.981, 20: 3.295, 30: 3.064}}
+
+
+def strength_from(bars, share):
+    """mean - k x standard deviation of our own bars' strengths, MPa: with 95 % confidence `share` of all such parts are stronger. Between the counts in the table the smaller one's k is taken. It assumes
+    normally spread strengths, and parts no larger than the bars: brittle parts grow weaker with size, so make the bars as thick as the part and in the same way."""
+    if share not in TOLERANCE_K or len(bars) < 5 or min(bars) <= 0:
+        raise ValueError('strength_from: share 0.95 or 0.99, and five bars or more, each above 0')
+    n = len(bars)
+    mean = sum(bars) / n
+    s = math.sqrt(sum((x - mean) ** 2 for x in bars) / (n - 1))
+    k = TOLERANCE_K[share][max(c for c in TOLERANCE_K[share] if c <= n)]
+    return dict(mean=mean, spread=s, k=k, use=max(0.0, mean - k * s))
 
 
 def thickness(span, q, e, limit, sag):
@@ -181,9 +198,9 @@ def sample_rows():
         out.append(_sample(name, label, case, c['material_ref'], 'whole shelf', 'to the front', json.loads(c['size_mm_json']), 'all drawers right out, load them evenly, heaped to the front, until the rear lifts; divide by what four drawers full of steel pull', v, 'times',
                            'whether the tipping formula holds', P.STANDS))
     for key, tech, case in (('geopolymer', 'cast in a printed mould', 'case-shelf-concrete-cast'), ('fired-clay', 'pressed and fired', 'case-shelf-ceramic')):
-        m, b, t, near = STOCK[key], 40.0, 10.0, 100.0
+        m, b, t, near = STOCK[key], 40.0, 3.0, 100.0         # as thick as the floor it stands for
         out.append(_sample('sample-bar-%s' % key, 'Bar broken in bending, %s; make ten alike' % key.replace('-', ' '), case, m['ref'], tech, 'one direction; for clay also across the pressing', (130.0, b, t),
-                           'on two supports 100 mm apart, add weight in the middle until it breaks; ten bars, because brittle ones scatter', m['limit'] * b * t ** 2 / 6.0 * 4.0 / near / G * 1000.0, 'g', 'bending strength and its scatter', basis=m['src']))
+                           'on two supports 100 mm apart, add weight in the middle until it breaks; ten bars, because brittle ones scatter; made just like the part', m['limit'] * b * t ** 2 / 6.0 * 4.0 / near / G * 1000.0, 'g', 'the strength to plan with, by strength_from(ten strengths, 0.95 or 0.99)', basis=m['src']))
     return out
 
 
