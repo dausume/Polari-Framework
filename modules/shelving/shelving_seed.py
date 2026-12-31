@@ -90,8 +90,8 @@ def shelving_seed_pairs():
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
     from shelving import shelving_basis as b
-    pairs = [('AnalysisDefinition', AnalysisDefinition, SEED_SHELVING_ANALYSES),
-             ('SolutionDefinition', SolutionDefinition, SEED_SHELVING_SOLUTIONS)] + [
+    pairs = [('AnalysisDefinition', AnalysisDefinition, [dict(r, _converge=('callable_ref', 'description', 'params_json')) for r in SEED_SHELVING_ANALYSES]),
+             ('SolutionDefinition', SolutionDefinition, [dict(r, _converge=('definition', 'contract_json')) for r in SEED_SHELVING_SOLUTIONS])] + [
         (c, getattr(b, c), []) for c in SHELVING_CLASSES]
     # Gridfinity (shelving_gridfinity_seed): its analysis appended to the existing entries, its 2 classes as new ones
     from shelving.shelving_gridfinity_seed import shelving_gridfinity_seed_pairs

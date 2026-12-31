@@ -50,6 +50,6 @@ def shelving_scenario_seed_pairs():
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
     from shelving.objects.shelving.ShelvingScenario import ShelvingScenario
-    return [('AnalysisDefinition', AnalysisDefinition, SEED_SHELVING_SCENARIO_ANALYSES),
-            ('SolutionDefinition', SolutionDefinition, SEED_SHELVING_SCENARIO_SOLUTIONS),
+    return [('AnalysisDefinition', AnalysisDefinition, [dict(r, _converge=('callable_ref', 'description', 'params_json')) for r in SEED_SHELVING_SCENARIO_ANALYSES]),
+            ('SolutionDefinition', SolutionDefinition, [dict(r, _converge=('definition', 'contract_json')) for r in SEED_SHELVING_SCENARIO_SOLUTIONS]),
             ('ShelvingScenario', ShelvingScenario, [])]

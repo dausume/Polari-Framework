@@ -119,8 +119,8 @@ ROBOT_MOUNTS_SEED_PAIRS = [
 def analysis_pairs():
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
-    return [('AnalysisDefinition', AnalysisDefinition, SEED_ROBOT_MOUNT_ANALYSES),
-            ('SolutionDefinition', SolutionDefinition, SEED_ROBOT_MOUNT_SOLUTIONS)]
+    return [('AnalysisDefinition', AnalysisDefinition, [dict(r, _converge=('callable_ref', 'description', 'params_json')) for r in SEED_ROBOT_MOUNT_ANALYSES]),
+            ('SolutionDefinition', SolutionDefinition, [dict(r, _converge=('definition', 'contract_json')) for r in SEED_ROBOT_MOUNT_SOLUTIONS])]
 
 
 ROBOT_MOUNTS_SEED_PAIRS += analysis_pairs()

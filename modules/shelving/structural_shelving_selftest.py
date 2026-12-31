@@ -95,5 +95,14 @@ check('THE PAGE: every table reads one of the four classes and only columns they
 shown = next(t for t in tables if t.get('selectScope') == 'case' or 'techniques_json' in t['columns'])['columns'].split(',')
 box = lambda text: {c['name'] for c in cases if all(any(w in str(c[k]).lower() for k in shown) for w in text.split())}      # what the page's search box does: words in the columns shown
 check('the search box on the page finds the same cases', all(box(q) == f(q) for q in ('al-5052 bent', 'die formed', 'origami', 'anisotropic', 'brittle', 'infill', 'wire', 'creep')), [(q, box(q) ^ f(q)) for q in ('al-5052 bent', 'die formed', 'origami', 'anisotropic', 'brittle', 'infill', 'wire', 'creep')])
+from controlspace import control_analysis_seed as CAS  # noqa: E402
+from robot_mounts import robot_mounts_seed as RMS  # noqa: E402
+from shelving import shelving_seed as SHS  # noqa: E402
+
+told = [p for m in (CAS, RMS, SHS) for k, v in vars(m).items() if k.endswith('PAIRS') and isinstance(v, list) for p in v] + [p for k, v in vars(CAS).items() if k.endswith('pairs') and callable(v) for p in v()] + list(pairs.values())
+stays = [(p[0], r['name']) for p in told if p[0] in ('AnalysisDefinition', 'SolutionDefinition') for r in p[2] if not {'params_json', 'callable_ref'} <= set(r.get('_converge', ())) and 'definition' not in r.get('_converge', ())]
+count = sum(len(p[2]) for p in told if p[0] in ('AnalysisDefinition', 'SolutionDefinition'))
+check('A STORED ANALYSIS FOLLOWS THE CODE: all %d analyses and solutions of shelving, robot_mounts and controlspace say which fields an old database takes over; what a person switched off stays off' % count,
+      count > 80 and not stays and not any('enabled' in r.get('_converge', ()) for p in told for r in p[2]), stays[:4])
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
