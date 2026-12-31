@@ -55,7 +55,7 @@ ARMS = {'openarm-v2': dict(name='OpenArm v2 with the maker\'s bought drives, one
         'so-arm-102': dict(name='SO-ARM-102, 0.3 kg held', kg=0.89, moving_kg=0.71, reach_mm=414.0, held_kg=0.3, jolt_n=15.0, jam_n=15.0, source=_HOW + ' (so_arm_102.urdf); its second joint gives the larger push'),
         'openmanipulator-x': dict(name='OpenMANIPULATOR-X, 0.5 kg held', kg=0.70, moving_kg=0.52, reach_mm=380.0, held_kg=0.5, jolt_n=12.0, jam_n=12.0, source='weight by the maker; push with 4.1 N m, a figure still to be checked'),
         # OUR bench uses these: open source drives of our own (Dustin 2026-12-31: an OpenArm with actual open source drives weighs more)
-        'openarm-own-a': dict(name='OpenArm with our own drives, plan A (4 joints), 2 kg held', kg=11.3, moving_kg=6.0, reach_mm=534.0, held_kg=2.0, jolt_n=5.0, jam_n=139.0, source=_OWN),
+        'openarm-own-a': dict(name='OpenArm with our own drives, plan A (4 joints), 2 kg held', kg=13.9, moving_kg=10.2, reach_mm=534.0, held_kg=2.0, jolt_n=5.0, jam_n=139.0, source=_OWN),
         'openarm-own-b7': dict(name='OpenArm with our own drives, plan B7 (all 7 joints), 2 kg held', kg=19.7, moving_kg=13.0, reach_mm=534.0, held_kg=2.0, jolt_n=7.0, jam_n=235.0, source=_OWN)}
 
 

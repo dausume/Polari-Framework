@@ -58,6 +58,8 @@ def main(folder):
     away, step = math.atan2(u2[1], u2[0]), math.radians(2.5)
     for i in range(-20, 21):
         left = left.cut(cyl(3.1, 40, (-45, w[0] + 16.0 * math.cos(away + i * step), w[1] + 16.0 * math.sin(away + i * step)), X))
+    # lighter: past the bridge the plate is 6 thick but round the bush; milled from its right side
+    pl = pl.cut(slab(s, u2, b0 + 24.0, q['second_mm'] + 30.0, half + 1.0, x1 + 6.0, x1 + t + 1.0).cut(cyl(15.0, 40, (10, *w), X)))
     p.update(root=root, plate=pl, bridge=bridge, left_cheek=left)
     for n, v in p.items():
         v.exportStep('%s/forearm_%s.step' % (folder, n))
@@ -72,7 +74,7 @@ def main(folder):
     block = block.cut(cyl(8.0, 60, (-30, *w), X)).cut(cyl(11.5, 2, (0, wy, wz + 19.5), (0, 0, 1))).cut(cyl(2.5, 60, (0, wy - 30, wz), (0, 1, 0))).cut(cyl(3.0, 10.0, (-19.0, sy, sz), X))
     for i in range(6):
         block = block.cut(cyl(1.25, 9.0, (13.5 * math.cos(math.radians(60 * i)), wy + 13.5 * math.sin(math.radians(60 * i)), wz + 12.0), (0, 0, 1)))
-    stop, shaft = cyl(3.0, 21.0, (-30.0, sy, sz), X), cyl(8.0, 98.0, (-30.0, *w), X)
+    stop, shaft = cyl(3.0, 21.0, (-30.0, sy, sz), X), cyl(8.0, 98.0, (-30.0, *w), X).cut(cyl(4.0, 100.0, (-31.0, *w), X))
 
     def crank(c, hub, hole):
         k = cyl(hub, 8.0, (60.0, *c), X).fuse(prism([at(c, u2, a, b) for a, b in ((-8, -36), (8, -36), (8, 36), (-8, 36))], 60.0, 68.0))

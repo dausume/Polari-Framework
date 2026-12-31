@@ -34,6 +34,9 @@ the same circle between screws, which take the turning; the screws bear the tilt
   wrist(order)       two equal cranks and two rods from joint 6's flange to the wrist's shaft; the shaft's twist, the pin that holds a crank or the block on it, the rods' pivots, their buckling, and a stop pin in an arc
       order dict(torque_nm, crank_mm (axis to pivot), rod_mm (thick), rod_long_mm, most_deg (each way), pivot_mm (thick), offset_mm (from the middle of the crank to the middle of the rod, along the pivot), crank_t_mm,
       crank_wide_mm, hub_mm (radius), shaft_mm, pin_mm (across the shaft), stop_mm (pin), stop_r_mm, metal, factor)
+  lighter(order)     what may be milled away where little is asked: -> dict(ok, why, mpa, shift_mm)
+      order dict(arm (row of upper_arm), works_nm, hand_mm, shift_mm, tilt_nm, torque_nm, back_left_mm (what stays of the back plate outside flange and edges), wrist_tilt_nm, wide_mm, plate_left_mm (what stays of the forearm's
+      plate past the bridge), pair_n (elbow_end), holder_left_mm, ring_mm, hole_mm, elbow_torque_nm, shaft_mm, bore_mm, wrist_nm, metal, factor)
   base_plate(order)  joint 1's new mounting plate: the unit's body behind it, its bearing housing through a hole in the middle, four rods on their circle, its own bolts at the corners -> dict(ok, why, holes, kg, pull on the
       bolts, bending)
       order dict(size_mm, thick_mm or None, hole_mm, rods_mm (circle), rod_mm (hole), bolts_mm (square, apart), bolt_mm (hole), tilt_nm, torque_nm, metal, factor)
@@ -345,6 +348,28 @@ def wrist(o):
     allow = {'a pivot': USE * STEEL_BOUGHT, 'a crank beside its hub': USE * y, 'the shaft': USE * SHEAR * 140.0, 'the pin across the shaft': USE * SHEAR * STEEL_BOUGHT, 'the stop': USE * SHEAR * STEEL_BOUGHT}
     why = ['%s: %.0f MPa, %.0f allowed' % (k, v, allow[k]) for k, v in mpa.items() if v > allow[k]] + (['a rod buckles at %.0f N and is pushed with %.0f' % (buckles, rod)] if rod > 0.5 * buckles else [])
     return dict(ok=not why, why=why, rod_n=rod, buckles_n=buckles, mpa=mpa)
+
+
+def lighter(o):
+    need = {'arm', 'works_nm', 'hand_mm', 'shift_mm', 'tilt_nm', 'torque_nm', 'back_left_mm', 'wrist_tilt_nm', 'wide_mm', 'plate_left_mm', 'pair_n', 'holder_left_mm', 'ring_mm', 'hole_mm', 'elbow_torque_nm', 'shaft_mm', 'bore_mm', 'wrist_nm',
+            'metal', 'factor'}
+    if set(o) != need or not o['arm'].get('ok') or o['bore_mm'] >= o['shaft_mm']:
+        raise ValueError('arm_brackets: lighter states %s' % ', '.join(sorted(need)))
+    y, _, e = _metal(o['metal'])
+    a, f = o['arm'], o['factor']
+    s = _box(a['wide_mm'], a['deep_mm'], o['back_left_mm'], a['side_mm'], a['cover_mm'])      # the thin back all over: its thick edges and flange left out
+    m, t, w = f * o['tilt_nm'] * 1e3, f * o['torque_nm'] * 1e3, o['works_nm'] * 1e3
+    in_plane, twist = t * (a['wide_mm'] / 2.0) / s['iy'], m / (2.0 * s['ring'] * min(o['back_left_mm'], a['side_mm'], a['cover_mm']))
+    long_ = abs(a['solids']['back'][1][0])
+    shift = max(w * long_ / (e * s['ix']), w * long_ / (e / 2.66 * s['j'])) * o['hand_mm'] + w * long_ ** 2 / (2.0 * e * s['ix'])
+    r0, r1, h = o['hole_mm'] / 2.0, o['ring_mm'] / 2.0, o['holder_left_mm']
+    d, b = o['shaft_mm'], o['bore_mm']
+    mpa = {'the box': max(m * s['far'] / s['ix'] + in_plane, math.hypot(in_plane, math.sqrt(3.0) * twist)), 'the forearm past its bridge': f * o['wrist_tilt_nm'] * 1e3 / (o['wide_mm'] * o['plate_left_mm'] ** 2 / 6.0),
+           'the holder\'s ring': o['pair_n'] / 2.0 / ((r1 - r0) * h) + f * o['elbow_torque_nm'] * 1e3 / 4.0 / (h * (r1 - r0) ** 2 / 6.0), 'the bored shaft': 16.0 * f * o['wrist_nm'] * 1e3 * d / (math.pi * (d ** 4 - b ** 4))}
+    allow = {k: USE * y for k in mpa}
+    allow['the bored shaft'] = USE * SHEAR * 140.0
+    why = ['%s: %.0f MPa, %.0f allowed' % (k, v, allow[k]) for k, v in mpa.items() if v > allow[k]] + (['the hand moves %.2f mm, %.2f allowed' % (shift, o['shift_mm'])] if shift > o['shift_mm'] else [])
+    return dict(ok=not why, why=why, mpa=mpa, shift_mm=shift)
 
 
 def base_plate(o):

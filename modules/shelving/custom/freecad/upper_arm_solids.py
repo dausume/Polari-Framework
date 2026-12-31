@@ -39,11 +39,22 @@ def parts(d):
         b, cover = b.cut(cyl(2.75, 40, (x, y, -30), (0, 0, 1))), cover.cut(cyl(5.0, 10, (x, y, -30), (0, 0, 1)))
     for x, y in ring_of(3, 16.0):
         b = b.cut(cyl(3.0, 40, (x, y, -30), (0, 0, 1)))
+    # lighter: the back 3 mm thick but for 9 mm along its edges and round the flange, milled from the drive's side of the box's inside
+    b = b.cut(box(((-31.0, 32.0), (-171.0, 21.0), (-back, -3.0))).cut(cyl(29.0, 40, (0, 0, -30), (0, 0, 1))))
     left = prism([(30, -25), (30, 0), (-50, 0), (-50, 65), (-168, 65), (-168, 0), (-180, 0), (-180, -25)], -44.0, -40.0)
     right = prism([(30, -25), (30, 0), (-50, 0), (-50, 65), (-245, 65), (-245, 0), (-180, 0), (-180, -25)], 41.0, 44.0)
     holder = cyl(60.0, 8.0, (-52.0, EY, EZ), X).fuse(prism([(-108, 0), (-108, 65), (-168, 65), (EY + 20, EZ + 56), (EY + 20, EZ - 56), (-168, 0)], -52.0, -44.0)).removeSplitter().cut(cyl(45.0, 20, (-60, EY, EZ), X))
     for a, c in ring_of(4, 53.5, 45.0):
         holder = holder.cut(cyl(3.3, 20, (-60, EY + a, EZ + c), X))
+    # holder 5 mm thick but round its screws and rods: 3 mm milled from its right side
+    pocket = cyl(57.0, 3.0, (-47.0, EY, EZ), X).fuse(prism([(-125, 17), (-125, 48), (-160, 48), (EY + 20, EZ + 40), (EY + 20, EZ - 40), (-160, 17)], -47.0, -44.0)).cut(cyl(48.0, 9, (-50, EY, EZ), X))
+    for a, c in ring_of(4, 53.5, 45.0):
+        pocket = pocket.cut(cyl(7.0, 9, (-50, EY + a, EZ + c), X))
+    for y, z in e['screws']:
+        pocket = pocket.cut(cyl(7.0, 9, (-50, y, z), X))
+    holder = holder.cut(pocket)
+    right = right.cut(cyl(22.0, 9, (38, -85.0, 33.0), X)).cut(cyl(22.0, 9, (38, -145.0, 33.0), X))
+    left = left.cut(cyl(18.0, 9, (-46, -78.0, 33.0), X))
     for y, z in e['screws']:
         left, holder = left.cut(cyl(2.25, 20, (-55, y, z), X)), holder.cut(cyl(1.65, 20, (-60, y, z), X))
     # round, for the forearm widens to x 27 only 30 mm from the axis and sweeps round it
