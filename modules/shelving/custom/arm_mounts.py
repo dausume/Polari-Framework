@@ -53,7 +53,7 @@ PLANE = ('openarm-own-a',)
 STEP = 25.0
 RAILS = tuple('plywood-%d' % n for n in range(4, 21, 2))
 NOT_CHECKED = ('whether B7 or the maker\'s arm gets at all of its circle, mounted this way round', 'plan A cannot turn its jaws about the upright on a rail: every piece must lie the same way round to it', 'an arm striking its own post or rail, the other arm, or the work', 'the guide on the rail, its '
-               'carriage and the lock', 'the stand that raises an arm from its rail to its shoulder height: its weight and stiffness', 'drawers of the cabinets below, which a low rail in front bars', 'cables', 'how a rail is fastened to its posts or the frame', 'how far a rail itself lets the hand move', 'several arms on one rail count once in two_arms', 'a hand that must come at a jig from the side, or reach round one', 'what bolts a jig (ao_surfaces.layout and bolt_loads say it)', 'how the plate turns, its lock and its drive', 'lifts_kg: the hoist of a plate, or two arms sharing a piece evenly where both get at it; the grip on it is not looked at')
+               'carriage and the lock', 'the stand that raises an arm from its rail to its shoulder height: its weight and stiffness', 'drawers of the cabinets below, which a low rail in front bars', 'cables', 'how a rail is fastened to its posts or the frame', 'how far a rail itself lets the hand move', 'several arms on one rail count once in two_arms', 'a hand that must come at a jig from the side, or reach round one', 'what bolts a jig (ao_surfaces.layout and bolt_loads say it)', 'how the plate turns, its lock and its drive', 'lifts_kg: the hoist of a plate, or one arm in its worst pose, or two sharing a piece evenly where both get at it; the grip on it is not looked at')
 
 
 def hand_down(arm, drop):
@@ -401,7 +401,8 @@ def build(order):
                     once |= m['_bits'][level]
                 share.append(bin(once).count('1') / ms[0]['_n'])
                 two.append(bin(twice).count('1') / ms[0]['_n'])
-            lifts = max([2.0 * F.ARMS[o['arm']]['held_kg'] if min(two) > 0 else F.ARMS[o['arm']]['held_kg']] + [o['plate']['lift_kg'] for m in ms if m['place'] == 'top'])
+            own = F.ARMS[o['arm']].get('holds_kg') or 0.0            # in its worst pose; an arm for which that is not known lifts nothing here
+            lifts = max([2.0 * own if min(two) > 0 else own] + [o['plate']['lift_kg'] for m in ms if m['place'] == 'top'])
             rows.append((min(share), min(two), sum(m['kg'] for m in ms), sum(m['arms'] for m in ms), frozenset(m['place'] for m in ms if m['kind'] == 'wall'), pick, share, two, lifts))
     rows = [q for q in rows if q[0] > 0.0]
     front = []

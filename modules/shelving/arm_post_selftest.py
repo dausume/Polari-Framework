@@ -63,7 +63,7 @@ for arm in ('openarm-own-a', 'openarm-own-b7'):
         r_ = wood(w)
         print('  IN THE MIDDLE %-15s shoulder %.0f: %s' % (arm, up, '%s, %.0f mm square, %.1f kg; hand moves %.2f mm; side bar %.1f, legs %.1f of %.1f MPa' % (r_['bar'], r_['size_mm'], r_['kg'], r_['shift_mm'], r_['beside']['bar_mpa'], r_['beside']['leg_mpa'], r_['beside']['allow']) if r_ else w['why_not']))
 q = A.judge(o(middle=mid()), 'plywood-16')
-w8, kg_ = F.bar('plywood-8'), 19.7 + 2.0 + (952.0 + 96.0) * F.bar('plywood-16')['kg_m'] / 1000
+w8, kg_ = F.bar('plywood-8'), 26.5 + 2.0 + (952.0 + 96.0) * F.bar('plywood-16')['kg_m'] / 1000
 low = 2 * by / 552.0
 check('HALF WAY FRONT TO BACK, by hand: %.0f N on the middle of the side bar bend it with %.1f MPa, the two legs with %.1f' % (low, q['beside']['bar_mpa'], q['beside']['leg_mpa']),
       abs(q['beside']['bar_mpa'] - (low + 2 * kg_ * F.G) * 569.0 / 4 / w8['z']) < 1e-9 and abs(q['beside']['leg_mpa'] - low / 2 * 280 * 504 / 784 / w8['z']) < 1e-9)

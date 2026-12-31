@@ -24,10 +24,10 @@ def refused(fn):
 
 # MADE UP for this test: the pull, the rope, the lift, the blocks, and that they hold without power
 FENCES = [dict(what='brake', side='motor', rope_n=4000.0), dict(what='screw', side='load', rope_n=4000.0)]
-hoist = lambda **c: dict(dict(name='A', pull_n=200.0, falls_most=8, **H.FM_55_501, rope_breaks_n=5000.0, block_kg=1.0, hook_mm=[50.0, 500.0], fences=FENCES, hand_kg=1.2), **c)
+hoist = lambda **c: dict(dict(name='A', pull_n=200.0, falls_most=8, **H.FM_55_501, rope_breaks_n=5000.0, block_kg=1.0, hook_mm=[50.0, 500.0], fences=FENCES, hand_kg=0.9), **c)
 lift = lambda **c: dict(dict(capacity_n=1000.0, low_mm=20.0, high_mm=150.0, holds=True, hand_kg=0.5), **c)
 piece = lambda **c: dict(dict(name='bed', kg=60.0, jig='floor', bolt_mm=100.0, lug_mm=80.0, arrives_mm=0.0, over_mm=200.0, on_lift=False, jig_bears_n=2000.0, lugs_mm=[[400, 250, 80], [500, 350, 80]], clamps_mm=[[380, 300, 60]], bolts_mm=[[400, 260, 100], [500, 340, 100]]), **c)
-o = lambda **c: dict(dict(arm=dict(name='plan A', holds_kg=2.0), hoists=[hoist()], lifts={'floor': lift()}, pieces=[piece()]), **c)
+o = lambda **c: dict(dict(arm=dict(name='plan A', holds_kg=1.1), hoists=[hoist()], lifts={'floor': lift()}, pieces=[piece()]), **c)
 g, part = H.tackle(200.0, 5, 0.10)
 check('A TACKLE BY HAND, as the manual reckons: four sheaves add 40 % of the load, so 500 become 700 and five falls ask 140 of the rope', abs(500 * part - 140.0) < 1e-9 and abs(g - 200.0 * 500 / 140) < 1e-9 and H.tackle(200.0, 4, 0.0)[0] == 800.0)
 a = H.build(o())
@@ -59,7 +59,7 @@ space = dict(work_mm=[900.0, 600.0], levels_mm=[0.0, 60.0, 175.0], air_mm=664.0,
              plate=dict(arms_apart_mm=300.0, lift_kg=a['plate_lift_kg']), off_mm=60.0, offset_mm=150.0, carriage_mm=150.0, gap_mm=150.0, span_mm=460.0, nearest_mm=330.0, hold_mm=552.0, across_mm=617.0, shift_mm=0.6,
              load_factor=2.0, bench_mm=900.0, door_mm=[600.0, 400.0])
 ways = {x['way']: x for x in a['pieces'][0]['ways']}
-check('AN ARM THAT HOLDS 2 kg PLACES 60: %.0f times its own load; it must get at one lug, the clamp and both bolts' % a['pieces'][0]['amplifies'], a['pieces'][0]['amplifies'] == 30.0 and ways['handed over']['hands_mm'] == [[400, 250, 80], [380, 300, 60], [400, 260, 100], [500, 340, 100]]
+check('AN ARM THAT HOLDS 1.1 kg PLACES 60: %.0f times its own load; it must get at one lug, the clamp and both bolts' % a['pieces'][0]['amplifies'], abs(a['pieces'][0]['amplifies'] - 60.0 / 1.1) < 1e-9 and ways['handed over']['hands_mm'] == [[400, 250, 80], [380, 300, 60], [400, 260, 100], [500, 340, 100]]
       and len(ways['above']['hands_mm']) == 3 and sum('arm' in q['do'] for q in ways['handed over']['steps']) >= 4)
 big = H.build(o(hoists=[hoist(hand_kg=3.0)], lifts={'floor': lift(hand_kg=3.0)}, pieces=[piece(on_lift=True)]))
 check('a hook or a clamp too heavy for the arm is refused by name; so is a piece without a lug, or two hoists on one lug', not big['fits'] and 'hook' in big['pieces'][0]['no']['above'][0] and 'clamp' in big['pieces'][0]['no']['below'][0]
@@ -69,7 +69,7 @@ check('THE ARM GETS TO THE HOOKS: the same places as working points of the jig, 
 light, m = M.build(dict(space, plate=dict(arms_apart_mm=300.0, lift_kg=0.0))), M.build(space)
 check('THE GANTRY IS BUILT FOR IT: %.0f kg on the plate; %.1f kg of wood instead of %.1f' % (a['plate_lift_kg'], m['front'][0]['kg'], light['front'][0]['kg']), a['plate_lift_kg'] == 61.0 and m['front'][0]['lifts_kg'] == 61.0 and m['front'][0]['kg'] > light['front'][0]['kg'])
 check('what is not stated is asked for: a sheave without its source, a wrong order', refused(lambda: H.build(o(hoists=[hoist(loss_basis='')]))) and refused(lambda: H.build({})) and refused(lambda: H.build(o(pieces=[]))))
-arm = dict(name='plan A', holds_kg=2.0, hand_bears_n=2000.0)
+arm = dict(name='plan A', holds_kg=1.1, hand_bears_n=2000.0)
 check('ONE ROPE STRAIGHT TO THE HAND leaves the arm nothing to bear, two falls 10 % of the load, five 40: up and down by hand', H.felt(1, 0.1) == 0.0 and all(abs((n_ / (1 - .1 * (n_ - 1)) - n_ / (1 + .1 * (n_ - 1))) / (n_ / (1 - .1 * (n_ - 1)) + n_ / (1 + .1 * (n_ - 1))) - H.felt(n_, 0.1)) < 1e-12 for n_ in (2, 5)))
 rows = {kg: next((w for w in H.build(o(arm=arm, hoists=[hoist(even_pull=True)], pieces=[piece(kg=kg)]))['pieces'][0]['ways'] if w['way'] == 'on the arm'), None) for kg in (10.0, 20.0, 30.0, 40.0, 60.0)}
 print('  a line on the arm itself: ' + '; '.join('%.0f kg %s' % (k, '%d falls, the arm bears %.1f kg' % (v['hoists'][0]['falls'], v['hoists'][0]['arm_bears_kg']) if v else 'no') for k, v in rows.items()))
