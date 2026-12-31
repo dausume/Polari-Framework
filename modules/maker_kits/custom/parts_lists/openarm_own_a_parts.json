@@ -15,7 +15,7 @@
    330,
    250
   ],
-  "kg": 13.9,
+  "kg": 13.6,
   "basis": "ASSUMED from the layout: 436 to the wrist, 170 of hand, drives out to 230 at the rear and 190 at the elbow's side"
  },
  "order": [
@@ -90,36 +90,6 @@
    "need": "heavy"
   },
   {
-   "name": "Upper arm back",
-   "size_mm": [
-    210.0,
-    81.0,
-    8.0
-   ],
-   "g": 360,
-   "count": 1,
-   "sections": {
-    "Upper arm": 1
-   },
-   "mass_basis": "volume of isle's solid x 5052 (2.68)",
-   "need": "flat"
-  },
-  {
-   "name": "Forearm plate",
-   "size_mm": [
-    235.7,
-    142.7,
-    12.0
-   ],
-   "g": 326,
-   "count": 1,
-   "sections": {
-    "Forearm": 1
-   },
-   "mass_basis": "volume of isle's solid x 5052 (2.68)",
-   "need": "flat"
-  },
-  {
    "name": "Hand motor DM4310",
    "size_mm": [
     57.0,
@@ -148,6 +118,36 @@
    },
    "mass_basis": "volume of isle's solid x 5052 (2.68)",
    "need": "body"
+  },
+  {
+   "name": "Forearm plate",
+   "size_mm": [
+    235.7,
+    142.7,
+    12.0
+   ],
+   "g": 290,
+   "count": 1,
+   "sections": {
+    "Forearm": 1
+   },
+   "mass_basis": "volume of isle's solid x 5052 (2.68)",
+   "need": "flat"
+  },
+  {
+   "name": "Upper arm back",
+   "size_mm": [
+    210.0,
+    81.0,
+    8.0
+   ],
+   "g": 230,
+   "count": 1,
+   "sections": {
+    "Upper arm": 1
+   },
+   "mass_basis": "volume of isle's solid x 5052 (2.68)",
+   "need": "flat"
   },
   {
    "name": "Forearm root",
@@ -186,52 +186,7 @@
     120.0,
     8.0
    ],
-   "g": 179,
-   "count": 1,
-   "sections": {
-    "Upper arm": 1
-   },
-   "mass_basis": "volume of isle's solid x 5052 (2.68)",
-   "need": "flat"
-  },
-  {
-   "name": "Wrist shaft 16x98",
-   "size_mm": [
-    98.0,
-    16.0,
-    16.0
-   ],
-   "g": 154.68,
-   "count": 1,
-   "sections": {
-    "Wrist": 1
-   },
-   "mass_basis": "worked out from its measures x steel",
-   "need": "body"
-  },
-  {
-   "name": "Upper arm right side",
-   "size_mm": [
-    275.0,
-    90.0,
-    3.0
-   ],
-   "g": 141,
-   "count": 1,
-   "sections": {
-    "Upper arm": 1
-   },
-   "mass_basis": "volume of isle's solid x 5052 (2.68)",
-   "need": "flat"
-  },
-  {
-   "name": "Upper arm left side",
-   "size_mm": [
-    210.0,
-    90.0,
-    4.0
-   ],
-   "g": 137,
+   "g": 149,
    "count": 1,
    "sections": {
     "Upper arm": 1
@@ -255,6 +210,21 @@
    "need": "body"
   },
   {
+   "name": "Upper arm left side",
+   "size_mm": [
+    210.0,
+    90.0,
+    4.0
+   ],
+   "g": 127,
+   "count": 1,
+   "sections": {
+    "Upper arm": 1
+   },
+   "mass_basis": "volume of isle's solid x 5052 (2.68)",
+   "need": "flat"
+  },
+  {
    "name": "Elbow journal 20x48",
    "size_mm": [
     48.0,
@@ -268,6 +238,36 @@
    },
    "mass_basis": "worked out from its measures x steel",
    "need": "small"
+  },
+  {
+   "name": "Upper arm right side",
+   "size_mm": [
+    275.0,
+    90.0,
+    3.0
+   ],
+   "g": 116,
+   "count": 1,
+   "sections": {
+    "Upper arm": 1
+   },
+   "mass_basis": "volume of isle's solid x 5052 (2.68)",
+   "need": "flat"
+  },
+  {
+   "name": "Wrist shaft 16x98",
+   "size_mm": [
+    98.0,
+    16.0,
+    16.0
+   ],
+   "g": 116.0,
+   "count": 1,
+   "sections": {
+    "Wrist": 1
+   },
+   "mass_basis": "isle: steel, bored 8",
+   "need": "body"
   },
   {
    "name": "Upper arm cover",

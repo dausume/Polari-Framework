@@ -143,8 +143,8 @@ SEED_ARM_BUILDS = [
     _arm_build('arm-openarm-a-general', 'OpenArm, own drives, four joints, general moves', 'every driven joint to 1.3 rad/s in '
                '1.5 s with 1 kg', _OA, 'openarm-a-general', 'own', _own_parts(), 'mech-arm-drive-plan, task mat-assembly-move',
                'Joints 3, 5 and 7 are rigid: a step that turns them needs another build.', ('joint3', 'joint5', 'joint7')),
-    _arm_build('arm-openarm-a-rods', 'OpenArm, own drives, four joints, no long cords', 'every driven joint to 1.3 rad/s in 1.5 s with 1 kg', _OA, 'openarm-a-rods', 'own', _own_parts(), 'mech-arm-drive-plan, task '
-               'mat-assembly-move; joint seats by mech-joint-seat, wrist by mech-rod-pair', 'The build being designed for making (2026-12-31): joint 1 behind its plate, joint 2 on the shoulder, joint 4 at the elbow, joint 6 on the '
+    _arm_build('arm-openarm-a-rods', 'OpenArm, own drives, four joints, no long cords', 'every driven joint to 1.3 rad/s in 1.7 s with 1 kg', _OA, 'openarm-a-rods', 'own', _own_parts(), 'mech-arm-drive-plan, task '
+               'mat-assembly-move-gentle; joint seats by mech-joint-seat, wrist by mech-rod-pair', 'The build being designed for making (2026-12-31): joint 1 behind its plate, joint 2 on the shoulder, joint 4 at the elbow, joint 6 on the '
                'back of the forearm. Joints 3, 5 and 7 are rigid, so its hand points straight down only in one plane: it wants a rail along joint 1\'s axis.', ('joint3', 'joint5', 'joint7')),
     _arm_build('arm-openarm-b-dock', 'OpenArm, own drives, four joints, docked screwdriving', 'the screwdriver task at the dock, '
                '1.5 s moves', _OA, 'openarm-b-dock', 'own', _own_parts(), 'mech-arm-drive-plan, task '
@@ -635,6 +635,17 @@ SEED_ARM_TASKS = [dict(
           'needs"; payload 1 kg is the value the pose sets were made with',
     is_prior=True, provenance_id='mpl-9')]
 
+
+
+def _gentler(reach_s):
+    """the general task with more time to reach its speed: the arm without long cords, its brackets and joint ends weighed, keeps two motors a shoulder joint that way instead of three"""
+    base = SEED_ARM_TASKS[0]
+    K = json.loads(base['parameters_json'])
+    K['reach_time_s'] = _knob(reach_s, 'time to reach that speed from rest', 'chosen 2026-12-31 so that two motors a shoulder joint hold every margin: a move of 1 rad takes about 2.3 s instead of 2.15')
+    return dict(base, name='mat-assembly-move-gentle', label='Assembly moves, speeded up more gently (%g s)' % reach_s, parameters_json=json.dumps(K), is_default=False, provenance_id='oaf-4')
+
+
+SEED_ARM_TASKS.append(_gentler(1.7))
 
 def _measured_task(name, label, text, move_s, speeds, source):
     """a task as the movement side commands and measures it: every joint's own peak speed, reached in half a move"""
