@@ -43,6 +43,27 @@ p = B.base_plate(b())
 check('THE PLATE OF JOINT 1, 130 x 130 with a hole of 80: %.0f mm of 5052 do, %.2f kg, %.0f MPa beside a rod, %.0f N on a bolt' % (p['thick_mm'], p['kg'], p['mpa'], p['bolt_pull_n']), p['ok'] and p['thick_mm'] == 10.0
       and abs(p['mpa'] - (1.5 * 82000 / 107 * 112 / 4) / ((25 - 6.6) * 100 / 6)) < 1e-9 and abs(p['bolt_pull_n'] - 1.5 * 82000 / 224) < 1e-9)
 check('a plate as narrow as the maker\'s, 79, or a wider hole does not take the rods, and says so', 'edge' in B.base_plate(b(size_mm=79.0, bolts_mm=60.0))['why'][0] and any('middle hole' in w for w in B.base_plate(b(hole_mm=100.0))['why']))
-check('what is not stated is asked for', refused(lambda: B.flange({})) and refused(lambda: B.flange(f('joint1', pins=1))) and refused(lambda: B.base_plate({})))
+u = lambda **c: dict(dict(torque_nm=74.0, tilt_nm=76.0, works_nm=17.0, hand_mm=314.0, shift_mm=0.3, elbow_mm=[-220.0, 30.0], free_mm=[[-40.0, 41.0], [-255.0, -185.0], [-5.0, 65.0]], body_mm=62.0, pins=dict(thick_mm=6.0), front_mm=40.0,
+                      metal='aluminium', factor=1.5), **c)
+a = B.upper_arm(u())
+print('  upper arm: box %.0f x %.0f, back %.0f, sides %.0f, cover %.0f mm; %.2f kg; %.0f MPa, the hand moves %.2f mm' % (a['wide_mm'], a['deep_mm'], a['back_mm'], a['side_mm'], a['cover_mm'], a['kg'], a['mpa'], a['shift_mm']))
+hit = lambda p, q: all(min(i[1], j[1]) - max(i[0], j[0]) > 1e-6 for i, j in zip(p, q))
+
+
+def in_body(b):
+    (p, q), (r, s_), (t, v) = b
+    x_, y_ = min(max(0.0, p), q), min(max(0.0, r), s_)
+    return v > 1e-6 and math.hypot(x_, y_) < 62.0 - 1e-6
+
+
+S = list(a['solids'].items())
+check('IT CLEARS the drive behind its flange and the room kept for joint 4, and its plates do not stand in one another', not any(in_body(b) for _, b in S) and not any(hit(b, ((-40, 41), (-255, -185), (-5, 65))) for _, b in S)
+      and not any(hit(p, q) for i, (_, p) in enumerate(S) for _, q in S[i + 1:]), S)
+sq = B._box(50.0, 50.0, 2.0, 2.0, 2.0)
+check('THE BOX BY HAND: a square tube 50 x 2 has %.0f mm4 bending and %.0f twisting' % (sq['ix'], sq['j']), abs(sq['ix'] - (50 ** 4 - 46 ** 4) / 12) < 1e-6 and abs(sq['j'] - 48 ** 3 * 2) < 1e-6 and abs(sq['ix'] - sq['iy']) < 1e-6)
+flat = (81 + 2 * a['side_mm']) * a['back_mm'] ** 3 / 3.0
+check('CLOSED IT TWISTS %.0f times less than its back plate alone, open' % (a['section']['j'] / flat), a['section']['j'] > 20 * flat)
+check('a stiffer wish asks for more metal; no room in front, and it says what is missing', B.upper_arm(u(shift_mm=0.05)).get('kg', 99) > a['kg'] and not B.upper_arm(u(front_mm=10.0))['ok'] and not B.upper_arm(u(shift_mm=0.001))['ok'] and 'hand' in B.upper_arm(u(shift_mm=0.001))['why'])
+check('what is not stated is asked for', refused(lambda: B.flange({})) and refused(lambda: B.flange(f('joint1', pins=1))) and refused(lambda: B.base_plate({})) and refused(lambda: B.upper_arm({})))
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

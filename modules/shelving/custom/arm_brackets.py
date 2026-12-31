@@ -7,6 +7,13 @@ the same circle between screws, which take the turning; the screws bear the tilt
   flange(order)   a bracket's plate at such a face: pins, webs between the holes, the plate under the pins -> dict(ok, why, ...), and thick_mm: the thinnest of our plates that does
       order dict(torque_nm, tilt_nm, screws, screw_mm, circle_mm, pins, pin_mm, metal (of case_studies: aluminium = 5052-H32, steel = DC01), thick_mm (to judge) or None (to find), factor)
   pins(order)     the same order without pins and pin_mm: which number and size of pins asks for the thinnest plate. Thick pins stand too near the screws; more and thinner ones leave the metal between
+  upper_arm(order)   one stiff piece from joint 2's flange to the elbow, for plan A, which drives neither joint 3 nor 5
+      order dict(torque_nm, tilt_nm (the most, for strength), works_nm (what tilts it at ordinary work, for how far the hand moves), hand_mm (from the elbow box to the hand, arm stretched), shift_mm (the hand may move by the
+      bending and twisting of this piece alone), elbow_mm (y, z of joint 4's axis), free_mm (the room kept for joint 4: x, y, z spans), body_mm (radius of the drive behind the flange, air in it), pins (the row of pins() for the
+      flange), front_mm (how far it may stand out in front of the flange face), metal, factor)
+      Frame (econ, from the CAD): origin on joint 2's axis in its flange face, y up, z back into the drive, x toward the post. In front of the drive it is a flat BOX: a back plate on the flange, two side plates beside it, a
+      cover; below the drive the side plates widen backward and take the elbow between them. Four flat plates, screwed at their edges. Its back plate alone would twist many times as much. The screws along its edges are taken as holding like one
+      piece; holes, screws and the elbow's seat are not drawn yet, nor holes to make it lighter.
   base_plate(order)  joint 1's new mounting plate: the unit's body behind it, its bearing housing through a hole in the middle, four rods on their circle, its own bolts at the corners -> dict(ok, why, holes, kg, pull on the
       bolts, bending)
       order dict(size_mm, thick_mm or None, hole_mm, rods_mm (circle), rod_mm (hole), bolts_mm (square, apart), bolt_mm (hole), tilt_nm, torque_nm, metal, factor)
@@ -63,6 +70,67 @@ def pins(o, pin_yield=None):
             if r['ok'] and (pin_yield is None or r['pin_yield_least'] <= pin_yield):
                 out.append(dict(r, pins=n, pin_mm=d))
     return sorted(out, key=lambda r: (r['thick_mm'], r['pins'], r['pin_yield_least']))
+
+
+BACKS, SIDES_T, COVERS, DEEP = (6.0, 8.0, 10.0), (3.0, 4.0, 5.0, 6.0), (2.0, 3.0, 4.0), (16.0, 20.0, 25.0, 30.0, 35.0)
+
+
+def _box(wide, deep, back, side, cover):
+    """closed section, outer wide (x) by deep (z): second moments about x and y, the torsion figure (Bredt) and least outer distances"""
+    parts = [(wide, back, back / 2.0), (wide, cover, deep - cover / 2.0)]                       # (along x, along z, middle in z from the back)
+    inner = deep - back - cover
+    a = [(w * t, z, w * t ** 3 / 12.0, t * w ** 3 / 12.0) for w, t, z in parts] + [(side * inner, back + inner / 2.0, side * inner ** 3 / 12.0, inner * side ** 3 / 12.0 + side * inner * ((wide - side) / 2.0) ** 2)] * 2
+    area = sum(q[0] for q in a)
+    mid = sum(q[0] * q[1] for q in a) / area
+    ix, iy = sum(q[2] + q[0] * (q[1] - mid) ** 2 for q in a), sum(q[3] for q in a)
+    ring = (wide - side) * (deep - (back + cover) / 2.0)
+    j = 4.0 * ring ** 2 / ((wide - side) / back + (wide - side) / cover + 2.0 * (deep - (back + cover) / 2.0) / side)
+    return dict(area=area, ix=ix, iy=iy, j=j, ring=ring, far=max(mid, deep - mid))
+
+
+def upper_arm(o):
+    need = {'torque_nm', 'tilt_nm', 'works_nm', 'hand_mm', 'shift_mm', 'elbow_mm', 'free_mm', 'body_mm', 'pins', 'front_mm', 'metal', 'factor'}
+    if set(o) != need or o['factor'] < 1 or min(o[k] for k in ('torque_nm', 'tilt_nm', 'works_nm', 'hand_mm', 'shift_mm', 'body_mm', 'front_mm')) <= 0:
+        raise ValueError('arm_brackets: an upper arm states %s' % ', '.join(sorted(need)))
+    y, rho, e = _metal(o['metal'])
+    g = e / 2.66
+    (x0, x1), (y0, y1), (z0, z1) = (sorted(v) for v in o['free_mm'])
+    clear, best, why = x1 - x0, None, ''
+    head = 30.0                                                    # the box stands so far over joint 2's axis, round the flange
+    for back in (t for t in BACKS if t >= o['pins']['thick_mm']):
+        for side in SIDES_T:
+            wide = clear + 2.0 * side
+            # beside x = the side plates' inner faces the drive's round body ends here: from there down they may widen backward
+            inner = min(abs(x0), abs(x1))
+            shoulder = -math.sqrt(max(0.0, o['body_mm'] ** 2 - inner ** 2))
+            for cover in COVERS:
+                for deep in DEEP:
+                    if deep > o['front_mm']:
+                        continue
+                    s = _box(wide, deep, back, side, cover)
+                    m, t = o['factor'] * o['tilt_nm'] * 1e3, o['factor'] * o['torque_nm'] * 1e3
+                    # the tilt may come about x or about y (then it twists the box), the drive's torque bends it in its own plane
+                    bend = m * s['far'] / s['ix'] + t * (wide / 2.0) / s['iy']
+                    twist = m / (2.0 * s['ring'] * min(back, side, cover)) + 0.0
+                    mpa = max(bend, math.hypot(t * (wide / 2.0) / s['iy'], math.sqrt(3.0) * twist))
+                    # how far the hand goes at ordinary work: the box from the flange to the elbow's room, turned at its end, times the way to the hand
+                    long_ = abs(y1)
+                    w = o['works_nm'] * 1e3
+                    turn = max(w * long_ / (e * s['ix']), w * long_ / (g * s['j']))
+                    shift = turn * o['hand_mm'] + w * long_ ** 2 / (2.0 * e * s['ix'])
+                    if mpa > USE * y or shift > o['shift_mm']:
+                        why = 'the strongest tried bears %.0f MPa and lets the hand move %.2f mm' % (mpa, shift)
+                        continue
+                    down, back_z = abs(o['elbow_mm'][0]) + 20.0, max(z1, o['elbow_mm'][1] + 20.0)
+                    plates = [('back plate', wide - 2.0 * side, long_ + head, back, 1), ('cover', wide, long_ + head, cover, 1), ('side plate, in front', deep - cover, down + head, side, 2),
+                              ('side plate, the part behind', back_z, down + shoulder, side, 2)]
+                    kg = sum(n * a_ * b_ * c_ for _, a_, b_, c_, n in plates) * rho * 1e-9
+                    if best is None or kg < best['kg']:
+                        best = dict(ok=True, back_mm=back, side_mm=side, cover_mm=cover, deep_mm=deep, wide_mm=wide, mpa=mpa, shift_mm=shift, kg=kg, plates=plates, section=s, shoulder_mm=shoulder,
+                                    solids=dict(back=((x0, x1), (y1, head), (-back, 0.0)), cover=((x0 - side, x1 + side), (y1, head), (-deep, -deep + cover)),
+                                                left=((x0 - side, x0), (-down, head), (-deep + cover, 0.0)), right=((x1, x1 + side), (-down, head), (-deep + cover, 0.0)),
+                                                left_behind=((x0 - side, x0), (-down, shoulder), (0.0, back_z)), right_behind=((x1, x1 + side), (-down, shoulder), (0.0, back_z))))
+    return best or dict(ok=False, why=why or 'no plate as thick as the pins ask for')
 
 
 def base_plate(o):
