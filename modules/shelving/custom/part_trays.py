@@ -1,0 +1,245 @@
+"""
+@module shelving.custom.part_trays
+
+TRAYS THAT LIFT OUT OF A DRAWER, a place for every single part, so that a hand or a gripper finds it where it was put and gets its fingers round it (Dustin 2026-12-31: "holding the parts effectively for them
+to be well organized and easily retrieved per part. For kits to be nestable"). Built to an order, printed in one piece each, for the orchestrators that already exist: every part comes with where it lies, how
+it is turned, and how it is taken.
+
+  build(order, knobs) -> dict(fits, why_not, trays, not_checked)
+  order   dict(drawer_mm (wide, deep, high), parts [dict(name, size_mm (a, b, c), g, count, need, screw)], jaw dict(opens_mm, thick_mm, wide_mm, deep_mm), carry_kg)
+          need 'body' | 'board': posed one by one; 'small': posed if `screw` says dict(shank_mm, head_mm, long_mm), else POURED into a cell, by hand only
+  a tray  dict(outer_mm, kg, full_kg, stacks_mm (height one more tray adds), handles, places [dict(part, no, at_mm (its middle, on the pocket's floor), turned (0 | 90), size_mm as it lies, grip dict(width_mm,
+          along 'x' | 'y', from 'above', reach_mm, lift_mm) or None)], cells [poured: dict(part, at_mm, size_mm, count)], solid dict(boxes, holes))
+  solids(trays)       the parts file for custom/freecad/printed_solids.py
+
+HOW A PART LIES. On its largest face, in a pocket with `play` round it. It is gripped across its narrower way: beside it the pocket is wider by a jaw's thickness and play, over a jaw's width, so the fingers go
+down along the part and the pocket still holds it in place at its ends. Neighbours share that gap where they can stand side by side. A screw stands head up in a hole, its head on the tray.
+Every pocket has walls of its own, as high as it needs, on one thin floor: light, and quick to print. TRAYS STACK: a foot under each fits into the rim of the one below. A handle slot at each short end takes a
+hand or a gripper; in a drawer too low for it the tray has none and is taken by its rim (handles is then empty).
+
+Parts are boxes here: a real shape may lie less steadily, or be gripped on a softer or curved place. mm, g and kg as named; pure; nothing has a default.
+"""
+import json
+import math
+
+from polariNoCode.analysis_calls import read_only
+from shelving.custom import plywood_cabinet as PC
+from shelving.custom import printed_unit as P
+
+#: a tray's own sizes. most: the largest tray, as printed on a Prusa CORE One with room to spare; play: round a part; fill: how much of a poured cell parts take; handle: (long, high) of the slot, over which a
+#: bridge stays; foot: how deep one tray sits in the rim of another
+KNOBS = dict(most=(240.0, 200.0), floor=1.6, wall=1.6, play=0.5, jaw_play=1.0, fill=0.35, deep_share=0.6, least_deep=6.0, foot=2.0, foot_play=0.3, handle=(80.0, 18.0), bridge=5.0, screw_gap=4.0, hole_play=0.4, over=2.0)
+NOT_CHECKED = ('the true shape of a part: it is taken as its box', 'whether the jaw reaches every place from where the arm stands', 'a part that tips as it is let go', 'wear and warping of the print', 'trays that nest into one '
+               'another when empty: these stack, full or empty')
+
+
+def _lie(p):
+    """(the longer way, the narrower way, height) as it lies on its largest face"""
+    a, b, c = sorted((float(v) for v in p['size_mm']), reverse=True)
+    return a, b, c
+
+
+def _cell(p, jaw, k):
+    """what one posed part takes on the tray's floor, walls not counted: -> dict(size (x, y) with the part's long way along x, grip)"""
+    a, b, c = _lie(p)
+    gap = jaw['thick_mm'] + k['jaw_play']
+    w = b + 2 * k['play']
+    if w > jaw['opens_mm'] or a < jaw['wide_mm']:
+        return dict(size=(a + 2 * k['play'], b + 2 * k['play']), grip=None, high=c)
+    return dict(size=(a + 2 * k['play'], b + 2 * k['play'] + 2 * gap), grip=dict(width_mm=b, gap=gap), high=c)
+
+
+def build(order, k):
+    if set(k) != set(KNOBS) or set(order) != {'drawer_mm', 'parts', 'jaw', 'carry_kg'} or set(order['jaw']) != {'opens_mm', 'thick_mm', 'wide_mm', 'deep_mm'}:
+        raise ValueError('part_trays: an order states drawer_mm, parts, jaw (opens_mm, thick_mm, wide_mm, deep_mm) and carry_kg; every knob is stated')
+    for p in order['parts']:
+        if set(p) != {'name', 'size_mm', 'g', 'count', 'need', 'screw'} or p['need'] not in ('body', 'board', 'small') or min(p['size_mm']) <= 0 or p['g'] < 0 or p['count'] < 1:
+            raise ValueError("part_trays: a part states name, size_mm, g, count, need ('body', 'board' or 'small') and screw (or None)")
+    if not order['parts']:
+        raise ValueError('part_trays: no parts')
+    jaw, why = order['jaw'], []
+    room = tuple(min(m, d - 1.0) for m, d in zip(k['most'], order['drawer_mm'][:2]))      # 1 mm of air in the drawer
+    inner = (room[0] - 2 * k['wall'], room[1] - 2 * k['wall'])
+    items = []
+    for p in order['parts']:
+        s = p['screw'] if p['need'] == 'small' else None
+        if s:
+            # head up in a hole, in rows; the driver's nose or a jaw takes it by the head
+            pitch = s['head_mm'] + k['screw_gap']
+            per = max(1, int(inner[0] // pitch))
+            left = p['count']
+            while left:
+                rows = min(math.ceil(left / per), max(1, int(inner[1] // pitch)))
+                here = min(left, rows * per)
+                cols = min(here, per) if rows == 1 else max(1, math.ceil(here / rows))
+                here = min(left, rows * cols)
+                items.append(dict(kind='screws', part=p, n=here, size=(cols * pitch, rows * pitch), cols=cols, pitch=pitch, high=s['long_mm'] + s['head_mm'], floor=s['long_mm'] + 1.0, kg=here * p['g'] * 1e-3))
+                left -= here
+        elif p['need'] == 'small':
+            vol = p['size_mm'][0] * p['size_mm'][1] * p['size_mm'][2] * p['count'] / k['fill']
+            deep = max(k['least_deep'], 1.5 * max(p['size_mm']))
+            deep = min(max(deep, vol / (inner[0] * inner[1])), 25.0) if vol / (inner[0] * inner[1]) <= 25.0 else 25.0
+            side = max(math.sqrt(vol / deep), max(p['size_mm']) + 2.0, 20.0)      # 20: a fingertip must get in
+            items.append(dict(kind='poured', part=p, n=p['count'], size=(side, max(vol / deep / side, max(p['size_mm']) + 2.0, 20.0)), high=deep, floor=0.0, kg=p['count'] * p['g'] * 1e-3))
+        else:
+            c = _cell(p, jaw, k)
+            for _ in range(p['count']):
+                items.append(dict(kind='posed', part=p, n=1, size=c['size'], grip=c['grip'], high=c['high'], floor=0.0, kg=p['g'] * 1e-3))
+    ok = []
+    for it in items:
+        w, d = it['size'][0] + k['wall'], it['size'][1] + k['wall']
+        flat = (w <= inner[0] + k['wall'] and d <= inner[1] + k['wall']) or (d <= inner[0] + k['wall'] and w <= inner[1] + k['wall'])
+        high = k['floor'] + max(it['high'], it['floor']) + k['over'] + k['foot'] <= order['drawer_mm'][2]
+        if flat and high and it['kg'] < order['carry_kg']:
+            ok.append(it)
+        else:
+            text = '%s %s' % (it['part']['name'], 'is larger than a tray' if not flat else 'is higher than its drawer' if not high else 'is too heavy to carry')
+            if text not in why:
+                why.append(text)
+    keep = 0.1                                                   # kg kept for the tray itself, more when that proves too little
+    for _ in range(6):
+        trays = _lay(ok, inner, k, order['carry_kg'], keep, jaw)
+        out = [_tray(t, k, order['drawer_mm'][2]) for t in trays]
+        if all(t['full_kg'] <= order['carry_kg'] for t in out):
+            break
+        keep = max(t['kg'] for t in out) + 0.02
+    for n, t in enumerate(out):
+        if t['full_kg'] > order['carry_kg']:
+            why.append('tray %d weighs %.1f kg full, %.1f may be carried' % (n + 1, t['full_kg'], order['carry_kg']))
+    by_hand = sorted({p['part'] for t in out for p in t['places'] if p['grip'] is None} | {c['part'] for t in out for c in t['cells']})
+    return dict(fits=not why, why_not=why, trays=out, only_by_hand=by_hand, not_checked=list(NOT_CHECKED))
+
+
+def _lay(ok, inner, k, carry, keep, jaw):
+    """tall ones and large ones first, so that a tray holds things of one height"""
+    ok = sorted(ok, key=lambda i: (-i['high'], -i['size'][0] * i['size'][1], i['part']['name']))
+    trays = []
+    for it in ok:
+        best = None
+        for n, t in enumerate(trays):
+            if t['laid'] and t['load'] + it['kg'] + keep > carry:
+                continue
+            for turn in (0, 90):
+                w, d = it['size'] if not turn else it['size'][::-1]
+                at = PC._place(t['free'], w + k['wall'], d + k['wall'])
+                if at and (best is None or at[:2] < best[0]):
+                    best = (at[:2], n, at[2], turn)
+        if best is None:
+            trays.append(dict(free=[(0.0, 0.0, inner[0] + k['wall'], inner[1] + k['wall'])], laid=[], load=0.0, jaw=jaw))
+            t = trays[-1]
+            opts = [(PC._place(t['free'], *(v + k['wall'] for v in (it['size'] if not turn else it['size'][::-1]))), turn) for turn in (0, 90)]
+            at, turn = min((o for o in opts if o[0]), key=lambda o: o[0][:2])
+            best = (at[:2], len(trays) - 1, at[2], turn)
+        _, n, f, turn = best
+        t = trays[n]
+        w, d = it['size'] if not turn else it['size'][::-1]
+        (x, y), t['free'] = PC._take(t['free'], f, w + k['wall'], d + k['wall'])
+        t['laid'].append(dict(it, at=(x, y), turn=turn, lies=(w, d)))
+        t['load'] += it['kg']
+    return trays
+
+
+def _tray(t, k, most_high):
+    W, D = (max(i['at'][a] + i['lies'][a] for i in t['laid']) for a in (0, 1))
+    hx, hy = k['handle'][0] + 2 * k['wall'], 0.0
+    W, D = W + 2 * k['wall'], max(D + 2 * k['wall'], hx + hy)
+    zf = k['foot'] + k['floor']
+    tall = lambda i: max(k['least_deep'], k['deep_share'] * i['high']) if i['kind'] == 'posed' else i['high'] if i['kind'] == 'poured' else i['floor']      # how high its walls, or a screw block, stand
+    zb = zf + max(tall(i) for i in t['laid'])
+    top = zf + max(i['high'] for i in t['laid']) + k['over']       # the rim: over everything
+    low = max((zf + tall(i) for i in t['laid']), default=zf)
+    held = max(top, low + k['handle'][1] + k['bridge'])
+    handles = held <= most_high
+    top = held if handles else max(top, zb)
+    cuts, rings, places, cells, holes, used = [], [], [], [], [], {}
+    jaw_wide = t['jaw']['wide_mm']
+    for i in t['laid']:
+        x, y = i['at'][0] + k['wall'], i['at'][1] + k['wall']
+        w, d = i['lies']
+        p, first, zi = i['part'], len(cuts), zf + tall(i)
+        if i['kind'] == 'poured':
+            cuts.append((x, x + w, y, y + d))
+            cells.append(dict(part=p['name'], at_mm=(x + w / 2.0, y + d / 2.0, zf), size_mm=(w, d, i['high']), count=i['n']))
+        elif i['kind'] == 'screws':
+            for n in range(i['n']):
+                a, b = (n % i['cols'] + 0.5) * i['pitch'], (n // i['cols'] + 0.5) * i['pitch']
+                a, b = (a, b) if not i['turn'] else (b, a)
+                holes.append((x + a, y + b, p['screw']['shank_mm'] + k['hole_play'], zi - i['floor'], zi))
+                used[p['name']] = used.get(p['name'], 0) + 1
+                places.append(dict(part=p['name'], no=used[p['name']], at_mm=(x + a, y + b, zi - p['screw']['long_mm']), turned=0, size_mm=(p['screw']['head_mm'], p['screw']['head_mm'], i['high']),
+                                   grip=dict(width_mm=p['screw']['head_mm'], along='x', **{'from': 'above'}, reach_mm=p['screw']['head_mm'], lift_mm=p['screw']['long_mm'] + top - zi + 5.0)))
+        else:
+            a, b, c = _lie(p)
+            q = (a, b) if not i['turn'] else (b, a)
+            if i['grip']:
+                # the part's own pocket, and the two gaps for the jaws at the middle of its long sides
+                g, half = i['grip']['gap'], (jaw_wide + 2 * k['jaw_play']) / 2.0
+                mx, my = x + w / 2.0, y + d / 2.0
+                if not i['turn']:
+                    cuts += [(x, x + w, y + g, y + d - g), (mx - half, mx + half, y, y + d)]
+                else:
+                    cuts += [(x + g, x + w - g, y, y + d), (x, x + w, my - half, my + half)]
+                grip = dict(width_mm=b, along='y' if not i['turn'] else 'x', **{'from': 'above'}, reach_mm=min(t['jaw']['deep_mm'], c), lift_mm=top - zf + 5.0)
+            else:
+                cuts.append((x, x + w, y, y + d))
+                grip = None
+            used[p['name']] = used.get(p['name'], 0) + 1
+            places.append(dict(part=p['name'], no=used[p['name']], at_mm=(x + w / 2.0, y + d / 2.0, zf), turned=i['turn'], size_mm=(q[0], q[1], c), grip=grip))
+        m = k['wall']
+        rings.append((zi, [(x, x + w, y, y + d)] if i['kind'] == 'screws' else [(a - m, b + m, c - m, e + m) for a, b, c, e in cuts[first:]]))
+    # ---- the solid as boxes: foot, floor, the pockets' walls slice by slice, the rim with its handle slots
+    f = k['wall'] + k['foot_play']
+    hl, hh = k['handle']
+    boxes = [((f, W - f), (f, D - f), (0.0, k['foot'])), ((0.0, W), (0.0, D), (k['foot'], zf))]
+    below = zf
+    for z in sorted({z for z, _ in rings}):                      # what stands at least so high, less every pocket
+        for a, b, c, d in _cells([q for zz, qs in rings if zz >= z for q in qs] + [(0.0, W, 0.0, k['wall']), (0.0, W, D - k['wall'], D), (0.0, k['wall'], 0.0, D), (W - k['wall'], W, 0.0, D)], cuts, W, D):
+            boxes.append(((a, b), (c, d), (below, z)))
+        below = z
+    boxes += [((0.0, W), (0.0, k['wall']), (zb, top)), ((0.0, W), (D - k['wall'], D), (zb, top))]
+    for x0 in (0.0, W - k['wall']):
+        if not handles:
+            boxes.append(((x0, x0 + k['wall']), (0.0, D), (zb, top)))
+            continue
+        z0 = top - k['bridge'] - hh
+        boxes += [((x0, x0 + k['wall']), (0.0, D), (zb, z0)), ((x0, x0 + k['wall']), (0.0, D), (top - k['bridge'], top)), ((x0, x0 + k['wall']), (0.0, (D - hl) / 2.0), (z0, top - k['bridge'])),
+                  ((x0, x0 + k['wall']), ((D + hl) / 2.0, D), (z0, top - k['bridge']))]
+    boxes = [b for b in boxes if all(v[1] - v[0] > 1e-6 for v in b)]
+    vol = sum(math.prod(v[1] - v[0] for v in b) for b in boxes) - sum(math.pi * d ** 2 / 4.0 * (z - a) for _, _, d, a, z in holes)
+    kg = vol * P.PLA_KG_M3 * 1e-9
+    return dict(outer_mm=(W, D, top), kg=kg, full_kg=kg + t['load'], stacks_mm=top - k['foot'], handles=[] if not handles else [dict(at_mm=(x, D / 2.0, top - k['bridge'] / 2.0), long_mm=hl, thick_mm=k['wall']) for x in (k['wall'] / 2.0, W - k['wall'] / 2.0)],
+                places=places, cells=cells, solid=dict(boxes=boxes, holes=[('cyl', (x, y, 0.0), 2, d, a, z + 1.0) for x, y, d, a, z in holes]), block_mm=zb)
+
+
+def _cells(adds, cuts, W, D):
+    """rectangles covering the walls less the pockets; pieces may touch at a point only, so this does not go through plywood_unit.region"""
+    clip = lambda q: (max(q[0], 0.0), min(q[1], W), max(q[2], 0.0), min(q[3], D))
+    adds = [clip(q) for q in adds]
+    xs, ys = (sorted({round(v, 6) for q in adds + list(cuts) for v in q[a:a + 2]}) for a in (0, 2))
+    out = []
+    for c, d in zip(ys, ys[1:]):
+        run = None
+        for a, b in list(zip(xs, xs[1:])) + [(None, None)]:
+            x, y = (a + b) / 2.0 if a is not None else 0.0, (c + d) / 2.0
+            on = a is not None and any(q[0] < x < q[1] and q[2] < y < q[3] for q in adds) and not any(q[0] < x < q[1] and q[2] < y < q[3] for q in cuts)
+            if on:
+                run = (run[0], b) if run else (a, b)
+            elif run:
+                out.append((run[0], run[1], c, d))
+                run = None
+    return out
+
+
+def solids(trays, room_mm):
+    return dict(room_mm=room_mm, screws=[], parts=[dict(name='tray %d' % (n + 1), kind='tray', up='+z', boxes=[tuple(tuple(float(v) + (400.0 * n if a == 0 else 0.0) for v in q) for a, q in enumerate(b)) for b in t['solid']['boxes']],
+                                                        cuts=[('cyl', (c[1][0] + 400.0 * n, c[1][1], c[1][2])) + tuple(c[2:]) for c in t['solid']['holes']]) for n, t in enumerate(trays)])
+
+
+@read_only
+def trays_build(manager=None, order_json=''):
+    """the analysis shelving-part-trays: an order as build() takes it, as JSON; the answer without the solids"""
+    try:
+        a = build(json.loads(order_json) if isinstance(order_json, str) else order_json, KNOBS)
+    except (TypeError, KeyError, ValueError) as exc:
+        return dict(ok=False, error='the order is not right: %s' % exc)
+    return dict(a, ok=True, trays=[{n: v for n, v in t.items() if n != 'solid'} for t in a['trays']])

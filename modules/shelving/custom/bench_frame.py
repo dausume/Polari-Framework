@@ -8,6 +8,8 @@ high on our laser, a bench is 900). Dustin the same day: above a certain size "d
   order   dict(bays_mm [clear width between the legs, for each cabinet], deep_mm (of the frame, front to back), high_mm (upper side of the frame), lift_mm (upper side of the bars the cabinets stand on),
           cabinet_kg [each, full], top_kg (the top and what lies on it, spread), press_n (a press or a leaning person, anywhere on the top), push_n (sideways, at the top), sway_mm (allowed for that push),
           sag_mm (allowed of the top's bars), load_factor, machines [..., may be empty], place_mm, hz_least (or None))
+          and, if the bench must be held to the floor, anchor_n: the pull along its far edge, all of it, as the search finds it; then every ground rail gets two holes for floor anchors, and rail and leg are
+          judged for that pull
 
   MACHINES (Dustin 2026-12-31: the bench "will likely need to account for both ... and also dealing with the load of robotic arms and gantries if it is being used as the assembly or [orc]hestrator bench").
   Each: dict(name, kg (all of it, on the top), moving_kg, reach_mm, held_kg, jolt_n (the hardest it pushes on its mount, speeding up or
@@ -131,6 +133,20 @@ def machines_ask(o):
     return dict(push_n=push, jam_n=jam, press_n=press, kg=sum(m['kg'] for m in ms))
 
 
+def anchors(o, s, n):
+    """pull on the floor anchors of one edge: each pair of legs has one near each end of its ground rail. M8, the washer 24 across. The leg hands the pull to the rail through its foot: joint_n is what that joint
+    must hold, in plywood layers lapped and glued or a bolt right through. -> dict(count, each_n, holes_mm (from the rail's ends), checks {what: (MPa, allowed)}, joint_n)"""
+    each, wash, hole = o['anchor_n'] / (n + 1), 24.0, 9.0
+    b, checks = s['size'], {}
+    if s['kind'] == 'plywood':
+        short = PC.SHORT_LASTS / PC.SAFETY
+        checks['the washer pressed through the rail'] = (each / (math.pi * wash * b), 9.5 * short)
+        checks['the rail bent beside its leg'] = (each * b / ((b - hole) * b ** 2 / 6.0), s['allow'] * s['short'])
+    else:
+        checks['the rail bent beside its leg'] = (each * b / s['z'], s['allow'])
+    return dict(count=2 * (n + 1), each_n=each, bolt='M8', hole_mm=hole, holes_mm=1.5 * b, joint_n=each, checks=checks, ok=all(x <= y for x, y in checks.values()))
+
+
 def judge(o, name, braced, st):
     ask = machines_ask(o)
     o = dict(o, press_n=o['press_n'] + ask['press_n'], person_press_n=o['press_n'])
@@ -190,7 +206,9 @@ def judge(o, name, braced, st):
             x = strips(part, s, wide_)
             count, sheets = count + x[0], sheets + x[1]
     bed = PC.KNOBS['bed_mm'][0] * PC.KNOBS['bed_mm'][1] * 1e-6
-    return dict(bar=name, kind=s['kind'], strips=count, sheets_used={'%g' % PC.KNOBS['stock']['thick'][0]: dict(count=sheets, m2=sheets * bed)} if sheets else {}, bar_m=sum(c * l for _, c, l in cut) * 1e-3,
+    hold = anchors(o, s, n) if o.get('anchor_n') else None
+    why += ['%s bears %.1f MPa from the floor anchors, %.1f allowed' % (w, x, y) for w, (x, y) in hold['checks'].items() if x > y] if hold else []
+    return dict(bar=name, kind=s['kind'], anchors=hold, strips=count, sheets_used={'%g' % PC.KNOBS['stock']['thick'][0]: dict(count=sheets, m2=sheets * bed)} if sheets else {}, bar_m=sum(c * l for _, c, l in cut) * 1e-3,
                 size_mm=b, top_bar_high_mm=high, braced=braced, kg=kg, parts=sum(c for _, c, _ in cut) + (6 if braced else 0), cut=cut, why=why, sway_mm=sway, machines_push_n=ask['push_n'], machines_jam_n=ask['jam_n'], machines_sway_mm=shift, hz=hz, sag_mm=top_sag, top_mpa=top_mpa, leg_mpa=crush, brief_mpa=brief, stays_mpa=allow, leg_n=down, wire_mpa=wire,
                 cabinet_joint_n=f * most * G / 4.0, press_joint_n=f * (o['press_n'] + q * wide) / 2.0)
 
@@ -198,7 +216,7 @@ def judge(o, name, braced, st):
 def build(order, st):
     need = {'bays_mm', 'deep_mm', 'high_mm', 'lift_mm', 'cabinet_kg', 'top_kg', 'press_n', 'push_n', 'sway_mm', 'sag_mm', 'load_factor', 'machines', 'place_mm', 'hz_least'}
     parts = {'name', 'kg', 'moving_kg', 'reach_mm', 'held_kg', 'jolt_n', 'jam_n', 'shares_top'}
-    if set(order) != need or not order['bays_mm'] or len(order['bays_mm']) != len(order['cabinet_kg']) or order['load_factor'] < 1 or min(order['bays_mm'] + [order['deep_mm'], order['high_mm'], order['sway_mm'], order['sag_mm']]) <= 0:
+    if set(order) - {'anchor_n'} != need or order.get('anchor_n', 0.0) < 0 or not order['bays_mm'] or len(order['bays_mm']) != len(order['cabinet_kg']) or order['load_factor'] < 1 or min(order['bays_mm'] + [order['deep_mm'], order['high_mm'], order['sway_mm'], order['sag_mm']]) <= 0:
         raise ValueError('bench_frame: an order states %s; a load for each bay; sizes above 0; a factor of 1 or more' % ', '.join(sorted(need)))
     if any(set(m) != parts or m['moving_kg'] > m['kg'] or min(m['kg'], m['moving_kg'], m['reach_mm'], m['held_kg'], m['jolt_n'], m['jam_n']) < 0 for m in order['machines']) or order['place_mm'] <= 0:
         raise ValueError('bench_frame: a machine states %s, none below 0, and moves no more than it weighs' % ', '.join(sorted(parts)))
@@ -213,7 +231,7 @@ def build(order, st):
     b = front[0] if front else None
     return dict(fits=bool(front), best=b, others=front[1:], ruled_out=[r for r in rows if r['why']], why_not='' if front else '; '.join(rows[-1]['why']),
                 not_checked=['corners: a cabinet asks %.0f N of each of its four, a press %.0f N; at what force a slotted joint slips or a lapped plywood corner gives is not held' % ((b['cabinet_joint_n'], b['press_joint_n']) if b else (0, 0)),
-                             'whether corners are as stiff as taken here: legs fixed to the top bars', 'whether the bench tips with drawers out: the search does that with all its weights', 'the top itself', 'how cabinets are fastened to their bars',
+                             'whether corners are as stiff as taken here: legs fixed to the top bars', 'whether the bench tips: the search does that with all its weights and states anchor_n; what a floor holds an anchor with', 'the top itself', 'how cabinets are fastened to their bars',
                              'a machine that shakes at the pace the frame rings at; an arm that strikes the bench', 'a blow of a moving arm', 'how a machine is bolted down: the top must carry its tilting', 'slotted bars: no metal saw is among our tools yet', 'plywood bars: damp, and how well eight layers are pressed'])
 
 

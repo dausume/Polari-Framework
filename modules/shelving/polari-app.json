@@ -90,7 +90,8 @@
    "bar_parts_selftest",
    "plywood_cabinet_selftest",
    "support_net_selftest",
-   "bench_frame_selftest"
+   "bench_frame_selftest",
+   "part_trays_selftest"
   ],
   "custom": [
    "custom/agent_curriculum",
@@ -127,7 +128,8 @@
    "custom/builders",
    "custom/plywood_cabinet",
    "custom/support_net",
-   "custom/bench_frame"
+   "custom/bench_frame",
+   "custom/part_trays"
   ],
   "page": [
    "structural_shelving_page"

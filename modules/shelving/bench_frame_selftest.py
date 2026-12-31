@@ -84,6 +84,10 @@ check('SHORT AND LASTING LOADS: a push or a jam may use %.1f MPa of the plywood 
       and F.judge(o(), '30-4', False, F.STOCK)['brief_mpa'] == F.judge(o(), '30-4', False, F.STOCK)['stays_mpa'])
 stay = F.judge(o(top_kg=3000.0, press_n=0.0, push_n=0.0), 'plywood-8', False, F.STOCK)
 check('a load that stays is held to the lasting figure', any('for years' in w for w in stay['why']), stay['why'])
+fix = F.judge(o(anchor_n=800.0), 'plywood-8', False, F.STOCK)
+h_ = fix['anchors']
+check('HELD TO THE FLOOR: 800 N along one edge are %.0f N on each of three anchors, %d holes in all; rail and washer bear it (%s); without that word there are none' % (h_['each_n'], h_['count'], ', '.join('%.2f of %.1f' % v for v in h_['checks'].values())),
+      h_['count'] == 6 and abs(h_['each_n'] - 800.0 / 3) < 1e-9 and h_['ok'] and not fix['why'] and F.judge(o(), 'plywood-8', False, F.STOCK)['anchors'] is None and F.judge(o(anchor_n=2e5), 'plywood-8', False, F.STOCK)['why'])
 light = F.build(o(press_n=50.0, push_n=20.0, cabinet_kg=[5.0, 5.0], top_kg=5.0), F.STOCK)['best']
 check('a light bench gets less: %.1f kg against %.1f' % (light['kg'], b['kg']), light['kg'] < b['kg'])
 n = sum(c * l for _, c, l in b['cut'])

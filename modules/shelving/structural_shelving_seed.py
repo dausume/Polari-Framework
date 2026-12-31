@@ -23,7 +23,11 @@ _FRAME, _FRAME_DOC = 'shelving-bench-frame', 'The frame of a bench from slotted 
 _FRAME_PARAMS = {'order_json': 'JSON {bays_mm [..], deep_mm, high_mm, lift_mm, cabinet_kg [..], top_kg, press_n, push_n, sway_mm, sag_mm, load_factor, machines [{name, kg, moving_kg, reach_mm, held_kg, jolt_n, jam_n, shares_top}], place_mm, hz_least or null}'}
 SEED_STRUCTURAL_SHELVING_ANALYSES.append(dict(name=_FRAME, domain='shelving', callable_ref='shelving.custom.bench_frame:frame_build', description=_FRAME_DOC, params_json=json.dumps(_FRAME_PARAMS), enabled=True,
                                               is_prior=False, provenance_id='structural-shelving', notes=''))
-SEED_STRUCTURAL_SHELVING_SOLUTIONS = [_solution(_NAME, _PARAMS, _DOC), _solution(_CAB, _CAB_PARAMS, _CAB_DOC), _solution(_FRAME, _FRAME_PARAMS, _FRAME_DOC)]
+_TRAY, _TRAY_DOC = 'shelving-part-trays', 'Trays that lift out of a drawer: parts in, a place for each one out, where it lies, how it is gripped, and what only a hand can take.'
+_TRAY_PARAMS = {'order_json': 'JSON {drawer_mm [wide, deep, high], parts [{name, size_mm, g, count, need body|board|small, screw {shank_mm, head_mm, long_mm} or null}], jaw {opens_mm, thick_mm, wide_mm, deep_mm}, carry_kg}'}
+SEED_STRUCTURAL_SHELVING_ANALYSES.append(dict(name=_TRAY, domain='shelving', callable_ref='shelving.custom.part_trays:trays_build', description=_TRAY_DOC, params_json=json.dumps(_TRAY_PARAMS), enabled=True,
+                                              is_prior=False, provenance_id='structural-shelving', notes=''))
+SEED_STRUCTURAL_SHELVING_SOLUTIONS = [_solution(_NAME, _PARAMS, _DOC), _solution(_CAB, _CAB_PARAMS, _CAB_DOC), _solution(_FRAME, _FRAME_PARAMS, _FRAME_DOC), _solution(_TRAY, _TRAY_PARAMS, _TRAY_DOC)]
 
 
 #: what people enter: the boot must not write over it
