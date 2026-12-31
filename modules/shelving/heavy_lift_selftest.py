@@ -21,17 +21,17 @@ def refused(fn):
     return False
 
 
-# MADE UP for this test: the pull, the rope, the lift. The sheave: 8 % lost at each, as a forum quotes Wire Rope Industries for plain bearings; not confirmed at its source
-hoist = lambda **c: dict(dict(name='A', pull_n=200.0, falls_most=8, sheave=0.92, sheave_basis='8 % lost at a plain-bearing sheave, second hand, not confirmed', rope_breaks_n=5000.0, block_kg=1.0, hook_mm=[50.0, 500.0], holds=True, hand_kg=1.2), **c)
+# MADE UP for this test: the pull, the rope, the lift, the blocks, and that they hold without power
+hoist = lambda **c: dict(dict(name='A', pull_n=200.0, falls_most=8, **H.FM_55_501, rope_breaks_n=5000.0, block_kg=1.0, hook_mm=[50.0, 500.0], holds=True, hand_kg=1.2), **c)
 lift = lambda **c: dict(dict(capacity_n=1000.0, low_mm=20.0, high_mm=150.0, holds=True, hand_kg=0.5), **c)
 piece = lambda **c: dict(dict(name='bed', kg=60.0, jig='floor', bolt_mm=100.0, lug_mm=80.0, arrives_mm=0.0, over_mm=200.0, on_lift=False, jig_bears_n=2000.0, lugs_mm=[[400, 250, 80], [500, 350, 80]], clamps_mm=[[380, 300, 60]], bolts_mm=[[400, 260, 100], [500, 340, 100]]), **c)
 o = lambda **c: dict(dict(arm=dict(name='plan A', holds_kg=2.0), hoists=[hoist()], lifts={'floor': lift()}, pieces=[piece()]), **c)
-g, part = H.tackle(200.0, 4, 0.92)
-check('A TACKLE BY HAND: 200 N on four falls give 200 x (1 + 0.92 + 0.8464 + 0.7787) = %.0f N, without friction 800' % g, abs(g - 200 * (1 + .92 + .8464 + .778688)) < 1e-9 and H.tackle(200.0, 4, 1.0)[0] == 800.0 and abs(part * g - 200.0) < 1e-9)
+g, part = H.tackle(200.0, 5, 0.10)
+check('A TACKLE BY HAND, as the manual reckons: four sheaves add 40 % of the load, so 500 become 700 and five falls ask 140 of the rope', abs(500 * part - 140.0) < 1e-9 and abs(g - 200.0 * 500 / 140) < 1e-9 and H.tackle(200.0, 4, 0.0)[0] == 800.0)
 a = H.build(o())
 w = {x['way']: x for x in a['pieces'][0]['ways']}
 need = 61.0 * H.G * 1.25
-n = next(i for i in range(1, 9) if H.tackle(200.0, i, 0.92)[0] >= need)
+n = next(i for i in range(1, 9) if H.tackle(200.0, i, 0.10)[0] >= need)
 print('  60 kg with a pull of 200 N: ' + '; '.join('%s, %s, uses %.0f %%' % (x['way'], ', '.join('%d falls' % r['falls'] for r in x['hoists']) or 'no hoist', 100 * x['use']) for x in a['pieces'][0]['ways']))
 check('THE FEWEST FALLS THAT DO IT: %d for %.0f N at the hook' % (n, need), a['fits'] and w['above']['hoists'][0]['falls'] == n and n > 3, w)
 check('FROM ABOVE, OR HANDED TO THE LIFT IN THE JIG, both are offered; from below only what comes in on the lift', set(w) == {'above', 'handed over'} and [x['way'] for x in H.build(o(pieces=[piece(on_lift=True)]))['pieces'][0]['ways']].count('below') == 1)
@@ -62,7 +62,18 @@ hands = dict(space, jigs=[dict(name='floor', on='bottom', box_mm=[[350, 550], [2
 check('THE ARM GETS TO THE HOOKS: the same places as working points of the jig, reached from the turning plate, and not from a rail at one end', M.build(hands)['fits'] and not M.build(dict(hands, allow={'x-': ['standing']}))['fits'])
 light, m = M.build(dict(space, plate=dict(arms_apart_mm=300.0, lift_kg=0.0))), M.build(space)
 check('THE GANTRY IS BUILT FOR IT: %.0f kg on the plate; %.1f kg of wood instead of %.1f' % (a['plate_lift_kg'], m['front'][0]['kg'], light['front'][0]['kg']), a['plate_lift_kg'] == 61.0 and m['front'][0]['lifts_kg'] == 61.0 and m['front'][0]['kg'] > light['front'][0]['kg'])
-check('what is not stated is asked for: a sheave without its source, a wrong order', refused(lambda: H.build(o(hoists=[hoist(sheave_basis='')]))) and refused(lambda: H.build({})) and refused(lambda: H.build(o(pieces=[]))))
+check('what is not stated is asked for: a sheave without its source, a wrong order', refused(lambda: H.build(o(hoists=[hoist(loss_basis='')]))) and refused(lambda: H.build({})) and refused(lambda: H.build(o(pieces=[]))))
+arm = dict(name='plan A', holds_kg=2.0, hand_bears_n=2000.0)
+check('ONE ROPE STRAIGHT TO THE HAND leaves the arm nothing to bear, two falls 10 % of the load, five 40: up and down by hand', H.felt(1, 0.1) == 0.0 and all(abs((n_ / (1 - .1 * (n_ - 1)) - n_ / (1 + .1 * (n_ - 1))) / (n_ / (1 - .1 * (n_ - 1)) + n_ / (1 + .1 * (n_ - 1))) - H.felt(n_, 0.1)) < 1e-12 for n_ in (2, 5)))
+rows = {kg: next((w for w in H.build(o(arm=arm, hoists=[hoist(even_pull=True)], pieces=[piece(kg=kg)]))['pieces'][0]['ways'] if w['way'] == 'on the arm'), None) for kg in (10.0, 20.0, 30.0, 40.0, 60.0)}
+print('  a line on the arm itself: ' + '; '.join('%.0f kg %s' % (k, '%d falls, the arm bears %.1f kg' % (v['hoists'][0]['falls'], v['hoists'][0]['arm_bears_kg']) if v else 'no') for k, v in rows.items()))
+opt = H.build(o(arm=arm, hoists=[hoist(even_pull=True)], pieces=[piece(kg=10.0)]))['pieces'][0]
+check('A LINE ON THE ARM IS AN OPTION for lighter pieces; fastening to the piece stays first; 60 kg only that way', rows[10.0] and not rows[60.0] and opt['ways'][0]['way'] != 'on the arm' and opt['ways'][-1]['way'] == 'on the arm' and opt['ways'][-1]['steps'][-1]['do'].startswith('let go'))
+check('it is refused with its reason when the hand is not known to bear it, or the hoist not known to keep a set pull', 'hand bears' in a['pieces'][0]['no']['on the arm'][0] and 'set pull' in H.build(o(arm=arm))['pieces'][0]['no']['on the arm'][0], a['pieces'][0]['no'])
+ours = {n_: max(kg for kg in range(1, 2001) if H._hoist(dict(hoist(), pull_n=880.0 if n_ == 'A, joint 4' else 1868.0 if n_ == 'A, joint 1' else 3145.0, rope_breaks_n=1e9, falls_most=4), float(kg))[0]) for n_ in ('A, joint 4', 'A, joint 1', 'B7, joint 1')}
+print('  our own drive units on a drum of 20 mm, holding still, four falls at most (simulated motors; econ): ' + ', '.join('%s: %d kg' % v for v in ours.items()) + ' - IF a brake is added')
+unbraked = H.build(o(hoists=[hoist(pull_n=1868.0, holds=False)], lifts={}))
+check('OUR DRIVE UNITS HAVE NO BRAKE: strong enough, and still refused, for a power cut would drop the piece', not unbraked['fits'] and 'power off' in unbraked['pieces'][0]['no']['above'][0])
 j = H.lift_build(order_json=json.dumps(o()))
 check('by name, as JSON', j['ok'] and j['fits'] and json.dumps(j) and not H.lift_build(order_json='{}')['ok'] and not H.lift_build(order_json='[1]')['ok'])
 print('%d/%d checks passed' % (sum(ok), len(ok)))

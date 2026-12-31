@@ -6,13 +6,17 @@ asks for, and hydraulic lifts (or the like) in the jigs at its bottom. THE ARMS 
 small arm moves what is many times its own load: `amplifies` says how many times. It must be able to carry hook and clamp, and to get at every place where it hooks on, clamps or bolts: hands_mm, which arm_mounts takes
 as the working points of a jig.
 
+HOISTS AND LIFTS ARE FASTENED TO THE PIECE: that is the way meant. AN OPTION is a line fastened to the ARM's hand instead (way 'on the arm'): the hand grips the piece, the line bears hand and piece, the arm steers. For
+that the hoist must keep a set PULL, not a set place (else it and the arm work against each other), the hand must bear the whole piece, and the arm must bear what friction leaves: over its sheaves the same pull on the
+rope holds less while going up than while going down, and that difference grows with every fall.
+
   tackle(...)    what a pull on the rope gives at the hook over so many falls, friction taken off, and what the rope then bears
   build(order)   for each piece the ways it can be done, from above, from below, or handed from one to the other; the fewest falls that do it; the steps in order, each with who bears the piece and what must be true before
                  the next one may start
-      order dict(hoists [{name, pull_n (of the drive unit on the rope, rated with one motor failed: microfactory_tool_press.drive_unit), falls_most, sheave (what is left of the pull after each sheave), sheave_basis,
-        rope_breaks_n, block_kg, hand_kg (what an arm has in its hand while it hooks on: the lower block and the rope it drags), hook_mm [lowest, highest] over the bench, holds (True only if it holds the load with the power off)}],
+      order dict(hoists [{name, pull_n (of the drive unit on the rope, rated with one motor failed: microfactory_tool_press.drive_unit), falls_most, loss (the share of the load that every sheave adds as friction), loss_basis,
+        rope_breaks_n, block_kg, hand_kg (what an arm has in its hand while it hooks on: the lower block and the rope it drags), hook_mm [lowest, highest] over the bench, holds (True only if it holds the load with the power off), optional even_pull (True if it can keep a set pull)}],
         lifts {jig: dict(capacity_n (microfactory_jig_lift.payload_capacity_n, its factor in it), low_mm, high_mm (its platform, over the bench), holds, hand_kg (the clamp an arm puts on))},
-        arm dict(name, holds_kg),
+        arm dict(name, holds_kg, optional hand_bears_n (what its hand and grip bear, the line fastened to it)),
         pieces [{name, kg, jig, bolt_mm (its underside when bolted, over the bench), lug_mm (where the hook takes it, over its underside), arrives_mm (its underside when it comes), over_mm (it must be carried clear over this),
         on_lift (True if it comes in lying on the jig's lift already), jig_bears_n (what the jig and its bolts bear; None = not known),
         lugs_mm [[x, y, z], ...] (as it comes in; one for each hoist that may take it), clamps_mm [..], bolts_mm [..] (where hands work on the lift and at the jig)}])
@@ -29,14 +33,17 @@ from shelving.custom import microfactory_rating as MR
 STATIC = MR.FACTORS[MR.GOVERNING]['static_test_powered'][0]
 ROPE = MR.FACTORS[MR.GOVERNING]['rope'][0]
 G = MR.G_N
-NOT_CHECKED = ('whether an arm can close the hook or clamp: grip, angle, the force the rope drags with', 'swing while the plate moves, and a jerk', 'the plate, its beams and posts under the load: arm_mounts takes plate_lift_kg for that', 'slings, lugs and the hook', 'rope wear, its bending over small sheaves, creep',
+#: a rule for ordinary rigging blocks; the same figure stands in the US Navy's Steelworker manual. Read by econ 2026-12-31, confirmed here by a search only, the page itself refuses to be fetched
+FM_55_501 = dict(loss=0.10, loss_basis='US Army FM 55-501, chapter 20: 10 percent of the load for each sheave in the tackle')
+NOT_CHECKED = ('whether an arm can close the hook or clamp: grip, angle, the force the rope drags with', 'swing while the plate moves, and a jerk', 'the plate, its beams and posts under the load: arm_mounts takes plate_lift_kg for that', 'slings, lugs and the hook', 'rope wear, its bending over small sheaves, creep', 'the brake or self-locking stage that `holds` asks for: none of our drive units has one yet (econ 2026-12-31), so no hoist of ours may bear a piece until it is designed',
                'whether several hoists share evenly', 'leaking of a hydraulic lift over time (no cited rate): bolt soon, or have a stop under it', 'the piece tipping on a lift')
 
 
-def tackle(pull_n, falls, sheave):
-    """the rope comes from its drum straight to the hook as the first fall; every sheave it passes leaves `sheave` of the pull -> (hook_n while raising, share of the hook's load that the rope at the drum bears)"""
-    s = sum(sheave ** i for i in range(falls))
-    return pull_n * s, 1.0 / s
+def tackle(pull_n, falls, loss):
+    """the rope comes from its drum straight to the hook as the first fall; every further fall passes one more sheave, and each adds `loss` of the load as friction (FM_55_501) -> (hook_n while raising, share of the
+    hook's load that the rope at the drum bears then)"""
+    part = (1.0 + loss * (falls - 1)) / falls
+    return pull_n / part, part
 
 
 def _hoist(h, share_kg):
@@ -44,7 +51,7 @@ def _hoist(h, share_kg):
     hangs = (share_kg + h['block_kg']) * G
     why = ''
     for n in range(1, h['falls_most'] + 1):
-        gives, part = tackle(h['pull_n'], n, h['sheave'])
+        gives, part = tackle(h['pull_n'], n, h['loss'])
         rope = hangs * part
         if gives < STATIC * hangs:
             why = '%s pulls %.0f N with %d falls, %.0f asked' % (h['name'], gives, n, STATIC * hangs)
@@ -53,6 +60,36 @@ def _hoist(h, share_kg):
         else:
             return dict(hoist=h['name'], falls=n, hook_n=gives, asked_n=STATIC * hangs, rope_n=rope, slower=n, use=STATIC * hangs / gives), ''
     return None, why
+
+
+def felt(falls, loss):
+    """what the arm has to bear, either way, of a load balanced by a set pull on the rope: a share of that load. Friction holds back while it goes up and holds on while it goes down, the same share each way"""
+    return loss * (falls - 1)
+
+
+def _on_arm(o, p):
+    """one line fastened to the arm's hand -> (row, why)"""
+    a, load, why = o['arm'], p['kg'] * G, []
+    bears = a.get('hand_bears_n')
+    if bears is None or bears < STATIC * load:
+        return None, ['not known what the hand bears' if bears is None else 'the hand bears %.0f N, %.0f asked' % (bears, STATIC * load)]
+    for h in o['hoists']:
+        ask = max(p['bolt_mm'], p['over_mm'], p['arrives_mm']) + p['lug_mm']
+        row, no = _hoist(h, p['kg'])
+        if h.get('even_pull') is not True:
+            why.append('%s: %s that it can keep a set pull' % (h['name'], 'not known' if h.get('even_pull') is None else 'it is not so'))
+        elif h['holds'] is not True:
+            why.append('%s: %s that it holds with the power off' % (h['name'], 'not known' if h['holds'] is None else 'it is not so'))
+        elif not h['hook_mm'][0] <= min(p['arrives_mm'], p['bolt_mm']) + p['lug_mm'] <= ask <= h['hook_mm'][1]:
+            why.append('%s: its hook does not go where the hand must' % h['name'])
+        elif not row:
+            why.append(no)
+        else:
+            left = felt(row['falls'], h['loss']) * (p['kg'] + h['block_kg'])
+            if left <= a['holds_kg']:
+                return dict(row, arm_bears_kg=left), []
+            why.append('%s: with %d falls friction leaves the arm %.1f kg to bear, it holds %.1f' % (h['name'], row['falls'], left, a['holds_kg']))
+    return None, why or ['there is no hoist']
 
 
 def _above(o, p, high):
@@ -98,8 +135,18 @@ def _below(o, p):
     return (None, why) if why else (dict(jig=p['jig'], use=STATIC * p['kg'] * G / lift['capacity_n']), [])
 
 
+def ON_ARM(hoist):
+    row = lambda do, bears, before: dict(do=do, bears=bears, only_when=before)
+    return [row('the line is fastened to the hand', 'where it came in', 'the arm is still; the hoist pulls no more than the hand weighs'), row('the hand grips the piece', 'where it came in', 'the line is fast and seen so'),
+            row('%s takes the weight, slowly' % hoist, hoist, 'the grip is closed; no person under it'), row('the arm steers it to the jig, the plate follows so that the rope stays upright', hoist, 'the arm feels no more than it may bear'),
+            row('hold it against the jig', hoist, 'the hoist is locked, then the arm'), row('another arm or a person bolts it to the jig', hoist, 'it is held with the power off; nothing moves'),
+            row('let go: the line eases to the weight of the hand, then the grip opens', 'the jig', 'every bolt is in and tight')]
+
+
 def _steps(way, names, p):
     hoist = ' and '.join(names)
+    if way == 'on the arm':
+        return ON_ARM(hoist)
     one = lambda do, bears, before: dict(do=do, bears=bears, only_when=before)
     up = [one('an arm hooks %s on' % hoist, 'where it came in', 'the plate is locked'), one('take up the slack, raise a little, stop', hoist, 'every hook is closed and seen so; all hoists pull alike'),
           one('raise it clear', hoist, 'it hangs level and still; no person and no arm under it'), one('the plate moves it over the jig, then locks', hoist, 'it is clear of everything on its way')]
@@ -115,12 +162,12 @@ def _steps(way, names, p):
 
 def build(order):
     o = order
-    hk, lk = {'name', 'pull_n', 'falls_most', 'sheave', 'sheave_basis', 'rope_breaks_n', 'block_kg', 'hook_mm', 'holds', 'hand_kg'}, {'capacity_n', 'low_mm', 'high_mm', 'holds', 'hand_kg'}
+    hk, lk = {'name', 'pull_n', 'falls_most', 'loss', 'loss_basis', 'rope_breaks_n', 'block_kg', 'hook_mm', 'holds', 'hand_kg'}, {'capacity_n', 'low_mm', 'high_mm', 'holds', 'hand_kg'}
     pk = {'name', 'kg', 'jig', 'bolt_mm', 'lug_mm', 'arrives_mm', 'over_mm', 'on_lift', 'jig_bears_n', 'lugs_mm', 'clamps_mm', 'bolts_mm'}
-    if set(o) != {'hoists', 'lifts', 'pieces', 'arm'} or set(o['arm']) != {'name', 'holds_kg'} or o['arm']['holds_kg'] <= 0 or not o['pieces'] or any(set(h) != hk for h in o['hoists']) or any(set(x) != lk for x in o['lifts'].values()) or any(set(p) != pk for p in o['pieces']):
+    if set(o) != {'hoists', 'lifts', 'pieces', 'arm'} or set(o['arm']) - {'hand_bears_n'} != {'name', 'holds_kg'} or o['arm']['holds_kg'] <= 0 or not o['pieces'] or any(set(h) - {'even_pull'} != hk for h in o['hoists']) or any(set(x) != lk for x in o['lifts'].values()) or any(set(p) != pk for p in o['pieces']):
         raise ValueError('heavy_lift: an order states arm (name, holds_kg), hoists (%s), lifts {jig: %s}, pieces (%s)' % (', '.join(sorted(hk)), ', '.join(sorted(lk)), ', '.join(sorted(pk))))
-    if any(not 0 < h['sheave'] <= 1 or not h['sheave_basis'] or h['falls_most'] < 1 or min(h['pull_n'], h['rope_breaks_n']) <= 0 or h['block_kg'] < 0 or h['hook_mm'][0] >= h['hook_mm'][1] for h in o['hoists']):
-        raise ValueError('heavy_lift: a hoist states a pull and a rope above 0, one fall or more, what a sheave leaves (0 to 1) with where that is from, and how far its hook goes')
+    if any(not 0 <= h['loss'] < 1 or not h['loss_basis'] or h['falls_most'] < 1 or min(h['pull_n'], h['rope_breaks_n']) <= 0 or h['block_kg'] < 0 or h['hook_mm'][0] >= h['hook_mm'][1] for h in o['hoists']):
+        raise ValueError('heavy_lift: a hoist states a pull and a rope above 0, one fall or more, what a sheave costs (0 to 1) with where that is from, and how far its hook goes')
     if any(p['kg'] <= 0 for p in o['pieces']) or len({h['name'] for h in o['hoists']}) != len(o['hoists']):
         raise ValueError('heavy_lift: a piece weighs something; every hoist has a name of its own')
     out, worst = [], 0.0
@@ -144,6 +191,11 @@ def build(order):
                 no['handed over'] = why3
         else:
             no.setdefault('handed over', why or ['it lies on the lift already'])
+        row, why4 = _on_arm(o, p)
+        if row:
+            ways.append(dict(way='on the arm', lift=None, hoists=[row], use=row['use']))
+        else:
+            no['on the arm'] = why4
         load = p['kg'] * G * STATIC
         jig = 'not known whether the jig bears it' if p['jig_bears_n'] is None else '' if p['jig_bears_n'] >= load else 'the jig bears %.0f N, %.0f asked' % (p['jig_bears_n'], load)
         for w in ways:
@@ -151,7 +203,8 @@ def build(order):
             w['steps'] = _steps(w['way'], [r['hoist'] for r in w['hoists']], p)
         blocks = {h['name']: h['block_kg'] for h in o['hoists']}
         worst = max([worst] + [p['kg'] + sum(blocks[r['hoist']] for r in w['hoists']) for w in ways if w['hoists']])
-        out.append(dict(name=p['name'], kg=p['kg'], amplifies=p['kg'] / o['arm']['holds_kg'], fits=bool(ways) and not jig, jig_why=jig, ways=sorted(ways, key=lambda w: (len(w['hoists']), w['use'])), no=no))
+        out.append(dict(name=p['name'], kg=p['kg'], amplifies=p['kg'] / o['arm']['holds_kg'], fits=bool(ways) and not jig, jig_why=jig, ways=sorted(ways, key=lambda w: (w['way'] == 'on the arm', len(w['hoists']), w['use']))      # fastened to the piece comes first
+                        , no=no))
     return dict(fits=all(p['fits'] for p in out), pieces=out, plate_lift_kg=worst, factors=dict(static=STATIC, rope=ROPE), not_checked=list(NOT_CHECKED))
 
 
