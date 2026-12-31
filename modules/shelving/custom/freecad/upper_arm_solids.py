@@ -45,7 +45,8 @@ def parts(d):
     right = prism([(30, -25), (30, 0), (-50, 0), (-50, 65), (-245, 65), (-245, 0), (-180, 0), (-180, -25)], 41.0, 44.0)
     holder = cyl(60.0, 8.0, (-52.0, EY, EZ), X).fuse(prism([(-108, 0), (-108, 65), (-168, 65), (EY + 20, EZ + 56), (EY + 20, EZ - 56), (-168, 0)], -52.0, -44.0)).removeSplitter().cut(cyl(45.0, 20, (-60, EY, EZ), X))
     for a, c in ring_of(4, 53.5, 45.0):
-        holder = holder.cut(cyl(3.3, 20, (-60, EY + a, EZ + c), X))
+        holder = holder.cut(cyl(2.5, 20, (-60, EY + a, EZ + c), X))                # threaded M6: the drive's rods screw into it. A nut on the lower front one would stand in the left and back plates
+    holder = holder.cut(cyl(4.5, 20, (-60, -171.0, -4.0), X))                       # room for the head of the last screw along the back's edge, which lies under it
     # holder 5 mm thick but round its screws and rods: 3 mm milled from its right side
     pocket = cyl(57.0, 3.0, (-47.0, EY, EZ), X).fuse(prism([(-125, 17), (-125, 48), (-160, 48), (EY + 20, EZ + 40), (EY + 20, EZ - 40), (-160, 17)], -47.0, -44.0)).cut(cyl(48.0, 9, (-50, EY, EZ), X))
     for a, c in ring_of(4, 53.5, 45.0):
