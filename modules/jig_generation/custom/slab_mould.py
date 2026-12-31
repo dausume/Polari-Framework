@@ -16,7 +16,7 @@ from types import SimpleNamespace
 from polariNoCode.analysis_calls import read_only
 
 VERSION = 'jgn-slab-1'
-SLAB = dict(wall_mm=12.0, floor_mm=10.0, cutter_mm=6.0, bore_play_mm=0.15, rod_out_mm=10.0, grain_mm=2.0, grains_round_a_hole=2.5, allow_mpa_share=0.25, margin_c=10.0, saddle_play_mm=0.2,
+SLAB = dict(wall_mm=12.0, floor_mm=10.0, cutter_mm=6.0, bore_play_mm=0.15, rod_out_mm=10.0, grain_mm=2.0, grains_round_a_hole=2.5, grains_in_thickness=3.0, allow_mpa_share=0.25, margin_c=10.0, saddle_play_mm=0.2,
             routes={'cnc': ['cnc'], 'print': ['auger-pellet-print', 'fdm-voron']})
 
 
@@ -92,6 +92,9 @@ def slab_mould(manager=None, long_mm='', wide_mm='', thick_mm='', holes_at_mm=''
     round_ = (T - d) / 2.0 if ys else min(T, W)
     beside = min([y - d / 2.0 for y in ys] + [W - y - d / 2.0 for y in ys] + [b - a - d for a, b in zip(sorted(ys), sorted(ys)[1:])] or [W])
     checks = dict(round_the_hole=dict(verdict='passes' if min(round_, beside) >= need - 1e-9 else 'fails', least_mm=min(round_, beside), need_mm=need, why='%g grains of %g mm must fit between a hole and the face' % (k['grains_round_a_hole'], k['grain_mm'])))
+    # largest grain at most a third of a slab's depth: US Army engineer training manual EN5466 (public domain)
+    deep = k['grain_mm'] * k['grains_in_thickness']
+    checks['grains_in_thickness'] = dict(verdict='passes' if T >= deep - 1e-9 else 'fails', thick_mm=T, need_mm=deep, why='a slab is at least %g times its largest grain of %g mm (US Army training manual EN5466)' % (k['grains_in_thickness'], k['grain_mm']))
     cure = _num(cure_c) or 40.0
     w = waxes(manager, mix, cure, k)
     for route in k['routes']:
@@ -115,4 +118,5 @@ def slab_mould(manager=None, long_mm='', wide_mm='', thick_mm='', holes_at_mm=''
                 milling=dict(cutter_mm=k['cutter_mm'], reach_mm=T, set_ups=1, order=['pocket', 'grooves in the end walls'], unknown='speeds and feeds: none held for this wax'),
                 steps=['mill or print tray, rods and saddles', 'lay the rods in, press the saddles over them, smooth the joints with soft wax', 'pour, tap the air out, cover against drying', 'when set, turn and draw the rods; what stays is melted out',
                        'lift the slab out, or melt the tray away', 'strain the wax and use it again'],
-                not_modelled=['shrinkage and cracks', 'how firmly the wax holds the slab', 'the melt-out bath cracking a wet slab: dry it slowly first'])
+                not_modelled=['shrinkage and cracks', 'how firmly the wax holds the slab', 'the melt-out bath cracking a wet slab: dry it slowly first',
+                              'bare aluminium in contact with the alkaline mix: it gives off hydrogen, keep it out of the mould and its tools'])

@@ -129,6 +129,8 @@ check('cured at 60 C no wax held is good enough; cured outside the measured rang
 check('5 mm round an 8 mm hole in an 18 slab passes, a 14 slab fails; mortar stays open', sm['verdict'] == 'passes' and SM.slab_mould(None, long_mm=114, wide_mm=40, thick_mm=14, holes_at_mm=[20])['verdict'] == 'fails' and SM.slab_mould(
     None, long_mm=114, wide_mm=40, thick_mm=18, holes_at_mm=[20], mix='mortar')['verdict'] == 'open' and not SM.slab_mould(None)['ok'] and SM.slab_mould(None, long_mm=244, wide_mm=115, thick_mm=12, holes_at_mm=[])['verdict'] == 'passes', sm['checks'])
 ff, fr = (Z.fasten_jig(M, size_mm=6, bore_d_mm=12.6, stations=s, width_mm=116, edge_in_mm=8.85, sole_mm=12) for s in ([8, 36, 64], [17.8]))
+thin = [SM.slab_mould(None, long_mm=184, wide_mm=100, thick_mm=t, holes_at_mm=[]) for t in (5.5, 6)]
+check('a slab without holes is at least three grains thick: 5.5 fails, 6 passes', thin[0]['fails'] == ['grains_in_thickness'] and thin[1]['verdict'] == 'passes', [t['verdict'] for t in thin])
 check('2 x 2 shelf with foot 40: front sole from its rear edge and rear sole from its own, each one plate; over both rows they are wider than a Voron 0.2 prints', all(r['ok'] and len(r['jigs']) == 1 and r['jigs'][0]['box_mm'][0] <= 116 < r['jigs'][0]['box_mm'][1] for r in (ff, fr)), [r['jigs'][0]['box_mm'] for r in (ff, fr)])
 from mech.custom.assembly_geometry import Worker, freecad_available  # noqa: E402
 ok, why = freecad_available()
