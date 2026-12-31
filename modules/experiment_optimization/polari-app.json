@@ -45,23 +45,34 @@
    "objects/experiment/ExperimentTarget",
    "objects/experiment/ExperimentMeasurement",
    "objects/experiment/ExperimentCandidate",
-   "objects/experiment/_shared"
+   "objects/experiment/_shared",
+   "objects/experiment/StudyApproach",
+   "objects/experiment/StudyMeasure",
+   "objects/experiment/Study",
+   "objects/experiment/StudyTry",
+   "objects/experiment/StudyFinding"
   ],
   "basis": [
    "experiment_optimization_basis"
   ],
   "seed": [
    "experiment_optimization_seed",
-   "motor_campaign_seed"
+   "motor_campaign_seed",
+   "studies_seed"
   ],
   "selftests": [
-   "experiment_optimization_selftest"
+   "experiment_optimization_selftest",
+   "studies_selftest"
   ],
   "custom": [
    "custom/baybe_bridge",
    "custom/baybe_solve",
    "custom/baybe_engine",
-   "custom/design_space"
+   "custom/design_space",
+   "custom/studies"
+  ],
+  "page": [
+   "studies_page"
   ]
  },
  "classes": [
@@ -69,7 +80,12 @@
   "ExperimentParameter",
   "ExperimentTarget",
   "ExperimentMeasurement",
-  "ExperimentCandidate"
+  "ExperimentCandidate",
+  "StudyApproach",
+  "StudyMeasure",
+  "Study",
+  "StudyTry",
+  "StudyFinding"
  ],
  "imports": [
   [
@@ -91,11 +107,14 @@
   ]
  ],
  "seedPairs": "experiment_optimization.experiment_optimization_seed:EXPERIMENT_OPTIMIZATION_SEED_PAIRS",
- "pages": [],
+ "pages": [
+  "experiment_optimization.studies_page:SEED_STUDIES_PAGE_DISPLAYS"
+ ],
  "derivedSeeds": false,
  "initialData": false,
  "selftests": [
-  "experiment_optimization_selftest"
+  "experiment_optimization_selftest",
+  "studies_selftest"
  ],
  "security": {
   "profile": "web-app",

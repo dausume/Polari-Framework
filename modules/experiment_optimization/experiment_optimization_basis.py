@@ -12,6 +12,11 @@ from experiment_optimization.objects.experiment.ExperimentCandidate import Exper
 from experiment_optimization.objects.experiment.ExperimentMeasurement import ExperimentMeasurement  # noqa: F401
 from experiment_optimization.objects.experiment.ExperimentParameter import ExperimentParameter  # noqa: F401
 from experiment_optimization.objects.experiment.ExperimentTarget import ExperimentTarget  # noqa: F401
+from experiment_optimization.objects.experiment.StudyApproach import StudyApproach  # noqa: F401
+from experiment_optimization.objects.experiment.StudyMeasure import StudyMeasure  # noqa: F401
+from experiment_optimization.objects.experiment.Study import Study  # noqa: F401
+from experiment_optimization.objects.experiment.StudyTry import StudyTry  # noqa: F401
+from experiment_optimization.objects.experiment.StudyFinding import StudyFinding  # noqa: F401
 
 EXPERIMENT_OPTIMIZATION_CLASSES = [ExperimentCampaign, ExperimentParameter, ExperimentTarget, ExperimentMeasurement,
-                                   ExperimentCandidate]
+                                   ExperimentCandidate, StudyApproach, StudyMeasure, Study, StudyTry, StudyFinding]
