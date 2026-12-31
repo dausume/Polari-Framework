@@ -237,6 +237,11 @@ kp2 = KK.keep(W, title='One Voron', parts_list='voron-0.2', kits='1')
 kp3 = KK.keep(W, title='One Voron', parts_list='voron-0.2', kits='1', materials_json='["steel"]')
 check('asked again: nothing doubled; asked otherwise under the same title: one design, a new revision, its own places', kp2['current_ref'] == kp['current_ref'] and len(W.objectTables['KitStorageDesign']) == 1 and kp3['current_ref'] != kp['current_ref']
       and sum(q['design_ref'] == kp['current_ref'] for q in W.objectTables['KitStoragePlace'].values()) == len(rows_) and W.objectTables['KitStorageDesign']['store:one-voron']['material'] == 'steel')
+_posed = dict(part_kits=[dict(name='X: A posed', cells=[dict(holds=[dict(part='nut', pieces=1)])], places=[dict(part='nut', at_mm=(20.0, 10.0, 3.0), size_mm=(6.0, 4.0, 2.0), grip=dict(width_mm=4.0, along='y'))])],
+              best=dict(units=[dict(drawers=[[dict(high_mm=50, cells=[dict(holds=[dict(part='X: A posed #1', pieces=1)], at_mm=[0, 0], size_mm=[100, 80])])]])]))
+_pp = KK.places(_posed)
+check('a piece set out for a robot keeps its own corner and where the jaw closes', len(_pp) == 1 and (_pp[0]['from_left_mm'], _pp[0]['from_front_mm'], _pp[0]['drawer'], _pp[0]['tray']) == (17.0, 8.0, 1, 'X: A posed #1')
+      and json.loads(_pp[0]['robot_grip_json']) == dict(width_mm=4.0, along='y', middle_mm=[20.0, 10.0, 3.0]), _pp)
 no = KK.keep(W, title='Too heavy', parts_json=json.dumps([dict(name='block', size_mm=[100, 100, 100], g=60000, count=3)]), form='kit')
 check('a store that cannot be is kept with its reasons; no title or an unknown list: refused', no.get('ok') and no['verdict'] == 'nothing passes' and json.loads(W.objectTables['KitStorageDesign']['store:too-heavy']['refused_json'])
       and not KK.keep(W, parts_list='voron-0.2')['ok'] and not KK.keep(W, title='x', parts_list='nothing')['ok'], no)

@@ -25,7 +25,14 @@ def places(r):
             for h in c['holds']:
                 base = h['part'].rsplit(' #', 1)[0]
                 if not tray and base in trays:
-                    put(trays[base]['cells'], where, h['part'])
+                    t = trays[base]
+                    if t.get('places'):                                          # set out for a robot: every piece has a place and a grip of its own
+                        for q in t['places']:
+                            w = q['size_mm']
+                            out.append(dict(where, part=q['part'], pieces=1, tray=h['part'], from_left_mm=round(q['at_mm'][0] - w[0] / 2.0, 1), from_front_mm=round(q['at_mm'][1] - w[1] / 2.0, 1), place_mm='%.1f x %.1f' % tuple(w[:2]), shares_with='',
+                                            robot_grip_json=json.dumps(dict(q.get('grip') or {}, middle_mm=[round(v, 2) for v in q['at_mm']]), default=str)))
+                    else:
+                        put(t['cells'], where, h['part'])
                     continue
                 out.append(dict(where, part=h['part'], pieces=h['pieces'], tray=tray, from_left_mm=c['at_mm'][0], from_front_mm=c['at_mm'][1], place_mm='%g x %g' % tuple(c['size_mm']),
                                 shares_with=', '.join(n for n in names if n != h['part'])))
