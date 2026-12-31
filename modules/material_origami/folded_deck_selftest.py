@@ -30,5 +30,20 @@ check('whatever is not taken says why, and nothing is lost: %d good, %d ruled ou
 none = F.choose(1.0, 2000.0, 460.0, AL, STOCK, 2.0, 0.75)
 check('when nothing in stock will do, nothing is offered', none['best'] is None and none['flat'] is None)
 check('an edge the leaf cannot turn is not offered', all(x['deep_mm'] != 6.0 for x in F.choose(q, 300.0, 460.0, AL, dict(STOCK, least_leg=8.0), 2.0, 0.75)['good']))
+# Dustin's document, 2026-12-31: a strip 80 wide of 3 mm plywood with edges 20 below it, against the same material flat (120 x 3)
+p = F.pan(3.0, 80.0, 23.0)
+check('THE DOCUMENT\'S STRIP: %.0f mm4 folded against 270 flat, %.1f times' % (p['i_mm4'], p['i_mm4'] / 270), round(p['i_mm4']) == 14760 and round(p['i_mm4'] / 270, 1) == 54.7)
+# birch plywood for years indoors, load taken twice: shelving.custom.plywood_cabinet.allowed (Handbook of Finnish Plywood, 0.60 / 1.3); already allowed values, so use = 1
+PLY = dict(e=16471.0 / 1.8, yield_mpa=30.4, kg_m3=680.0, e_across=1029.0 / 1.8, yield_across_mpa=4.89, glue_mpa=1.28)
+w = F.choose(q, 300.0, 460.0, PLY, dict(sheets=[3.0], depths=[6.0, 9.0, 12.0, 15.0, 20.0], pans=[1, 2, 3, 4, 5, 6, 8], least_leg=4.0), 2.0, 1.0)
+b = w['best']
+solid = 9.0 * 0.68
+print('  the same floor in 3 mm plywood: %d pans %g deep, %.2f kg/m2 (9 mm solid: %.2f); sag %.2f mm, glued corners at %.0f %% of what they may' % (b['pans'], b['deep_mm'], b['kg_m2'], solid, b['sag'], 100 * b['glue_used']))
+check('PLYWOOD FOLDS PAY TOO, and by calculation the sag decides (%.0f %% of what is allowed), not the glued corner (%.0f %%) nor the wood (%.0f %%)' % (100 * b['sag'] / 2.0, 100 * b['glue_used'], 100 * b['used']), b['deep_mm'] > 0
+      and b['kg_m2'] < 0.75 * solid and b['sag'] / 2.0 > 2 * max(b['glue_used'], b['used']) and w['flat'] is None, b)
+i = F.pan(3.0, 80.0, 23.0)
+check('by hand, the sliding at the corner: V S / (I t)', abs(F.slides(3.0, 80.0, 23.0, 0.001, 300.0) - 0.001 * 80 * 150 * (60 * (13 - 16.0 / 3)) / 14760 / 3) < 1e-9)
+weak = F.choose(q, 300.0, 460.0, dict(PLY, glue_mpa=0.01), dict(sheets=[3.0], depths=[9.0, 12.0], pans=[3, 4], least_leg=4.0), 2.0, 1.0)
+check('with bad glue nothing folded is offered, and the corner is named as the reason', weak['best'] is None and any('corners' in x['why'] for x in weak['ruled_out']))
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
