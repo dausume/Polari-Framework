@@ -28,15 +28,15 @@ the same circle between screws, which take the turning; the screws bear the tilt
       ring_mm, lap_y_mm [from, to], lap_z_mm [from, to] (its six M4: at both ends and the middle, along both edges), journal_mm, bearing_mm (length), bearing_mpa (what the plain bearing bears), bearing_basis, metal, factor)
   forearm(order)     from joint 4's flange to the wrist, joint 6's drive held in its middle: a root block on the elbow axis; on its right face a plate that is a ring round that drive's bearing housing and the right cheek of the
       wrist's fork; past the drive a bridge and the left cheek. It leans back to the drive, for straight down it would strike the upper arm when bent
-      order dict(torque_nm, tilt_nm (both at the elbow, taken along unlessened), elbow_mm, six_mm, wrist_mm (y, z of the axes), root_r_mm (the boss), root_x_mm (its span), plate_from_mm (so far from the elbow axis the plate
+      order dict(torque_nm, tilt_nm (both at the elbow: for the root's screws), loads [[mm straight below the elbow axis, tilt N m, turning about x N m], ...] (falling toward the hand), six_nm (joint 6's own torque, taken
+      by the plate between its ring and the wrist), past_mm (what stays of the plate past the bridge), elbow_mm, six_mm, wrist_mm (y, z of the axes), root_r_mm (the boss), root_x_mm (its span), plate_from_mm (so far from the elbow axis the plate
       may begin: the bearing block), body_mm (radius of joint 6's drive, air in it), hole_mm, ring_mm, rods_mm, rod_mm, wide_mm (of the bars), fork_mm (clear, along x), cheek_mm, bush_mm [bore, outside], wrist_n (on one cheek),
       metal, factor)
   wrist(order)       two equal cranks and two rods from joint 6's flange to the wrist's shaft; the shaft's twist, the pin that holds a crank or the block on it, the rods' pivots, their buckling, and a stop pin in an arc
       order dict(torque_nm, crank_mm (axis to pivot), rod_mm (thick), rod_long_mm, most_deg (each way), pivot_mm (thick), offset_mm (from the middle of the crank to the middle of the rod, along the pivot), crank_t_mm,
       crank_wide_mm, hub_mm (radius), shaft_mm, pin_mm (across the shaft), stop_mm (pin), stop_r_mm, metal, factor)
   lighter(order)     what may be milled away where little is asked: -> dict(ok, why, mpa, shift_mm)
-      order dict(arm (row of upper_arm), works_nm, hand_mm, shift_mm, tilt_nm, torque_nm, back_left_mm (what stays of the back plate outside flange and edges), wrist_tilt_nm, wide_mm, plate_left_mm (what stays of the forearm's
-      plate past the bridge), pair_n (elbow_end), holder_left_mm, ring_mm, hole_mm, elbow_torque_nm, shaft_mm, bore_mm, wrist_nm, metal, factor)
+      order dict(arm (row of upper_arm), works_nm, hand_mm, shift_mm, tilt_nm, torque_nm, back_left_mm (what stays of the back plate outside flange and edges), pair_n (elbow_end), holder_left_mm, ring_mm, hole_mm, elbow_torque_nm, shaft_mm, bore_mm, wrist_nm, metal, factor)
   base_plate(order)  joint 1's new mounting plate: the unit's body behind it, its bearing housing through a hole in the middle, four rods on their circle, its own bolts at the corners -> dict(ok, why, holes, kg, pull on the
       bolts, bending)
       order dict(size_mm, thick_mm or None, hole_mm, rods_mm (circle), rod_mm (hole), bolts_mm (square, apart), bolt_mm (hole), tilt_nm, torque_nm, metal, factor)
@@ -290,8 +290,25 @@ def elbow_end(o, arm):
     return dict(ok=not why, why=why, pair_n=pair, m4_n=m4, mpa=mpa, screws=spots, elbow_y=elbow)
 
 
+def slanting(t, wide, tilt, turn, sine):
+    """MPa in a flat bar, t thick and `wide`, that slants: a tilt about the upright line of the arm bends it out of its plane with its cosine and TWISTS it with its sine; the turning bends it in its plane. N mm"""
+    cosine = math.sqrt(1.0 - sine * sine)
+    return math.hypot(tilt * cosine / (wide * t * t / 6.0) + turn / (t * wide * wide / 6.0), math.sqrt(3.0) * 3.0 * tilt * sine / (wide * t * t))
+
+
+def between(loads, at):
+    """tilt and turning, N m, at a height, straight lines between those told; beyond them the nearest"""
+    if at <= loads[0][0]:
+        return loads[0][1:]
+    for a, b in zip(loads, loads[1:]):
+        if at <= b[0]:
+            g = (at - a[0]) / (b[0] - a[0])
+            return [u + g * (v - u) for u, v in zip(a[1:], b[1:])]
+    return loads[-1][1:]
+
+
 def forearm(o):
-    need = {'torque_nm', 'tilt_nm', 'elbow_mm', 'six_mm', 'wrist_mm', 'root_r_mm', 'root_x_mm', 'plate_from_mm', 'body_mm', 'hole_mm', 'ring_mm', 'rods_mm', 'rod_mm', 'wide_mm', 'fork_mm', 'cheek_mm', 'bush_mm', 'wrist_n', 'metal', 'factor'}
+    need = {'loads', 'six_nm', 'past_mm', 'torque_nm', 'tilt_nm', 'elbow_mm', 'six_mm', 'wrist_mm', 'root_r_mm', 'root_x_mm', 'plate_from_mm', 'body_mm', 'hole_mm', 'ring_mm', 'rods_mm', 'rod_mm', 'wide_mm', 'fork_mm', 'cheek_mm', 'bush_mm', 'wrist_n', 'metal', 'factor'}
     if set(o) != need or o['factor'] < 1:
         raise ValueError('arm_brackets: a forearm states %s' % ', '.join(sorted(need)))
     y, rho, _ = _metal(o['metal'])
@@ -319,8 +336,15 @@ def forearm(o):
     rows = []
     for t in PLATES:
         # the ring beside the housing: tilt out of its plane on both sides together, the elbow's torque in its plane as a pair of forces
-        sides = 2.0 * (r1 - r0)
-        mpa = {'the ring beside the housing': m / (sides * t * t / 6.0) + t_ / (r0 + r1) / ((r1 - r0) * t), 'the plate at the root': m / ((w - 2 * HOLES[5.0]) * t * t / 6.0) + t_ / (t * (w - 2 * HOLES[5.0]) ** 2 / 6.0),
+        s1, s2 = (abs(q[1] - p_[1]) / math.dist(p_, q) for p_, q in ((o['elbow_mm'], o['six_mm']), (o['six_mm'], o['wrist_mm'])))
+        c1, c2 = math.sqrt(1.0 - s1 * s1), math.sqrt(1.0 - s2 * s2)
+        root = [f * 1e3 * v for v in between(o['loads'], lap[0] * c1)]
+        ring = [f * 1e3 * v for v in between(o['loads'], abs(o['six_mm'][0] - o['elbow_mm'][0]) - r1 * 0.7)]      # where the ring's sides begin, on the elbow's side
+        past = [f * 1e3 * v for v in between(o['loads'], abs(o['six_mm'][0] - o['elbow_mm'][0]) + (bridge[0] + 24.0) * c2)]
+        own, b_, r_ = f * o['six_nm'] * 1e3, r1 - r0, r0 + r1
+        # the ring's two sides, r0 + r1 apart: bent out of the plane together; twisted, one goes up and the other down, each held at both ends over the way past the housing; in the plane a pair of forces
+        ring_mpa = ring[0] * c1 / (2.0 * b_ * t * t / 6.0) + ring[0] * s1 / r_ * (r1 * 0.7) / (b_ * t * t / 6.0) + (ring[1] + own) / r_ / (b_ * t)
+        mpa = {'the ring beside the housing': ring_mpa, 'the plate at the root': slanting(t, w - 2 * HOLES[5.0], root[0], root[1], s1), 'the plate past the bridge': slanting(min(t, o['past_mm']), w, past[0], past[1] + own, s2),
                'the lap\'s M5': bolt, 'the eye of the fork': f * o['wrist_n'] / (2.0 * wall * min(t, o['cheek_mm']))}
         allow = {k: (USE * LAP_YIELD if k == 'the lap\'s M5' else USE * y) for k in mpa}
         no = why + ['%s: %.0f MPa, %.0f allowed' % (k, v, allow[k]) for k, v in mpa.items() if v > allow[k]]
@@ -351,7 +375,7 @@ def wrist(o):
 
 
 def lighter(o):
-    need = {'arm', 'works_nm', 'hand_mm', 'shift_mm', 'tilt_nm', 'torque_nm', 'back_left_mm', 'wrist_tilt_nm', 'wide_mm', 'plate_left_mm', 'pair_n', 'holder_left_mm', 'ring_mm', 'hole_mm', 'elbow_torque_nm', 'shaft_mm', 'bore_mm', 'wrist_nm',
+    need = {'arm', 'works_nm', 'hand_mm', 'shift_mm', 'tilt_nm', 'torque_nm', 'back_left_mm', 'pair_n', 'holder_left_mm', 'ring_mm', 'hole_mm', 'elbow_torque_nm', 'shaft_mm', 'bore_mm', 'wrist_nm',
             'metal', 'factor'}
     if set(o) != need or not o['arm'].get('ok') or o['bore_mm'] >= o['shaft_mm']:
         raise ValueError('arm_brackets: lighter states %s' % ', '.join(sorted(need)))
@@ -364,7 +388,7 @@ def lighter(o):
     shift = max(w * long_ / (e * s['ix']), w * long_ / (e / 2.66 * s['j'])) * o['hand_mm'] + w * long_ ** 2 / (2.0 * e * s['ix'])
     r0, r1, h = o['hole_mm'] / 2.0, o['ring_mm'] / 2.0, o['holder_left_mm']
     d, b = o['shaft_mm'], o['bore_mm']
-    mpa = {'the box': max(m * s['far'] / s['ix'] + in_plane, math.hypot(in_plane, math.sqrt(3.0) * twist)), 'the forearm past its bridge': f * o['wrist_tilt_nm'] * 1e3 / (o['wide_mm'] * o['plate_left_mm'] ** 2 / 6.0),
+    mpa = {'the box': max(m * s['far'] / s['ix'] + in_plane, math.hypot(in_plane, math.sqrt(3.0) * twist)),
            'the holder\'s ring': o['pair_n'] / 2.0 / ((r1 - r0) * h) + f * o['elbow_torque_nm'] * 1e3 / 4.0 / (h * (r1 - r0) ** 2 / 6.0), 'the bored shaft': 16.0 * f * o['wrist_nm'] * 1e3 * d / (math.pi * (d ** 4 - b ** 4))}
     allow = {k: USE * y for k in mpa}
     allow['the bored shaft'] = USE * SHEAR * 140.0

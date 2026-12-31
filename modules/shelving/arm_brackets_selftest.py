@@ -87,13 +87,19 @@ check('THE ELBOW IS HELD ON BOTH SIDES: 45 N m of tilt over 67.5 mm and the weig
 flat_ = 1.5 * 45000 / (65 * 4 ** 2 / 6)
 check('held on the left alone the side plate would be bent with %.0f MPa: that is what the bearing on the right is for' % flat_, flat_ > B.USE * 193)
 check('a side plate too thin, seats too near one another: named', not B.elbow_end(e(side_mm=1.0), arm8)['ok'] and not B.elbow_end(e(seats_mm=[-36.0, -26.0]), arm8)['ok'])
-fa = lambda **c: dict(dict(torque_nm=35.0, tilt_nm=45.0, elbow_mm=[-220.0, 30.0], six_mm=[-320.0, 100.0], wrist_mm=[-436.0, 30.0], root_r_mm=22.0, root_x_mm=[-19.5, 19.0], plate_from_mm=30.0, body_mm=60.0, hole_mm=90.0, ring_mm=120.0,
+# along the forearm: econ 2026-12-31, 139 N sideways and 109 N ahead at the finger tips, 314 below the elbow
+ALONG = [[0.0, 45.0, 35.0], [42.0, 39.0, 30.0], [100.0, 31.0, 24.0], [158.0, 23.0, 17.0], [216.0, 14.5, 11.0]]
+fa = lambda **c: dict(dict(loads=ALONG, six_nm=17.4, past_mm=6.0, torque_nm=35.0, tilt_nm=45.0, elbow_mm=[-220.0, 30.0], six_mm=[-320.0, 100.0], wrist_mm=[-436.0, 30.0], root_r_mm=22.0, root_x_mm=[-19.5, 19.0], plate_from_mm=30.0, body_mm=60.0, hole_mm=90.0, ring_mm=120.0,
                        rods_mm=107.0, rod_mm=6.6, wide_mm=44.0, fork_mm=[-20.0, 19.0], cheek_mm=10.0, bush_mm=[16.0, 20.0], wrist_n=700.0, metal='aluminium', factor=1.5), **c)
 r_ = B.forearm(fa())
 print('  forearm: plate %.0f mm, bars %.0f and %.0f mm; %s; %s' % (r_['plate_mm'], r_['first_mm'], r_['second_mm'], ', '.join('%s %.0f' % v for v in r_['mpa'].items()), r_['why']))
 t2 = r_['plate_mm']
-check('THE FOREARM HOLDS with a plate of %.0f mm; the ring by hand' % t2, r_['ok'] and abs(r_['mpa']['the ring beside the housing'] - (67500 / (30 * t2 ** 2 / 6) + 52500 / 105 / (15 * t2))) < 1e-9)
-check('no room for its screws, a drive too near the hand, more tilt: named or thicker', 'M5' in B.forearm(fa(body_mm=80.0))['why'][0] and any('bridge' in w for w in B.forearm(fa(wrist_mm=[-400.0, 60.0]))['why']) and B.forearm(fa(tilt_nm=90.0))['plate_mm'] > t2)
+flat = B.slanting(10.0, 40.0, 1000.0, 0.0, 0.0)
+check('A SLANTING BAR IS TWISTED TOO: flat on its way only bent, %.2f MPa by hand; at 90 degrees only twisted, %.2f' % (flat, B.slanting(10.0, 40.0, 1000.0, 0.0, 1.0)), abs(flat - 1000 / (40 * 100 / 6)) < 1e-12 and abs(B.slanting(10.0, 40.0, 1000.0, 0.0, 1.0) - math.sqrt(3) * 3 * 1000 / 4000) < 1e-12)
+heavy_ = B.forearm(fa(loads=[[0.0, 45.0, 35.0]]))
+check('THE FOREARM HOLDS with a plate of %.0f mm, twist and all, the loads falling toward the hand; with the elbow\'s load all the way its ring would bear %.0f MPa instead of %.0f' % (t2, heavy_['mpa']['the ring beside the housing'], r_['mpa']['the ring beside the housing']),
+      r_['ok'] and heavy_['mpa']['the ring beside the housing'] > r_['mpa']['the ring beside the housing'])
+check('no room for its screws, a drive too near the hand, more tilt: named or thicker', 'M5' in B.forearm(fa(body_mm=80.0))['why'][0] and any('bridge' in w for w in B.forearm(fa(wrist_mm=[-400.0, 60.0]))['why']) and B.forearm(fa(loads=[[h, 1.6 * u, v] for h, u, v in ALONG]))['plate_mm'] > t2)
 wide_ = B.base_plate(b(hole_mm=86.0))
 check('JOINT 1 WITH LARGER BEARINGS (housing 82, econ 2026-12-31): a hole of 86 in the same plate, %.0f mm thick, %.0f MPa' % (wide_['thick_mm'], wide_['mpa']), wide_['ok'] and wide_['thick_mm'] == 10.0)
 wr = lambda **c: dict(dict(torque_nm=18.5, crank_mm=36.0, rod_mm=5.0, rod_long_mm=135.5, most_deg=50.0, pivot_mm=6.0, offset_mm=8.0, crank_t_mm=8.0, crank_wide_mm=16.0, hub_mm=14.0, shaft_mm=16.0, pin_mm=5.0, stop_mm=6.0, stop_r_mm=16.0,
@@ -102,12 +108,12 @@ z_ = B.wrist(wr())
 print('  wrist: %.0f N in a rod, buckles at %.0f; %s' % (z_['rod_n'], z_['buckles_n'], ', '.join('%s %.0f' % v for v in z_['mpa'].items())))
 check('THE WRIST HOLDS with pivots of 6 mm; 4 mm ones, standing out on one side, would bend with %.0f MPa' % B.wrist(wr(pivot_mm=4.0))['mpa']['a pivot'], z_['ok'] and 'pivot' in B.wrist(wr(pivot_mm=4.0))['why'][0] and abs(z_['rod_n'] - 1.5 * 18500 / 72 / math.cos(math.radians(50))) < 1e-9)
 check('thin rods buckle, and it says so', any('buckles' in w for w in B.wrist(wr(rod_mm=2.5))['why']))
-lt = lambda **c: dict(dict(arm=arm8, works_nm=17.0, hand_mm=314.0, shift_mm=0.5, tilt_nm=76.0, torque_nm=74.0, back_left_mm=3.0, wrist_tilt_nm=14.0, wide_mm=44.0, plate_left_mm=6.0, pair_n=x['pair_n'], holder_left_mm=5.0, ring_mm=120.0,
+lt = lambda **c: dict(dict(arm=arm8, works_nm=17.0, hand_mm=314.0, shift_mm=0.5, tilt_nm=76.0, torque_nm=74.0, back_left_mm=3.0, pair_n=x['pair_n'], holder_left_mm=5.0, ring_mm=120.0,
                        hole_mm=90.0, elbow_torque_nm=35.0, shaft_mm=16.0, bore_mm=8.0, wrist_nm=18.5, metal='aluminium', factor=1.5), **c)
 l_ = B.lighter(lt())
 print('  lighter: hand moves %.2f mm; %s' % (l_['shift_mm'], ', '.join('%s %.0f' % v for v in l_['mpa'].items())))
-check('WHAT IS MILLED AWAY IS NOT MISSED: back plate down to 3 mm, forearm past its bridge to 6, holder to 5, shaft bored 8', l_['ok'], l_['why'])
-check('too much of it is refused by name', all(any(n in w for w in B.lighter(lt(**c))['why']) for n, c in (('hand', dict(back_left_mm=0.4)), ('forearm', dict(plate_left_mm=3.0)), ('shaft', dict(bore_mm=14.0)))))
+check('WHAT IS MILLED AWAY IS NOT MISSED: back plate down to 3 mm, holder to 5, shaft bored 8', l_['ok'], l_['why'])
+check('too much of it is refused by name', all(any(n in w for w in B.lighter(lt(**c))['why']) for n, c in (('hand', dict(back_left_mm=0.4)), ('shaft', dict(bore_mm=14.0)))))
 check('what is not stated is asked for', refused(lambda: B.flange({})) and refused(lambda: B.flange(f('joint1', pins=1))) and refused(lambda: B.base_plate({})) and refused(lambda: B.upper_arm({})) and refused(lambda: B.shoulder({})))
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
