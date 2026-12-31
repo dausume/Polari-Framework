@@ -73,15 +73,16 @@ MATERIALS = dict(
                basis='price: 19 USD for 0.31 m2 of 0.9 mm (dealer, one sheet); stress 0.75 of DC01 least yield 140; blank ASSUMED for shear and notcher'))
 
 
+#: lifts_kg: what the arm holds in its worst pose with margin 1.3 (mech-arm-suite, whole drive units) or its maker states, 2026-12-31; held_kg only loads the bench
 #: arms for a bench: whole weight, weight that moves, reach, held, hardest jolt and lasting push at full reach (N), torque of the first joint is jam x reach. OWN first; the others by name only
 _OWN = 'rows MechArmJointDrive (mech_pulleys), maker\'s links less the seven bought motors; motors SIMULATED, none built; whole units since 2026-12-31 (plates, rods, shafts, bearings, joint ends: mech-joint-end); brakes, cables and stronger links of the seven-joint arm NOT weighed'
 ARMS = {
-    'openarm-own-b7': dict(kg=26.5, moving_kg=19.2, reach_mm=648.0, held_kg=2.0, jolt_n=7.0, jam_n=194.0, motors='our own', basis='OpenArm links, our drives in all seven joints: ' + _OWN),
-    'openarm-own-a': dict(kg=16.8, moving_kg=12.3, reach_mm=648.0, held_kg=2.0, jolt_n=5.0, jam_n=115.0, motors='our own', basis='build arm-openarm-a-rods, no long cords: weight from the parts list openarm-own-a (2026-12-31), without brakes, cables and rail; the rest: ' + _OWN),
-    'openarm-published': dict(kg=6.1, moving_kg=5.0, reach_mm=606.0, held_kg=2.0, jolt_n=105.0, jam_n=66.0, motors='bought (Damiao), closed', basis='openarm_description v2.urdf, at most 5 rad/s'),
-    'so-arm-102': dict(kg=0.89, moving_kg=0.71, reach_mm=414.0, held_kg=0.3, jolt_n=15.0, jam_n=13.0, motors='bought (Feetech), closed', basis='so_arm_102.urdf'),
-    'openmanipulator-x': dict(kg=0.7, moving_kg=0.52, reach_mm=380.0, held_kg=0.5, jolt_n=12.0, jam_n=11.0, motors='bought (Dynamixel), closed', basis='maker\'s weight; 4.1 N m of its motor from memory, to be checked')}
-OWN_ARM = 'openarm-own-b7'
+    'openarm-own-b7': dict(lifts_kg=0.4, kg=26.5, moving_kg=19.2, reach_mm=648.0, held_kg=2.0, jolt_n=7.0, jam_n=194.0, motors='our own', basis='OpenArm links, our drives in all seven joints: ' + _OWN),
+    'openarm-own-a': dict(lifts_kg=1.1, kg=16.8, moving_kg=12.3, reach_mm=648.0, held_kg=2.0, jolt_n=5.0, jam_n=115.0, motors='our own', basis='build arm-openarm-a-rods, no long cords: weight from the parts list openarm-own-a (2026-12-31), without brakes, cables and rail; the rest: ' + _OWN),
+    'openarm-published': dict(lifts_kg=3.6, kg=6.1, moving_kg=5.0, reach_mm=606.0, held_kg=2.0, jolt_n=105.0, jam_n=66.0, motors='bought (Damiao), closed', basis='openarm_description v2.urdf, at most 5 rad/s'),
+    'so-arm-102': dict(lifts_kg=0.3, kg=0.89, moving_kg=0.71, reach_mm=414.0, held_kg=0.3, jolt_n=15.0, jam_n=13.0, motors='bought (Feetech), closed', basis='so_arm_102.urdf'),
+    'openmanipulator-x': dict(lifts_kg=0.5, kg=0.7, moving_kg=0.52, reach_mm=380.0, held_kg=0.5, jolt_n=12.0, jam_n=11.0, motors='bought (Dynamixel), closed', basis='maker\'s weight; 4.1 N m of its motor from memory, to be checked')}
+OWN_ARM = 'openarm-own-a'
 
 
 def machines(arm, n, k):
@@ -886,7 +887,7 @@ def storage_search(manager=None, parts_list='', parts_json='', kits='', form='',
                 why_this_form=('a person can carry each box' if chosen == 'kit' else 'no kit passes, so it becomes a bench with the drawers under its top' if form == 'auto' and chosen else ''), nearest_kit=nearest if chosen != 'kit' else None,
                 best=dict(brief(best), material=best['material'], units=[_short(u) for u in best['boxes']]) if best else None,
                 best_by_material={m: brief(next(u for u in forms[chosen] if u['material'] == m)) for m in mats if chosen and any(u['material'] == m for u in forms[chosen])},
-                built_by='shelving-cabinet-build, plywood-cabinet' if judge else 'the quick panel model only', judged=judged, arm=dict(ARMS[arm], name=arm, how_many=int(n_arms), borne_by='the frame' if framed else 'NOT CHECKED: no bench frame analysis here') if n_arms else None, best_quick_usd=(best or {}).get('quick_usd'),
+                built_by='shelving-cabinet-build, plywood-cabinet' if judge else 'the quick panel model only', judged=judged, arm=dict(ARMS[arm], name=arm, how_many=int(n_arms), too_heavy=sorted(({'part': p['name'], 'g': p['g']} for p in rows if p['g'] > ARMS[arm]['lifts_kg'] * 1000), key=lambda q: -q['g']), borne_by='the frame' if framed else 'NOT CHECKED: no bench frame analysis here') if n_arms else None, best_quick_usd=(best or {}).get('quick_usd'),
                 easiest=brief(min(pool[chosen], key=lambda u: (u['foot_mm'] > k['foot_most_mm'], u['opened'], u['sheet_usd']))) if chosen else None,
                 part_kits=used, tray_print_kg=kg, tray_usd=trays_usd, trays_made=made if ready else None, total_usd=round(best['sheet_usd'] + trays_usd, 1) if best else None, tried=tried, passed=sum(len(v) for v in forms.values()), refused=dict(refused.most_common(8)), knobs=k, knob_basis=KNOB_BASIS,
                 material_basis={m: MATERIALS[m]['basis'] for m in mats},

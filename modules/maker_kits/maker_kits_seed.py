@@ -25,7 +25,7 @@ _STORE_PARAMS = {
         'products_json': 'several products in one store, JSON [{name, parts_list | parts, kits, product, order}]; equal parts become one stock',
         'form': 'auto (default) | kit: boxes a person carries | bench: drawers under the top the thing is put together on',
         'arrangement': 'auto (default) | part kits: a lift-out tray for each section | by need | mixed',
-        'arms': 'robot arms on the bench top (default 0)', 'arm': 'which: openarm-own-b7 (default, our own drives) | openarm-own-a | openarm-published | so-arm-102 | openmanipulator-x',
+        'arms': 'robot arms on the bench top (default 0)', 'arm': 'which: openarm-own-a (default, our own drives, four joints) | openarm-own-b7 | openarm-published | so-arm-102 | openmanipulator-x',
         'robot_ready': 'for how many of the products every small part lies in a place of its own with a grip, in trays by shelving-part-trays (default 1 with an arm, else 0); the rest stays poured',
         'trays_made': 'laser (default): trays for a robot from plywood layers | printed',
         'rank': 'cost (default) | retrieval: fewest drawers opened for a build',

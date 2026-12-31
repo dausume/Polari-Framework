@@ -160,9 +160,9 @@ K.call_analysis = real_call
 check('an order the frame cannot read is an error, not a bench that does not fit', not wrong['ok'] and 'shelving-bench-frame' in wrong['error'], wrong)
 check('every field of a frame order holds a number, but for hz_least', all(isinstance(o[x], (int, float)) for o in frames for x in ('deep_mm', 'high_mm', 'lift_mm', 'top_kg', 'press_n', 'push_n', 'sway_mm', 'sag_mm', 'load_factor', 'place_mm')))
 th, to = (r['best']['units'][0]['top'] for r in (hand, own))
-check('with arms and no name it is our own arm with our own drives; the bought one only when named', own['arm']['name'] == 'openarm-own-b7' and own['arm']['motors'] == 'our own' and sold['arm']['motors'].startswith('bought') and hand['arm'] is None)
+check('with arms and no name it is our own arm with our own drives; the bought one only when named', own['arm']['name'] == 'openarm-own-a' and own['arm']['motors'] == 'our own' and sold['arm']['motors'].startswith('bought') and hand['arm'] is None)
 check('an arm asks for a bench even for one printer', small['form'] == 'bench' and small['best']['units'][0]['arms'])
-check('the frame is asked for person and arm; the stuck arm at the nearest contact: 194 x 648 / 330', all(o['press_n'] == 1000 and o['push_n'] == 200 for o in frames) and {m['jam_n'] for o in frames for m in o['machines'] if m['name'].startswith('openarm-own-b7')} == {380.9})
+check('the frame is asked for person and arm; the stuck arm at the nearest contact: 115 x 648 / 330', all(o['press_n'] == 1000 and o['push_n'] == 200 for o in frames) and {m['jam_n'] for o in frames for m in o['machines'] if m['name'].startswith('openarm-own-a')} == {225.8})
 check('only laser-cut bars are taken, though slotted ones were lighter', th['frame']['kind'] == 'plywood bar' and abs(th['frame']['usd'] - 8.16 * 12 / 1.3) < .1 and th['riser_mm'] == 0)
 JB = SimpleNamespace(objectTables=dict(M.objectTables, AnalysisDefinition={i: dict(name=n) for i, n in enumerate(('shelving-cabinet-build', 'shelving-bench-frame', 'shelving-bench-top'))}))
 K.call_analysis = fake2
@@ -234,6 +234,8 @@ _lies = {}
 for q in __import__('maker_kits.custom.kit_storage_keep', fromlist=['places']).places(_one):
     _lies[q['part']] = _lies.get(q['part'], 0) + q['pieces']
 check('its parts go into boxes one person carries, every piece in its place', _one['form'] == 'kit' and _lies == {p['name']: p['count'] for p in _ap}, _one.get('refused') if not _one.get('best') else {p['name']: (p['count'], _lies.get(p['name'])) for p in _ap if p['count'] != _lies.get(p['name'])})
+_hv = [K.storage_search(M, parts_list=l, arms='1', arm='openarm-own-a').get('arm') or {} for l in ('voron-0.2', 'openarm-own-a')]
+check('what one arm cannot lift is named: nothing of the Voron, the four drives of the arm itself', _hv[0].get('too_heavy') == [] and [x['part'] for x in _hv[1].get('too_heavy', [])] == ['Our drive for joint%d' % i for i in (2, 1, 4, 6)], _hv)
 # a store kept as rows
 from maker_kits.custom import kit_storage_keep as KK  # noqa: E402
 W = SimpleNamespace(objectTables=dict(M.objectTables))
