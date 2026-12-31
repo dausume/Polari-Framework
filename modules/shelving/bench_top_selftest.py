@@ -69,7 +69,7 @@ check('THE CORNER TO TEST: %d strips, none in another, together a whole L; it mu
       and abs(vol - 48 * 48 * (524 + 476)) < 1e-6 and 0 < t['load_kg'] < t['breaks_kg'])
 arm = lambda **c: dict(dict(arm='openarm-own-b7', bolts_mm=200.0, shoulder_mm=100.0, nearest_mm=330.0), **c)
 q = T.tilts(arm())
-by = 13.0 * T.G * 267.0 + 2.0 * T.G * 534.0 + 235.0 * 534.0 * (1 + 100.0 / 330.0)
+by = 13.0 * T.G * 324.0 + 2.0 * T.G * 648.0 + 193.7 * 648.0 * (1 + 100.0 / 330.0)
 check('AN ARM TILTS WHAT IT IS BOLTED TO, by hand: hanging out and jammed %.0f N m, so %.0f N on each of the two bolts of one side, 200 mm apart' % (q['moment_nmm'] / 1000, q['bolt_n']), abs(q['moment_nmm'] - by) < 1e-6 and abs(q['bolt_n'] - by / 400.0) < 1e-9)
 rows = {(n, s): T.build(o(arms=[arm(arm=n, bolts_mm=s)])) for n in ('so-arm-102', 'openarm-v2', 'openarm-own-a', 'openarm-own-b7') for s in (100.0, 200.0, 300.0)}
 for (n, s), x in rows.items():

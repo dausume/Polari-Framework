@@ -27,12 +27,12 @@ def main(folder):
     slab = lambda p, u, a0, a1, h, xa, xb: prism([at(p, u, a0, -h), at(p, u, a1, -h), at(p, u, a1, h), at(p, u, a0, h)], xa, xb)
     p = {}
     root = cyl(o['root_r_mm'], x1 - x0, (x0, *e), X).fuse(slab(e, u1, 0.0, q['lap_mm'][1], half, x1 - 15.0, x1)).removeSplitter()          # the lap needs 15 of the 39 only
-    root = root.cut(cyl(10.0, x1 + 5.0, (-5.0, *e), X))                # the journal, a steel pin of 20, pressed in from the right
+    root = root.cut(cyl(9.0, x1 + 5.0, (-5.0, *e), X))                 # the journal, a steel pin of 18, pressed in from the right AFTER the screws
     ways, zero = [], 0.0
     for i in range(6):
         c = at(e, (1.0, 0.0), 13.5 * math.cos(math.radians(30 + 60 * i)), 13.5 * math.sin(math.radians(30 + 60 * i)))
-        root = root.cut(cyl(1.7, 60, (-30, *c), X)).cut(cyl(3.1, 60, (x0 + 7.5, *c), X))        # M3, head and key from the right
-        ways.append(cyl(3.0, x1 - x0 - 7.6, (x0 + 7.6, *c), X))
+        root = root.cut(cyl(2.15, 60, (-30, *c), X)).cut(cyl(3.75, 60, (x0 + 7.5, *c), X))        # M4, head and key from the right
+        ways.append(cyl(3.6, x1 - x0 - 7.6, (x0 + 7.6, *c), X))
     for i in range(3):
         c = at(e, (1.0, 0.0), 13.5 * math.cos(math.radians(120 * i)), 13.5 * math.sin(math.radians(120 * i)))
         root = root.cut(cyl(2.5, 10.0, (x0, *c), X))
@@ -58,8 +58,8 @@ def main(folder):
     away, step = math.atan2(u2[1], u2[0]), math.radians(2.5)
     for i in range(-20, 21):
         left = left.cut(cyl(3.1, 40, (-45, w[0] + 16.0 * math.cos(away + i * step), w[1] + 16.0 * math.sin(away + i * step)), X))
-    # lighter: past the bridge the plate is 6 thick but round the bush; milled from its right side
-    pl = pl.cut(slab(s, u2, b0 + 24.0, q['second_mm'] + 30.0, half + 1.0, x1 + 6.0, x1 + t + 1.0).cut(cyl(15.0, 40, (10, *w), X)))
+    # lighter: past the bridge the plate is past_mm thick but round the bush; milled from its right side
+    pl = pl.cut(slab(s, u2, b0 + 24.0, q['second_mm'] + 30.0, half + 1.0, x1 + o['past_mm'], x1 + t + 1.0).cut(cyl(15.0, 40, (10, *w), X)))
     p.update(root=root, plate=pl, bridge=bridge, left_cheek=left)
     for n, v in p.items():
         v.exportStep('%s/forearm_%s.step' % (folder, n))

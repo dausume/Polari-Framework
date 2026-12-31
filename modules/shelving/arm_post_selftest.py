@@ -29,7 +29,7 @@ for arm in ('openarm-own-a', 'openarm-own-b7', 'openarm-v2'):
         print('  %-15s shoulder %.0f over the top: %s' % (arm, up, '%s, %.0f mm square, %.1f kg, %d strips; hand moves %.2f mm; %.0f N more on its leg' % (r['bar'], r['size_mm'], r['kg'], r['strips'], r['shift_mm'], r['leg_n']) if r else 'none'))
 r = A.judge(o(), 'plywood-14')
 s = F.bar('plywood-14')
-by = (13.0 / 2 + 2.0) * F.G * 534.0 + 235.0 * 534.0 * (1 + 400.0 / 330.0)
+by = (13.0 / 2 + 2.0) * F.G * 648.0 + 193.7 * 648.0 * (1 + 400.0 / 330.0)
 check('BY HAND: an arm held out and stuck bends the post with %.0f N m, %.1f of %.1f MPa' % (by / 1000, r['mpa'], r['allow']), abs(r['moment_nmm'] - by) < 1e-6 and abs(r['mpa'] - 2 * by / s['z']) < 1e-9)
 
 
@@ -48,9 +48,9 @@ def bent(m, up, hold, ei, n=20000):
     return y - at * (up + hold), slope - at
 
 
-m = (13.0 / 2 + 2.0) * F.G * 534.0
+m = (13.0 / 2 + 2.0) * F.G * 648.0
 u, v = bent(m, 400.0, 552.0, s['e'] * s['i'])
-check('THE HAND MOVES %.2f mm, the same as a beam worked out in 20000 steps' % r['shift_mm'], abs(r['shift_mm'] - (u ** 2 + (v * 534.0) ** 2) ** 0.5) < 2e-3, (r['shift_mm'], u, v))
+check('THE HAND MOVES %.2f mm, the same as a beam worked out in 20000 steps' % r['shift_mm'], abs(r['shift_mm'] - (u ** 2 + (v * 648.0) ** 2) ** 0.5) < 2e-3, (r['shift_mm'], u, v))
 a = A.build(o())
 check('it takes the lightest of each kind that does, and says why the others will not', a['fits'] and all(q['why'] for q in a['ruled_out']) and all(q['kg'] >= a['best']['kg'] for q in a['others']))
 size = lambda **c: wood(A.build(o(**c)))['size_mm']

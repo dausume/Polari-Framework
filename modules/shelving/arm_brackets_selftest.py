@@ -79,27 +79,28 @@ check('THE SHOULDER IN TWO PIECES holds, with a fifth of the chips; an M5 bears 
       and abs(two['bolt_n'] - (1.5 * 87000 / 6.5 / 4 + 1.5 * 74000 * 33 / (2 * (33 ** 2 + 23.5 ** 2)))) < 1e-6)
 check('it does not start from a shoulder that fails, nor from thinner plate', not B.shoulder_two(sh(), dict(q, ok=False))['ok'] and not B.shoulder_two(sh(), q, 10.0)['ok'])
 check('a neck too wide, a swing too far toward the post, a ring too large: each is named', 'neck' in B.shoulder(sh(neck_mm=115.0))['why'][0] and not B.shoulder(sh(swing_deg=[70.0, 190.0]))['ok'] and 'ring' in B.shoulder(sh(ring_mm=135.0))['why'][0])
-e = lambda **c: dict(dict(torque_nm=35.0, tilt_nm=45.0, down_n=45.0, seats_mm=[-36.0, 31.5], side_mm=4.0, holder_mm=8.0, rods_mm=107.0, rod_mm=6.6, hole_mm=90.0, ring_mm=120.0, lap_y_mm=[-168.0, -108.0], lap_z_mm=[0.0, 65.0], journal_mm=20.0,
+e = lambda **c: dict(dict(torque_nm=34.0, tilt_nm=49.0, down_n=45.0, seats_mm=[-36.0, 31.5], side_mm=4.0, holder_mm=8.0, rods_mm=107.0, rod_mm=6.6, hole_mm=90.0, ring_mm=120.0, lap_y_mm=[-168.0, -108.0], lap_z_mm=[0.0, 65.0], journal_mm=18.0,
                       bearing_mm=20.0, bearing_mpa=7.0, bearing_basis='ASSUMED: a sintered bronze bush turning slowly', metal='aluminium', factor=1.5), **c)
 x = B.elbow_end(e(), arm8)
 print('  elbow end: %.0f N on either side; %s' % (x['pair_n'], ', '.join('%s %.0f' % v for v in x['mpa'].items())))
-check('THE ELBOW IS HELD ON BOTH SIDES: 45 N m of tilt over 67.5 mm and the weight, by hand %.0f N' % x['pair_n'], x['ok'] and abs(x['pair_n'] - 1.5 * (45000 / 67.5 + 45)) < 1e-9, x['why'])
-flat_ = 1.5 * 45000 / (65 * 4 ** 2 / 6)
+check('THE ELBOW IS HELD ON BOTH SIDES: 49 N m of tilt over 67.5 mm and the weight, by hand %.0f N' % x['pair_n'], x['ok'] and abs(x['pair_n'] - 1.5 * (49000 / 67.5 + 45)) < 1e-9, x['why'])
+flat_ = 1.5 * 49000 / (65 * 4 ** 2 / 6)
 check('held on the left alone the side plate would be bent with %.0f MPa: that is what the bearing on the right is for' % flat_, flat_ > B.USE * 193)
 check('a side plate too thin, seats too near one another: named', not B.elbow_end(e(side_mm=1.0), arm8)['ok'] and not B.elbow_end(e(seats_mm=[-36.0, -26.0]), arm8)['ok'])
-# along the forearm: econ 2026-12-31, 139 N sideways and 109 N ahead at the finger tips, 314 below the elbow
-ALONG = [[0.0, 45.0, 35.0], [42.0, 39.0, 30.0], [100.0, 31.0, 24.0], [158.0, 23.0, 17.0], [216.0, 14.5, 11.0]]
-fa = lambda **c: dict(dict(loads=ALONG, six_nm=17.4, past_mm=6.0, torque_nm=35.0, tilt_nm=45.0, elbow_mm=[-220.0, 30.0], six_mm=[-320.0, 100.0], wrist_mm=[-436.0, 30.0], root_r_mm=22.0, root_x_mm=[-18.0, 19.0], plate_from_mm=30.0, body_mm=60.0, hole_mm=90.0, ring_mm=120.0,
-                       rods_mm=107.0, rod_mm=6.6, wide_mm=44.0, fork_mm=[-20.0, 19.0], cheek_mm=10.0, bush_mm=[16.0, 20.0], wrist_n=700.0, metal='aluminium', factor=1.5), **c)
+# along the forearm: econ 2026-12-31, 115 N sideways at the tips of the narrow tray fingers, 428 below the elbow
+ALONG = [[0.0, 49.0, 34.0], [42.0, 44.0, 31.0], [100.0, 38.0, 26.0], [158.0, 31.0, 22.0], [216.0, 24.0, 17.0]]
+fa = lambda **c: dict(dict(loads=ALONG, six_nm=17.4, past_mm=8.0, root_screw_mm=4.0, torque_nm=34.0, tilt_nm=49.0, elbow_mm=[-220.0, 30.0], six_mm=[-320.0, 100.0], wrist_mm=[-436.0, 30.0], root_r_mm=22.0, root_x_mm=[-18.0, 19.0], plate_from_mm=30.0, body_mm=60.0, hole_mm=90.0, ring_mm=120.0,
+                       rods_mm=107.0, rod_mm=6.6, wide_mm=44.0, fork_mm=[-20.0, 19.0], cheek_mm=10.0, bush_mm=[16.0, 20.0], wrist_n=880.0, metal='aluminium', factor=1.5), **c)
 r_ = B.forearm(fa())
 print('  forearm: plate %.0f mm, bars %.0f and %.0f mm; %s; %s' % (r_['plate_mm'], r_['first_mm'], r_['second_mm'], ', '.join('%s %.0f' % v for v in r_['mpa'].items()), r_['why']))
 t2 = r_['plate_mm']
 flat = B.slanting(10.0, 40.0, 1000.0, 0.0, 0.0)
 check('A SLANTING BAR IS TWISTED TOO: flat on its way only bent, %.2f MPa by hand; at 90 degrees only twisted, %.2f' % (flat, B.slanting(10.0, 40.0, 1000.0, 0.0, 1.0)), abs(flat - 1000 / (40 * 100 / 6)) < 1e-12 and abs(B.slanting(10.0, 40.0, 1000.0, 0.0, 1.0) - math.sqrt(3) * 3 * 1000 / 4000) < 1e-12)
-heavy_ = B.forearm(fa(loads=[[0.0, 45.0, 35.0]], past_mm=15.0))          # nothing thinned past the bridge
+heavy_ = B.forearm(fa(loads=[[0.0, 49.0, 34.0]], past_mm=15.0))          # nothing thinned past the bridge
 ring_ = lambda q: q['mpa']['the ring beside the housing']
 check('THE FOREARM HOLDS with a plate of %.0f mm, twist and all; the loads falling toward the hand spare its ring: %.0f MPa, with the elbow\'s load all the way %.0f' % (t2, ring_(r_), ring_(heavy_)),
       r_['ok'] and t2 == 12.0 and heavy_['plate_mm'] == t2 and ring_(heavy_) > ring_(r_), (r_['why'], heavy_['why'], heavy_['plate_mm']))
+check('SIX M4 AT THE ROOT, as econ asks for a margin of 2: M3 would bear %.0f of 480 MPa, M4 %.0f' % (B.forearm(fa(root_screw_mm=3.0))['mpa']['a screw of the root'], r_['mpa']['a screw of the root']), r_['mpa']['a screw of the root'] < 240 < B.forearm(fa(root_screw_mm=3.0))['mpa']['a screw of the root'])
 check('no room for its screws, a drive too near the hand, more tilt: named or thicker', 'M5' in B.forearm(fa(body_mm=80.0))['why'][0] and any('bridge' in w for w in B.forearm(fa(wrist_mm=[-400.0, 60.0]))['why']) and B.forearm(fa(loads=[[h, 1.6 * u, v] for h, u, v in ALONG]))['plate_mm'] > t2)
 wide_ = B.base_plate(b(hole_mm=86.0))
 check('JOINT 1 WITH LARGER BEARINGS (housing 82, econ 2026-12-31): a hole of 86 in the same plate, %.0f mm thick, %.0f MPa' % (wide_['thick_mm'], wide_['mpa']), wide_['ok'] and wide_['thick_mm'] == 10.0)

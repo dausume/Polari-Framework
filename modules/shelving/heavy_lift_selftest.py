@@ -55,7 +55,7 @@ low = H.build(o(hoists=[hoist(hook_mm=[50.0, 250.0])]))
 check('a hook that cannot lift it clear, a lift that is too weak or too short, a jig that does not bear it, or not known: each is said', not low['fits'] and 'clear' in low['pieces'][0]['no']['above'][0]
       and 'lift gives' in H.build(o(lifts={'floor': lift(capacity_n=100.0)}))['pieces'][0]['no']['below'][0] and 'bolted at' in H.build(o(lifts={'floor': lift(high_mm=90.0)}))['pieces'][0]['no']['below'][0]
       and 'jig bears' in H.build(o(pieces=[piece(jig_bears_n=100.0)]))['pieces'][0]['jig_why'] and 'not known' in H.build(o(pieces=[piece(jig_bears_n=None)]))['pieces'][0]['jig_why'])
-space = dict(work_mm=[900.0, 600.0], levels_mm=[0.0, 60.0, 175.0], air_mm=550.0, arm='openarm-own-a', shoulders_mm=[300.0], allow={'top': ['turning plate']}, mounts_most=1, on_rail_most=1, jigs=[], side_mm=24.0,
+space = dict(work_mm=[900.0, 600.0], levels_mm=[0.0, 60.0, 175.0], air_mm=664.0, arm='openarm-own-a', shoulders_mm=[414.0], allow={'top': ['turning plate']}, mounts_most=1, on_rail_most=1, jigs=[], side_mm=24.0,
              plate=dict(arms_apart_mm=300.0, lift_kg=a['plate_lift_kg']), off_mm=60.0, offset_mm=150.0, carriage_mm=150.0, gap_mm=150.0, span_mm=460.0, nearest_mm=330.0, hold_mm=552.0, across_mm=617.0, shift_mm=0.6,
              load_factor=2.0, bench_mm=900.0, door_mm=[600.0, 400.0])
 ways = {x['way']: x for x in a['pieces'][0]['ways']}

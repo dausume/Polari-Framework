@@ -58,8 +58,8 @@ def parts(d):
     for y, z in e['screws']:
         left, holder = left.cut(cyl(2.25, 20, (-55, y, z), X)), holder.cut(cyl(1.65, 20, (-60, y, z), X))
     # round, for the forearm widens to x 27 only 30 mm from the axis and sweeps round it
-    block = cyl(27.5, 20.0, (21.0, EY, EZ), X).cut(cyl(13.0, 40, (10, EY, EZ), X))
-    right = right.cut(cyl(10.5, 20, (35, EY, EZ), X))
+    block = cyl(27.5, 20.0, (21.0, EY, EZ), X).cut(cyl(12.0, 40, (10, EY, EZ), X))
+    right = right.cut(cyl(9.5, 20, (35, EY, EZ), X))
     for y, z in ring_of(4, 20.5, 45.0):
         block, right = block.cut(cyl(1.65, 40, (28, EY + y, EZ + z), X)), right.cut(cyl(2.25, 20, (35, EY + y, EZ + z), X))
     for q in d['edges']['places_mm']:                                # M4 along the edges: threads in the back's edges, rivet nuts of 6 in the cover's flanges

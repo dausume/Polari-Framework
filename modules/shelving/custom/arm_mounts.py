@@ -27,7 +27,7 @@ there, is a PLATE ON AN XY GANTRY, which may or may not turn; arms may hang from
 A RAIL here is two plywood bars one above the other, `gap` apart, that take the arm's tilting as a pair of forces; each is bent by it between its supports. Over the top it needs posts, judged as arm_post judges them, one
 of them taking everything when the carriage stands beside it; below the top the frame's legs hold it. Which guide runs on those bars, and what it bears, is mech_rails' matter.
 PLAN A WORKS ON ONE SIDE of its rail only (one_side): beside the bench it faces the work.
-REACH: the OpenArm's links (upper 220, fore 216, hand 98 mm; wrist 45 degrees each way: econ 2026-12-31 from the maker's v2.urdf), hand straight down. The maker's arm and plan B7 are taken to turn freely
+REACH: the OpenArm's links (upper 220, fore 216, hand 212 mm to the tips of our narrow tray fingers; wrist 45 degrees each way: econ 2026-12-31 from the maker's v2.urdf), hand straight down. The maker's arm and plan B7 are taken to turn freely
 about the upright through their shoulder (of B7 a sampling showed at least 52 % of the circle within 5 degrees of straight down, 81 within 10); plan A works in a plane only, see PLANE. Known for the OpenArms only. Doorway: assembly_orchestrator.ao_gantries. mm, N, MPa, kg; pure.
 """
 import itertools
@@ -46,7 +46,7 @@ PLATES = ('plate', 'turning plate')
 RAILED = ('hanging', 'standing') + PLATES
 PLACES = D.SIDES + ('top',)
 TRIES_MOST = 300000
-LINKS = {n: dict(upper=220.0, fore=216.0, hand=98.0, wrist=45.0) for n in ('openarm-v2', 'openarm-own-a', 'openarm-own-b7')}
+LINKS = {n: dict(upper=220.0, fore=216.0, hand=212.0, wrist=45.0) for n in ('openarm-v2', 'openarm-own-a', 'openarm-own-b7')}
 #: arms that, the hand pointing straight down, work in ONE upright plane only, square to their first joint's axis (joints 1, 4 and 6 of plan A turn about parallel axes: econ 2026-12-31). On a rail that axis lies along
 #: the rail, which then gives the missing direction; under a plate it lies along the bench, unless the plate turns
 PLANE = ('openarm-own-a',)
