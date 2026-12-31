@@ -133,6 +133,31 @@ check('an image a device cannot run is refused with the reason, before anything 
       all(VM.check(i, c)[0] == e for _n, i, c, e in FAULTS) and 'no default' in bad(lambda: VM.check(IMG, dict(nodes=8))),
       [(n, VM.check(i, c)) for n, i, c, e in FAULTS if VM.check(i, c)[0] != e])
 
+# an independent review (2026-12-30): the device took a program whose values a step relies on were the wrong way round
+# (a limit's low above its high, a PID's least output above its most, a rate limit's step or a deadband's half width below
+# 0) once its checksum matched. The first record of each kind in IMG, one value turned, the checksum made to fit
+def turned(op, rel, value):
+    at = VM.HEADER
+    while IMG[at + 2] != VM.OPS.index(op):
+        at += struct.unpack('<H', IMG[at:at + 2])[0]
+    x = bytearray(IMG)
+    struct.pack_into('<i', x, at + 7 + IMG[at + 3] + rel, value)
+    return refit(x)
+
+
+rec0 = {r['op']: r for r in reversed(m0.recs)}                  # the first record of each kind
+ODD = [('a limit whose low is 1 count above its high', turned('limit', 0, rec0['limit']['hi'] + 1)),           # 1: selftest choice
+       ('a PID whose least output is 1 count above its most', turned('pid', 21, rec0['pid']['out_max'] + 1)),   # 1: selftest choice
+       ('a rate limit whose step is -1 count', turned('rate_limit', 0, -1)),                                   # -1: selftest choice
+       ('a deadband whose half width is -1 count', turned('deadband', 0, -1))]                                  # -1: selftest choice
+# a PID driven into its limit and out again (the model's flag lagged one period behind the C's as it came out)
+SAT_SP = [8000] * 3 + [10] * 3 + [0] * 2                         # setpoint counts, measurement 0: selftest choice
+SAT_IMG = RUNS[2][2]                                             # the PID with an unfiltered derivative
+ms, sat_want = VM.Machine(SAT_IMG, CAPS), []
+for sp in SAT_SP:
+    o = ms.step_counts([sp, 0])
+    sat_want += [' '.join(str(v) for v in o) + ' %d' % int(ms.overflow), 'f %d' % int(ms.saturated)]
+
 # ---- the loader: the device's half of swapping a controller
 ld = VM.Loader(CAPS)
 A_IMG, B_IMG = RUNS[0][2], RUNS[2][2]
@@ -193,7 +218,7 @@ HARNESS = r'''
 #include "ctl_vm.h"
 static ctl_load_t L;
 static uint8_t buf[4096];
-/* lines: "B <len>" begin; "C <offset> <hex>" chunk; "K <loop on>" commit; "V <hex>" check alone; "R" reset;
+/* lines: "B <len>" begin; "C <offset> <hex>" chunk; "K <loop on>" commit; "V <hex>" check alone; "R" reset; "F" the flag;
  * else the inputs of one period */
 int main(void)
 {
@@ -216,6 +241,7 @@ int main(void)
         }
         if (line[0] == 'K') { unsigned on; sscanf(p, "%%u", &on); { const unsigned k = ctl_load_commit(&L, (uint8_t)on); printf("k %%u %%u\n", k, (unsigned)L.error); } continue; }
         if (line[0] == 'R') { ctl_vm_reset(&L.vm, L.active); continue; }
+        if (line[0] == 'F') { printf("f %%u\n", (unsigned)L.vm.saturated); continue; }   /* the saturated flag after the last period */
         if (line[0] == 'I') {
             unsigned slot; uint8_t kind = 0, hl = 0, hh = 0; int32_t lo = 0, hi = 0;
             sscanf(p, "%%u", &slot);
@@ -273,6 +299,26 @@ else:
                   'out of order, an incomplete commit, a commit while the loop is on, a program too large, a corrupted one; and it reads the '
                   'setpoint\'s stated travel from the program it holds',
                   r.stdout.split('\n')[:-1] == want, (r.stdout.split('\n')[:-1], want))
+            r = subprocess.run([exe], input='\n'.join('V %s' % i.hex() for _n, i in ODD) + '\n', capture_output=True, text=True, timeout=60)
+            odd_c = [int(w.split()[1]) for w in r.stdout.split('\n')[:-1]]
+            odd_m = [VM.check(i, CAPS)[0] for _n, i in ODD]
+            check('a program whose values are the wrong way round is refused by the C and the model alike, its checksum made to fit: %s'
+                  % '; '.join('%s (C: %s; model: %s)' % (n, VM.ERRORS[c] if c is not None and c < len(VM.ERRORS) else c, VM.ERRORS[mc])
+                              for (n, _i), c, mc in zip(ODD, odd_c + [None] * len(ODD), odd_m)),
+                  odd_c == odd_m == [VM.E_COEF] * len(ODD), (odd_c, odd_m, r.stderr[:300]))
+            feed = ['B %d' % len(SAT_IMG)] + ['C %d %s' % (o, SAT_IMG[o:o + 48].hex()) for o in range(0, len(SAT_IMG), 48)] + ['K 0']
+            for sp in SAT_SP:
+                feed += ['%d 0' % sp, 'F']
+            r = subprocess.run([exe], input='\n'.join(feed) + '\n', capture_output=True, text=True, timeout=60)
+            sat_got = r.stdout.split('\n')[:-1][2 + len(range(0, len(SAT_IMG), 48)):]
+            fc = [int(w.split()[1]) for w in sat_got if w[0] == 'f']
+            fm = [int(w.split()[1]) for w in sat_want if w[0] == 'f']
+            leave = next((k for k in range(1, len(fc)) if fc[k - 1] and not fc[k]), None)
+            check('a PID driven into its limit and out again (setpoint %d counts for %d periods, then %d): the C\'s saturated flag '
+                  'reads %s and the model\'s %s; in the period it leaves its limit (period %s) the C reads %s and the model %s, '
+                  'and every period\'s output and flag agree' % (SAT_SP[0], SAT_SP.count(SAT_SP[0]), SAT_SP[3], fc, fm, leave,
+                                                                  fc[leave] if leave else '-', fm[leave] if leave else '-'),
+                  sat_got == sat_want and leave is not None and fc[leave] == fm[leave] == 0, (sat_got, sat_want, r.stderr[:300]))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

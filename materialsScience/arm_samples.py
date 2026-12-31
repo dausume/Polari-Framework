@@ -162,7 +162,8 @@ def check(s):
 def compare(a, b, pose_tol_rad):
     """Two sets AT THE SAME POSES, joint k of one against joint k of the other (chain order; the names may differ and
     are reported). pose_tol_rad: how far two poses may differ and still be the same pose (the caller's).
-    -> dict(poses, payload_kg (both), limits_differ [...], joints [{names, max_abs_a, max_abs_b, max_diff_nm, rms_diff_nm,
+    -> dict(poses, payload_kg (both), stated_differ [(key, a's, b's)] for arm / payload / carried / gravity / torque meaning,
+            limits_differ [...], joints [{names, max_abs_a, max_abs_b, max_diff_nm, rms_diff_nm,
             worst_pose, correlation, sign}]), where sign is 'same', 'opposite' (the axes point opposite ways: the sets
             agree once one joint's sign is turned) or 'unclear'. Nothing is turned or corrected here."""
     qa, ta = check(a)
@@ -187,12 +188,18 @@ def compare(a, b, pose_tol_rad):
         out.append(dict(names=(ja['name'], jb['name']), max_abs_a=float(np.max(np.abs(x))), max_abs_b=float(np.max(np.abs(y))),
                         max_diff_nm=float(np.max(np.abs(diff))), rms_diff_nm=float(np.sqrt(np.mean(diff ** 2))),
                         worst_pose=int(np.argmax(np.abs(diff))), correlation=corr, sign=sign))
-    return dict(poses=int(qa.shape[0]), payload_kg=(a['payload_kg'], b['payload_kg']), limits_differ=lim, joints=out)
+    # what the two sets STATE about themselves and do not share: two sets of other arms, payloads, carried masses, gravity
+    # or torque meanings can agree number for number (or "disagree only in sign") by accident, and that must be seen
+    stated = [(k, a.get(k), b.get(k)) for k in ('arm', 'payload_kg', 'carried', 'gravity_base', 'torque_meaning') if a.get(k) != b.get(k)]
+    return dict(poses=int(qa.shape[0]), payload_kg=(a['payload_kg'], b['payload_kg']), limits_differ=lim, joints=out, stated_differ=stated)
 
 
 def choose(sets, want):
     """The swap: one set out of several of the same arm, by the kind of model that made it ('mujoco', 'static-urdf', ...:
     each set's model['kind']). Exactly one must match; nothing is chosen by default."""
+    arms = sorted({str(s.get('arm')) for s in sets})
+    if len(arms) > 1:
+        raise ValueError('choose: the sets are of different arms (%s): one arm at a time' % ', '.join(arms))
     hit = [s for s in sets if (s.get('model') or {}).get('kind') == want]
     if len(hit) != 1:
         raise ValueError('choose: %d sets of kind %r among %s' % (len(hit), want, [(s.get('model') or {}).get('kind') for s in sets]))

@@ -20,6 +20,7 @@ power and no tool, and no stretch between two holding points longer than the sta
   tool_points(...)  the route as the tool point's path in the arm's frame, the assembly standing at a stated pose and
                     the tool a stated standoff off its surface (materialsScience.arm_path follows it)
   lay_steps(...)    the lay as tool_task steps: one path per stretch between holding points, a stop at each
+  plan_steps(...)   the lay as steps of the orchestrator's plan, for a finished route only
 
 Nothing has a default: the longest unheld span and the standoff are the caller's, with where they came from.
 """
@@ -111,7 +112,18 @@ def check(assembly_ref, wire, points, max_unheld_span_m, span_source):
             unknown.append("the radius the wire turns round at '%s'" % points[i]['name'])
         elif ok is False:
             why.append("at '%s' the wire turns round %g m, tighter than its least bend radius %g m" % (points[i]['name'], r, least))
-        bends.append(dict(at=points[i]['name'], angle_rad=ang, radius_m=r, ok=ok))
+        bends.append(dict(at=points[i]['name'], angle_rad=ang, radius_m=r, ok=ok, index=i,
+                          tangent_m=None if r == 'not stated' else r * math.tan(ang / 2.0)))
+    # a bend of radius r through angle a takes r tan(a/2) of the straight run on EACH side of its point: two bends whose
+    # arcs do not fit in the run between them cannot both be made at their stated radius (the wire kinks there)
+    need = {b['index']: b['tangent_m'] for b in bends}
+    for i, ln in enumerate(seg):
+        a, b = need.get(i), need.get(i + 1)
+        if (i in need and a is None) or (i + 1 in need and b is None):
+            continue                                        # a radius not stated is already named above
+        if (a or 0.0) + (b or 0.0) > ln + 1e-12:
+            why.append("between '%s' and '%s' the run is %g m, and the bends at its ends need %g m of it to turn at their stated radius"
+                       % (points[i]['name'], points[i + 1]['name'], ln, (a or 0.0) + (b or 0.0)))
     # unheld stretches: between one holding point and the next
     if max_unheld_span_m is None:
         unknown.append('the longest stretch this wire may hang unheld')
@@ -172,3 +184,40 @@ def lay_steps(checked, stretch_poses, speed_m_s, dwell_s):
         else:
             steps.append(('wait', dwell_s[k]))
     return steps, sorted(set(missing))
+
+
+def plan_steps(checked, stretch_poses, speed_m_s, profile, dwell_s, device, after=(), feed_speed_m_s=None):
+    """The lay as steps of the symbolic orchestrator's plan (assembly_orchestrator ao_plan: 'path' and 'wait' steps),
+    for a route that is FINISHED. A route that is not (check()'s ok False), or of which something is not stated (ok
+    None), is refused: a wire laid along it would not be known to stay in its place.
+
+    stretch_poses: as lay_steps. speed_m_s: the tool point's speed along the wire. profile: 'line' (an even speed
+    along the wire) or 'smooth' (each stretch starts and ends at rest). dwell_s: {'holder': s, 'terminal': s}, a
+    missing one is not stated (no wait step is made for it; it is named). device: the arm's name in the plan.
+    after: the steps the first stretch comes after. feed_speed_m_s: the feed drive's speed if stated: an arm that
+    would outrun the wire is refused.
+    -> (steps, not_stated). Each stretch is one step named after its two holding points, in order, each after the one
+    before; the arm must stand at the first pose when the first starts (a plan puts a move_to before it)."""
+    if checked['ok'] is not True:
+        raise ValueError("the route on '%s' is not finished, so it is not laid: %s" % (
+            checked['assembly'], '; '.join(checked['why']) or 'not stated: ' + '; '.join(checked['not_stated'])))
+    if profile not in ('line', 'smooth'):
+        raise ValueError("plan_steps: profile 'line' or 'smooth'")
+    if feed_speed_m_s is not None and speed_m_s * (1.5 if profile == 'smooth' else 1.0) > feed_speed_m_s * (1 + 1e-9):
+        raise ValueError('the arm would outrun the wire: the tool point goes up to %g m/s along it and the feed gives %g m/s'
+                         % (speed_m_s * (1.5 if profile == 'smooth' else 1.0), feed_speed_m_s))
+    raw, missing = lay_steps(checked, stretch_poses, speed_m_s, dwell_s)
+    if feed_speed_m_s is None:
+        missing = sorted(set(missing) | {"the feed drive's speed (whether the wire keeps up with the arm)"})
+    kind = {p['name']: p['kind'] for p in checked['points']}
+    steps, prev, i = [], list(after), 0
+    for st in checked['stretches']:
+        r = raw[i]
+        name = "lay '%s' to '%s'" % (st['frm'], st['to'])
+        steps.append(dict(name=name, device=device, kind='path', goal=dict(poses=list(r[1]), seconds=r[2], profile=profile), after=prev))
+        prev, i = [name], i + 1
+        if i < len(raw) and raw[i][0] == 'wait':
+            w = "seat the wire in %s '%s'" % (kind[st['to']], st['to'])
+            steps.append(dict(name=w, device=device, kind='wait', goal=dict(seconds=raw[i][1]), after=prev))
+            prev, i = [w], i + 1
+    return steps, missing

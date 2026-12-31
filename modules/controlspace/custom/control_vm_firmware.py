@@ -47,7 +47,8 @@ KNOBS = ('f_cpu_hz', 'tick_prescaler', 'tick_hz', 'adc_prescaler', 'adc_channel'
 BAUD_OPS = ('uart.set_baud', 'uart.set_baud_x2')
 #: name_max (cs-12e): the longest name (the loop's, a design's) this build holds, in bytes. It sizes the codec's structs and
 #: the frame buffers, which are most of the firmware's RAM
-LINK = ('loop_name', 'device_id', 'report_every', 'idle_report_ticks', 'rx_ring', 'name_max')
+LINK = ('loop_name', 'device_id', 'report_every', 'idle_report_ticks', 'rx_ring', 'name_max', 'host_silence_periods')
+NEVER = 'never'          # host_silence_periods: the loop runs on with no host (stated, never assumed)
 #: cs-12c, the kept library: how many bytes the chip's kept storage has (with where that is stated), how many slots, the
 #: bytes of each, and the longest design name a slot keeps
 STORE = ('bytes', 'slots', 'slot_bytes', 'name_max', 'source')
@@ -136,6 +137,13 @@ def app_text(name='ctl_app.c', iso=ISOTOPE):
     return open(os.path.join(isotope(iso)['dir'], name)).read()
 
 
+#: The receiver the generated headers carry (grpcbridge c_twin_v2.RX_PARSERS). 'keep-tail': when a damaged frame is thrown
+#: away and a good one is found among the bytes held, the bytes AFTER that good frame are kept. The plain 'resync'
+#: receiver drops them, and with them the start of the next frame: an independent review sent a damaged frame, an
+#: "enable on" and an "enable off" back to back, and the board never saw the off (the Python model, which every
+#: simulation runs on, did). One bit error must not swallow the stop that follows it.
+RX_PARSER = 'keep-tail'
+
 def codec(name_max):
     """The standing codec for the two classes this firmware speaks -> dict(files {header name: text}, state (spec), part (spec),
     rx_payload_max, name_max). name_max: the longest name the build holds (the link's stated number). Rendered by the framework's own generator from the classes' wire specs; `avr` is its 4-byte-float form
@@ -145,9 +153,9 @@ def codec(name_max):
     from controlspace.custom import control_state as ST
     st, pt = DV.wire_spec(), VM.part_spec()
     files = {'controlloopstate_packets.h': c_twin.render_c_header(DV.CLASS, proto_gen.merge_field_map(ST.field_snapshot()), DV.MSG_TYPE,
-                                                                   target='avr', wire=st, str_max=name_max + 1),
+                                                                   target='avr', wire=st, str_max=name_max + 1, rx_parser=RX_PARSER),
              'controlprogrampart_packets.h': c_twin.render_c_header(VM.PART_CLASS, proto_gen.merge_field_map(VM.part_snapshot()),
-                                                                     VM.PART_MSG_TYPE, target='avr', wire=pt, str_max=name_max + 1)}
+                                                                     VM.PART_MSG_TYPE, target='avr', wire=pt, str_max=name_max + 1, rx_parser=RX_PARSER)}
     return dict(files=files, state=st, part=pt, rx_payload_max=max(c_twin_v2.payload_max(st, name_max + 1), c_twin_v2.payload_max(pt, name_max + 1)),
                 name_max=name_max)
 
@@ -168,6 +176,12 @@ def link_checked(link, knobs):
         raise ValueError('device_id %r: 0 to 65535' % (link['device_id'],))
     _whole('report_every', link['report_every'])
     _whole('idle_report_ticks', link['idle_report_ticks'])
+    # cs-19: what a loop that is ON does when its host goes silent is stated: off after so many control periods with no
+    # frame for this board, or 'never' (a joint that must go on holding). There is no default: either is a decision.
+    if link['host_silence_periods'] != NEVER:
+        q = _whole('host_silence_periods', link['host_silence_periods'])
+        if q > 0xFFFFFFFF:
+            raise ValueError('host_silence_periods %r: at most %d' % (q, 0xFFFFFFFF))
     r = _whole('rx_ring', link['rx_ring'], 2)
     if r > 256 or r & (r - 1):
         raise ValueError('rx_ring %r: a power of two from 2 to 256 (the ring\'s indices are one byte each)' % r)
@@ -336,6 +350,8 @@ def project(soc, pins, knobs, caps, sensor, drive, link=None, baud_op=None, stor
             '/* the link */',
             '#define CTL_LINK_LOOP_NAME "%s"' % link['loop_name'], '#define CTL_LINK_DEVICE_ID %du' % link['device_id'],
             '#define CTL_LINK_REPORT_EVERY %dUL' % link['report_every'], '#define CTL_LINK_IDLE_REPORT_TICKS %dUL' % link['idle_report_ticks'],
+            '/* cs-19: the loop runs on with no host (stated) */' if link['host_silence_periods'] == NEVER
+            else '#define CTL_LINK_SILENCE_PERIODS %dUL   /* cs-19: on, and no frame for this board for so many periods: off */' % link['host_silence_periods'],
             ] + core_cfg + [
             '/* the kept library: %s */' % store['source'],
             '#define CTL_STORE_BYTES %dUL' % store['bytes'], '#define CTL_STORE_SLOTS %du' % store['slots'],
@@ -477,13 +493,17 @@ class AppModel:
         self.periods += 1
         return True
 
-    def command(self, setpoint=None, enable=None):
+    def command(self, setpoint=None, enable=None, load=None, code=None):
+        """load (cs-22, a count of the drive, only with enable on): start from rest carrying just that, standing where
+        the sensor reads now (code: what the converter reads, needed with a load)."""
         if self.fault >= FAULT_CORE:
             return BUSY
         if self.source == SRC_NONE:
             return INVALID
         if self.fault and (setpoint is not None or enable):
             return BUSY                                 # with the program's fault latched the core only holds
+        if load is not None and (not enable or abs(load) > self.sc['drive_full']):
+            return INVALID
         m = self.load.machine
         if setpoint is not None:
             lo, hi = (self.core['lo'], self.core['hi']) if self.source == SRC_CORE else m.input_limits[self.sp_slot]
@@ -491,12 +511,17 @@ class AppModel:
                 return INVALID
             self.setpoint = setpoint
         if enable is not None:
-            if enable and not self.enable:
+            if enable and (load is not None or not self.enable):
                 if self.source == SRC_CORE:
                     self.fc.reset()
                 else:
                     m.reset()
-                self.carry = 0                          # nothing was on the drive
+                self.carry = 0 if load is None else load        # the stated load; with none stated nothing was on the drive
+                if load is not None:                            # stand where it is, unless this command says where
+                    sp = self.setpoint
+                    self._hold(code)
+                    if setpoint is not None:
+                        self.setpoint = sp
             self.enable = bool(enable)
         return APPLIED
 

@@ -27,6 +27,7 @@ notice; miss rate = events missed).
 
 Metric: positions m, angles rad (quaternion w x y z), time s, force N, torque N m. Pure: dicts in, dicts out.
 """
+import numbers
 import numpy as np
 
 # ---------------------------------------------------------------- signals
@@ -148,7 +149,12 @@ def error_model(name, position_sigma_m, rotation_sigma_rad, delay_s, miss_rate, 
     needs the measurement it came from (basis); a value not measured is None and the model is then incomplete."""
     m = dict(name=name, position_sigma_m=position_sigma_m, rotation_sigma_rad=rotation_sigma_rad, delay_s=delay_s,
              miss_rate=miss_rate, mislabel_rate=mislabel_rate, basis=basis)
-    m['complete'] = bool(basis) and all(m[k] is not None for k in (
+    # measured means a NUMBER in its range: a value that is no number (NaN), below 0, or a rate above 1 is not a measurement
+    def measured(k):
+        v = m[k]
+        return (isinstance(v, numbers.Real) and not isinstance(v, bool) and v == v and 0 <= v < float('inf')
+                and (v <= 1 or k not in ('miss_rate', 'mislabel_rate')))
+    m['complete'] = bool(basis) and all(measured(k) for k in (
         'position_sigma_m', 'rotation_sigma_rad', 'delay_s', 'miss_rate', 'mislabel_rate'))
     return m
 
@@ -265,8 +271,13 @@ def check_composition(components, element_kinds=(), period_s=None):
         placed = set(SOURCES) | {s for s, ps in produced.items() if set(ps) <= done}
     # 9. latency: camera to checked actuation, the sum over the ordered chain, against the control period
     lat = [c['latency_s'] for c in components]
-    total = None if any(v is None for v in lat) else float(sum(lat))
-    if total is None:
+    # a latency that is no number, or below 0, is not a measurement (NaN would pass every "over the period" test)
+    odd = [c['name'] for c in components if c['latency_s'] is not None and not (
+        isinstance(c['latency_s'], numbers.Real) and not isinstance(c['latency_s'], bool) and 0 <= c['latency_s'] < float('inf'))]
+    total = None if odd or any(v is None for v in lat) else float(sum(lat))
+    if odd:
+        errors.append('a latency is a time of 0 or more: %s' % ', '.join(odd))
+    elif total is None:
         unknown.append('a component\'s latency is not measured, so the loop time is unknown')
     elif period_s is not None and total > period_s:
         errors.append('the chain takes %.4f s, over the %.4f s period' % (total, period_s))

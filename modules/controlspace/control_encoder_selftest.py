@@ -53,7 +53,8 @@ check('what a reading can tell, said with the numbers: an MT6701 on the spindle 
       % (A['speed_step_rad_s'](5), A['max_speed_rad_s'](5), G['speed_step_rad_s'](5), G['max_speed_rad_s'](5), A['cfg']['CTL_ENC_REPEAT'], len(G['notes'])),
       abs(A['speed_step_rad_s'](5) - 2 * math.pi / 16384 * 200) < 1e-12 and abs(A['max_speed_rad_s'](5) - math.pi * 200) < 1e-9
       and abs(G['max_speed_rad_s'](5) - math.pi * 200 * 7 / 240) < 1e-9 and A['cfg']['CTL_ENC_REPEAT'] == 2 and G['cfg']['CTL_ENC_REPEAT'] == 2
-      and len(G['notes']) == 3 and any('no check' in n for n in G['notes']) and any('MOSI' in n for n in G['notes']) and not A['notes'])
+      and len(G['notes']) == 5 and any('no check' in n for n in G['notes']) and any('MOSI' in n for n in G['notes'])
+      and len(A['notes']) == 2 and all(any(k in n for n in X['notes']) for X in (A, G) for k in ('max_speed_with_drops_rad_s', 'wrap count')))
 check('nothing has a default and what cannot be read is refused: an encoder this module does not know; no measure; no source; '
       'a ratio that is not two whole numbers; a direction other than +1 or -1; a status bit the encoder does not send; no '
       'fault count; a dead-line window of 0',
@@ -299,6 +300,97 @@ check('the encoder\'s data line goes dead at 2 s with the shaft turning at 20 ra
       % (w2, rep2[-1]['last_command_result']),
       dev2.app.fault == FW.FAULT_SENSOR and dev2.app.enable is False and dev2.app.duty == 0 and len(after) >= 5 and w2 < 1.0
       and rep2[-1]['last_command_id'] == 4 and rep2[-1]['last_command_result'] == 'rejected-busy' and rep2[-1]['enable'] is False, (dev2.app.fault, w2, rep2[-1]))
+
+# ---- a dead data line next to the wrap point (review 6, finding 1): the C and the model fault at the same frame
+def dead_script(enc, dead_word):
+    """A joint resting 30 counts from the wrap point (inside the 64-count window): one dead frame, a good one, two dead, a
+    good one, then the line stays dead. With CTL_ENC_BAD_MAX 3 the fault is due at frame 8 and not before (selftest choice)."""
+    g = EN.frame(enc, 30)
+    return [(w, 1, 5) for w in [g, dead_word, g, dead_word, dead_word, g] + [dead_word] * 40]
+
+
+dead_cases = [(n, m, dw) for n in ('mt6701-ssi', 'kth7812-n', 'kth7812-c') for m in EN.MEASURES
+              for dw in (0, (1 << EN.frame_bits(EN.encoder(n))) - 1)]
+dead_model, dead_c, dead_why = {}, {}, []
+for name, measure, dw in dead_cases:
+    c = cs(name, measure=measure, status_bad_mask=0b1000 if name == 'mt6701-ssi' else 0, zero_count=37)
+    mdl, m, first = EN.Sense(c), 0, None
+    for i, (w, inp, ticks) in enumerate(dead_script(c['enc'], dw)):
+        m = mdl.sense(w, m, bool(inp), ticks)
+        if mdl.fault and first is None:
+            first = i
+    dead_model[(name, measure, dw)] = (first, mdl.dead, mdl.bad)
+if CC is not None:
+    tmp = tempfile.mkdtemp(prefix='ctl-enc-dead-')
+    try:
+        for name, measure, dw in dead_cases:
+            c = cs(name, measure=measure, status_bad_mask=0b1000 if name == 'mt6701-ssi' else 0, zero_count=37)
+            d = os.path.join(tmp, '%s-%s-%x' % (name, measure, dw))
+            os.makedirs(d)
+            open(os.path.join(d, 'cfg.h'), 'w').write('\n'.join(EN.render_cfg(c)) + '\n')
+            shutil.copy(HDR, d)
+            open(os.path.join(d, 'h.c'), 'w').write(HARNESS)
+            b = subprocess.run([CC, '-std=c99', '-Wall', '-Wextra', '-Werror', '-O1', '-o', 'h', 'h.c'], cwd=d, capture_output=True, text=True, timeout=120)
+            if b.returncode:
+                dead_why.append((name, measure, b.stderr[:400]))
+                continue
+            fr = dead_script(c['enc'], dw)
+            r = subprocess.run([os.path.join(d, 'h')], input=''.join('%x %d %d\n' % f for f in fr), capture_output=True, text=True, timeout=120)
+            lines = r.stdout.split('\n')[:len(fr)]
+            mdl, m, want = EN.Sense(c), 0, []
+            for w, inp, ticks in fr:
+                m = mdl.sense(w, m, bool(inp), ticks)
+                want.append('%d %d %d %d %d' % (m, mdl.raw, mdl.pos, mdl.bad, int(mdl.fault)))
+            fc = next((i for i, x in enumerate(lines) if x.split()[-1:] == ['1']), None)
+            dead_c[(name, measure, dw)] = (fc, lines == want)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+# the frames a build believes (they pass its check): all zeros everywhere, all ones only on the KTH7812 -N (no check); the
+# others are unusable frames and fault on the old count of unused frames, also at frame 8
+believed = [k for k in dead_cases if k[2] == 0 or k[0] == 'kth7812-n']
+check('a data line that dies with the joint 30 counts from the wrap point (frames of all zeros, or all ones where the check '
+      'passes them) is believed for a frame or two, but CTL_ENC_BAD_MAX (3) such frames in a row are a fault: one believed '
+      'dead frame, a good frame, two dead, a good frame, then dead for good: the model faults first at frame %s in all %d '
+      'cases it believes (dead count then %s), never before, so the count went back to 0 on each good frame; the C built on '
+      'the host faults at frames %s and agrees with the model reading for reading in %d of %d builds'
+      % (sorted(set(dead_model[k][0] for k in believed)), len(believed), sorted(set(dead_model[k][1] for k in believed)),
+         sorted(set(str(v[0]) for v in dead_c.values())), sum(v[1] for v in dead_c.values()), len(dead_cases)),
+      len(believed) == 8 and all(dead_model[k][0] == 8 and dead_model[k][1] == 40 for k in believed)
+      and all(v[0] == 8 for v in dead_model.values())
+      and (CC is None or (not dead_why and len(dead_c) == len(dead_cases) and all(v == (8, True) for v in dead_c.values()))),
+      (dead_model, dead_c, dead_why))
+
+
+# ---- the stated fastest speed with frames dropped (review 6, finding 2): stated, not cured; both sides of it shown
+def drops_run(per, drops):
+    """An MT6701 read for its angle every 5 ms, the shaft turning `per` counts a period, the frames of periods 4 .. 3+drops
+    damaged (check fails). -> (position counts, truth counts, fault)."""
+    p = EN.Sense(cs(measure='angle'))
+    a, truth = 0, 0
+    p.sense(EN.frame(MT, a), 0, True, 5)
+    for k in range(12):
+        a, truth = (a + per) % 16384, truth + per
+        p.sense(EN.frame(MT, a) ^ (0x100 if 4 <= k < 4 + drops else 0), 0, True, 5)
+    return p.pos, truth, p.fault
+
+
+AA = cs(measure='angle')
+lim = AA.get('max_speed_with_drops_rad_s')
+lim_rad = lim(5) if lim else AA['max_speed_rad_s'](5)      # without the stated limit, the only fastest speed stated
+per_rad = 2 * math.pi / 16384 * 200                    # rad/s for one count a 5 ms period
+under, over = int(lim_rad / per_rad), int(lim_rad / per_rad) + 1       # selftest choice: the whole counts a period either side
+nd = ARGS['bad_frames_max'] - 1                        # the most frames dropped in a row without a fault
+pu, tu, fu = drops_run(under, nd)
+po, to, fo = drops_run(over, nd)
+check('the stated fastest speed with frames dropped is the true one: max_speed_with_drops_rad_s is %.2f rad/s (max_speed_rad_s '
+      '%.2f over bad_frames_max %d); with %d frames dropped in a row, at %d counts a period (%.2f rad/s, just under) the '
+      'position is %d counts off the truth, and at %d counts (%.2f rad/s, just over) it is %d counts off (%.3f turns) with '
+      'fault=%r: the turn is lost unseen'
+      % (lim_rad, AA['max_speed_rad_s'](5), ARGS['bad_frames_max'], nd, under, under * per_rad, tu - pu, over, over * per_rad,
+         to - po, (to - po) / 16384.0, fo),
+      lim is not None and abs(lim_rad - AA['max_speed_rad_s'](5) / ARGS['bad_frames_max']) < 1e-9
+      and under * per_rad < lim_rad < over * per_rad and pu == tu and not fu and to - po == 16384 and not fo,
+      (lim_rad, pu, tu, po, to, fu, fo))
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

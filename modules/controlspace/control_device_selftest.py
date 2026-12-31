@@ -165,6 +165,41 @@ check('the fixed-point device model reports every 5th period (80 frames in 400 p
 check('the setpoint it reports back is the commanded one rounded to a count (within half a count), as a 4-byte float',
       abs(rep_f['setpoint'] - 0.700013) <= prog['lsb'] / 2 and rep_f['setpoint'] == FX.f32_value(FX.f32_bits(rep_f['setpoint'])))
 
+# ---- a host that starts again: where its numbers begin (next_command_id)
+hd, hrx = device(), DV.new_parser()
+hd.receive(DV.command_frame(spec, 1, ST.command('axis', 1, setpoint=0.5, enable=True)))     # the old host's command 1
+h_old = DV.read_reports(hrx, spec, hd.tick(0.0)[1])[0]
+hd.receive(DV.command_frame(spec, 1, ST.command('axis', 1, setpoint=-0.2, enable=True)))    # a new host, numbering from 1 again
+h_trap = DV.read_reports(hrx, spec, hd.tick(0.0)[1])[0]
+h_next = ST.next_command_id(h_trap)
+hd.receive(DV.command_frame(spec, 1, ST.command('axis', h_next, setpoint=-0.2, enable=True)))
+h_new = DV.read_reports(hrx, spec, hd.tick(0.0)[1])[0]
+
+
+def h_refused(last):
+    try:
+        ST.next_command_id(dict(h_trap, last_command_id=last))
+    except ValueError as exc:
+        return str(exc)
+    except Exception:                    # a crash on a wrong number is not a refusal that says why
+        return ''
+    return ''
+
+
+h_wrap = (ST.next_command_id(dict(h_trap, last_command_id=0)), ST.next_command_id(dict(h_trap, last_command_id=41)),
+          ST.next_command_id(dict(h_trap, last_command_id=ST.COMMAND_ID_MAX)))
+h_bad = [h_refused(x) for x in (-1, ST.COMMAND_ID_MAX + 1, 2.0, True, None, '3')]    # selftest choice: each kind of wrong number
+check('a host that starts again and numbers from 1: its command 1 (setpoint -0.2) after the old host\'s command 1 is a repeat '
+      'and NOT applied (setpoint stays %.2f), yet the report reads as confirming it (confirmed %s), as the protocol states; a host '
+      'taking its first number from next_command_id (%d) IS applied (%r, setpoint %.2f, confirmed %s); after 0, 41 and 65535 the '
+      'next is %s; a last_command_id of -1, 65536, 2.0, True, None or \'3\' is refused (%d of 6)'
+      % (h_trap['setpoint'], ST.confirmed(h_trap, 1, 7), h_next, h_new['last_command_result'], h_new['setpoint'],
+         ST.confirmed(h_new, h_next, 7), h_wrap, sum(1 for x in h_bad if 'last_command_id' in x)),
+      h_old['setpoint'] == 0.5 and h_trap['setpoint'] == 0.5 and ST.confirmed(h_trap, 1, 7) is True
+      and h_next == 2 and h_new['last_command_id'] == 2 and h_new['last_command_result'] == 'applied'
+      and h_new['setpoint'] == -0.2 and ST.confirmed(h_new, h_next, 7) is True
+      and h_wrap == (1, 42, 1) and all('last_command_id' in x for x in h_bad), (h_trap, h_new, h_wrap, h_bad))
+
 
 def main():
     print('%d/%d checks passed' % (sum(ok), len(ok)))

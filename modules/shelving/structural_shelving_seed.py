@@ -1,0 +1,59 @@
+"""
+@module shelving.structural_shelving_seed
+
+Rows, analysis and page of the Structural Shelving case studies. The rows come from custom.case_studies, which computes every figure from the design modules.
+
+@consumers shelving.shelving_seed (seed pairs), shelving.structural_shelving_selftest
+"""
+import json
+
+from shelving.shelving_seed import _solution
+
+_NAME, _DOC = 'shelving-strip-result', 'A strip measured on two supports: its stiffness in MPa, and how far it lies from the figure our searches use.'
+_PARAMS = {'grams': 'weight hung in the middle, g', 'sag_mm': 'how far it sagged, mm', 'width_mm': 'measured width, mm', 'thickness_mm': 'measured thickness, mm', 'span_mm': 'between the supports, mm (300)',
+           'sample': 'StructuralSample name, to compare with the figure in use'}
+SEED_STRUCTURAL_SHELVING_ANALYSES = [dict(name=_NAME, domain='shelving', callable_ref='shelving.custom.case_studies:strip_result', description=_DOC, params_json=json.dumps(_PARAMS), enabled=True, is_prior=False,
+                                          provenance_id='structural-shelving', notes='')]
+_CAB, _CAB_DOC = 'shelving-cabinet-build', 'A cabinet to order: a height and a load for each drawer in, whether it fits, its pieces, whole sheets, weight, foot and margins out, or why it cannot be built.'
+_CAB_PARAMS = {'order_json': 'one order, or a list of them to be cut as one lot: JSON {inside_mm [wide, deep], columns [[{high_mm, kg, heaviest {kg, size_mm} or null}, ...from the bottom up]], load_factor, tip_margin, open_rule one|all, form kit|bench}',
+               'builder': 'name of a builder (plywood-cabinet)'}
+SEED_STRUCTURAL_SHELVING_ANALYSES.append(dict(name=_CAB, domain='shelving', callable_ref='shelving.custom.plywood_cabinet:cabinet_build', description=_CAB_DOC, params_json=json.dumps(_CAB_PARAMS), enabled=True,
+                                              is_prior=False, provenance_id='structural-shelving', notes=''))
+_FRAME, _FRAME_DOC = 'shelving-bench-frame', 'The frame of a bench from slotted bars: loads and sizes in, the lightest bar and bracing that carries them out, with its cut list and what the others lack.'
+_FRAME_PARAMS = {'order_json': 'JSON {bays_mm [..], deep_mm, high_mm, lift_mm, cabinet_kg [..], top_kg, press_n, push_n, sway_mm, sag_mm, load_factor, machines [{name, kg, moving_kg, reach_mm, held_kg, jolt_n, jam_n, shares_top}], place_mm, hz_least or null}'}
+SEED_STRUCTURAL_SHELVING_ANALYSES.append(dict(name=_FRAME, domain='shelving', callable_ref='shelving.custom.bench_frame:frame_build', description=_FRAME_DOC, params_json=json.dumps(_FRAME_PARAMS), enabled=True,
+                                              is_prior=False, provenance_id='structural-shelving', notes=''))
+_TRAY, _TRAY_DOC = 'shelving-part-trays', 'Trays that lift out of a drawer: parts in, a place for each one out, where it lies, how it is gripped, and what only a hand can take.'
+_TRAY_PARAMS = {'order_json': 'one order, or a list of them to be cut as one lot: JSON {drawer_mm [wide, deep, high], parts [{name, size_mm, g, count, need body|board|small, screw {shank_mm, head_mm, long_mm} or null, shape (optional) {high_mm, outline_mm, grips [{opens_mm, along_deg, touch_mm}]}}], jaw {opens_mm, thick_mm, wide_mm, deep_mm}, carry_kg}', 'printer_name': 'voron-0.2-fdm | voron-2.4-250-fdm | voron-2.4-300-fdm | voron-2.4-350-fdm (the one taken when left out)', 'made': 'printed (when left out) | laser: plywood layers'}
+SEED_STRUCTURAL_SHELVING_ANALYSES.append(dict(name=_TRAY, domain='shelving', callable_ref='shelving.custom.part_trays:trays_build', description=_TRAY_DOC, params_json=json.dumps(_TRAY_PARAMS), enabled=True,
+                                              is_prior=False, provenance_id='structural-shelving', notes=''))
+_TOP, _TOP_DOC = 'shelving-bench-top', 'The top of an assembly bench from laser-cut plywood tiles glued in layers: how many layers carry the loads, with no two joints at one place.'
+_TOP_PARAMS = {'order_json': 'JSON {wide_mm, deep_mm, bay_mm, span_mm, press_n, patch_mm, top_kg, sag_mm, load_factor, grid_mm (0 = no holes)}'}
+SEED_STRUCTURAL_SHELVING_ANALYSES.append(dict(name=_TOP, domain='shelving', callable_ref='shelving.custom.bench_top:top_build', description=_TOP_DOC, params_json=json.dumps(_TOP_PARAMS), enabled=True,
+                                              is_prior=False, provenance_id='structural-shelving', notes=''))
+SEED_STRUCTURAL_SHELVING_SOLUTIONS = [_solution(_NAME, _PARAMS, _DOC), _solution(_CAB, _CAB_PARAMS, _CAB_DOC), _solution(_FRAME, _FRAME_PARAMS, _FRAME_DOC), _solution(_TRAY, _TRAY_PARAMS, _TRAY_DOC), _solution(_TOP, _TOP_PARAMS, _TOP_DOC)]
+
+
+#: what people enter: the boot must not write over it
+_ENTERED = {'StructuralCaseStudy': ('state', 'measured_json', 'notes'), 'StructuralSample': ('state', 'measured_value', 'notes'), 'StructuralParameterRange': ('notes',), 'StructuralSourceStudy': ('notes',)}
+
+
+def _follow(cname, rows):
+    """computed fields follow the code at each boot, entered ones do not"""
+    return [dict(r, _converge=tuple(k for k in r if k not in ('name', 'is_prior', 'provenance_id') + _ENTERED[cname])) for r in rows]
+
+
+def structural_shelving_seed_pairs():
+    from polariApiServer.displayDefinition import DisplayDefinition
+    from polariApiServer.solutionDefinition import SolutionDefinition
+    from polariNoCode.analysis_calls import AnalysisDefinition
+    from shelving.custom import case_studies as c
+    from shelving.objects.shelving.StructuralCaseStudy import StructuralCaseStudy
+    from shelving.objects.shelving.StructuralParameterRange import StructuralParameterRange
+    from shelving.objects.shelving.StructuralSample import StructuralSample
+    from shelving.objects.shelving.StructuralSourceStudy import StructuralSourceStudy
+    from shelving.structural_shelving_page import SEED_STRUCTURAL_SHELVING_PAGE_DISPLAYS
+    return [('AnalysisDefinition', AnalysisDefinition, SEED_STRUCTURAL_SHELVING_ANALYSES), ('SolutionDefinition', SolutionDefinition, SEED_STRUCTURAL_SHELVING_SOLUTIONS),
+            ('StructuralCaseStudy', StructuralCaseStudy, _follow('StructuralCaseStudy', c.case_rows())), ('StructuralSample', StructuralSample, _follow('StructuralSample', c.sample_rows())), ('StructuralParameterRange', StructuralParameterRange, _follow('StructuralParameterRange', c.range_rows())),
+            ('StructuralSourceStudy', StructuralSourceStudy, _follow('StructuralSourceStudy', c.source_rows())),
+            ('DisplayDefinition', DisplayDefinition, SEED_STRUCTURAL_SHELVING_PAGE_DISPLAYS)]

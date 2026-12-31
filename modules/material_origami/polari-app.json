@@ -53,11 +53,16 @@
    "material_origami_seed"
   ],
   "selftests": [
+   "folded_deck_selftest",
+   "folded_panel_selftest",
    "material_origami_selftest"
   ],
   "custom": [
    "custom/origami_checks",
-   "custom/assembly_checks"
+   "custom/assembly_checks",
+   "custom/bend_allowance",
+   "custom/folded_deck",
+   "custom/folded_panel"
   ]
  },
  "classes": [

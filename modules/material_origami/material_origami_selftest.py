@@ -65,6 +65,10 @@ check('... the machine route is not hand-force limited', 'hand_force' not in
 r = fold_check(None, 'al-6061', 'T6', 1.6, 1.0, 'line-slot-row', 300, 0.3, 'hand', 0.5)
 check('6061-T6 slot row: slots not allowed, radius 1.0 < 2t fails', r['checks']['slots_allowed']['verdict'] == 'fails'
       and r['checks']['min_radius']['verdict'] == 'fails' and r['verdict'] == 'fails', r['checks'])
+slot = lambda mk, tp, line='line-slot-row', t=1.0: fold_check(None, mk, tp, t, 1.0, line, 100, 0.2, 'machine')['checks'].get('slots_allowed', {}).get('verdict')
+check('slotted folds only where a source names the material: soft steel and 5052 yes, 304 stainless, 6061-T4 and copper unknown, never a silent yes; a plain fold is not asked',
+      [slot('steel-dc01', 'annealed'), slot('al-5052', 'H32'), slot('ss-304', 'annealed'), slot('al-6061', 'T4'), slot('cu-c110', 'soft'), slot('ss-304', 'annealed', 'line-plain'), slot('steel-dc01', 'annealed', t=4.0)]
+      == ['passes', 'passes', 'unknown', 'unknown', 'unknown', None, 'unknown'])
 r = fold_check(None, 'al-6061', 'T4', 2.0, 4.0, 'line-plain', 300)
 check('6061-T4 2.0 mm between table rows takes the worse neighbour (2t = 4.0 mm) and passes at 4.0',
       r['checks']['min_radius']['verdict'] == 'passes' and r['checks']['min_radius']['min_radius_mm'] == 4.0, r['checks'])
@@ -185,6 +189,20 @@ u = unit_check(M(), 'unit:damper')
 check('3 mm birch kerf unit: radii 60 and 50 mm >= 50/3 t x 3 = 50 mm (Grasos 2026) -> passes',
       u['verdict'] == 'passes' and len(u['folds']) == 2, u)
 check('40 mm kerf fold -> fails the measured minimum', unit_check(M(), 'unit:tight')['verdict'] == 'fails')
+from material_origami.custom import bend_allowance as BA  # noqa: E402
+flat = BA.flat_length([50.0, 80.0, 50.0], 1.0, 1.0, 0.4)
+check('bend allowance: a channel 50 / 80 / 50 of 1.0 sheet, radius 1.0, k 0.4 is cut %.2f long (by hand 172 + 2 x 2.199)' % flat, abs(flat - (180 - 8 + 2 * 1.5707963 * 1.4)) < 1e-5, flat)
+check('... a test bend gives its k back, and without one (k 0.3 to 0.5) that blank is uncertain by %.2f mm' % BA.spread(2, 1.0, 0.3, 0.5), abs(BA.k_from_test(flat, [50.0, 80.0, 50.0], 1.0, 1.0) - 0.4) < 1e-9
+      and abs(BA.spread(2, 1.0, 0.3, 0.5) - (BA.flat_length([50, 80, 50], 1, 1, 0.5) - BA.flat_length([50, 80, 50], 1, 1, 0.3))) < 1e-9)
+try:
+    BA.k_from_test(170.0, [50.0, 80.0, 50.0], 1.0, 1.0)
+    refused = False
+except ValueError:
+    refused = True
+check('... a measurement that cannot be is refused, not turned into a k', refused)
+for lp in ('line-kerf-mated', 'line-slit-back-slide', 'line-kerf-filled'):
+    c = fold_check(None, 'plywood-birch', 'pf-bonded', 3.0, 60.0, line_pattern=lp, route='machine')
+    check('%s: basis is an expired patent, its radius stays unknown' % lp, c['checks']['basis']['basis_kind'] == 'expired-patent' and c['checks']['min_radius']['verdict'] == 'unknown' and c['verdict'] != 'passes', c)
 fc = fold_check(None, 'plywood-birch', 'pf-bonded', 3.0, 60.0, line_pattern='line-kerf-hinge', route='machine')
 check('the kerf radius row holds only for its own pattern: another kerf pattern -> unknown',
       fc['checks']['min_radius']['verdict'] == 'unknown', fc['checks']['min_radius'])

@@ -155,11 +155,12 @@ us_low, _ = capped_run(lambda i: -7.0)
 us_rel, i_rel = capped_run(lambda i: 1.25 if i < 200 else 9.0)
 check('a PID takes a SECOND input, the upper limit for this period. By hand, error held at +0.5 with kp 3, ki 20, '
       '10 ms: the proportional part alone is 1.5 and the integral adds 0.1 per period. Limit input 9 (above out_max '
-      '5): the integral stops at 0.17, the last value that keeps the output within 5 (output 4.9). Limit input 1.25: '
+      '5): the integral stops at 0.17, the last value that keeps its own sum within 5, and the output is the limit itself, 5 '
+      '(until 2026-12-29 it rested at 4.9, one addition short: a loop held against its limit gave less than was asked). Limit input 1.25: '
       'the output is 1.25 from the first period and the integral never moves (%.4f), where a loop that did not know '
       'of the limit would have wound up. When the limit lifts after 2 s the output goes 1.6, 1.7, 1.8: it rises from '
       'the proportional part, not from a stored sum. A limit input below out_min gives out_min (-2)' % i_cap,
-      abs(us_free[-1] - 4.9) < 1e-9 and abs(i_free - 0.17) < 1e-9 and set(us_cap) == {1.25} and i_cap == 0.0
+      us_free[-1] == 5.0 and abs(i_free - 0.17) < 1e-9 and set(us_cap) == {1.25} and i_cap == 0.0
       and set(us_low) == {-2.0} and us_rel[199] == 1.25 and all(abs(a_ - b_) < 1e-9 for a_, b_ in zip(us_rel[200:203], (1.6, 1.7, 1.8)))
       and bad(lambda: design('three', [('a', 'setpoint', {}, []), ('b', 'measurement', {}, []), ('c', 'feedforward', {}, []),
                                        ('pid', 'pid', dict(kp=1.0, ki=0.0, kd=0.0, out_min=-1.0, out_max=1.0), ['a', 'b', 'c']),

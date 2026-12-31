@@ -200,6 +200,7 @@ int main(void)
         case 'S': printf("s %lu %u %u %lu %lu %u %u %u\n", (unsigned long)ctl_app.periods, (unsigned)ctl_app.behind, (unsigned)ctl_rx_lost,
                          (unsigned long)ctl_link.skipped, (unsigned long)ctl_link.frames, (unsigned)ctl_link.last_command_id,
                          (unsigned)ctl_app.load.have, (unsigned)ctl_app.refusal); break;
+        case 'Q': printf("q %lu %lu\n", (unsigned long)ctl_link.quiet, (unsigned long)ctl_link.silenced); break;
         case 'W': sscanf(p, "%lu", &a); sim.nv_write_polls = (unsigned)a; break;
         case 'U': sscanf(p, "%lu", &a); sim.nv_stuck = a; break;
         case 'F': sscanf(p, "%lu", &a); sim.nv[a] ^= 1u; break;
@@ -286,7 +287,7 @@ SCRIPT += load('boom')[0] + down(cmd(enable=True)) + down(cmd(setpoint=1.0)) + [
 
 def model(script, tx_log=None, proj=None):
     proj = proj or P
-    m = LK.DeviceModel(KNOBS, CAPS, P['scale'], P['link'], store=P['store'], core=proj['core'])
+    m = LK.DeviceModel(KNOBS, CAPS, P['scale'], proj['link'], store=P['store'], core=proj['core'])
     pos, out, tx = 0, [], bytearray()
 
     def one(tick):
@@ -327,11 +328,13 @@ def model(script, tx_log=None, proj=None):
             m.store.mem[int(arg)] ^= 1
         elif c == 'Z':                                     # a restart: RAM starts over, the kept storage stays
             old = m
-            m = LK.DeviceModel(KNOBS, CAPS, P['scale'], P['link'], tx_per_poll=old.tx_per_poll, store=P['store'], core=proj['core'], mem=old.store.mem,
+            m = LK.DeviceModel(KNOBS, CAPS, P['scale'], proj['link'], tx_per_poll=old.tx_per_poll, store=P['store'], core=proj['core'], mem=old.store.mem,
                                write_polls=old.store.write_polls, code=pos // 64)
             m.store.stuck, m.store.all_writes = old.store.stuck, old.store.all_writes
         elif c == 'D':
             out.append('d %d %d %d %s' % (m.store.all_writes, m.store.writes, m.store.phase, bytes(m.store.mem).hex()))
+        elif c == 'Q':                                     # cs-19: periods on with nothing heard, and times turned off for it
+            out.append('q %d %d' % (m.quiet, m.silenced))
         elif c == 'S':
             out.append('s %d %d %d %d %d %d %d %d' % (m.app.periods, m.behind, m.rx_lost, m.skipped, m.frames, m.last_command_id,
                                                       int(m.app.load.machine is not None), m.app.refusal))
@@ -713,6 +716,127 @@ check('the same hand-overs in the middle of moves on the bench mechanism (which 
       m5.app.carry != 0 and len({r_[0] for r_ in runs5[1][-200:]}) == 1 and all(r_[3] == 0 for r_ in runs5[1][-200:]) and m5.app.source == FW.SRC_CORE,
       (m5.app.carry, runs5[1][-3:]))
 
+
+# ---------------------------------------------------------------- a command that states the load to carry (cs-22)
+T7 = P['core']['ticks']
+per7 = lambda n: 'T %d' % (n * T7)
+ID7 = {}
+
+
+def c7(tag, **k):
+    ID7[tag] = next(ids)
+    return down(cmd(cid=ID7[tag], **k))
+
+
+S7 = ['P 400', 'T 120'] + part('uc_7', step='use-core') + ['T %d' % (2 * T7)] + c7('on', enable=True) + [per7(12)]
+S7 += c7('wind', setpoint=0.2) + [per7(12)]                          # an error that stays: the integral part gathers
+S7 += c7('carry', enable=True, output=0.25) + [per7(12)]             # ON already: started again from rest, carrying 0.25
+S7 += c7('no enable', output=0.25) + [per7(12)]                      # a load without enable on: refused
+S7 += c7('with off', enable=False, output=0.25) + [per7(12)]         # a load with enable OFF: refused, the loop stays on
+S7 += c7('too much', enable=True, output=100.0) + [per7(12)]         # beyond the drive's full scale: refused
+S7 += c7('and where', enable=True, output=-0.125, setpoint=0.15) + [per7(12)]     # a load and a setpoint in one command
+S7 += c7('off', enable=False) + [per7(12)] + c7('from off', enable=True, output=0.25) + [per7(12), 'S']
+WANT7, m7 = model(S7)
+p7 = [[int(x) for x in w.split()[1:]] for w in WANT7 if w[0] == 'p']
+st7 = [v for k, v in LK.Reader(device_id=DEV_ID).feed(bytes.fromhex(WANT7[-1][2:])) if k == 'state']
+res7 = {}
+for s_ in st7:
+    res7.setdefault(s_.get('last_command_id'), s_.get('last_command_result'))
+after7 = lambda tag: next(s_ for s_ in st7 if s_.get('last_command_id') == ID7[tag])      # the first report that answers it
+before7 = lambda tag: [s_ for s_ in st7 if s_.get('last_command_id') == ID7[tag] - 1][-1]
+Q25 = FX.f32_bits_to_count(FX.f32_bits(0.25), KNOBS['frac_bits'])
+first_carry = next(i for i in range(1, len(p7)) if p7[i][2] == Q25 and p7[i - 1][2] != Q25)
+check('A COMMAND MAY STATE THE LOAD TO CARRY (cs-22): `output` in a command, with enable on, starts the loop from rest carrying just '
+      'that, standing where the joint is. A loop that had gathered %.3f against an error that stayed is told to carry 0.25: the '
+      'next period drives exactly 0.25 (%d counts) and the setpoint is where the joint is (%.3f, was %.3f). It is refused without '
+      'enable on (%s), with enable off (%s; the loop stays on) and beyond the drive\'s full scale (%s). With a setpoint in the '
+      'same command the loop stands there instead (%.2f) carrying what was stated (%.3f). From off it starts carrying 0.25 '
+      'where a plain enable starts from 0'
+      % (before7('carry')['output'], Q25, after7('carry')['setpoint'], before7('carry')['setpoint'], res7[ID7['no enable']], res7[ID7['with off']],
+         res7[ID7['too much']], after7('and where')['setpoint'], m7.app.carry * 0 + FX.f32_bits_to_count(FX.f32_bits(-0.125), KNOBS['frac_bits']) / (1 << KNOBS['frac_bits'])),
+      all(res7[ID7[t]] == 'applied' for t in ('on', 'wind', 'carry', 'and where', 'off', 'from off'))
+      and all(res7[ID7[t]] == 'rejected-invalid' for t in ('no enable', 'with off', 'too much'))
+      and abs(before7('carry')['output']) > 0.3 and p7[first_carry][5] == 1 and abs(after7('carry')['setpoint'] - 0.2) > 0.01
+      and after7('with off')['enable'] and abs(after7('and where')['setpoint'] - 0.15) < 1e-3 and m7.app.enable and m7.app.carry == Q25
+      and sum(1 for i in range(1, len(p7)) if p7[i][2] == Q25 and p7[i - 1][2] != Q25) >= 2,
+      (res7, ID7, before7('carry'), after7('carry'), p7[first_carry - 1:first_carry + 2], m7.app.carry))
+
+# ---------------------------------------------------------------- the host goes silent (cs-19)
+PQ = C.project(link=C.LINK_STOPS)
+QN, QT = C.LINK_STOPS['host_silence_periods'], PQ['core']['ticks']        # the limit in periods; ticks a period on the core
+per = lambda n: 'T %d' % (n * QT)
+S6 = ['P 400', 'T 120'] + part('uc_6', step='use-core') + ['T %d' % (2 * QT)] + down(cmd(enable=True)) + [per(QN - 2), 'Q', per(4), 'Q', 'S']
+# turned on again and KEPT on by the last command said again, byte for byte, every 30 periods
+on_again = cmd(enable=True)
+S6 += down(on_again) + [per(2)] + down(cmd(setpoint=0.5))
+keep_frame = cmd(setpoint=0.5)
+S6 += down(keep_frame)
+for _ in range(8):
+    S6 += [per(30)] + down(keep_frame)
+S6 += ['Q', 'S']
+# what does NOT count as the host: a frame for another board, and a frame with a flipped bit
+other = cmd(setpoint=0.25, dev=DEV_ID + 1)
+broken = bytearray(keep_frame); broken[15] ^= 0x10
+for _ in range(3):
+    S6 += [per(20)] + down(other) + down(bytes(broken))
+S6 += ['Q', per(10), 'Q', 'S']
+# off: nothing is counted and nothing is latched; on again it runs
+S6 += [per(3 * QN), 'Q'] + down(cmd(enable=True)) + [per(5), 'Q', 'S']
+WANT6, m6 = model(S6, proj=PQ)
+q6 = [tuple(int(x) for x in w.split()[1:]) for w in WANT6 if w[0] == 'q']
+runs6, cur = [], []
+for w in WANT6:
+    if w[0] == 'p':
+        cur.append([int(x) for x in w.split()[1:]])
+    elif w[0] == 's':
+        runs6.append(cur)
+        cur = []
+on6 = [[r_[5] for r_ in run] for run in runs6]
+st6 = [v for k, v in LK.Reader(device_id=DEV_ID).feed(bytes.fromhex(WANT6[-1][2:])) if k == 'state']
+first_off = next(i for i, s_ in enumerate(st6) if i and st6[i - 1]['enable'] and not s_['enable'])
+ev = lambda **k: bad(lambda: FW.project(**dict(dict(soc='atmega328p', pins=PINS, knobs=KNOBS, caps=CAPS, sensor=SENSOR, drive=DRIVE, link=LINK, baud_op=BAUD_OP,
+                                                    store=STORE, core=CORE), **k)))
+check('THE HOST GOES SILENT (cs-19). What a loop that is ON does then is stated in the build, with no default: off after so many '
+      'control periods with no frame for this board, or \'never\' (every other case here: they run for hundreds of periods with '
+      'a silent host). Built with %d: turned on and left alone, the loop is still on after %d periods (%d counted) and off after '
+      '%d more (turned off %d time, the count back at 0): it ran %d periods, the last of them the one after which it was turned '
+      'off, and the drive is 0 from the next. Its reports show a '
+      'loop that is off (enable false, status %s) with the last command still answered \'applied\': the host knows it did not '
+      'ask for that. Turned on again and told its last command again every 30 periods (answered, applied to nothing), it runs '
+      '%d periods and is still on. A frame for another board and a frame with a flipped bit do not count: with only those it '
+      'goes off again (%d times in all). Off, nothing is counted and nothing is latched: on again, it runs. A link that does '
+      'not state it is refused, and so is 0'
+      % (QN, QN - 2, q6[0][0], 4, q6[1][1], sum(on6[0]) + 1, st6[first_off]['status'], sum(on6[1]), q6[3][1]),
+      q6[0] == (QN - 2, 0) and q6[1] == (0, 1) and sum(on6[0]) == QN - 1 and on6[0][-1] == 0 and all(r_[3] == 0 for r_ in runs6[0][QN:])
+      and st6[first_off]['status'] == 'idle' and st6[first_off]['last_command_result'] == 'applied'
+      and all(on6[1][2:]) and sum(on6[1]) >= 240 and q6[2][1] == 1 and q6[2][0] <= 1
+      and q6[3] == (0, 2) and q6[4] == (0, 2) and sum(on6[2]) == QN - 1 and on6[2][-1] == 0 and q6[5] == (0, 2) and q6[6] == (5, 2) and all(on6[3][-5:])
+      and '#define CTL_LINK_SILENCE_PERIODS %dUL' % QN in PQ['files']['ctl_app_cfg.h'] and 'CTL_LINK_SILENCE_PERIODS' not in P['files']['ctl_app_cfg.h']
+      and sorted(n for n in P['files'] if P['files'][n] != PQ['files'][n]) == ['ctl_app_cfg.h']
+      and 'host_silence_periods' in ev(link={k: v for k, v in LINK.items() if k != 'host_silence_periods'})
+      and 'at least 1' in ev(link=dict(LINK, host_silence_periods=0)) and 'at least 1' in ev(link=dict(LINK, host_silence_periods='soon')),
+      (q6, [sum(x) for x in on6], st6[first_off]))
+
+# ---------------------------------------------------------------- a damaged frame, then a stop right behind it
+# (an independent review, 2026-12-30: the C's receiver threw away the bytes after a frame it found inside a damaged one,
+# so of a damaged frame, an 'on' and an 'off' sent back to back the board never saw the 'off' and its model did)
+S8 = ['P 400', 'T 120'] + part('uc_8', step='use-core') + ['T %d' % (2 * QT)] + down(cmd(enable=True)) + [per(3), 'Q', 'S']   # selftest choice
+LEN_AT = 10                                                             # the frame's payload length field (its low byte)
+noisy8 = bytearray(cmd(setpoint=0.5)); len8 = (noisy8[LEN_AT], noisy8[LEN_AT] ^ 0x20); noisy8[LEN_AT] ^= 0x20     # one bit: selftest choice
+ON8, OFF8 = next(ids), next(ids)
+on8, off8 = cmd(enable=True, cid=ON8), cmd(enable=False, cid=OFF8)
+S8 += down(bytes(noisy8) + on8 + off8) + ['L 1', per(5), 'Q', 'S']    # 5 periods on, well under the silence limit QN: selftest choice
+WANT8 = {q: model(S8, proj=pj)[0] for q, pj in (('never', P), (QN, PQ))}
+
+
+def end8(out):
+    """-> (enable in the last period before the three frames, enable in the last period, last command id the board took,
+    times turned off for a silent host)."""
+    first_s = next(i for i, w in enumerate(out) if w[0] == 's')
+    en = [int(w.split()[6]) for w in out[:first_s] if w[0] == 'p'][-1], [int(w.split()[6]) for w in out if w[0] == 'p'][-1]
+    return en[0], en[1], int([w for w in out if w[0] == 's'][-1].split()[6]), [int(w.split()[2]) for w in out if w[0] == 'q'][-1]
+
+
 CC = shutil.which('cc') or shutil.which('gcc')
 if not CC:
     skipped.append('no C compiler on this host: the loop\'s C was NOT compared with its model')
@@ -748,7 +872,23 @@ else:
             check('and so does the build that holds at restart (the same files but the one stated line of its configuration)',
                   bh.returncode == 0 and got4 == WANT4 and sorted(n for n in P['files'] if P['files'][n] != PH['files'][n]) == ['ctl_app_cfg.h'],
                   (bh.stderr[:600], next(((i, g[:200], w[:200]) for i, (g, w) in enumerate(zip(got4, WANT4)) if g != w), (len(got4), len(WANT4)))))
+            open(os.path.join(tmp, 'ctl_app_cfg.h'), 'w').write(PQ['files']['ctl_app_cfg.h'])
+            exe_q = os.path.join(tmp, 'app_stops')
+            bq = subprocess.run([CC, '-std=c99', '-O2', '-Wall', '-Wextra', '-Werror', '-o', exe_q, os.path.join(tmp, 'host_main.c')],
+                                capture_output=True, text=True, timeout=120)
+            r6 = subprocess.run([exe_q], input='\n'.join(S6) + '\n', capture_output=True, text=True, timeout=120) if bq.returncode == 0 else None
+            got6 = r6.stdout.split('\n')[:-1] if r6 else []
+            check('and the C of the build that stops when its host is silent does what its model does over that scenario: every one '
+                  'of %d control periods, every byte sent and both counts at each of %d looks' % (sum(1 for w in WANT6 if w[0] == 'p'), len(q6)),
+                  bq.returncode == 0 and got6 == WANT6,
+                  (bq.stderr[:600], next(((i, g[:200], w[:200]) for i, (g, w) in enumerate(zip(got6, WANT6)) if g != w), (len(got6), len(WANT6)))))
+            open(os.path.join(tmp, 'ctl_app_cfg.h'), 'w').write(P['files']['ctl_app_cfg.h'])
             r2 = subprocess.run([exe], input='\n'.join(S2) + '\n', capture_output=True, text=True, timeout=120)
+            r7 = subprocess.run([exe], input='\n'.join(S7) + '\n', capture_output=True, text=True, timeout=120)
+            got7 = r7.stdout.split('\n')[:-1]
+            check('the C does what its model does over the scenario of the load-carrying command (cs-22): every one of %d control '
+                  'periods and every byte sent' % len(p7), got7 == WANT7,
+                  next(((i, g[:200], w[:200]) for i, (g, w) in enumerate(zip(got7, WANT7)) if g != w), (len(got7), len(WANT7), r7.stderr[:300])))
             got2 = r2.stdout.split('\n')[:-1]
             check('the kept library\'s C does what its model does over that whole scenario: the %d bytes it sends are the model\'s '
                   'byte for byte, and so are the storage\'s %d bytes and the count of writes at each of %d looks, every control '
@@ -761,6 +901,52 @@ else:
                   'byte, and so is every one of %d control periods (reading, output, duty, direction) and every counter, over '
                   '%d frames sent down' % (len(WANT[-1]) // 2 - 1, len(states), len(answers), n_per, next(seqs) - 1),
                   got == WANT, next(((i, g[:300], w[:300]) for i, (g, w) in enumerate(zip(got, WANT)) if g != w), (len(got), len(WANT), r.stderr[:300])))
+            got8 = {'never': subprocess.run([exe], input='\n'.join(S8) + '\n', capture_output=True, text=True, timeout=120).stdout.split('\n')[:-1],
+                    QN: subprocess.run([exe_q], input='\n'.join(S8) + '\n', capture_output=True, text=True, timeout=120).stdout.split('\n')[:-1]
+                    if bq.returncode == 0 else []}
+            e8 = {q: (end8(got8[q]) if got8[q] else (-1, -1, -1, -1), end8(WANT8[q])) for q in WANT8}
+            one8 = lambda q: ('built with host silence %s the C and its model agree on %s of %d lines (the loop on before: C %d, model %d; '
+                              'at the end: C %d, model %d; the last command taken: C %d, model %d, the off being %d; turned off for '
+                              'silence: C %d, model %d times)'
+                              % (q, 'every one' if got8[q] == WANT8[q] else 'NOT all', len(WANT8[q]), e8[q][0][0], e8[q][1][0], e8[q][0][1],
+                                 e8[q][1][1], e8[q][0][2], e8[q][1][2], OFF8, e8[q][0][3], e8[q][1][3]))
+            check('ONE BIT ERROR DOES NOT SWALLOW THE STOP BEHIND IT: with the loop on, a setpoint frame whose length field took a '
+                  'bit error (%d -> %d), an \'on\' and an \'off\' are sent back to back; %s' % (len8[0], len8[1], '; '.join(one8(q) for q in WANT8)),
+                  all(got8[q] == WANT8[q] and e8[q][1] == (1, 0, OFF8, 0) for q in WANT8),
+                  {q: (e8[q], next(((i, g[:200], w[:200]) for i, (g, w) in enumerate(zip(got8[q], WANT8[q])) if g != w), (len(got8[q]), len(WANT8[q]))))
+                   for q in WANT8})
+            # an independent review (2026-12-30): a data part whose offset is near 2^32 made `offset + n` wrap in the C, which
+            # answered 'repeat' (counted as applied) where its model answered 'past'; a design name with a NUL byte was cut
+            # there by the C and kept whole by its model
+            ans_of = lambda out, tag: [v['result'] if 'design' not in v or tag[:1] != 'n' else (v['result'], v['design'])
+                                       for k, v in LK.Reader(device_id=DEV_ID).feed(bytes.fromhex(out[-1][2:])) if k == 'answer' and v['command_id'] == ID[tag]]
+            S9 = ['P 500', 'T 120'] + part('w_begin', step='begin', total=len(IMG['general']), design='general', design_rev=3)
+            S9 += part('w_first', step='data', offset=0, data=IMG['general'][:48])                       # 48 bytes: selftest choice
+            S9 += part('w_ff', step='data', offset=0xFFFFFFFF, data=b'\x00')                              # selftest choice
+            S9 += part('w_f0', step='data', offset=0xFFFFFFF0, data=bytes(48)) + ['T 50', 'S']           # selftest choice
+            WANT9 = model(S9)[0]
+            got9 = subprocess.run([exe], input='\n'.join(S9) + '\n', capture_output=True, text=True, timeout=120).stdout.split('\n')[:-1]
+            w9 = {t: (ans_of(got9, t) if got9 else [], ans_of(WANT9, t)) for t in ('w_first', 'w_ff', 'w_f0')}
+            check('a data part whose offset is near 2^32, after the first 48 bytes of a program have arrived, is answered alike by the '
+                  'C and its model: at offset 0xFFFFFFFF with 1 byte C %s, model %s; at 0xFFFFFFF0 with 48 bytes C %s, model %s; and '
+                  'the C agrees with the model on %s of its %d lines of output (every byte it sent among them)' % (w9['w_ff'][0], w9['w_ff'][1], w9['w_f0'][0], w9['w_f0'][1],
+                                                                    'every one' if got9 == WANT9 else 'NOT all', len(WANT9)),
+                  got9 == WANT9 and w9['w_first'][1] == ['ok'] and w9['w_ff'][1] == w9['w_f0'][1] == ['past'],
+                  (w9, next(((i, g[:200], w[:200]) for i, (g, w) in enumerate(zip(got9, WANT9)) if g != w), (len(got9), len(WANT9)))))
+            NUL = 'gen\x00eral'                                                                           # selftest choice
+            k10, _ = keep('n_keep', 'general', 1, design=NUL)
+            S10 = ['P 500', 'T 120'] + k10 + ['T 2000'] + part('n_ask', step='slot', slot=1) + ['T 50', 'D']   # selftest choice
+            WANT10 = model(S10)[0]
+            got10 = subprocess.run([exe], input='\n'.join(S10) + '\n', capture_output=True, text=True, timeout=120).stdout.split('\n')[:-1]
+            a10 = (ans_of(got10, 'n_ask') if got10 else [], ans_of(WANT10, 'n_ask'))
+            bl = LK.BoardLoop(LINK['loop_name'], DEV_ID, KNOBS['frac_bits'], CAPS, KNOBS['tick_hz'], None)
+            f10 = (bad(lambda: bl.fits(dict(DESIGNS['general'], name=NUL))), bad(lambda: bl.fits(dict(DESIGNS['general'], name=''))))
+            check('a design name with a NUL byte (%r): the slot kept under it answers C %s, model %s, and the C agrees with the model '
+                  'on %s of its %d lines of output (every byte it sent and the storage\'s bytes among them); the host\'s fits refuses such a name (%s) and an empty one (%s)'
+                  % (NUL, a10[0], a10[1], 'every one' if got10 == WANT10 else 'NOT all', len(WANT10), f10[0] or 'taken', f10[1] or 'taken'),
+                  got10 == WANT10 and a10[1] and a10[1][-1][1] == NUL.split('\x00')[0] and all('NUL' in f for f in f10)
+                  and not bad(lambda: bl.fits(DESIGNS['general'])),
+                  (a10, f10, next(((i, g[:200], w[:200]) for i, (g, w) in enumerate(zip(got10, WANT10)) if g != w), (len(got10), len(WANT10)))))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

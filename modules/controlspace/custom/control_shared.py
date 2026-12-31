@@ -154,7 +154,7 @@ class SharedUnit:
                                        'stands at %r outside its travel)' % (loop, y))
                 ln.state = dict(ln.state, setpoint=y, error=0.0, enable=True)
         done = (what == 'lock' or (what == 'confirm-locked' and r['locked'].get(loop))
-                or (what == 'unload-unit' and not ln.state['enable'] and not ln._was_enabled)
+                or (what == 'unload-unit' and not ln.state['enable'] and not ln._was_enabled and ln.disable_acked)
                 or (what == 'disengage' and r['engaged'] == '')
                 or (what == 'align' and r['aligned'] == loop)
                 or what == 'engage' or (what == 'confirm-engaged' and r['engaged'] == loop)

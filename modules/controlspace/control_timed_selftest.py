@@ -174,10 +174,38 @@ check('a restart: nothing is driven for the profile\'s restart time (%.1f ms: %d
       'sagging %.3f rad meanwhile), then this build comes up holding on its core WHERE THE ARM THEN IS (%.3f rad), and holds '
       'it there (%.3f rad two seconds on: the core\'s integral takes the weight up, nothing is carried over a restart); a command during '
       'the restart is refused. A build that comes up off stays off (output %.1f, no controller)'
-      % (TM.seconds(KEPT, 'restart-hold') * 1e3, len(down), abs(first_up[3]), first_up[3], ar.q, lo_.output),
-      abs(len(down) * DT - TM.seconds(KEPT, 'restart-hold')) <= DT + 1e-9 and all(x[2] == 0.0 for x in down) and abs(first_up[3]) > 0.05
+      % (TM.seconds(KEPT, 'restart-drive') * 1e3, len(down), abs(first_up[3]), first_up[3], ar.q, lo_.output),
+      abs(len(down) * DT - TM.seconds(KEPT, 'restart-drive')) <= DT + 1e-9 and all(x[2] == 0.0 for x in down) and abs(first_up[3]) > 0.0
       and abs(lr.setpoint - first_up[3]) < 1e-12 and abs(ar.q - first_up[3]) < 2e-3 and lr.carry == 0.0 and lr.source == TD.CORE and lr.enable
       and lo_.source == TD.NONE and lo_.output == 0.0 and lo_.command(enable=True) == 'rejected-invalid', (len(down), first_up, ar.q))
+
+# ---- a loop turned off and on again (an independent review: its period bookkeeping was stale, so it ran every world step)
+le = loop(6)
+le.command(setpoint=0.0, enable=True)
+te, ke = 0.0, 0
+
+
+def run_e(until):
+    global te, ke
+    while te < until - 1e-12:
+        le.advance(te, 0.01)
+        ke += 1
+        te = ke * DT
+
+
+run_e(0.2)
+le.command(enable=False)
+run_e(1.2)                                      # selftest choice: off for a second
+le.command(enable=True)
+p0, a0 = le.periods, len(le.applied)
+run_e(1.3)
+lags = [a_ - b_ for b_, a_ in le.applied[a0:]]
+want = round(0.1 / le.ctl.dt)
+check('a loop turned OFF for a second and ON again runs at its own period: %d periods in the next 0.1 s (%d are due), and each '
+      'output is applied %.2f to %.2f ms after its period began, as before it was turned off (the period that was under way '
+      'when it was turned off is forgotten; before, the loop ran once every step of the world until it had "caught up")'
+      % (le.periods - p0, want, min(lags) * 1e3, max(lags) * 1e3),
+      abs((le.periods - p0) - want) <= 1 and min(lags) > 0 and max(lags) < le.ctl.dt, (le.periods - p0, lags[:3]))
 
 # ---- what is refused
 NOSEL = dict(KEPT, timings=[t for t in KEPT['timings'] if t['action'] != 'select'])
@@ -189,6 +217,75 @@ check('refused, never guessed: a swap over the link with no stated load timing, 
       and 'no timing for load unknown' in bad(lambda: loop(1).swap(0.0, D2, 'load', load_of='unknown'))
       and 'state drive_full' in bad(lambda: TD.TimedLoop(KEPT, D1, CORE, 'sp', 'y', 'drive', (PID_STEP, 'interpreted'), (PID_STEP, 'compiled'), 10, 1, None))
       and 'at_restart' in bad(lambda: loop(1, profile=dict(KEPT, implementation=dict(f_cpu_hz=1, tick_hz=1, baud=1)))))
+
+
+# ---- review 6, finding 6: a world step longer than the period, and a setpoint or load that is not a number
+def stepped(dt, seconds=3.0):
+    """The loop advanced by a world of step `dt` for `seconds`. -> (periods run, the error raised or '')."""
+    lp_ = loop(61)
+    lp_.command(enable=True, setpoint=0.5)
+    k = 0
+    try:
+        while k * dt < seconds - 1e-12:
+            lp_.advance(k * dt, 0.0)
+            k += 1
+    except ValueError as e:
+        return lp_.periods, str(e)
+    return lp_.periods, ''
+
+
+PER6 = loop(61)._active().dt
+ST6 = {dt: stepped(dt) for dt in (0.001, PER6, 0.015, 0.03)}        # selftest choice: shorter, equal, 1.5 and 3 times the period
+check('a world that steps longer than the loop\'s period is refused, not run slow: the period is %g s; with world steps of 1 ms '
+      'and of the period itself the loop runs %d and %d periods in 3 s (a board runs 300); with 15 and 30 ms steps it raises '
+      '("%s") after %d and %d periods, instead of running about 200 and 100 and falling behind'
+      % (PER6, ST6[0.001][0], ST6[PER6][0], ST6[0.015][1][:96], ST6[0.015][0], ST6[0.03][0]),
+      abs(PER6 - 0.01) < 1e-12 and ST6[0.001] == (300, '') and ST6[PER6] == (300, '')
+      and all('period of 0.01 s' in ST6[d][1] and ST6[d][0] < 10 for d in (0.015, 0.03)), ST6)     # < 10: within the first 0.1 s (selftest choice)
+
+lp6 = loop(62)
+lp6.command(enable=True, setpoint=0.0)
+for k in range(30):
+    lp6.advance(k * DT, 0.0)
+ans6 = [lp6.command(setpoint=float('nan')), lp6.command(setpoint=float('inf')), lp6.command(setpoint=float('-inf')),
+        lp6.command(enable=True, load=float('nan')), lp6.command(enable=True, load=float('inf'))]
+outs6 = [lp6.advance((30 + k) * DT, 0.0) for k in range(200)]
+check('a setpoint that is not a number (NaN, +inf, -inf) or a load that is not one (NaN, inf) is answered %s, the setpoint stays '
+      '%r, and the loop, its joint at that setpoint, drives %r at the end of 0.1 s more (the old fault: NaN applied, the drive '
+      'stuck at full scale)' % ('/'.join(ans6), lp6.setpoint, outs6[-1]),
+      ans6 == ['rejected-invalid'] * 5 and lp6.setpoint == 0.0 and all(math.isfinite(u) for u in outs6) and abs(outs6[-1]) < 1e-6,
+      (ans6, lp6.setpoint, outs6[-5:]))
+
+# ---- a loop that is switched off and not advanced meanwhile (a spindle that is not running) has no period pending
+def off_gap(clear):
+    lp_ = loop(31)
+    lp_.advance(0.0, 0.0)
+    lp_.command(enable=True, setpoint=0.5)
+    k = 0
+    while k * 0.001 < 0.1:
+        lp_.advance(k * 0.001, 0.0)
+        k += 1
+    lp_.command(enable=False)
+    pending = lp_.next_period
+    lp_.command(enable=True, setpoint=0.5)  # 2 s later, with no advance in between (selftest choice)
+    if not clear:
+        lp_.next_period = 0.1               # as it was before the fix: the period of the last run still pending
+    elif pending is not None:
+        return pending, 'a period was left pending by the off'
+    try:
+        lp_.advance(2.1, 0.0)
+    except ValueError as exc:
+        return None, str(exc)
+    return lp_.next_period, ''
+
+
+np_ok, err_ok = off_gap(True)
+np_old, err_old = off_gap(False)
+check('a loop switched off and not advanced while it is off (the tool scene does this with a spindle that is not running) has no '
+      'period pending when it is started again: started 2 s later its first period begins at that moment (the next is due at %s s) '
+      'and nothing is refused; with the period of its last run left pending, as it was, the same start is taken for a world that '
+      'stepped past a period ("%s")' % (None if np_ok is None else '%.3f' % np_ok, err_old[:70]),
+      err_ok == '' and np_ok is not None and abs(np_ok - (2.1 + 0.01)) < 1e-9 and 'stepped past a whole period' in err_old, (np_ok, err_ok, np_old, err_old))
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

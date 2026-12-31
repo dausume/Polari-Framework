@@ -19,8 +19,11 @@ Here too: where each hole is; whether a mount's bolt pattern fits the grid and c
 what each bolt carries when a force and a moment act on the mount (an arm's reaction on a wall, a jig pressed
 on), by the elastic bolt-group method:
 
-    tension_i = F_n / N + M_u b_i / sum(b^2) - M_v a_i / sum(a^2)      (a, b: the bolt's place from the pattern's
+    tension_i = F_n / N + beta a_i + gamma b_i                         (a, b: the bolt's place from the pattern's
     shear_i   = | F_in-plane / N + M_n x r_i / sum(r^2) |               centre, along the surface's u and v)
+
+with beta, gamma such that the tensions balance the moment: sum(t b) = M_u, -sum(t a) = M_v. For a pattern symmetric
+about u and v that is M_u b_i / sum(b^2) - M_v a_i / sum(a^2); otherwise the pattern's product sum(a b) is part of it.
 
 with F_n the pull away from the surface, M_u / M_v the moments about u and v, M_n the twist about the normal. It
 takes the pattern as rigid and turning about its centre: prying, the plate's own bending and the compressed contact
@@ -43,8 +46,17 @@ NOT_MODELLED = ('prying and the bending of the mounted plate', 'the compressed c
                 'about its centre)', 'bolt preload and friction between the faces')
 
 
+def _fin(what, v):
+    """A number, or numbers, that are finite -> as a float array. (A comparison with a NaN is always False, so a check
+    written with `>` would pass it.)"""
+    a = np.asarray(v, float)
+    if not np.all(np.isfinite(a)):
+        raise ValueError('%s: not a finite number (%r)' % (what, v))
+    return a
+
+
 def _unit(v):
-    v = np.asarray(v, float)
+    v = _fin('a direction', v)
     n = float(np.linalg.norm(v))
     if n < EPS:
         raise ValueError('a direction of zero length')
@@ -67,8 +79,12 @@ def surface(name, origin_mm, u, v, cols, rows, pitch_mm, hole_kind, thread='', b
         raise ValueError("surface '%s': u and v are not at right angles" % name)
     if hole_kind not in HOLES:
         raise ValueError("surface '%s': hole_kind is one of %s" % (name, ', '.join(HOLES)))
-    if not isinstance(pitch_mm, (int, float)) or isinstance(pitch_mm, bool) or pitch_mm <= 0:
+    if not isinstance(pitch_mm, (int, float)) or isinstance(pitch_mm, bool) or not 0 < pitch_mm < float('inf'):
         raise ValueError("surface '%s': state the hole pitch (mm)" % name)
+    _fin("surface '%s': origin_mm" % name, origin_mm)
+    for k_, a_ in (('bolt_tension_n', bolt_tension_n), ('bolt_shear_n', bolt_shear_n)):
+        if a_ is not None and (isinstance(a_, bool) or not float(_fin("surface '%s': %s" % (name, k_), a_)) >= 0):
+            raise ValueError("surface '%s': %s is 0 or more, or None for not known" % (name, k_))
     n = np.cross(u, v)
     return dict(name=name, origin_mm=list(np.asarray(origin_mm, float)), u=u.tolist(), v=v.tolist(), normal=n.tolist(),
                 cols=_count('cols', cols), rows=_count('rows', rows), pitch_mm=float(pitch_mm), hole_kind=hole_kind,
@@ -109,6 +125,12 @@ def layout(surfaces, mounts):
     the others are still placed."""
     by = {s['name']: s for s in surfaces}
     used, placed, conflicts = {}, {}, []
+    twice = sorted({s['name'] for s in surfaces if sum(1 for x in surfaces if x['name'] == s['name']) > 1})
+    if twice:
+        raise ValueError('two surfaces share a name (%s): a mount could not say which it is on' % ', '.join(twice))
+    twice = sorted({m['name'] for m in mounts if sum(1 for x in mounts if x['name'] == m['name']) > 1})
+    if twice:
+        raise ValueError('two mounts share a name (%s): one would take the place of the other' % ', '.join(twice))
     for m in mounts:
         s = by.get(m['surface'])
         if s is None:
@@ -137,26 +159,36 @@ def bolt_loads(srf, placed, force_n, moment_nm):
     tension_n, shear_n)], worst_tension_n, worst_shear_n, why, method, not_modelled). Tension below 0 is a bolt pressed
     onto the surface (it carries none)."""
     u, v, n = (np.asarray(srf[k], float) for k in ('u', 'v', 'normal'))
+    base = dict(method='elastic bolt group about the pattern\'s centre', not_modelled=list(NOT_MODELLED))
     F, M = np.asarray(force_n, float), np.asarray(moment_nm, float)
-    P = np.asarray(placed['positions_mm'], float) / 1000.0
+    if not (np.all(np.isfinite(F)) and np.all(np.isfinite(M))):
+        return dict(base, verdict='unknown', bolts=[], worst_tension_n=None, worst_shear_n=None,
+                    why='the force or moment on the mount is not a finite number: nothing is known of its bolts')
+    for k_ in ('bolt_tension_n', 'bolt_shear_n'):
+        if srf.get(k_) is not None:
+            _fin("surface '%s': %s" % (srf.get('name'), k_), srf[k_])
+    P = _fin('the bolts\' positions', placed['positions_mm']) / 1000.0
     c = P.mean(axis=0)
     a, b = (P - c) @ u, (P - c) @ v
     N = len(P)
-    saa, sbb = float(a @ a), float(b @ b)
+    saa, sbb, sab = float(a @ a), float(b @ b), float(a @ b)
     Mu, Mv, Mn, Fn = float(M @ u), float(M @ v), float(M @ n), float(F @ n)
-    base = dict(method='elastic bolt group about the pattern\'s centre', not_modelled=list(NOT_MODELLED))
     why = []
-    if abs(Mu) > EPS and sbb < EPS:
-        why.append('the bolts lie on one line along u: they cannot carry a moment about u')
-    if abs(Mv) > EPS and saa < EPS:
-        why.append('the bolts lie on one line along v: they cannot carry a moment about v')
+    # tension as a plane over the pattern, t = Fn / N + beta a + gamma b, in balance with the moment: sum(t b) = Mu and
+    # -sum(t a) = Mv. The pattern's product sum(a b) is part of it: left out, a pattern that is not symmetric about u and v
+    # gets tensions that are not in balance, and bolts on one slanted line seem to carry any moment with no load at all.
+    A2 = np.array([[sab, sbb], [-saa, -sab]])
+    rhs = np.array([Mu, Mv])
+    bg, *_ = np.linalg.lstsq(A2, rhs, rcond=None)
+    if float(np.linalg.norm(A2 @ bg - rhs)) > 1e-9 * max(1.0, float(np.linalg.norm(rhs))):
+        why.append('the bolts lie on one line (or there is one bolt): they cannot carry this moment across that line')
     if abs(Mn) > EPS and saa + sbb < EPS:
         why.append('one bolt cannot carry a twist about the normal')
     if why:
         return dict(base, verdict='cannot', bolts=[], worst_tension_n=None, worst_shear_n=None, why='; '.join(why))
     bolts = []
     for k in range(N):
-        t = Fn / N + (Mu * b[k] / sbb if sbb > EPS else 0.0) - (Mv * a[k] / saa if saa > EPS else 0.0)
+        t = Fn / N + bg[0] * a[k] + bg[1] * b[k]
         sh = np.array([float(F @ u), float(F @ v)]) / N
         if saa + sbb > EPS:
             sh = sh + Mn * np.array([-b[k], a[k]]) / (saa + sbb)
@@ -192,6 +224,12 @@ def elements(c, arms=None, fixtures=None):
     lay = layout(c['surfaces'], c['mounts'])
     by = {s['name']: s for s in c['surfaces']}
     out = []
+    kinds = {m['name']: m['kind'] for m in c['mounts']}
+    # figures for a name this cell does not have are left alone (one set of figures serves several cells in compare());
+    # figures of the WRONG KIND for a mount it does have are a mistake
+    stray = sorted([k for k in (arms or {}) if k in kinds and kinds[k] != 'arm'] + [k for k in (fixtures or {}) if k in kinds and kinds[k] not in ('jig', 'vice')])
+    if stray:
+        raise ValueError('figures given for %s, which this cell has as another kind of mount' % ', '.join(stray))
     for m in c['mounts']:
         p = lay['placed'].get(m['name'])
         if p is None:
@@ -205,6 +243,9 @@ def elements(c, arms=None, fixtures=None):
             for k in ('shoulder_offset_mm', 'r_out_mm'):
                 if a.get(k) is None:
                     raise ValueError("arm mount '%s' does not state %s" % (m['name'], k))
+            for k in ('shoulder_offset_mm', 'r_out_mm', 'pitch_rating_nm', 'r_in_mm', 'z_min_mm'):
+                if a.get(k) is not None:
+                    _fin("arm mount '%s': %s" % (m['name'], k), a[k])
             out.append(R.arm(m['name'], (centre + a['shoulder_offset_mm'] * n).tolist(), a['r_out_mm'], a.get('pitch_rating_nm'),
                              a.get('r_in_mm', 0.0), a.get('z_min_mm'), a.get('rating_kind', ''), a.get('tools', ()),
                              a.get('basis', '') or 'fixed on %s (%s)' % (s['name'], s['face'])))
@@ -212,7 +253,7 @@ def elements(c, arms=None, fixtures=None):
             f = (fixtures or {}).get(m['name'])
             if f is None or f.get('size_mm') is None:
                 raise ValueError("%s mount '%s': its size is not given" % (m['kind'], m['name']))
-            su, sv, sn = f['size_mm']
+            su, sv, sn = _fin("%s mount '%s': size_mm" % (m['kind'], m['name']), f['size_mm'])
             corners = [centre + x * np.asarray(s['u']) + y * np.asarray(s['v']) + z * n
                        for x in (-su / 2.0, su / 2.0) for y in (-sv / 2.0, sv / 2.0) for z in (0.0, sn)]
             out.append(R.fixture(m['name'], m['kind'], np.min(corners, axis=0).tolist(), np.max(corners, axis=0).tolist(),

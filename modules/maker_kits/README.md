@@ -45,3 +45,13 @@ The boxes, grids and bins are shelving's own rows (`ShelvingDesign`, `ShelvingGr
 ## Selftest
 
     PYTHONPATH=.:modules python3 -m maker_kits.maker_kits_selftest
+
+## Handles: people, robots or both (`custom/handles.py`)
+
+Dustin 2026-12-30. `who(handle, pull_n)` judges a handle for a person's fingers (MIL-STD-1472F), for accessible use (2010 ADA 309.4: no pinching) and for each
+arm in `kit_handlers.HANDLERS`; what a maker does not state is `unknown`, never yes. `python3 -m maker_kits.handles_selftest`
+
+## What works for people and robots alike (`KitSharedFeature`, `custom/shared_features.py`)
+
+The list Dustin asked for on 2026-12-30: each configurable handle, label, screw, stop or place, how and why it works for people and for robots, what limits it,
+and what is not used and why (no knobs: they must be pinched). `refuse_unless_shared(name)` is for generators. `python3 -m maker_kits.shared_features_selftest`

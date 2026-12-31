@@ -77,6 +77,7 @@ class Sim:
         self.payload_kg = 0.0           # a part held at the tool point besides the head (0.0: none)
         self.sw = self.sa = self.su = 0.0
         self.screw = False
+        self.wall, self.wall_n = None, 0.0      # (unit direction, how far along it the thing begins (m), N per m): it presses back on the tool point
         mujoco.mj_resetData(m, self.d)
         mujoco.mj_forward(m, self.d)
 
@@ -108,6 +109,13 @@ class Sim:
             mujoco.mj_applyFT(m, d, self.payload_kg * np.asarray(m.opt.gravity), np.zeros(3), d.site_xpos[self.arm.site], self.body, d.qfrc_applied)
         if self.react:
             mujoco.mj_applyFT(m, d, np.zeros(3), self.react * (R @ self.axis_link), d.xpos[self.body], self.body, d.qfrc_applied)
+        self.wall_n = 0.0
+        if self.wall is not None:
+            n_, at_, k_ = self.wall
+            deep = float(n_ @ d.site_xpos[self.arm.site]) - at_
+            if deep > 0:
+                self.wall_n = k_ * deep
+                mujoco.mj_applyFT(m, d, -self.wall_n * n_, np.zeros(3), d.site_xpos[self.arm.site], self.body, d.qfrc_applied)
         mujoco.mj_step(m, d)
         res = min(SP['screw_nm_per_rad'] * max(self.sa, 0.0), abs(self.su)) if self.screw else 0.0
         self.sw += m.opt.timestep * (self.su - res - SP['b'] * self.sw) / SP['J']
@@ -339,6 +347,372 @@ check('THE TASK MEASURED (empty to the rack, take the driver, to the dock, drive
       and next(r for r in T['steps'] if r['step'][0] == 'work')['seated'] and T['lower_bound'] and ts.changer.seated['rack'] == 'driver'
       and all(x['peak_torque_nm'] <= e + 1e-9 for x, e in zip(tj, EFFORT)), [(r['step'][0], r['answer'], r.get('settled'), r.get('off_rad')) for r in T['steps']])
 
+# ---- the same task as a STEP PLAN of the symbolic orchestrator (assembly_orchestrator ao_plan / ao_tools, ao-6c): screened on paper
+# from where the scene stands, then carried out on the arm
+from assembly_orchestrator.custom import ao_plan as PL
+from assembly_orchestrator.custom import ao_tools as AT
+tsp, simp = scene(5, None)
+for j_ in JOINTS:
+    simp.d.qpos[simp.qadr[j_]] = POSE['dock'][j_]
+mujoco.mj_forward(simp.m, simp.d)
+tsp.arm.command(POSE['dock'])
+simp.payload_kg = 1.0
+tsp.run(1.0)
+simp.screw = True
+_to = lambda n, where, after: dict(name=n, device='arm', kind='move_to', goal=dict(pose=POSE[where], seconds=3.0, profile='smooth'), after=after, retry=1)
+_at = lambda n, kind, st, after: dict(name=n, device='arm', kind=kind, goal=dict(station=st), after=after)
+PLAN = [_to('to the rack', 'rack', []), _at('take the driver', 'take', 'rack', ['to the rack']), _to('to the dock', 'dock', ['take the driver']),
+        dict(name='drive the screw', device='arm', kind='work', after=['to the dock'],
+             goal=dict(station='dock', torque_nm=BIT_NM, speed_rad_s=SP['speed'], let_go=True, until=dict(seated_within_s=5.0))),
+        _at('release', 'finish', 'dock', ['drive the screw']), _to('back to the rack', 'rack', ['release']),
+        _at('put the driver back', 'put_down', 'rack', ['back to the rack'])]
+ARGS = dict(dwell={}, settle_s=3.0, settled_rad=min(0.003, tsp.tol), rest_s=0.05, stalled_rad_s=0.01)
+SCR = AT.screen(lambda: PL.Orchestrator(PLAN, 'halt_all'), {'arm': TS.paper(tsp)}, ARGS)
+WRONG = AT.screen(lambda: PL.Orchestrator([dict(s_, goal=dict(s_['goal'], torque_nm=BIT_NM * 50)) if s_['kind'] == 'work' else s_ for s_ in PLAN], 'halt_all'),
+                  {'arm': TS.paper(tsp)}, ARGS)
+def hold_of(device, pose, carried_kg):
+    """What each joint holds standing at a pose: the model's own gravity terms there, and the weight of what the scene
+    says is carried plus the part in the hand, all at the tool point (the head's centre of mass is put there)."""
+    d = mujoco.MjData(simp.m)
+    d.qpos[:] = simp.m.qpos0
+    for j in JOINTS:
+        d.qpos[simp.qadr[j]] = pose[j]
+    mujoco.mj_forward(simp.m, d)
+    f = np.zeros(simp.m.nv)
+    kg = carried_kg + simp.payload_kg
+    if kg:
+        mujoco.mj_applyFT(simp.m, d, kg * np.asarray(simp.m.opt.gravity), np.zeros(3), d.site_xpos[simp.arm.site], simp.body, f)
+    return {j: float(d.qfrc_bias[simp.arm.dadr[k]] - f[simp.arm.dadr[k]]) for k, j in enumerate(JOINTS)}
+
+
+STOOD = AT.screen(lambda: PL.Orchestrator(PLAN, 'halt_all'), {'arm': TS.paper(tsp)}, ARGS, standing=dict(hold_of=hold_of, limit={}))
+MEAS = {}
+orch = PL.Orchestrator(PLAN, 'halt_all')
+RUN = AT.run_plan(orch, {'arm': AT.ToolStepper(tsp, **ARGS)}, tsp.step, tsp.arm.now, 120.0,
+                  on_done=lambda s_: MEAS.__setitem__(s_['name'], {j: float(simp.d.ctrl[simp.act[j]]) for j in JOINTS}))
+op = RUN['outcome']
+check('the task as a STEP PLAN of the symbolic orchestrator, on this arm: 7 steps (to the rack, take the driver, to the dock, drive '
+      'the screw with the arm letting go, release, back, put the driver away). Screened on paper from where the scene stands it '
+      'passes, its stated times adding to %.0f s (a lower bound: %d things not stated); the same plan asking 50 times the torque '
+      'is refused at the work step before anything moves ("%s"). Carried out in MuJoCo it completes in %.2f s, every step '
+      'started once, and ends as the paper said: the arm empty and the driver in the rack'
+      % (SCR['time_s'], len(SCR['not_stated']), WRONG['refused'].get('drive the screw', '')[:70], RUN['time_s']),
+      SCR['ok'] and abs(SCR['time_s'] - 9.0) < 1e-9 and SCR['lower_bound'] and not WRONG['ok'] and 'drive the screw' in WRONG['refused']
+      and op['complete'] and set(RUN['tries'].values()) == {1} and RUN['time_s'] > SCR['time_s'] and tsp.changer.on_arm is None
+      and tsp.changer.seated['rack'] == 'driver' and SCR['end']['arm']['on_arm'] is None and SCR['end']['arm']['seated']['rack'] == 'driver'
+      and SCR['falls'] == {}, (SCR['refused'], SCR['not_stated'], WRONG['refused'], op, RUN['tries'], SCR['falls']))
+
+# what each joint holds standing after each step: the paper's figure against what the loops in fact commanded there
+DIFF = {n: max(abs(STOOD['stands'][n]['arm'][j] - MEAS[n][j]) for j in JOINTS) for n in MEAS}
+WORST = {n: max(JOINTS, key=lambda j: abs(STOOD['stands'][n]['arm'][j]) / EFFORT[JOINTS.index(j)]) for n in MEAS}
+print('     standing after each step (paper N m | commanded N m | the maker\'s effort limit, which is for turning):')
+for n in [s_['name'] for s_ in PLAN]:
+    j = WORST[n]
+    print('       %-20s %s  %7.2f | %7.2f | %5.1f   (largest difference over the joints %.2f)'
+          % (n, j, STOOD['stands'][n]['arm'][j], MEAS[n][j], EFFORT[JOINTS.index(j)], DIFF[n]))
+rest = [s_['name'] for s_ in PLAN if s_['kind'] in ('move_to', 'work')]            # the arm has stood or moved under this load for a while
+swap = [s_['name'] for s_ in PLAN if s_['kind'] in ('take', 'finish', 'put_down')]   # the load changed a moment ago
+check('STANDING after each step, on paper against the run: the paper works out what every joint holds where a step leaves the arm, '
+      'with what it then carries; the loops\' own commands at the moment each step was done differ from it by at most %.2f N m '
+      'over the %d steps that are moves or work. Right after a step that CHANGES the load (take, release, put down) the commands '
+      'are still the old load\'s, %.2f to %.2f N m off: the head\'s weight arrives at once and the loops take it up over the '
+      'following move (a finding: a load change is a disturbance the loops see late; the paper figure is where they end up). '
+      'The most loaded joint stands at %.1f N m (%s after "%s"), '
+      '%.0f %% of the maker\'s effort limit, which is a limit for turning: what these drives hold AT REST is not stated, so all '
+      '%d joints are named and the standstill check passes nothing by default'
+      % (max(DIFF[n] for n in rest), len(rest), min(DIFF[n] for n in swap), max(DIFF[n] for n in swap), max(abs(STOOD['stands'][n]['arm'][WORST[n]]) for n in MEAS),
+         WORST[max(MEAS, key=lambda n: abs(STOOD['stands'][n]['arm'][WORST[n]]))], max(MEAS, key=lambda n: abs(STOOD['stands'][n]['arm'][WORST[n]])),
+         100 * max(abs(STOOD['stands'][n]['arm'][WORST[n]]) / EFFORT[JOINTS.index(WORST[n])] for n in MEAS),
+         len([x for x in STOOD['not_stated'] if 'at rest' in x])),
+      len(MEAS) == 7 and max(DIFF[n] for n in rest) < 0.25 and len(swap) == 3 and all(1.0 < DIFF[n] < 2.5 for n in swap) and len([x for x in STOOD['not_stated'] if 'at rest' in x]) == 7 and STOOD['ok'],
+      (DIFF, STOOD['not_stated']))
+
+
+# ---- the FOLLOWING-ERROR GUARD on this arm (ArmScene.guard): the ordinary lag measured, a guard stated from it, a jam
+def prepared(seed):
+    """A fresh scene made ready as the plan check above made its own: at rest at the dock's pose, the 1 kg part held."""
+    ts_, sim_ = scene(seed, None)
+    for j_ in JOINTS:
+        sim_.d.qpos[sim_.qadr[j_]] = POSE['dock'][j_]
+    mujoco.mj_forward(sim_.m, sim_.d)
+    ts_.arm.command(POSE['dock'])
+    sim_.payload_kg = 1.0
+    ts_.run(1.0)
+    sim_.screw = True
+    return ts_, sim_
+
+
+def plan_run(ts_, sim_, plan=PLAN, each=None):
+    t0 = sim_.now()
+
+    def adv():
+        if each:
+            each(sim_.now() - t0)
+        ts_.step()
+    R = AT.run_plan(PL.Orchestrator(plan, 'halt_all'), {'arm': AT.ToolStepper(ts_, **ARGS)}, adv, ts_.arm.now, 120.0)
+    return R, t0
+
+
+def lag_of(ts_, sim_):
+    peak = dict.fromkeys(JOINTS, 0.0)
+
+    def each(_t):
+        for j in JOINTS:
+            peak[j] = max(peak[j], abs(ts_.arm.loops[j].setpoint - sim_.read(j)))
+    return plan_run(ts_, sim_, each=each)[0], peak
+
+
+LR, LAG = lag_of(*prepared(5))
+GUARD_X, GUARD_S = 3.0, 0.05            # selftest choices: 3 times the worst ordinary lag of any joint, for 50 ms
+LIM = GUARD_X * max(LAG.values())
+tsg, simg = prepared(6)
+tsg.arm.guard(dict.fromkeys(JOINTS, LIM), GUARD_S, None)
+GR, LAG_G = lag_of(tsg, simg)
+JK = max(range(len(JOINTS)), key=lambda k: abs(POSE['rack'][JOINTS[k]] - POSE['dock'][JOINTS[k]]))
+JJ, JAM_AT, JAM_X = JOINTS[JK], 1.0, 1e6    # the joint that turns most in the first move; jammed 1.0 s into it
+
+
+def jam_trial(guarded):
+    ts_, sim_ = prepared(7)
+    if guarded:             # 'twin': the guard is also told what the twin says each joint holds where it stands
+        ts_.arm.guard(dict.fromkeys(JOINTS, LIM), GUARD_S,
+                      (lambda j, pose: hold_of('arm', pose, ts_.carried_kg())[j]) if guarded == 'twin' else None)
+    dof, a = sim_.arm.dadr[JK], sim_.act[JJ]
+    pushed = [0]
+
+    def each(t):
+        if t >= JAM_AT and sim_.m.dof_damping[dof] < JAM_X * sim_.damping[JJ] * 0.5:
+            sim_.m.dof_damping[dof] = JAM_X * sim_.damping[JJ]
+        pushed[0] += abs(sim_.d.ctrl[a]) >= EFFORT[JK] * (1 - 1e-9)
+    R, t0 = plan_run(ts_, sim_, each=each)
+    row_ = [r for r in R['steps'] if r['result'] == 'stopped'][-1]         # the stop that ended the plan (after any retry)
+    q0, moved, after, held = {j: sim_.read(j) for j in JOINTS}, [0.0], [0], []
+
+    def watch(_s):
+        moved[0] = max(moved[0], max(abs(sim_.read(j) - q0[j]) for j in JOINTS))
+        after[0] += abs(sim_.d.ctrl[a]) >= EFFORT[JK] * (1 - 1e-9)
+        held.append(abs(sim_.d.ctrl[a]) / EFFORT[JK])
+    ts_.run(sim_.now() + 1.0, watch)
+    dt = sim_.m.opt.timestep
+    return dict(R=R, kind=row_['why'].split(':', 1)[0], why=row_['why'], at_s=row_['start_s'] + row_['seconds'] - t0, pushed_s=pushed[0] * dt,
+                after_s=after[0] * dt, moved=moved[0], held=float(np.mean(held)), trips=list(ts_.arm.trips), step=row_['step'],
+                tries=R['tries'][row_['step']])
+
+
+JG, JU, JT = jam_trial(True), jam_trial(False), jam_trial('twin')
+check('THE FOLLOWING-ERROR GUARD on this arm. Over the 7-step plan, the largest distance of each joint 1..7 from its setpoint '
+      'at any moment is %s rad (the ordinary lag). The guard is this selftest\'s choice from that figure: every joint may stand '
+      '%g times the worst of them, %.4f rad, from its setpoint for %g s. The same task with the guard on (another timing draw) '
+      'completes with %d trips, its largest lag %.4f rad. The selftest\'s stand-in for a JAM (not a model of one): %s\'s damping '
+      'in the model raised %.0e times, %g s into the first move, where that joint turns most (it can then turn at most %.1e rad/s '
+      'at its effort). With the guard the plan stops as a %s %.2f s into the plan, at "%s", the joint\'s drive at its limit '
+      'for %.2f s (%s, so its loop is %s); in the second after the trip the joints move %.4f rad at most and the jammed joint\'s '
+      'drive averages %.0f %% of its effort, at its limit for %.3f s. With no guard it stops as %s %.2f s into the plan, '
+      'at "%s" tried %d times, the drive at its limit for %.2f s; the halt that follows then takes the push off (in the second '
+      'after: at its limit %.2f s, %.0f %% on average). '
+      'With the guard TOLD WHAT THE TWIN SAYS the joint holds there (%.2f N m), the tripped loop is started again carrying just '
+      'that: stopped as a %s at %.2f s, and in the second after the joint\'s drive averages %.1f %% of its effort (the load, no '
+      'push), the joints moving %.4f rad at most'
+      % (' / '.join('%.4f' % LAG[j] for j in JOINTS), GUARD_X, LIM, GUARD_S, len(tsg.arm.trips), max(LAG_G.values()), JJ[-6:], JAM_X, JAM_AT,
+         EFFORT[JK] / (JAM_X * probe.damping[JJ]), JG['kind'], JG['at_s'], JG['step'], JG['pushed_s'],
+         'tripped before it reached its limit' if not JG['trips'][0]['pushing'] else 'at its limit',
+         'left as it was, its integral part still pushing' if not JG['trips'][0]['pushing'] else 'started from rest', JG['moved'], JG['held'] * 100,
+         JG['after_s'], JU['kind'], JU['at_s'], JU['step'], JU['tries'], JU['pushed_s'], JU['after_s'], JU['held'] * 100,
+         JT['trips'][0]['carried_nm'], JT['kind'], JT['at_s'], JT['held'] * 100, JT['moved']),
+      LR['outcome']['complete'] and GR['outcome']['complete'] and not tsg.arm.trips and JG['kind'] == 'fault' and JJ in JG['why']
+      and len(JG['trips']) == 1 and JG['trips'][0]['joint'] == JJ and JG['at_s'] < JU['at_s']
+      and JG['pushed_s'] < JU['pushed_s'] and JG['after_s'] < 0.05 and JU['kind'] == 'not-settled' and not JU['trips']
+      and JT['kind'] == 'fault' and len(JT['trips']) == 1 and JT['after_s'] == 0 and JT['moved'] < 0.02
+      and abs(JT['held'] * EFFORT[JK] - abs(JT['trips'][0]['carried_nm'])) < 0.1 * EFFORT[JK],
+      (LAG, LAG_G, tsg.arm.trips, JG, JU, JT))
+
+# ---- the plan SEEN THROUGH on this arm (ao_tools.supervise): the screw is not there at first and is put in later
+SEAT_S = next(r['seconds'] for r in RUN['steps'] if r['step'] == 'drive the screw')     # the ordinary seating, measured above
+QUICK_S = round(2 * SEAT_S, 1)                                                          # a selftest choice: twice that
+QPLAN = [dict(s_, goal=dict(s_['goal'], until=dict(seated_within_s=QUICK_S))) if s_['kind'] == 'work' else s_ for s_ in PLAN]
+POLICY = dict(refused='give_up', fault='give_up', event='give_up', timeout='give_up', **{'not-seated': 'resume', 'not-settled': 'resume'})
+tsv, simv = prepared(8)
+simv.screw, put_in, _stop = False, [None], tsv.stop
+
+
+def stop_v():                           # the spindle stopped after the try that did not seat: somebody puts a new screw in
+    if not simv.screw:
+        simv.screw, simv.sa, put_in[0] = True, 0.0, simv.now()
+    return _stop()
+
+
+tsv.stop = stop_v
+tv0 = simv.now()
+V = AT.supervise(QPLAN, 'halt_all', {'arm': tsv}, ARGS, tsv.step, tsv.arm.now, 120.0, POLICY, 3, {'arm': (3.0, 'smooth')})
+kinds = [r.get('stop_kinds') for r in V['rounds']]
+check('the plan SEEN THROUGH on this arm: the same 7 steps with no screw at the dock at first; the screw must seat within %.1f s '
+      '(this selftest\'s choice: twice the %.2f s the work step took above). The policy: not-seated and not-settled are made safe '
+      'and resumed, every other kind of stop gives up; at most 3 rounds. Round 1 stops %s; it is made safe by %s; a new screw '
+      'is put in %.2f s into the plan, when the spindle is stopped after that try; round %d runs the %d steps left and completes in %.2f s in all, the arm '
+      'empty and the driver in the rack'
+      % (QUICK_S, SEAT_S, ', '.join(kinds[0] or ['-']), ', '.join(V['rounds'][0].get('safe', {}).get('arm', []) or ['nothing']),
+         (put_in[0] or tv0) - tv0, len(V['rounds']), len(V['rounds'][-1]['steps']), V['time_s']),
+      QUICK_S < 5.0 and put_in[0] is not None and V['result'] == 'complete' and len(V['rounds']) == 2 and kinds[0] == ['not-seated']
+      and V['rounds'][0]['safe']['arm'] == ["safe: arm finish at 'dock'"] and V['rounds'][1]['run']['outcome']['complete']
+      and tsv.changer.on_arm is None and tsv.changer.seated['rack'] == 'driver' and tsv.changer.running is None,
+      (V['result'], kinds, [r.get('safe') for r in V['rounds']]))
+
+# ---- the twin against the drives on this arm (ao_tools.ForceWatch): the part in the hand is not what the plan says
+_wait = lambda n, after: dict(name=n, device='arm', kind='wait', goal=dict(seconds=4.0), after=after)
+WPLAN = [_to('to the rack', 'rack', []), _wait('stand at the rack', ['to the rack']), _at('take the driver', 'take', 'rack', ['stand at the rack']),
+         _to('to the dock', 'dock', ['take the driver']), _wait('stand at the dock with the driver', ['to the dock'])]
+QUIET_S, FOR_S, TOL_X = 1.5, 0.2, 3.0       # selftest choices: looked at after 1.5 s of standing; a difference must last 0.2 s
+
+
+def watched_run(seed, tol, lose_kg=None):
+    ts_, sim_ = prepared(seed)
+    fw_ = AT.ForceWatch(ts_, 'arm', hold_of, tol, QUIET_S, FOR_S)
+    t0, lost = sim_.now(), [None]
+
+    def adv():
+        there = ts_.changer.on_arm is not None and ts_.arm.ramp is None and ts_.at('dock') == ''
+        began[0] = (began[0] if began[0] is not None else sim_.now()) if there else None
+        if lose_kg is not None and lost[0] is None and began[0] is not None and sim_.now() - began[0] >= 2.0:
+            sim_.payload_kg, lost[0] = 1.0 - lose_kg, sim_.now()
+        ts_.step()
+    orch_, began = PL.Orchestrator(WPLAN, 'halt_all'), [None]
+    R = AT.run_plan(orch_, {'arm': AT.ToolStepper(ts_, **ARGS)}, adv, ts_.arm.now, 120.0, events=fw_.poll,
+                    on_event=dict(new_object='stop', object_update='stop', camera_moved='pass', force_mismatch='stop', alignment_mismatch='stop'),
+                    whose=lambda e: 'arm')
+    return R, fw_, lost[0]
+
+
+WR, WF, _n = watched_run(9, dict(zip(JOINTS, EFFORT)))          # first with the widest watch there is, to MEASURE the ordinary difference
+W_TOL = TOL_X * max(WF.worst.values())
+WR2, WF2, _n2 = watched_run(10, dict.fromkeys(JOINTS, W_TOL))
+WD, WFD, lost_at = watched_run(11, dict.fromkeys(JOINTS, W_TOL), lose_kg=1.0)
+WL, WFL, lost_l = watched_run(12, dict.fromkeys(JOINTS, W_TOL), lose_kg=0.25)
+ed, el = WD['events'], WL['events']
+check('THE TWIN AGAINST THE DRIVES on this arm. Standing at the rack with no head and at the dock with the driver, looked at for %.1f s '
+      '(after %.1f s of standing each time), what joints 1..7 command differs from what the twin says they hold by at most %s N m. '
+      'The watch is this selftest\'s choice from that: %g times the worst, %.2f N m at every joint, lasting %.1f s. With it the '
+      'same standing (another timing draw) raises nothing. The 1 kg part FALLS out of the hand when the arm has stood 2 s at the dock: '
+      '%.2f s later %s reports %.2f N m %s than the twin expects and the plan stops (%d joints report in all). A quarter of it '
+      '(0.25 kg) lost: %s'
+      % (WF.looks * simp.m.opt.timestep, QUIET_S, ' / '.join('%.3f' % WF.worst[j] for j in JOINTS), TOL_X, W_TOL, FOR_S,
+         ed[0]['time_s'] - lost_at if ed else float('nan'), ed[0]['subject'][-7:-1] if ed else '?', abs(ed[0]['magnitude']) if ed else float('nan'),
+         'less' if ed and abs(ed[0]['magnitude'] + 0) and ed[0]['magnitude'] * hold_of('arm', POSE['dock'], HEAD_KG)[ed[0]['subject'].split("'")[1]] < 0 else 'other',
+         len(ed), ('seen %.2f s later, %.2f N m at %s' % (el[0]['time_s'] - lost_l, abs(el[0]['magnitude']), el[0]['subject'][-7:-1])) if el
+         else 'NOT seen with this watch (it is inside the %.2f N m allowed)' % W_TOL),
+      WR['outcome']['complete'] and not WR['events'] and WF.looks * simp.m.opt.timestep > 4.0 and WR2['outcome']['complete'] and not WR2['events']
+      and ed and ed[0]['kind'] == 'force_mismatch' and 0.2 <= ed[0]['time_s'] - lost_at < 2.0
+      and WD['outcome']['stopped'].get('stand at the dock with the driver', '').startswith('event: force_mismatch'),
+      (WF.worst, W_TOL, WR['outcome'], WR2['events'], ed, el, WD['outcome']))
+
+# ---- a joint's board restarts on this arm: nothing drives the joint until it is up (this arm's model has no brake)
+def restart_trial(seed, joint, plan_at=None):
+    """Standing at the dock with the 1 kg part (plan_at None), or plan_at seconds into the plan: the joint's board restarts."""
+    ts_, sim_ = prepared(seed)
+    seen = dict(at=None, q=None, z=None, fell=0.0, drop=0.0, up=None, down_drop=None, down_w=None)
+
+    def note():
+        if seen['at'] is None:
+            return
+        seen['fell'] = max(seen['fell'], abs(sim_.read(joint) - seen['q']))
+        seen['drop'] = max(seen['drop'], seen['z'] - float(sim_.d.site_xpos[sim_.arm.site][2]))
+        if seen['down_drop'] is None and joint not in ts_.arm.not_driven():     # the moment the board is up again
+            seen['down_drop'], seen['down_w'] = seen['drop'], float(sim_.d.qvel[sim_.arm.dadr[JOINTS.index(joint)]])
+
+    def go():
+        seen['at'], seen['q'], seen['z'] = sim_.now(), sim_.read(joint), float(sim_.d.site_xpos[sim_.arm.site][2])
+        seen['up'] = ts_.arm.restart(joint) - sim_.now()
+    if plan_at is None:
+        go()
+        ts_.run(sim_.now() + 2.0, lambda _s: note())
+        return seen, None, ts_
+    t0 = sim_.now()
+
+    def adv():
+        if seen['at'] is None and sim_.now() - t0 >= plan_at:
+            go()
+        ts_.step()
+        note()
+    pol = dict({k: 'give_up' for k in AT.STOP_KINDS}, fault='resume')
+    return seen, AT.supervise(PLAN, 'halt_all', {'arm': ts_}, ARGS, adv, ts_.arm.now, 120.0, pol, 3, {'arm': (3.0, 'smooth')}), ts_
+
+
+J2 = JOINTS[1]
+RS, _r, _t = restart_trial(13, J2)
+RP, RV, tsr = restart_trial(14, J2, plan_at=1.5)
+rk = [r_['run']['outcome']['stopped'] for r_ in RV['rounds'] if 'run' in r_]
+check('A JOINT\'S BOARD RESTARTS on this arm (joint 2, the one that carries most; the restart takes %.3f s by the board\'s timing '
+      'profile, and nothing drives the joint meanwhile: this model has no brake). Standing at the dock with the 1 kg part: the '
+      'joint gives way %.3f rad and the tool point drops %.1f mm before the board\'s own controller, come up holding from rest, '
+      'has the load (looked at for 2 s). Of that drop %.1f mm had happened when the board was up again, the joint then turning at '
+      '%.2f rad/s: the rest is the controller catching a falling arm from rest, knowing nothing of the load. In a move, 1.5 s into the plan: the step ends at once as a fault ("%s"), the plan waits %.3f s for the '
+      'board (the tool point %.1f mm lower by then), goes on from where the arm stands and is %s in %d rounds'
+      % (RS['up'], RS['fell'], RS['drop'] * 1e3, RS['down_drop'] * 1e3, abs(RS['down_w']), list(rk[0].values())[0][:62] if rk and rk[0] else '', RV['rounds'][0].get('waited_s', float('nan')),
+         RP['down_drop'] * 1e3, RV['result'], len(RV['rounds'])),
+      RS['fell'] > 0 and RS['drop'] > 0 and RS['down_drop'] is not None and RS['down_drop'] <= RS['drop'] and rk and list(rk[0].values())[0].startswith("fault: joint '%s'" % J2)
+      and 0 < RV['rounds'][0]['waited_s'] <= RP['up'] + 0.01 and RV['result'] == 'complete' and len(RV['rounds']) == 2
+      and tsr.changer.on_arm is None, (RS, RP, RV['result'], rk, [r_.get('safe') for r_ in RV['rounds']]))
+
+# ---- something in the way of this arm that gives (ao_tools.ContactWatch): how hard the tool point presses on it
+def tool_at(pose):
+    d_ = mujoco.MjData(probe.m)
+    d_.qpos[:] = probe.m.qpos0
+    for j in JOINTS:
+        d_.qpos[probe.qadr[j]] = pose[j]
+    mujoco.mj_forward(probe.m, d_)
+    return np.array(d_.site_xpos[probe.arm.site])
+
+
+X0, X1 = tool_at(POSE['dock']), tool_at(POSE['rack'])
+WALL_DIR = (X1 - X0) / float(np.linalg.norm(X1 - X0))
+WALL_AT, WALL_K = float(WALL_DIR @ (X0 + X1)) / 2, 2000.0      # selftest choices: it begins half way to the rack and gives 2000 N a metre
+C_QUIET, C_FOR = 0.3, 0.05                                      # selftest choices, as on the made-up cell
+
+
+def contact_run(seed, tol, wall, twin=False):
+    ts_, sim_ = prepared(seed)
+    ts_.arm.guard(dict.fromkeys(JOINTS, LIM), GUARD_S, (lambda j, pose: hold_of('arm', pose, ts_.carried_kg())[j]) if twin else None)
+    if wall:
+        sim_.wall = (WALL_DIR, WALL_AT, WALL_K)
+    cw_ = AT.ContactWatch(ts_, 'arm', hold_of, tol, C_QUIET, C_FOR) if tol else None
+    seen = dict(peak=0.0, touched=None, deep=0.0)
+
+    def adv():
+        ts_.step()
+        if sim_.wall_n > 0:
+            seen['touched'] = seen['touched'] if seen['touched'] is not None else sim_.now()
+            seen['peak'], seen['deep'] = max(seen['peak'], sim_.wall_n), max(seen['deep'], sim_.wall_n / WALL_K)
+    R = AT.run_plan(PL.Orchestrator(PLAN[:1], 'halt_all'), {'arm': AT.ToolStepper(ts_, **ARGS)}, adv, ts_.arm.now, 60.0,
+                    events=cw_.poll if cw_ else None,
+                    on_event=dict(new_object='stop', object_update='stop', camera_moved='pass', force_mismatch='stop', alignment_mismatch='stop'),
+                    whose=lambda e: 'arm')
+    ts_.run(sim_.now() + 1.0)
+    return R, cw_, seen, ts_, sim_
+
+
+K0, kw0, _s0, _t0, _m0 = contact_run(15, dict(zip(JOINTS, EFFORT)), False)          # the widest watch: this run only MEASURES
+K_TOL = {j: 3.0 * max(kw0.worst[j], 0.05) for j in JOINTS}                         # three times the ordinary difference (0.05 N m at least)
+K1, kw1, _s1, _t1, _m1 = contact_run(16, K_TOL, False)
+K2, _kw2, s2, t2, m2 = contact_run(17, None, True)
+K3, kw3, s3, t3, m3 = contact_run(17, K_TOL, True)
+K4, kw4, s4, t4, m4 = contact_run(17, K_TOL, True, twin=True)
+e3 = K3['events']
+check('SOMETHING IN THE WAY of this arm that gives (%.0f N a metre, met half way to the rack; selftest choices). In the ordinary '
+      'move the drives of joints 1..7 differ from what holds the arm at the pose it passes by at most %s N m; the contact watch '
+      'is three times that at each joint and says nothing in an ordinary move. With the guard alone the arm %s: the tool point '
+      'presses %.0f N into the thing, %.0f mm deep (stopped: %s). With the contact watch the move is stopped %.3f s after '
+      'touching ("%s"), the most it pressed %.0f N, %.0f mm deep. The halt holds the arm where it IS (where it was last told lies further '
+      'in; holding there pressed 10 N before the halt was changed): a second later it presses %.1f N, with what the loops had '
+      'gathered. With the guard told what the twin says each joint holds, the loops are started again there carrying just '
+      'that: a second later it presses %.1f N'
+      % (WALL_K, ' / '.join('%.2f' % kw0.worst[j] for j in JOINTS),
+         'arrives' if K2['outcome']['complete'] else 'does not arrive', s2['peak'], s2['deep'] * 1e3,
+         '; '.join(K2['outcome']['stopped'].values())[:70] or 'no', (e3[0]['time_s'] - s3['touched']) if e3 and s3['touched'] else float('nan'),
+         e3[0]['subject'] if e3 else '', s3['peak'], s3['deep'] * 1e3, m3.wall_n, m4.wall_n),
+      K0['outcome']['complete'] and kw0.looks > 500 and K1['outcome']['complete'] and not K1['events']
+      and s2['peak'] > 0 and e3 and e3[0]['kind'] == 'force_mismatch' and s3['peak'] < s2['peak']
+      and list(K3['outcome']['stopped'].values())[0].startswith('event: force_mismatch') and K4['events'] and m4.wall_n < m3.wall_n,
+      (kw0.worst, K_TOL, K1['events'], s2, K2['outcome'], s3, e3[:1]))
+
 # ---- on request: the task at several move times, as figures for the physics side (TOOL_TASK_REPORT=1; not a check)
 if os.environ.get('TOOL_TASK_REPORT'):
     def tcp_length(a, b, n=200):
@@ -364,6 +738,7 @@ if os.environ.get('TOOL_TASK_REPORT'):
         rep['runs'].append(dict(move_s=move_s, profile=prof, time_s=round(T['time_s'], 3), all_ok=all((r['answer'] == 'applied' and r['settled']) if r['step'][0] == 'move'
                                                                                       else r['answer']['ok'] for r in T['steps']),
                                 task={k: [round(T['joints'][j][k], 3) for j in JOINTS] for k in ('moving_s', 'holding_s', 'peak_speed_rad_s', 'rms_torque_nm', 'peak_torque_nm')},
+                                longest_still_seconds_mean_peak_from=[None if T['joints'][j]['longest_still'] is None else [round(T['joints'][j]['longest_still'][k_], 3) for k_ in ('seconds', 'mean_abs_torque_nm', 'peak_torque_nm', 'from_s')] for j in JOINTS],
                                 rack_to_dock={k: [round(mv['joints'][j][k], 3) for j in JOINTS] for k in ('peak_speed_rad_s', 'peak_speed_after_s', 'rms_torque_nm', 'peak_torque_nm', 'moved_rad')},
                                 rack_to_dock_seconds=round(mv['seconds'], 3), spindle={k: round(v, 3) for k, v in T['spindle'].items()}))
     # the long reach: two sample poses where one joint turns a large inertia and does most of the travel
@@ -507,7 +882,8 @@ if os.environ.get('TOOL_TASK_REPORT'):
             out['runs'].append(dict(tool_speed_m_s=speed, time_s=round(T['time_s'], 3), lower_bound=bool(missing), not_stated=missing,
                                     all_settled=all(r_['settled'] for r_ in T['steps']), stretch_seconds=[round(r_['seconds'], 3) for r_ in T['steps']],
                                     tool_speed_peak_m_s=round(float(sp_.max()), 4), tool_off_route_max_m=round(dev, 5),
-                                    joints={k_: [round(T['joints'][j][k_], 3) for j in JOINTS] for k_ in ('peak_speed_rad_s', 'rms_torque_nm', 'peak_torque_nm', 'moved_rad')}))
+                                    joints={k_: [round(T['joints'][j][k_], 3) for j in JOINTS] for k_ in ('peak_speed_rad_s', 'rms_torque_nm', 'peak_torque_nm', 'moved_rad')},
+                                    longest_still_seconds_mean_peak_from=[None if T['joints'][j]['longest_still'] is None else [round(T['joints'][j]['longest_still'][k_], 3) for k_ in ('seconds', 'mean_abs_torque_nm', 'peak_torque_nm', 'from_s')] for j in JOINTS]))
         rep['wire_route'] = out
     print('REPORT ' + json.dumps(rep))
 

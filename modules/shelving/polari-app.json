@@ -45,7 +45,13 @@
    "objects/shelving/ShelvingStowageResult",
    "objects/shelving/ShelvingGridLayout",
    "objects/shelving/ShelvingBinPlacement",
-   "objects/shelving/ShelvingScenario"
+   "objects/shelving/ShelvingScenario",
+   "objects/shelving/ShelvingEmulation",
+   "objects/shelving/ShelvingDrawerContents",
+   "objects/shelving/StructuralCaseStudy",
+   "objects/shelving/StructuralSample",
+   "objects/shelving/StructuralParameterRange",
+   "objects/shelving/StructuralSourceStudy"
   ],
   "basis": [
    "shelving_basis"
@@ -53,7 +59,9 @@
   "seed": [
    "shelving_seed",
    "shelving_gridfinity_seed",
-   "shelving_scenario_seed"
+   "shelving_scenario_seed",
+   "shelving_emulation_seed",
+   "structural_shelving_seed"
   ],
   "selftests": [
    "agent_curriculum_selftest",
@@ -63,21 +71,70 @@
    "microfactory_jig_lift_selftest",
    "microfactory_rating_selftest",
    "microfactory_tool_press_selftest",
+   "printed_screw_selftest",
+   "plywood_drawer_selftest",
+   "plywood_unit_selftest",
+   "printed_unit_build_selftest",
+   "printed_unit_kit_selftest",
+   "printed_unit_marks_selftest",
+   "printed_unit_selftest",
+   "printed_unit_tools_selftest",
+   "shelving_emulation_selftest",
    "shelving_gridfinity_selftest",
-   "shelving_selftest"
+   "shelving_selftest",
+   "metal_unit_selftest",
+   "structural_shelving_selftest",
+   "angle_unit_selftest",
+   "bar_unit_selftest",
+   "scale_transfer_selftest",
+   "bar_parts_selftest",
+   "plywood_cabinet_selftest",
+   "support_net_selftest",
+   "bench_frame_selftest",
+   "part_trays_selftest",
+   "bench_top_selftest"
   ],
   "custom": [
    "custom/agent_curriculum",
    "custom/agent_transit",
+   "custom/drawer_contents",
+   "custom/emulations",
    "custom/microfactory_action",
    "custom/microfactory_hoist",
    "custom/microfactory_jig_lift",
    "custom/microfactory_rating",
    "custom/microfactory_tool_press",
+   "custom/freecad/printed_unit_bins",
+   "custom/freecad/printed_unit_parts",
+   "custom/freecad/printed_unit_steps",
+   "custom/printed_screw",
+   "custom/printed_unit",
+   "custom/plywood_drawer",
+   "custom/plywood_unit",
+   "custom/printed_unit_build",
+   "custom/printed_unit_kit",
+   "custom/printed_unit_marks",
    "custom/remote/hf_transit_job",
    "custom/shelving_gridfinity",
    "custom/shelving_records",
-   "custom/shelving_scenario"
+   "custom/shelving_scenario",
+   "custom/case_studies",
+   "custom/metal_unit",
+   "custom/wire_unit",
+   "custom/angle_unit",
+   "custom/bar_unit",
+   "custom/scale_transfer",
+   "custom/bar_parts",
+   "custom/freecad/printed_solids",
+   "custom/builders",
+   "custom/plywood_cabinet",
+   "custom/support_net",
+   "custom/bench_frame",
+   "custom/part_trays",
+   "custom/bench_top"
+  ],
+  "page": [
+   "structural_shelving_page"
   ]
  },
  "classes": [
@@ -90,7 +147,13 @@
   "ShelvingStowageResult",
   "ShelvingGridLayout",
   "ShelvingBinPlacement",
-  "ShelvingScenario"
+  "ShelvingScenario",
+  "ShelvingEmulation",
+  "ShelvingDrawerContents",
+  "StructuralCaseStudy",
+  "StructuralSample",
+  "StructuralParameterRange",
+  "StructuralSourceStudy"
  ],
  "imports": [
   [
@@ -144,10 +207,54 @@
     "SEED_SHELVING_SCENARIO_ANALYSES",
     "SEED_SHELVING_SCENARIO_SOLUTIONS"
    ]
+  ],
+  [
+   "shelving.objects.shelving.ShelvingEmulation",
+   [
+    "ShelvingEmulation"
+   ]
+  ],
+  [
+   "shelving.objects.shelving.ShelvingDrawerContents",
+   [
+    "ShelvingDrawerContents"
+   ]
+  ],
+  [
+   "shelving.shelving_emulation_seed",
+   [
+    "SEED_SHELVING_EMULATIONS"
+   ]
+  ],
+  [
+   "shelving.objects.shelving.StructuralCaseStudy",
+   [
+    "StructuralCaseStudy"
+   ]
+  ],
+  [
+   "shelving.objects.shelving.StructuralSample",
+   [
+    "StructuralSample"
+   ]
+  ],
+  [
+   "shelving.objects.shelving.StructuralParameterRange",
+   [
+    "StructuralParameterRange"
+   ]
+  ],
+  [
+   "shelving.objects.shelving.StructuralSourceStudy",
+   [
+    "StructuralSourceStudy"
+   ]
   ]
  ],
  "seedPairs": "shelving.shelving_seed:SHELVING_SEED_PAIRS",
- "pages": [],
+ "pages": [
+  "shelving.structural_shelving_page:SEED_STRUCTURAL_SHELVING_PAGE_DISPLAYS"
+ ],
  "derivedSeeds": false,
  "initialData": false,
  "selftests": [

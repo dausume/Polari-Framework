@@ -758,6 +758,9 @@ class Changer:
         """Turn the head's spindle, up to torque_nm at the bit."""
         if head not in self.heads:
             return self._no("no head '%s'" % head)
+        if isinstance(torque_nm, bool) or not isinstance(torque_nm, (int, float)) or not 0 < torque_nm < float('inf'):
+            # the torque is a LIMIT: a negative one, or one that is no number, would pass every "holds at least" test below
+            return self._no('the torque at the bit is a limit above 0 (%r was given); the direction is the speed\'s sign' % (torque_nm,))
         if self.running is not None:
             return self._no("head '%s' is running" % self.running)
         if self.heads[head]['engine_place'] == 'none':
@@ -864,11 +867,19 @@ class Changer:
 
     # -- whole sequences, each step through the methods above; a refusal stops it and is returned with what was done
     def _run(self, steps):
+        """A sequence done WHOLE or not at all: every rule here is known before anything moves, so a sequence one of
+        whose steps is refused leaves the changer as it was (found by random plans, 2026-12-29: a `take` with a head
+        already on the arm had first arrived, and left that head seated in the pocket while still on the arm).
+        -> dict(ok, done) or dict(ok False, why, done [] , refused_after [what would have been done before it])."""
+        before = (dict(self.seated), dict(self.station_locked), self.on_arm, list(self.stacked), self.mated, self.running, len(self.log))
         done = []
         for fn, args in steps:
             r = fn(*args)
             if not r['ok']:
-                return dict(ok=False, why=r['why'], done=done)
+                self.seated, self.station_locked, self.on_arm, self.stacked, self.mated, self.running = (
+                    before[0], before[1], before[2], before[3], before[4], before[5])
+                del self.log[before[6]:]
+                return dict(ok=False, why=r['why'], done=[], refused_after=done)
             done.append(r['did'])
         return dict(ok=True, done=done)
 
@@ -888,11 +899,16 @@ class Changer:
 
     def swap(self, put_in, take_from):
         """Put the head on the arm down in one station and take the head of another."""
+        before = (dict(self.seated), dict(self.station_locked), self.on_arm, list(self.stacked), self.mated, self.running, len(self.log))
         a = self.put_down(put_in)
         if not a['ok']:
             return a
         b = self.take(take_from)
-        return dict(ok=b['ok'], why=b.get('why'), done=a['done'] + b['done'])
+        if not b['ok']:                     # WHOLE or not at all, as every sequence here: the head stays on the arm
+            self.seated, self.station_locked, self.on_arm, self.stacked, self.mated, self.running = before[:6]
+            del self.log[before[6]:]
+            return dict(ok=False, why=b['why'], done=[], refused_after=a['done'] + b.get('refused_after', []))
+        return dict(ok=True, done=a['done'] + b['done'])
 
     def work(self, dock, torque_nm, let_go):
         """Seat the head on the arm in a dock and run it there. let_go: True = the arm lets go while it runs (D-mfc-8);

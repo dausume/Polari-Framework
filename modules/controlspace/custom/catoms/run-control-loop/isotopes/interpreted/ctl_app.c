@@ -284,8 +284,13 @@ static void ctl_app_period(void)
     ctl_app.periods++;
 }
 
-/* a command: a setpoint (a count) and / or enable. -> applied | rejected-invalid | rejected-busy */
-uint8_t ctl_app_command(uint8_t has_setpoint, int32_t setpoint, uint8_t has_enable, uint8_t enable)
+/* a command: a setpoint (a count) and / or enable. -> applied | rejected-invalid | rejected-busy
+ * cs-22: with enable ON a command may state the LOAD the loop is to carry (a count of the drive): the controller is then
+ * started from rest carrying just that, whether the loop was on or off, standing where the joint is unless the same
+ * command gives a setpoint. It is how a host that knows what the joint holds (its twin) takes a gathered push off a loop
+ * without dropping the load, and starts a loop under a load without a sag. A load beyond the drive's full scale, or one
+ * that comes without enable on, is refused. */
+uint8_t ctl_app_command(uint8_t has_setpoint, int32_t setpoint, uint8_t has_enable, uint8_t enable, uint8_t has_load, int32_t load)
 {
     uint8_t kind = 0, has_lo = 0, has_hi = 0;
     int32_t lo = 0, hi = 0;
@@ -293,6 +298,7 @@ uint8_t ctl_app_command(uint8_t has_setpoint, int32_t setpoint, uint8_t has_enab
     if (ctl_app.source == CTL_APP_SRC_NONE) return CTL_APP_INVALID;
     /* with the program's fault latched the core only holds: nothing but turning the loop off is taken */
     if (ctl_app.fault && (has_setpoint || (has_enable && enable))) return CTL_APP_BUSY;
+    if (has_load && (!(has_enable && enable) || load > (int32_t)CTL_APP_DRIVE_FULL || load < -(int32_t)CTL_APP_DRIVE_FULL)) return CTL_APP_INVALID;
     if (has_setpoint) {
         if (ctl_app.source == CTL_APP_SRC_CORE) {
             has_lo = (uint8_t)CTL_CORE_HAS_LO; lo = (int32_t)CTL_CORE_LO; has_hi = (uint8_t)CTL_CORE_HAS_HI; hi = (int32_t)CTL_CORE_HI;
@@ -303,10 +309,15 @@ uint8_t ctl_app_command(uint8_t has_setpoint, int32_t setpoint, uint8_t has_enab
         ctl_app.setpoint = setpoint;
     }
     if (has_enable) {
-        if (enable && !ctl_app.enable) {                    /* start from rest */
+        if (enable && (has_load || !ctl_app.enable)) {      /* start from rest */
             if (ctl_app.source == CTL_APP_SRC_CORE) { CTL_CORE_RESET(&ctl_core); }
             else { ctl_vm_reset(&ctl_app.load.vm, ctl_app.load.active); }
-            ctl_app.carry = 0;                              /* nothing was on the drive */
+            ctl_app.carry = has_load ? load : 0;            /* the stated load; with none stated nothing was on the drive */
+            if (has_load) {                                 /* stand where it is, unless this command says where */
+                int32_t sp = ctl_app.setpoint;
+                ctl_app_hold();
+                if (has_setpoint) ctl_app.setpoint = sp;
+            }
         }
         ctl_app.enable = (uint8_t)(enable != 0u);
     }

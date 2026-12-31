@@ -38,7 +38,7 @@ from controlspace.custom import control_state as ST
 from controlspace.custom import control_vm as VM
 from controlspace.custom import control_vm_firmware as FW
 
-COMMAND_FIELDS = {'command_id', 'setpoint', 'enable', 'name'}
+COMMAND_FIELDS = {'command_id', 'setpoint', 'enable', 'name', 'output'}       # output (cs-22): the load to start carrying
 DATA_MAX = 64            # the codec's byte buffer on a device (grpcbridge c_twin C_STR_MAX)
 
 
@@ -99,6 +99,7 @@ class DeviceModel:
         self.tx, self.frames, self.count, self.skipped = bytearray(), 0, 0, 0
         self.last_command_id, self.last_result, self.design = 0, '', ''
         self.answer, self.answer_due, self.ask = None, False, None
+        self.quiet, self.silenced = 0, 0             # cs-19: periods on since a frame for this board was heard; times turned off
 
     # ---- the two handlers
     def rx(self, data):
@@ -117,8 +118,9 @@ class DeviceModel:
         for mt, dev, _seq, payload, ver in self.parser.feed(data):
             if dev != self.link['device_id']:
                 continue
+            self.quiet = 0                              # the host is there
             if mt == DV.MSG_TYPE:
-                self._command(payload, ver)
+                self._command(payload, ver, code)
             elif mt == VM.PART_MSG_TYPE:
                 self._part(payload, ver, code)
         if self.waiting:
@@ -127,6 +129,14 @@ class DeviceModel:
             if not self.app.ticks_per_period:
                 self._due(self.link['idle_report_ticks'])
             elif self.app.tick_(code):
+                limit = self.link['host_silence_periods']
+                if limit != FW.NEVER:                   # cs-19, as ctl_link_period: on, and nobody there: off
+                    if not self.app.enable:
+                        self.quiet = 0
+                    else:
+                        self.quiet += 1
+                        if self.quiet >= limit:
+                            self.quiet, self.app.enable, self.silenced = 0, False, min(0xFFFFFFFF, self.silenced + 1)
                 self._due(self.link['report_every'])
         S = self.store
         S.poll(self.app)
@@ -199,7 +209,7 @@ class DeviceModel:
             return None
         return present, vals, cid
 
-    def _command(self, payload, ver):
+    def _command(self, payload, ver, code):
         got = self._decode(self.state_spec, payload, ver)
         if got is None:
             return
@@ -214,7 +224,12 @@ class DeviceModel:
             c = FX.f32_bits_to_count(FX.f32_bits(vals['setpoint']), self.k['frac_bits'])
             if c is None:
                 return
-        r = self.app.command(setpoint=c, enable=vals.get('enable'))
+        ld = None
+        if 'output' in vals:
+            ld = FX.f32_bits_to_count(FX.f32_bits(vals['output']), self.k['frac_bits'])
+            if ld is None:
+                return
+        r = self.app.command(setpoint=c, enable=vals.get('enable'), load=ld, code=code)
         self.last_result = ST.ENUMS['last_command_result'][r]
 
     def _ans(self, cid, step, res, reason, total, offset, slot=None, design=None, rev=None):
@@ -251,6 +266,7 @@ class DeviceModel:
         a.refusal, L.error = FW.R_NONE, 0
         res, kept = VM.R_MALFORMED, False
         name = (vals.get('design') or '').encode()[:self.link['name_max']].decode('utf-8', 'replace')
+        name = name.split('\x00')[0]                # the board holds names as C strings: one ends at its first NUL byte
         if step == 'use-core':                              # never held up by a store
             res = a.use_core(code)
             if res == VM.R_OK:
@@ -374,6 +390,7 @@ class BoardLoop:
         self.spec = self.reader.state_spec
         self.next_id, self.seq = first_command_id, 0
         self.state, self.limits, self.answers, self.reports = None, (None, None), [], 0
+        self.last_frame = None                      # cs-19: the last command's frame, to be repeated while the loop is on
 
     def _take(self, data):
         for kind, vals in self.reader.feed(data):
@@ -395,8 +412,12 @@ class BoardLoop:
         first, self.next_id = self.next_id, self.next_id + n
         return first
 
-    def command(self, setpoint=None, enable=None):
-        """Send one command -> its number. Its answer is in a later report (last_command_id, last_command_result)."""
+    def command(self, setpoint=None, enable=None, load=None):
+        """Send one command -> its number. Its answer is in a later report (last_command_id, last_command_result).
+        load (cs-22, with enable=True only): the loop is started from rest carrying just this output, standing where
+        the joint is (or at `setpoint` if given)."""
+        if load is not None and enable is not True:
+            raise ValueError("loop '%s': a load to carry is stated with enable=True (it starts the loop carrying it)" % self.name)
         cmd = {'command_id': self._number()}
         if setpoint is not None:
             lo, hi = self.limits
@@ -405,15 +426,28 @@ class BoardLoop:
             cmd['setpoint'] = float(setpoint)
         if enable is not None:
             cmd['enable'] = bool(enable)
+        if load is not None:
+            cmd['output'] = float(load)
         self.seq += 1
-        self.poll(DV.command_frame(self.spec, self.seq, cmd, device_id=self.device_id))
+        self.last_frame = DV.command_frame(self.spec, self.seq, cmd, device_id=self.device_id)
+        self.poll(self.last_frame)
         return cmd['command_id']
+
+    def still_here(self):
+        """cs-19: the last command once more, byte for byte. The board answers a number it has answered and applies
+        nothing again; having heard a frame of its own, it does not count its host as silent. This is how a host
+        keeps a loop on without changing anything."""
+        if self.last_frame is None:
+            raise ValueError("loop '%s': no command has been sent yet, so there is none to repeat" % self.name)
+        self.poll(self.last_frame)
 
     def fits(self, design):
         """Can this board run `design` (control_sim.design_specs)? -> (prog, image). Refused with the reason if not: the
         interpreter's own check at the board's capacities, then the loop's (its shape, its period against the tick)."""
         if self.core is not None and design['name'] == self.core['name']:
             raise ValueError("design '%s' has the name of the core compiled into loop '%s': a program needs another" % (design['name'], self.name))
+        if '\x00' in design['name'] or not design['name']:
+            raise ValueError("a design's name is at least one character and holds no NUL (the board would keep it cut there): %r" % design['name'])
         if self.name_max is not None and len(design['name'].encode()) > self.name_max:
             raise ValueError("design '%s' cannot run on loop '%s': its name (%d bytes) is longer than the board's build holds (%d)"
                              % (design['name'], self.name, len(design['name'].encode()), self.name_max))

@@ -8,6 +8,7 @@ import json
 
 from polariNoCode import graph_builder as gb
 
+from maker_kits.custom.shared_features import FEATURES as SHARED_FEATURES
 from maker_kits.custom.kit_handlers import GRIP_OPTIONS, HANDLERS, NOTES, fits
 from maker_kits.objects.kit._shared import PROV
 
@@ -70,6 +71,9 @@ SEED_KIT_GRIP_OPTIONS = [dict(name=o['name'], label=o['label'], access_mode=o['a
                                          'basis', 'status', 'notes'))
                          for o in GRIP_OPTIONS]
 
+#: kit-shared-1 (Dustin 2026-12-30): what can be configured to work for people and robots alike, how and why; code-owned
+SEED_KIT_SHARED_FEATURES = [dict(f, _converge=tuple(k for k in f if k not in ('name', 'is_prior', 'provenance_id', 'tried'))) for f in SHARED_FEATURES]
+
 SEED_KIT_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
 
 
@@ -77,11 +81,12 @@ def _pairs():
     from polariApiServer.displayDefinition import DisplayDefinition
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
-    from maker_kits.maker_kits_basis import KitGripOption, KitHandler, MakerKit, MakerKitContainerPart, MakerKitLine
+    from maker_kits.maker_kits_basis import KitGripOption, KitHandler, KitSharedFeature, MakerKit, MakerKitContainerPart, MakerKitLine
     from maker_kits.maker_kits_page import SEED_KITS_PAGE_DISPLAYS
     return [('MakerKit', MakerKit, []), ('MakerKitLine', MakerKitLine, []),
             ('MakerKitContainerPart', MakerKitContainerPart, []),
             ('KitHandler', KitHandler, SEED_KIT_HANDLERS), ('KitGripOption', KitGripOption, SEED_KIT_GRIP_OPTIONS),
+            ('KitSharedFeature', KitSharedFeature, SEED_KIT_SHARED_FEATURES),
             ('AnalysisDefinition', AnalysisDefinition, SEED_KIT_ANALYSES),
             ('SolutionDefinition', SolutionDefinition, SEED_KIT_SOLUTIONS),
             ('DisplayDefinition', DisplayDefinition, SEED_KITS_PAGE_DISPLAYS)]

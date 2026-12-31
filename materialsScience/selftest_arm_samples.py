@@ -65,10 +65,25 @@ check('compare refuses sets that are not at the same poses (one pose 0.01 rad of
       'torque that is not a number; the tolerance is the caller\'s',
       'not the same poses' in bad(lambda: S.compare(A, B2, 1e-6)) and S.compare(A, B2, 0.02)['poses'] == 40
       and 'same poses' in bad(lambda: S.compare(A, B3, 1e-6)) and 'not a number' in bad(lambda: S.compare(A, B4, 1e-6)))
+Bs = dict(B, arm=A['arm'])                # B as a set of A's arm: choose swaps among sets of ONE arm
 check('choose, the swap between models: one set by the kind of model that made it; none or several of a kind is refused, '
       'and nothing is chosen by default',
-      S.choose([A, B], 'mujoco') is A and S.choose([A, B], 'static-urdf') is B and '0 sets' in bad(lambda: S.choose([A, B], 'rigid'))
-      and '2 sets' in bad(lambda: S.choose([A, dict(B, model=dict(kind='mujoco'))], 'mujoco')))
+      S.choose([A, Bs], 'mujoco') is A and S.choose([A, Bs], 'static-urdf') is Bs and '0 sets' in bad(lambda: S.choose([A, Bs], 'rigid'))
+      and '2 sets' in bad(lambda: S.choose([A, dict(Bs, model=dict(kind='mujoco'))], 'mujoco')))
+# an independent review (2026-12-30): compare took sets of other arms, payloads, carried masses, gravity or torque meanings
+# without a word (two such sets can agree number for number by accident), and choose picked among sets of different arms
+A5 = dict(A, torque_meaning=S.TORQUE_MEANING, gravity_base=[0.0, 0.0, -9.81])
+B5 = dict(B, payload_kg=2.0, carried=[dict(what='head', body='l6', at_m=[0.0, 0.0, 0.1], mass_kg=1.5)],      # selftest choice
+          torque_meaning='holding torque (what the drive gives)', gravity_base=[0.0, 0.0, 9.81])               # selftest choice
+sd5 = S.compare(A5, B5, 1e-9).get('stated_differ')                 # None (not stated at all) must FAIL below, not crash
+sd5s = S.compare(A5, dict(A5, model=dict(kind='static-urdf')), 1e-9).get('stated_differ')
+ch5 = bad(lambda: S.choose([A5, B5], 'mujoco'))
+check('compare says what two sets state differently and choose refuses sets of different arms: %s differences stated (%s); '
+      'between two sets of one arm %s; choose among arms %r and %r: %s'
+      % (len(sd5) if sd5 is not None else 'no', ', '.join('%s %r against %r' % d for d in sd5 or ()),
+         len(sd5s) if sd5s is not None else 'no', A5['arm'], B5['arm'], ch5 or 'one was chosen'),
+      sd5 is not None and [d[0] for d in sd5] == ['arm', 'payload_kg', 'carried', 'gravity_base', 'torque_meaning']
+      and sd5s == [] and 'different arms' in ch5, (sd5, sd5s, ch5))
 
 try:
     import mujoco  # noqa: F401

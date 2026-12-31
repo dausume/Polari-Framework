@@ -136,6 +136,17 @@ def loop_tick(state, controller, measurement, setpoint_node, measurement_node, a
                 status='saturated' if sat else 'active'), u
 
 
+def next_command_id(report):
+    """The number a host sends NEXT, read off a report: one past the last number the board answered (1 after 65535).
+    A host that has just started (again) must take its first number from here and not begin at 1: the board answers a
+    repeat of its last number the same way again and does NOT apply it, so a new host's command 1 after an old host's
+    command 1 would be dropped and still read as confirmed (boot_session is the BOARD's start, not the host's)."""
+    last = report['last_command_id']
+    if isinstance(last, bool) or not isinstance(last, int) or not 0 <= last <= COMMAND_ID_MAX:
+        raise ValueError('next_command_id: the report\'s last_command_id is %r' % (last,))
+    return last % COMMAND_ID_MAX + 1
+
+
 def confirmed(report, command_id, boot_session_sent_into):
     """Did this report confirm that command? True only if it names the number, says applied, and comes from the
     same board start the command was sent into. None = not known (another start: send again)."""

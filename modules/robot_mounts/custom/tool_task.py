@@ -41,7 +41,15 @@ def run(ts, steps, poses, dwell, moving_rad_s, settle_s, settled_rad, work_timeo
     spin = dict(running_s=0.0, sq=0.0, n=0, peak_w=0.0, peak_t=0.0, turned_rad=0.0)
     rows, missing = [], []
     cur = {}
+    still = {j: dict(s=0.0, ab=0.0, pk=0.0, t0=None, best=None) for j in joints}     # the stretch a joint stands still under way
+
+    def still_end(j):
+        st_ = still[j]
+        if st_['s'] > 0 and (st_['best'] is None or st_['s'] > st_['best']['seconds']):
+            st_['best'] = dict(seconds=st_['s'], mean_abs_torque_nm=st_['ab'] / st_['s'], peak_torque_nm=st_['pk'], from_s=st_['t0'])
+        st_.update(s=0.0, ab=0.0, pk=0.0, t0=None)
     now_step = [None]
+    t_begin = [arm.now()]
 
     def tick(_s=None):
         t = arm.now()
@@ -60,6 +68,16 @@ def run(ts, steps, poses, dwell, moving_rad_s, settle_s, settled_rad, work_timeo
                     a['peak_w'], a['peak_at'] = abs(w), t
                 a['moving'] += abs(w) > moving_rad_s
                 a['moved'] += abs(q[j] - last[j])
+            if dt > 0:
+                if abs(w) > moving_rad_s:
+                    still_end(j)
+                else:
+                    z = still[j]
+                    if z['t0'] is None:
+                        z['t0'] = t - dt - t_begin[0]
+                    z['s'] += dt
+                    z['ab'] += abs(u) * dt
+                    z['pk'] = max(z['pk'], abs(u))
             last[j] = q[j]
         if watch:
             watch(ts, now_step[0])
@@ -93,7 +111,7 @@ def run(ts, steps, poses, dwell, moving_rad_s, settle_s, settled_rad, work_timeo
                                          peak_speed_after_s=None if cur[j]['peak_at'] is None else cur[j]['peak_at'] - t0,
                                          moved_rad=cur[j]['moved']) for j in joints}, **more))
 
-    t_begin = arm.now()
+    t_begin[0] = arm.now()
     for st in steps:
         cur = {j: _acc() for j in joints}
         now_step[0] = st
@@ -113,7 +131,10 @@ def run(ts, steps, poses, dwell, moving_rad_s, settle_s, settled_rad, work_timeo
                         break
                     ts.step()
                     tick()
-            close(st if kind == 'move' else ('path', len(st[1]), st[2]), t0, r, settled=off is not None and off <= settled_rad, off_rad=off)
+            # a move that was taken and then ended before its end (a guard's trip, a board restarting) says so: `answer` is
+            # only what the arm said when it was asked
+            close(st if kind == 'move' else ('path', len(st[1]), st[2]), t0, r, settled=off is not None and off <= settled_rad, off_rad=off,
+                  stopped=(arm.stopped or None) if r == 'applied' else None)
         elif kind in ('take', 'put_down'):
             r = getattr(ts, kind)(st[1])
             if r['ok']:
@@ -144,20 +165,24 @@ def run(ts, steps, poses, dwell, moving_rad_s, settle_s, settled_rad, work_timeo
             close(st, t0, 'waited')
         else:
             raise ValueError('tool_task.run: no step kind %r' % (kind,))
-    total = arm.now() - t_begin
+    total = arm.now() - t_begin[0]
+    for j in joints:
+        still_end(j)
     n = max(tot[joints[0]]['n'], 1)
     tick_s = total / n
     return dict(steps=rows, time_s=total, lower_bound=bool(missing), not_stated=sorted(set(missing)),
                 joints={j: dict(moving_s=tot[j]['moving'] * tick_s, holding_s=total - tot[j]['moving'] * tick_s,
                                 peak_speed_rad_s=tot[j]['peak_w'], rms_torque_nm=math.sqrt(tot[j]['sq'] / n),
-                                mean_abs_torque_nm=tot[j]['ab'] / n, peak_torque_nm=tot[j]['peak_t'], moved_rad=tot[j]['moved'])
+                                mean_abs_torque_nm=tot[j]['ab'] / n, peak_torque_nm=tot[j]['peak_t'], moved_rad=tot[j]['moved'],
+                                longest_still=still[j]['best'])
                         for j in joints},
                 spindle=dict(running_s=spin['running_s'], rms_torque_nm=math.sqrt(spin['sq'] / spin['n']) if spin['n'] else None,
                              peak_torque_nm=spin['peak_t'] if spin['n'] else None, peak_speed_rad_s=spin['peak_w'] if spin['n'] else None,
                              turned_rad=spin['turned_rad']),
                 moving_rad_s=moving_rad_s,
                 note='torques are the loops\' outputs (what each drive is asked for); a joint counts as moving above moving_rad_s; '
-                     'holding_s is the rest of the task')
+                     'holding_s is the rest of the task; longest_still is the longest single stretch a joint stood still (seconds, the mean and '
+                     'peak of what its drive was asked for over it, and when it began), None for a joint that never stood')
 
 
 def feed_steps(wire_feed_answer, lay_length_m, feed_speed_m_s, dwell):

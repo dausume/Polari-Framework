@@ -27,6 +27,13 @@
  *   ControlProgramPart  the answer to a part: result, reason (when the program itself was refused), the length being loaded
  *                       and how many of its bytes are held.
  *
+ * cs-19, THE HOST GOES SILENT: with CTL_LINK_SILENCE_PERIODS defined, a loop that is ON and has heard no frame addressed to
+ * this board for that many control periods is turned OFF (enable 0: the drive goes to zero at the next period). Any whole
+ * frame with this board's id counts as heard, a repeat of the last command too (which is answered and not applied again:
+ * that is how a host keeps a loop alive without changing anything). Nothing is latched: the next command that enables
+ * starts the loop from rest. Reports show it as they show any loop that is off (enable false, status idle): the host knows
+ * it did not ask for that. Not defined: the build states that this loop runs on with no host (a joint that holds).
+ *
  * Sending never waits. One frame is in flight at a time: a report that falls due while one is leaving is not sent
  * (counted in ctl_link.skipped); an answer waits for the line and is never dropped.
  */
@@ -61,6 +68,8 @@ typedef struct {
     uint32_t frames;                    /* frames sent: each frame's sequence number, and a report's seq */
     uint32_t count;                     /* periods (or idle ticks) since the last report fell due */
     uint32_t skipped;                   /* reports not sent because a frame was still leaving */
+    uint32_t quiet;                     /* cs-19: control periods the loop has been on since a frame for this board was heard */
+    uint32_t silenced;                  /* cs-19: times the loop was turned off because the host was silent */
     uint32_t held, total;               /* an answer's: bytes held and the length being loaded, as they were when it was made */
     uint16_t last_command_id, answer_id, answer_rev;
     uint8_t answer_slot, answer_has_slot, answer_named;     /* cs-12c: the slot a part named; the answer carries the kept name */
@@ -199,7 +208,7 @@ static void ctl_link_command(const polari_rx_t *r)
 {
     ControlLoopState_t *c = &ctl_link.u.state;
     ControlLoopState_mask_t m = 0;
-    int32_t count = 0;
+    int32_t count = 0, load = 0;
     uint32_t bits;
     uint16_t id;
     uint8_t res;
@@ -213,14 +222,19 @@ static void ctl_link_command(const polari_rx_t *r)
     ctl_link.last_command_id = id;
     ctl_link.last_result = CONTROLLOOPSTATE_LAST_COMMAND_RESULT_REJECTED_INVALID;
     if ((m & (ControlLoopState_mask_t)~(CONTROLLOOPSTATE_F_COMMAND_ID | CONTROLLOOPSTATE_F_SETPOINT | CONTROLLOOPSTATE_F_ENABLE
-                                        | CONTROLLOOPSTATE_F_NAME)) != 0
+                                        | CONTROLLOOPSTATE_F_NAME | CONTROLLOOPSTATE_F_OUTPUT)) != 0
         || !(m & (CONTROLLOOPSTATE_F_SETPOINT | CONTROLLOOPSTATE_F_ENABLE))) return;
     if (m & CONTROLLOOPSTATE_F_SETPOINT) {
         memcpy(&bits, &c->setpoint, 4);
         if (!ctl_count_from_f32bits(bits, (uint8_t)CTL_APP_FRAC_BITS, &count)) return;
     }
+    if (m & CONTROLLOOPSTATE_F_OUTPUT) {                        /* cs-22: `output` in a command is the load to start carrying */
+        memcpy(&bits, &c->output, 4);
+        if (!ctl_count_from_f32bits(bits, (uint8_t)CTL_APP_FRAC_BITS, &load)) return;
+    }
     res = ctl_app_command((uint8_t)((m & CONTROLLOOPSTATE_F_SETPOINT) != 0), count,
-                          (uint8_t)((m & CONTROLLOOPSTATE_F_ENABLE) != 0), (uint8_t)(c->enable ? 1u : 0u));
+                          (uint8_t)((m & CONTROLLOOPSTATE_F_ENABLE) != 0), (uint8_t)(c->enable ? 1u : 0u),
+                          (uint8_t)((m & CONTROLLOOPSTATE_F_OUTPUT) != 0), load);
     ctl_link.last_result = (res == CTL_APP_APPLIED) ? CONTROLLOOPSTATE_LAST_COMMAND_RESULT_APPLIED
         : (res == CTL_APP_BUSY) ? CONTROLLOOPSTATE_LAST_COMMAND_RESULT_REJECTED_BUSY
         : CONTROLLOOPSTATE_LAST_COMMAND_RESULT_REJECTED_INVALID;
@@ -309,12 +323,21 @@ static void ctl_link_rx(uint8_t byte)
 {
     if (!polari_rx_feed(&ctl_link.rx, byte)) return;
     if (ctl_link.rx.device_id != (uint16_t)CTL_LINK_DEVICE_ID) return;      /* another board's */
+    ctl_link.quiet = 0;                                                     /* the host is there */
     if (ctl_link.rx.msg_type == CONTROLLOOPSTATE_MSG_TYPE) ctl_link_command(&ctl_link.rx);
     else if (ctl_link.rx.msg_type == CONTROLPROGRAMPART_MSG_TYPE) ctl_link_part(&ctl_link.rx);
 }
 
 static void ctl_link_period(void)
 {
+#ifdef CTL_LINK_SILENCE_PERIODS
+    if (!ctl_app.enable) ctl_link.quiet = 0;
+    else if (++ctl_link.quiet >= (uint32_t)CTL_LINK_SILENCE_PERIODS) {      /* nobody is there: the loop does not run on */
+        ctl_link.quiet = 0;
+        ctl_app.enable = 0;
+        if (ctl_link.silenced != 0xFFFFFFFFUL) ctl_link.silenced++;
+    }
+#endif
     if (++ctl_link.count >= (uint32_t)CTL_LINK_REPORT_EVERY) { ctl_link.count = 0; ctl_link_report(); }
 }
 

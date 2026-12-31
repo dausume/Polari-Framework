@@ -75,6 +75,7 @@
    "shape_equations_selftest",
    "shapes_selftest",
    "soil_selftest",
+   "surface_relief_selftest",
    "translated_axial_selftest",
    "winding_selftest"
   ],
@@ -98,6 +99,7 @@
    "custom/shape_modify",
    "custom/soil_modify",
    "custom/spool_geometry",
+   "custom/surface_relief",
    "custom/tower_analysis",
    "custom/winding_geometry"
   ]
