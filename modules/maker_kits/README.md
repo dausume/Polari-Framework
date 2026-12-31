@@ -84,3 +84,10 @@ many products, and any `KitStorageKnobs` to change, and gives drawers in which e
 
 `kit-storage-keep` runs the same search under a title and keeps the answer: one `KitStorageDesign`, and a `KitStoragePlace` for every place a part has (box, column, drawer from the bottom, tray, corner). The page `/display/kit-storage`
 runs it and shows both. Asked again under the same title the design gets a new revision; older places are not deleted, only no longer shown.
+
+## Which drawers can an arm serve? (`custom/arm_poses.py`)
+
+Real poses of the arm row's joints instead of a straight line: opening the drawer by a grip at its front, taking each tray upright, nothing struck (bench, open drawer, the column behind the arm's plate, the drives' own size). A gantry goes to a place,
+LOCKS, and only then does the arm move (Dustin 2026-12-31), so each step is asked from one place that stands still. Not in the search yet: `arm.reaches` there is still the straight-line upper bound, far too kind.
+
+    PYTHONPATH=.:modules python3 -m maker_kits.arm_poses_selftest
