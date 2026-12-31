@@ -41,6 +41,7 @@ _A = [
         'products_json': 'several products in one store, JSON [{name, parts_list | parts, kits, product, order}]; equal parts become one stock',
         'form': 'auto (default) | kit: boxes a person carries | bench: drawers under the top the thing is put together on',
         'arrangement': 'auto (default) | part kits: a lift-out tray for each section | by need | mixed',
+        'arms': 'robot arms on the bench top (default 0)', 'arm': 'which: openarm-own-b7 (default, our own drives) | openarm-own-a | openarm-published | so-arm-102 | openmanipulator-x',
         'rank': 'cost (default) | retrieval: fewest drawers opened for a build',
         'product_json': 'JSON {size_mm: [wide, deep, high]} of the finished thing, for a bench', 'materials_json': 'JSON list of plywood, steel (default both)',
         'knobs_json': 'JSON of any knob of KitStorageKnobs to use other than the row says'},

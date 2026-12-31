@@ -123,5 +123,39 @@ t5 = b5['best']['units'][0]['top']
 check('a bench keeps 2.5 with every drawer out, its cabinets as far forward as that allows, and names the gap under the top', b5['form'] == 'bench' and t5['margin_all_out'] >= 2.5 and t5['drawer_clear_mm'] == b5['best']['inside_mm'][1] - t5['cabinet_behind_edge_mm'] > 0 and t5['riser_mm'] >= 0, t5)
 check('every piece still has its place', count(b5) == asked(V, 5) and count(b1) == asked(V, 1))
 
+print('\n== 6. a bench with arms, in shelving\'s frame ==')
+frames = []
+
+
+def fake2(manager, name, params):
+    if name != 'shelving-bench-frame':
+        return fake(manager, name, params)
+    o = json.loads(params['order_json'])
+    frames.append(o)
+    hard = max([m['jam_n'] for m in o['machines']] or [0]) > 300
+    slot = dict(kind='slotted bar', kg=10.0, bar_m=14.0, sway_mm=2.0, top_bar_high_mm=30.0)
+    return dict(ok=True, best=slot, others=[dict(kind='plywood bar', kg=24.0, bar_m=14.0, sway_mm=2.5, top_bar_high_mm=80.0 if hard else 48.0, sheets_used={'6': dict(count=34, m2=8.16)})], ruled_out=[], not_checked=['a lapped corner'])
+
+
+JF = SimpleNamespace(objectTables=dict(M.objectTables, AnalysisDefinition={'a': dict(name='shelving-cabinet-build'), 'b': dict(name='shelving-bench-frame')}))
+K.call_analysis = fake2
+hand, own, sold = (K.storage_search(JF, parts_list='voron-0.2', kits=5, **a) for a in (dict(), dict(arms=1), dict(arms=1, arm='openarm-published')))
+small = K.storage_search(JF, parts_list='voron-0.2', kits=1, arms=1)
+K.call_analysis = lambda m, n, p: fake(m, n, p) if 'cabinet' in n else dict(ok=False, error='the order is not right')
+wrong = K.storage_search(JF, parts_list='voron-0.2', kits=5)
+K.call_analysis = real_call
+check('an order the frame cannot read is an error, not a bench that does not fit', not wrong['ok'] and 'shelving-bench-frame' in wrong['error'], wrong)
+check('every field of a frame order holds a number, but for hz_least', all(isinstance(o[x], (int, float)) for o in frames for x in ('deep_mm', 'high_mm', 'lift_mm', 'top_kg', 'press_n', 'push_n', 'sway_mm', 'sag_mm', 'load_factor', 'place_mm')))
+th, to = (r['best']['units'][0]['top'] for r in (hand, own))
+check('with arms and no name it is our own arm with our own drives; the bought one only when named', own['arm']['name'] == 'openarm-own-b7' and own['arm']['motors'] == 'our own' and sold['arm']['motors'].startswith('bought') and hand['arm'] is None)
+check('an arm asks for a bench even for one printer', small['form'] == 'bench' and small['best']['units'][0]['arms'])
+check('the frame is asked for person and arm; the stuck arm at the nearest contact: 235 x 534 / 330', all(o['press_n'] == 1000 and o['push_n'] == 200 for o in frames) and {m['jam_n'] for o in frames for m in o['machines'] if m['name'].startswith('openarm-own-b7')} == {380.3})
+check('only laser-cut bars are taken, though slotted ones were lighter', th['frame']['kind'] == 'plywood bar' and abs(th['frame']['usd'] - 8.16 * 12 / 1.3) < .1 and th['riser_mm'] == 0)
+check('higher top bars push the cabinets down: asked again with 80', to['frame']['top_bar_high_mm'] == 80 and to['frame']['lift_mm'] == th['frame']['lift_mm'] - 32, (to['frame'], th['frame']))
+p_ = own['best']['units'][0]['pushed']
+check('with empty drawers a stuck arm of ours tips it, a person alone does not: it says fasten and with what', p_['by_a_person']['margin'] > 1 > p_['with_an_arm_stuck']['margin'] and p_['with_an_arm_stuck']['fasten'] and p_['with_an_arm_stuck']['pull_n'] > 0 and 'fastened to the floor' in own['best']['stands'], p_)
+check('arms on a carried kit, half an arm and an unknown arm are refused', not any(K.storage_search(M, parts_list='voron-0.2', **a)['ok'] for a in (dict(arms=1, form='kit'), dict(arms=.5), dict(arms=1, arm='x'))))
+check('without the frame analysis the arm is said to be unchecked', 'NOT CHECKED' in K.storage_search(M, parts_list='voron-0.2', kits=5, arms=1)['arm']['borne_by'])
+
 print('\n%d/%d checks passed' % (sum(_r), len(_r)))
 sys.exit(0 if all(_r) else 1)

@@ -57,6 +57,8 @@ many products, and any `KitStorageKnobs` to change, and gives drawers in which e
 - **Several products.** `products_json` names several lists; equal parts become one stock. Tried on made-up lists only.
 - **Retrieval.** Drawers opened and trays lifted for one build are counted, not timed. `rank='retrieval'` puts the fewest openings first.
 - **Builder.** Where shelving's `shelving-cabinet-build` is present it judges the best sizes and prices whole sheets; `built_by` says so. Without it the quick panel model answers alone.
+- **Arms.** `arms` = how many stand on the bench; without `arm` it is our own OpenArm with our own drives (`openarm-own-b7`), arms with bought motors only when named. Shelving's `shelving-bench-frame`
+  carries top, cabinets and arms. `pushed` says whether the bench, its drawers empty, must be fastened to the floor.
 - **Limits.** Joints, sliding, grips and making time are not checked; every answer says so in `not_checked`. Nothing is built yet.
 
 `custom/parts_lists/voron_0_2_parts.json`: read from the VoronDesign/Voron-0 CAD (GPL-3.0). Board, motor and supply weights are assumed.
