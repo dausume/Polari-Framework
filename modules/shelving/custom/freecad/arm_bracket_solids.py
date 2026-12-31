@@ -48,6 +48,26 @@ def shoulder(q):
     return s, len(inner)
 
 
+def shoulder_two(q, w):
+    """the same in two pieces: (ring, angle)"""
+    z0, z1 = w['ring_z_mm']
+    n, f = q['neck_mm'] / 2.0, q['foot_high_mm'] / 2.0
+    ring = cyl(60.0, z1 - z0, (0, 0, z0), (0, 0, 1)).fuse(box(((30.0, 60.0), (-n, n), (z0, z1)))).removeSplitter().cut(cyl(46.0, 80.0, (0, 0, -10), (0, 0, 1)))
+    for x, y in ring_of(4, 53.5, 45.0):
+        ring = ring.cut(cyl(3.3, 80.0, (x, y, -10), (0, 0, 1)))
+    foot = box(((47.0, 72.0), (-n, n), (30.0 - f, z0))).fuse(box(((60.0, 72.0), (-n, n), (30.0 - f, 30.0 + f)))).removeSplitter()
+    for y, z in SCREWS:
+        foot = foot.cut(cyl(2.75, 20.0, (55.0, y, 30.0 + z), (1, 0, 0))).cut(cyl(5.0, 35.5, (30.0, y, 30.0 + z), (1, 0, 0)))
+        ring = ring.cut(cyl(5.0, 35.5, (30.0, y, 30.0 + z), (1, 0, 0)))
+    for y, z in ring_of(3, 16.0, 0.0):
+        foot = foot.cut(cyl(3.0, 8.0, (64.0, y, 30.0 + z), (1, 0, 0)))
+    for y in w['bolts_y_mm']:
+        for s in (-1, 1):
+            foot = foot.cut(cyl(2.75, 60.0, (w['bolt_x_mm'], s * y, -5.0), (0, 0, 1)))
+            ring = ring.cut(cyl(2.1, 60.0, (w['bolt_x_mm'], s * y, -5.0), (0, 0, 1)))            # M5 thread, cored 4.2
+    return ring, foot
+
+
 def plate(p):
     t = p['thick_mm']
     s = Part.makeBox(130.0, 130.0, t, V(-65, -65, 0)).cut(cyl(40.0, 3 * t, (0, 0, -t), (0, 0, 1)))
@@ -60,17 +80,27 @@ def main(folder):
     d = json.load(open(folder + '/sizes.json'))
     sh, fillets = shoulder(d['shoulder'])
     pl = plate(d['plate'])
-    for n, s in (('shoulder', sh), ('base_plate', pl)):
+    ring, foot = shoulder_two(d['shoulder'], d['two'])
+    heads, meet = None, 0.0
+    for y in d['two']['bolts_y_mm']:
+        for s in (-1, 1):
+            h = cyl(4.25, 5.0, (d['two']['bolt_x_mm'], s * y, 30.0 - d['shoulder']['foot_high_mm'] / 2.0 - 5.0), (0, 0, 1))
+            meet += 0.0 if heads is None else heads.common(h).Volume
+            heads = h if heads is None else heads.fuse(h)
+    for n, s in (('shoulder', sh), ('base_plate', pl), ('shoulder_ring', ring), ('shoulder_foot', foot)):
         s.exportStep('%s/%s.step' % (folder, n))
     drive = cyl(23.5, 8.0, (0, 0, 0), (0, 0, 1)).fuse(cyl(45.0, 26.0, (0, 0, 9), (0, 0, 1))).fuse(cyl(58.5, 195.0, (0, 0, 35), (0, 0, 1)))
     arm = None
     for b in d['arm']['solids'].values():
         arm = box(b) if arm is None else arm.fuse(box(b))
+    both = Part.makeCompound([ring, foot, heads])
+    two_least = 1e9
     least, worst, struck = 1e9, None, []
     for k in range(-95, 6):                                           # 2 degrees a step, 190 away from the post, 10 toward it
         a = arm.copy()
         a.rotate(V(0, 0, 0), V(0, 0, 1), 2.0 * k)
         gap = a.distToShape(sh)[0]
+        two_least = min(two_least, a.distToShape(both)[0])
         if gap < least:
             least, worst = gap, 2 * k
         if gap < 1e-6 and a.common(sh).Volume > 1e-3:
@@ -79,6 +109,9 @@ def main(folder):
     ways = [cyl(4.9, 33.9, (30.0, y, 30.0 + z), (1, 0, 0)).common(sh).Volume for y, z in SCREWS]
     out = dict(screw_ways_mm3=ways, shoulder_ok=sh.isValid() and len(sh.Solids) == 1, plate_ok=pl.isValid() and len(pl.Solids) == 1, fillets=fillets, shoulder_kg=sh.Volume * 2680e-9, plate_kg=pl.Volume * 2680e-9, in_drive_mm3=sh.common(drive).Volume,
                arm_in_drive_mm3=arm.common(drive).Volume, least_air_mm=least, at_deg=worst, struck=struck, reckoned=dict(shoulder=d['shoulder']['kg'], plate=d['plate']['kg']))
+    out['two'] = dict(ring_ok=ring.isValid() and len(ring.Solids) == 1, foot_ok=foot.isValid() and len(foot.Solids) == 1, kg=(ring.Volume + foot.Volume) * 2680e-9, in_each_other_mm3=ring.common(foot).Volume, in_drive_mm3=ring.common(drive).Volume + foot.common(drive).Volume,
+                      heads_meet_mm3=meet, heads_in_drive_mm3=heads.common(drive).Volume, foot_from_drive_mm=foot.distToShape(drive)[0], arm_least_air_mm=two_least,
+                      screw_ways_mm3=[cyl(4.9, 35.0, (30.0, y, 30.0 + z), (1, 0, 0)).common(both).Volume for y, z in SCREWS])
     json.dump(out, open(folder + '/checks.json', 'w'), indent=1)
     print(out)
 

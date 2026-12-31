@@ -20,6 +20,8 @@ the same circle between screws, which take the turning; the screws bear the tilt
       the foot), axis_z_mm (joint 1's axis), circle_mm (of its screws), screw_mm, neck_mm (its width along y; None = as wide as the swinging arm lets it), arm (the row of upper_arm), swing_deg [toward joint 1, away], air_mm,
       metal, factor)
       The upper arm's side plates run round the ring when joint 2 turns: every part of this piece within their depth is held against their whole swing.
+  shoulder_two(order, row, ring_t)   the same shoulder in two pieces, for one block of it is 650 of 746 cm3 of chips (econ 2026-12-31): the ring and its neck cut from flat plate, and a small angle, foot and tongue, whose
+      tongue lies under the neck and is screwed to it by four M5 through the plates' faces, not into an edge. -> dict(ok, why, mpa, chips_cm3, chips_one_block_cm3, ...). order and row: shoulder's
   base_plate(order)  joint 1's new mounting plate: the unit's body behind it, its bearing housing through a hole in the middle, four rods on their circle, its own bolts at the corners -> dict(ok, why, holes, kg, pull on the
       bolts, bending)
       order dict(size_mm, thick_mm or None, hole_mm, rods_mm (circle), rod_mm (hole), bolts_mm (square, apart), bolt_mm (hole), tilt_nm, torque_nm, metal, factor)
@@ -206,6 +208,37 @@ def shoulder(o):
         if not w:
             break
     return rows[-1] if rows else dict(ok=False, why=['no room for a ring between z %.0f and %.0f' % (o['front_mm'], o['back_mm'])])
+
+
+LAP_AREA, LAP_YIELD, TONGUE_X, FOOT_X, BOLTS_Y = 14.2, 640.0, 47.0, 60.0, (33.0, 23.5)      # M5 of class 8.8, heads 8.5: M6 heads would meet one another; the tongue from x 47, the foot from 60: 1.5 clear of the drive; two bolts each side, beside the ways of the M5
+
+
+def shoulder_two(o, row, ring_t=15.0):
+    if not row.get('ok') or ring_t < row['thick_mm'] or row['neck_mm'] < 2.0 * (BOLTS_Y[0] + 2.75 + 3.0):
+        return dict(ok=False, why=['it starts from a good shoulder, a plate at least as thick as its ring, and a neck of %.0f or more for the bolts' % (2.0 * (BOLTS_Y[0] + 5.75))])
+    y, rho, _ = _metal(o['metal'])
+    neck, high, f1, bx = row['neck_mm'], row['foot_high_mm'], o['foot_mm'][1], (TONGUE_X + FOOT_X) / 2.0
+    zr, z0, z1 = o['back_mm'] - ring_t, o['axis_z_mm'] - high / 2.0, o['axis_z_mm'] + high / 2.0      # the ring's front face, the angle's lower and upper end
+    tongue, m, t_ = zr - z0, o['factor'] * o['tilt_nm'] * 1e3, o['factor'] * o['torque_nm'] * 1e3
+    lever = min(bx - TONGUE_X, FOOT_X - bx)                          # the plates press on the near edge of the lap, whichever way the tilt goes
+    pull = m / lever / 4.0
+    twist = t_ * BOLTS_Y[0] / (2.0 * sum(v * v for v in BOLTS_Y))
+    bolt = (pull + twist) / LAP_AREA
+    held = neck - 4 * 5.5 - 2 * HEAD
+    mpa = {'an M5 of the lap': bolt, 'the tongue beside its bolts': m / (held * tongue ** 2 / 6.0), 'the neck beside them': m / (held * ring_t ** 2 / 6.0)}
+    # the foot stands up over the tongue; the drive's screws above pull it over: the heads are let in, so 5.5 less there
+    r, per = o['circle_mm'] / 2.0, 2.0 * m / 6.0 / (o['circle_mm'] / 2.0)
+    over = sum(per * abs(c) * max(0.0, o['axis_z_mm'] + r * c - zr) * n for c, n in ((1.0, 1), (0.5, 2)))
+    mpa['the foot over the tongue'] = over / ((neck - 3 * HEAD) * (f1 - FOOT_X) ** 2 / 6.0 + 3 * HEAD * (f1 - FOOT_X - 5.5) ** 2 / 6.0)
+    allow = {k: (USE * LAP_YIELD if k == 'an M5 of the lap' else USE * y) for k in mpa}
+    why = ['%s: %.0f MPa, %.0f allowed' % (k, v, allow[k]) for k, v in mpa.items() if v > allow[k]]
+    r0, r1 = o['hole_mm'] / 2.0, o['ring_mm'] / 2.0
+    cutter = 6.0
+    ring_chips = cutter * ring_t * (2.0 * math.pi * r0 + 2.0 * math.pi * r1 * 0.75 + neck + 2.0 * (FOOT_X - r1 * 0.75))          # plate: only a groove round it and round its hole
+    foot = ((f1 - TONGUE_X) * neck * high, (FOOT_X - TONGUE_X) * neck * (z1 - zr))
+    solid = row['kg'] / rho * 1e9
+    return dict(ok=not why, why=why, mpa=mpa, ring_t_mm=ring_t, ring_z_mm=(zr, o['back_mm']), tongue_mm=tongue, foot_block_mm=(f1 - TONGUE_X, neck, high), bolt_n=pull + twist, chips_cm3=(ring_chips + foot[1]) * 1e-3,
+                chips_one_block_cm3=(row['block_mm'][0] * row['block_mm'][1] * row['block_mm'][2] - solid) * 1e-3, bolt_x_mm=bx, bolts_y_mm=BOLTS_Y)
 
 
 def base_plate(o):

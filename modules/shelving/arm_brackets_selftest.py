@@ -73,6 +73,11 @@ check('THE SHOULDER PIECE holds and the arm swings clear of it, 190 degrees one 
 run_ = B.swept(arm8, [10.0, 190.0], 0.0)
 grid = [(x, y_, z) for x in range(-61, 73, 3) for y_ in range(-61, 62, 3) for z in (q['z_mm'][0], 35.0) if 46 <= math.hypot(x, y_) <= 60 or (30 < x and math.hypot(x, y_) > 46 and abs(y_) <= q['neck_mm'] / 2)]
 check('point by point: none of %d points of ring, neck and foot is ever run over; a square plate instead of the ring would be' % len(grid), not any(run_(*g) for g in grid) and run_(-58.0, -58.0, 30.0) and run_(-58.0, 58.0, 30.0), ([g for g in grid if run_(*g)][:5], [run_(i * 58.0, k * 58.0, 30.0) for i in (-1, 1) for k in (-1, 1)]))
+two = B.shoulder_two(sh(), q)
+print('  in two pieces: ring of %.0f plate, angle from %.0f x %.0f x %.0f; %s; chips %.0f cm3 instead of %.0f' % (two['ring_t_mm'], *two['foot_block_mm'], ', '.join('%s %.0f' % v for v in two['mpa'].items()), two['chips_cm3'], two['chips_one_block_cm3']))
+check('THE SHOULDER IN TWO PIECES holds, with a fifth of the chips; an M5 bears %.0f N by hand' % two['bolt_n'], two['ok'] and B.BOLTS_Y[0] - B.BOLTS_Y[1] > 8.5 and two['chips_cm3'] < 0.2 * two['chips_one_block_cm3']
+      and abs(two['bolt_n'] - (1.5 * 82000 / 6.5 / 4 + 1.5 * 74000 * 33 / (2 * (33 ** 2 + 23.5 ** 2)))) < 1e-6)
+check('it does not start from a shoulder that fails, nor from thinner plate', not B.shoulder_two(sh(), dict(q, ok=False))['ok'] and not B.shoulder_two(sh(), q, 10.0)['ok'])
 check('a neck too wide, a swing too far toward the post, a ring too large: each is named', 'neck' in B.shoulder(sh(neck_mm=115.0))['why'][0] and not B.shoulder(sh(swing_deg=[70.0, 190.0]))['ok'] and 'ring' in B.shoulder(sh(ring_mm=135.0))['why'][0])
 check('what is not stated is asked for', refused(lambda: B.flange({})) and refused(lambda: B.flange(f('joint1', pins=1))) and refused(lambda: B.base_plate({})) and refused(lambda: B.upper_arm({})) and refused(lambda: B.shoulder({})))
 print('%d/%d checks passed' % (sum(ok), len(ok)))
