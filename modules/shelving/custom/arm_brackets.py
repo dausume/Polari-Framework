@@ -26,6 +26,11 @@ the same circle between screws, which take the turning; the screws bear the tilt
       shoulder; on the right a block with a plain bearing. The two together take the tilt as a pair of forces, so that no thin plate is bent by it
       order dict(torque_nm, tilt_nm, down_n (what hangs on the elbow), seats_mm (x of the middle of the housing's bearings, and of the plain bearing), side_mm (thickness of the left side plate), holder_mm, rods_mm, rod_mm, hole_mm,
       ring_mm, lap_y_mm [from, to], lap_z_mm [from, to] (its six M4: at both ends and the middle, along both edges), journal_mm, bearing_mm (length), bearing_mpa (what the plain bearing bears), bearing_basis, metal, factor)
+  forearm(order)     from joint 4's flange to the wrist, joint 6's drive held in its middle: a root block on the elbow axis; on its right face a plate that is a ring round that drive's bearing housing and the right cheek of the
+      wrist's fork; past the drive a bridge and the left cheek. It leans back to the drive, for straight down it would strike the upper arm when bent
+      order dict(torque_nm, tilt_nm (both at the elbow, taken along unlessened), elbow_mm, six_mm, wrist_mm (y, z of the axes), root_r_mm (the boss), root_x_mm (its span), plate_from_mm (so far from the elbow axis the plate
+      may begin: the bearing block), body_mm (radius of joint 6's drive, air in it), hole_mm, ring_mm, rods_mm, rod_mm, wide_mm (of the bars), fork_mm (clear, along x), cheek_mm, bush_mm [bore, outside], wrist_n (on one cheek),
+      metal, factor)
   base_plate(order)  joint 1's new mounting plate: the unit's body behind it, its bearing housing through a hole in the middle, four rods on their circle, its own bolts at the corners -> dict(ok, why, holes, kg, pull on the
       bolts, bending)
       order dict(size_mm, thick_mm or None, hole_mm, rods_mm (circle), rod_mm (hole), bolts_mm (square, apart), bolt_mm (hole), tilt_nm, torque_nm, metal, factor)
@@ -277,6 +282,48 @@ def elbow_end(o, arm):
     if a0 < elbow + r0 + 2.0:
         why.append('the lap reaches down to the hole of the housing')
     return dict(ok=not why, why=why, pair_n=pair, m4_n=m4, mpa=mpa, screws=spots, elbow_y=elbow)
+
+
+def forearm(o):
+    need = {'torque_nm', 'tilt_nm', 'elbow_mm', 'six_mm', 'wrist_mm', 'root_r_mm', 'root_x_mm', 'plate_from_mm', 'body_mm', 'hole_mm', 'ring_mm', 'rods_mm', 'rod_mm', 'wide_mm', 'fork_mm', 'cheek_mm', 'bush_mm', 'wrist_n', 'metal', 'factor'}
+    if set(o) != need or o['factor'] < 1:
+        raise ValueError('arm_brackets: a forearm states %s' % ', '.join(sorted(need)))
+    y, rho, _ = _metal(o['metal'])
+    f, w = o['factor'], o['wide_mm']
+    first, second = math.dist(o['elbow_mm'], o['six_mm']), math.dist(o['six_mm'], o['wrist_mm'])
+    t_, m = f * o['torque_nm'] * 1e3, f * o['tilt_nm'] * 1e3
+    r0, r1 = o['hole_mm'] / 2.0, o['ring_mm'] / 2.0
+    why = []
+    # the root's bar and the plate lie on one another from where the plate may begin to where the drive's body begins: four M5 there
+    lap = (o['plate_from_mm'], first - o['body_mm'])
+    long_ = lap[1] - lap[0]
+    a, b = long_ / 2.0 - 7.0, w / 2.0 - 7.0                          # the screws' places from the lap's middle, along and across
+    if a < 5.0 or b < 5.0:
+        return dict(ok=False, why=['no room for four M5 where root and plate meet: %.0f by %.0f mm' % (long_, w)])
+    side = t_ * math.hypot(a, b) / (4.0 * (a * a + b * b))
+    heel = lambda half, at: m * (half + at) / (2.0 * ((half + at) ** 2 + (half - at) ** 2))      # tilted about the near edge
+    pull = max(heel(long_ / 2.0, a), heel(w / 2.0, b))
+    bolt = math.hypot(pull, side / SHEAR) / LAP_AREA
+    bridge = (o['body_mm'] + 2.0, second - o['bush_mm'][1] / 2.0 - 25.0)      # along the second bar: from the drive to the room in which the hand's root turns
+    if bridge[1] - bridge[0] < 14.0:
+        why.append('no room for a bridge between drive and hand: %.0f mm' % (bridge[1] - bridge[0]))
+    if o['rods_mm'] / 2.0 + o['rod_mm'] / 2.0 + 2.0 > r1 or o['rods_mm'] / 2.0 - o['rod_mm'] / 2.0 - 2.0 < r0:
+        why.append('a rod comes nearer than 2 mm to an edge of the ring')
+    wall = (w - o['bush_mm'][1]) / 2.0
+    rows = []
+    for t in PLATES:
+        # the ring beside the housing: tilt out of its plane on both sides together, the elbow's torque in its plane as a pair of forces
+        sides = 2.0 * (r1 - r0)
+        mpa = {'the ring beside the housing': m / (sides * t * t / 6.0) + t_ / (r0 + r1) / ((r1 - r0) * t), 'the plate at the root': m / ((w - 2 * HOLES[5.0]) * t * t / 6.0) + t_ / (t * (w - 2 * HOLES[5.0]) ** 2 / 6.0),
+               'the lap\'s M5': bolt, 'the eye of the fork': f * o['wrist_n'] / (2.0 * wall * min(t, o['cheek_mm']))}
+        allow = {k: (USE * LAP_YIELD if k == 'the lap\'s M5' else USE * y) for k in mpa}
+        no = why + ['%s: %.0f MPa, %.0f allowed' % (k, v, allow[k]) for k, v in mpa.items() if v > allow[k]]
+        if t < o['cheek_mm']:
+            no.append('thinner than the fork\'s cheek asks')
+        rows.append(dict(ok=not no, why=no, plate_mm=t, mpa=mpa, lap_mm=lap, lap_at_mm=(a, b), first_mm=first, second_mm=second, bridge_mm=bridge, bolt_n=pull))
+        if not no:
+            break
+    return rows[-1]
 
 
 def base_plate(o):

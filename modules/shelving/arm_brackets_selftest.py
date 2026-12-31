@@ -87,6 +87,13 @@ check('THE ELBOW IS HELD ON BOTH SIDES: 45 N m of tilt over 67.5 mm and the weig
 flat_ = 1.5 * 45000 / (65 * 4 ** 2 / 6)
 check('held on the left alone the side plate would be bent with %.0f MPa: that is what the bearing on the right is for' % flat_, flat_ > B.USE * 193)
 check('a side plate too thin, seats too near one another: named', not B.elbow_end(e(side_mm=1.0), arm8)['ok'] and not B.elbow_end(e(seats_mm=[-36.0, -26.0]), arm8)['ok'])
+fa = lambda **c: dict(dict(torque_nm=35.0, tilt_nm=45.0, elbow_mm=[-220.0, 30.0], six_mm=[-320.0, 100.0], wrist_mm=[-436.0, 30.0], root_r_mm=22.0, root_x_mm=[-19.5, 19.0], plate_from_mm=30.0, body_mm=60.0, hole_mm=90.0, ring_mm=120.0,
+                       rods_mm=107.0, rod_mm=6.6, wide_mm=44.0, fork_mm=[-20.0, 19.0], cheek_mm=10.0, bush_mm=[16.0, 20.0], wrist_n=700.0, metal='aluminium', factor=1.5), **c)
+r_ = B.forearm(fa())
+print('  forearm: plate %.0f mm, bars %.0f and %.0f mm; %s; %s' % (r_['plate_mm'], r_['first_mm'], r_['second_mm'], ', '.join('%s %.0f' % v for v in r_['mpa'].items()), r_['why']))
+t2 = r_['plate_mm']
+check('THE FOREARM HOLDS with a plate of %.0f mm; the ring by hand' % t2, r_['ok'] and abs(r_['mpa']['the ring beside the housing'] - (67500 / (30 * t2 ** 2 / 6) + 52500 / 105 / (15 * t2))) < 1e-9)
+check('no room for its screws, a drive too near the hand, more tilt: named or thicker', 'M5' in B.forearm(fa(body_mm=80.0))['why'][0] and any('bridge' in w for w in B.forearm(fa(wrist_mm=[-400.0, 60.0]))['why']) and B.forearm(fa(tilt_nm=90.0))['plate_mm'] > t2)
 check('what is not stated is asked for', refused(lambda: B.flange({})) and refused(lambda: B.flange(f('joint1', pins=1))) and refused(lambda: B.base_plate({})) and refused(lambda: B.upper_arm({})) and refused(lambda: B.shoulder({})))
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
