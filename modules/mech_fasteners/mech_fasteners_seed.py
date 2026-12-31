@@ -402,7 +402,7 @@ SEED_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
 
 #: seed rows by class, for the analyses when no manager holds them
 def _mill(name, kind, flutes, lo, hi, w0, w1, deep, cooling, notes=''):
-    return dict(name=name, material_kind=kind, cutter_mm=3.175, flutes=flutes, rpm=30000, feed_low_mm_min=lo, feed_high_mm_min=hi, wide_low_share=w0, wide_high_share=w1, deep_mm=deep, cooling=cooling,
+    return dict(name=name, material_kind=kind, cutter_mm=3.175, flutes=flutes, rpm=30000, feed_low_mm_min=lo, feed_high_mm_min=hi, wide_low_share=w0, wide_high_share=w1, deep_mm=deep, slot_deep_share=0.08, slot_basis='NO source: chosen, cautious', cooling=cooling,
                 machine='MPCNC, a printed gantry router; coated solid carbide 1/8 inch cutter, 1/4 inch of edge', source='V1 Engineering documentation, "Milling Metal", baseline settings (docs.v1e.com, github.com/V1EngineeringInc/V1EngineeringInc-Docs), read 2026-12-30',
                 licence='CC BY-SA 4.0', is_prior=True, provenance_id='mms-1', notes=notes)
 

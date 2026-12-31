@@ -7,7 +7,7 @@ Starting values for a milling cut from published open tables (rows MechMillStart
 
 What is carried over: the THICKNESS OF THE CHIP. feed = rpm x flutes x f, and a cut narrower than half the cutter makes chips thinner than f by 2 sqrt(e (1 - e)), e the width as a share of the cutter. So a full slot
 gets less feed than the table's side cut. A smaller cutter gets a thinner chip in proportion; a larger one keeps the table's. The edge never runs faster than in the table. Depth: the table's for its own kind of cut; for a slot
-NOTHING is held, so a cautious share of the cutter is taken and said. To be tried on scrap.
+NOTHING is held, so a cautious share of the cutter stands in the row, marked as chosen. To be tried on scrap.
 """
 import math
 
@@ -15,8 +15,6 @@ from mech_fasteners.custom.fasteners import _f, _g, _rows
 from polariNoCode.analysis_calls import read_only
 
 VERSION = 'mms-1'
-#: no source: a cautious depth of a full slot in one pass, as a share of the cutter, per kind of material
-SLOT_DEEP_SHARE = 0.08
 
 
 def thinning(e):
@@ -46,8 +44,8 @@ def mill_start(manager=None, material_kind='', cutter_mm='', flutes='', rpm_most
     slot = e > max(_g(r, 'wide_high_share') * 1.5, 0.25)
     steel_slot = slot and material_kind != 'aluminium'
     a = _f(deep_mm)
-    one = round(max(SLOT_DEEP_SHARE * d, 0.1), 2) if slot else round(_g(r, 'deep_mm') * min(d / d0, 1.0), 2)
+    one = round(max(_g(r, 'slot_deep_share') * d, 0.1), 2) if slot else round(_g(r, 'deep_mm') * min(d / d0, 1.0), 2)
     return dict(ok=True, version=VERSION, verdict='not backed' if steel_slot else 'a start', rpm=round(rpm), edge_m_min=round(math.pi * d * rpm / 1000.0), low=out[0], high=out[1], begin_with_mm_min=out[0]['feed_mm_min'] if out[0] else None,
-                deep_each_pass_mm=one, deep_basis='NO source: %g of the cutter, chosen' % SLOT_DEEP_SHARE if slot else 'the table\'s, in proportion to the cutter', passes=math.ceil(a / one - 1e-9) if a else None, cooling=_g(r, 'cooling'), row=_g(r, 'name'),
+                deep_each_pass_mm=one, deep_basis='%s: %g of the cutter' % (_g(r, 'slot_basis'), _g(r, 'slot_deep_share')) if slot else 'the table\'s, in proportion to the cutter', passes=math.ceil(a / one - 1e-9) if a else None, cooling=_g(r, 'cooling'), row=_g(r, 'name'),
                 why='the table gives only narrow side cuts in this material; a full slot in it is not backed by any source held' if steel_slot else '', source=_g(r, 'source'), licence=_g(r, 'licence'),
                 not_known=['whether our machine is as stiff as the one of the table', 'how long the cutter may stand out', 'the load on spindle and cutter: no cutting force is held for this material', 'the surface it leaves'])

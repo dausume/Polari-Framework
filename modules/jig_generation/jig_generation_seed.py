@@ -15,10 +15,10 @@ import json
 
 from polariNoCode import graph_builder as gb
 
-from jig_generation.custom.arm_tools import ARM_TOOL, VERSION as ARM_TOOL_VERSION
+from jig_generation.custom.arm_tools import ARM_TOOL, TRAY_TIPS, VERSION as ARM_TOOL_VERSION
 from jig_generation.custom.kit_dock import KIT, VERSION as KIT_VERSION
-from jig_generation.custom.nut_loader import LOADER
-from jig_generation.custom.slab_mould import SLAB, VERSION as SLAB_VERSION, VERSION as LOADER_VERSION
+from jig_generation.custom.nut_loader import LOADER, VERSION as LOADER_VERSION
+from jig_generation.custom.slab_mould import SLAB, VERSION as SLAB_VERSION
 from jig_generation.custom.fasten_station import STATION, VERSION as STATION_VERSION
 from jig_generation.objects.jig._shared import PROV
 
@@ -223,6 +223,9 @@ SEED_OWN_KNOB_SETS = [
     dict(name='knobs:ARM-TOOL@' + ARM_TOOL_VERSION, set_name='ARM-TOOL', version=ARM_TOOL_VERSION, knobs_json=_j(ARM_TOOL),
          basis='the jaw: openarm_description of Enactic (Apache-2.0), its pinch gripper; reach, thickness and width: isle, 2026-12-30; the rest knobs (stated)',
          supersedes_ref='', is_prior=True, provenance_id=PROV, notes='finger tips and driver head for an arm'),
+    dict(name='knobs:TRAY-TIPS@' + ARM_TOOL_VERSION, set_name='TRAY-TIPS', version=ARM_TOOL_VERSION, knobs_json=_j(TRAY_TIPS),
+         basis='width, depth and opening: the trays of kit storage (isle and econ, 2026-12-31); the round face: worked out from the swing of the maker\'s jaw; the rest knobs (stated)',
+         supersedes_ref='', is_prior=True, provenance_id=PROV, notes='narrow finger tips for parts in trays'),
     dict(name='knobs:NUT-LOADER@' + LOADER_VERSION, set_name='NUT-LOADER', version=LOADER_VERSION, knobs_json=_j(LOADER), basis='slot: isle\'s panel shelf, 2026-12-30; ribs, chute and tray: knobs (stated)',
          supersedes_ref='', is_prior=True, provenance_id=PROV, notes='tray, guide and stick for nuts in side slots'),
     dict(name='knobs:SLAB@' + SLAB_VERSION, set_name='SLAB', version=SLAB_VERSION, knobs_json=_j(SLAB), basis='chosen: 12 mm walls, one 6 mm cutter, sand up to 2 mm with 2.5 grains round a hole (rule of thumb), 10 C spare',
@@ -557,8 +560,9 @@ _A = (
     ('jgn-screw-tray', 'screw_tray', {'size_mm': 'screw size', 'length_mm': 'under the head', 'count': 'screws', 'columns': 'blank = near square'},
      'A tray of printed screws, standing, heads up, each kept from turning by its flat, with room for an arm\'s finger tips.'),
     ('jgn-slab-mould', 'slab_mould', {'long_mm': 'the way the holes run', 'wide_mm': 'of the slab', 'thick_mm': 'of the slab', 'holes_at_mm': '[y, ...] from one long edge', 'hole_mm': '8',
-                                      'mix': 'geopolymer or mortar', 'cure_c': 'curing temperature of a geopolymer (40)'},
-     'A mould of wax composite, milled or printed, for a slab of mortar or geopolymer with long straight holes: which wax stands the curing heat, and tray, rods and saddles as solids.'),
+                                      'mix': 'geopolymer or mortar', 'cure_c': 'curing temperature of a geopolymer (40)',
+                                      'through_at': '[[x, y], ...]: holes through the thickness, x the way the long holes run', 'through_mm': 'their size (8)'},
+     'A mould of wax composite, milled or printed, for a slab of mortar or geopolymer with long straight holes and holes through its thickness: which wax stands the curing heat, and tray, rods, saddles and pins as solids.'),
     ('jgn-pin-inserter', 'pin_inserter',
      {'size_mm': 'screw size of the station', 'kind': 'pegs (default) | pin', 'pin_d_mm': 'pin', 'pin_long_mm': 'pin', 'push_n': 'wanted push (blank = the knob)',
       'dock_on': 'yes: longer snout, through a dock', 'head_d_mm': 'head', 'bore_d_mm': 'free hole'},

@@ -11,7 +11,7 @@ class MechMillStart(treeObject):
     never a rating. mech-mill-start carries it over to another cutter, spindle or kind of cut and says what it took along."""
 
     @treeObjectInit
-    def __init__(self, name='', material_kind='', cutter_mm=None, flutes=None, rpm=None, feed_low_mm_min=None, feed_high_mm_min=None, wide_low_share=None, wide_high_share=None, deep_mm=None, cooling='', machine='', source='', licence='',
+    def __init__(self, name='', material_kind='', cutter_mm=None, flutes=None, rpm=None, feed_low_mm_min=None, feed_high_mm_min=None, wide_low_share=None, wide_high_share=None, deep_mm=None, slot_deep_share=None, slot_basis='', cooling='', machine='', source='', licence='',
                  is_prior=True, provenance_id='', notes='', manager=None):
         self.name = name
         #: aluminium | low carbon steel
@@ -26,6 +26,9 @@ class MechMillStart(treeObject):
         self.wide_low_share = wide_low_share
         self.wide_high_share = wide_high_share
         self.deep_mm = deep_mm
+        #: how deep a full slot goes in one pass, as a share of the cutter; the tables held give none, so it is chosen and slot_basis says so
+        self.slot_deep_share = slot_deep_share
+        self.slot_basis = slot_basis
         self.cooling = cooling
         self.machine = machine
         self.source = source

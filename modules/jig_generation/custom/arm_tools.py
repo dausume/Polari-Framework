@@ -33,12 +33,12 @@ def _num(x):
     return v if math.isfinite(v) else None
 
 
-def knobs(manager):
+def knobs(manager, held='ARM-TOOL', stated=None):
     for r in (((getattr(manager, 'objectTables', None) or {}).get('JigKnobSet') or {}).values() if manager else []):
         g = (lambda k, r=r: r.get(k) if isinstance(r, dict) else getattr(r, k, None))
-        if g('name') == 'knobs:ARM-TOOL@' + VERSION:
-            return dict(ARM_TOOL, **json.loads(g('knobs_json') or '{}'))
-    return dict(ARM_TOOL)
+        if g('name') == 'knobs:%s@%s' % (held, VERSION):
+            return dict(stated or ARM_TOOL, **json.loads(g('knobs_json') or '{}'))
+    return dict(stated or ARM_TOOL)
 
 
 def _box(x0, x1, y0, y1, z0, z1):
@@ -205,7 +205,7 @@ def tray_tips(manager=None, widths_mm='', mass_kg='', knobs_json=''):
         return dict(ok=False, error='state widths_mm: the widths to be gripped')
     if set(given) - set(TRAY_TIPS):
         return dict(ok=False, error='no such knob: %s' % sorted(set(given) - set(TRAY_TIPS)))
-    t = dict(TRAY_TIPS, **given)
+    t = dict(knobs(manager, 'TRAY-TIPS', TRAY_TIPS), **given)
     k = dict(knobs(manager), reach_beyond_mm=t['reach_beyond_mm'], thick_mm=t['bar_mm'] + t['pad_mm'], parallel_at_mm=t['open_to_mm'] / 3.0)
     E, _s = prop(manager, t['tip_material'], 'youngsModulus')
     y, _s = prop(manager, t['tip_material'], 'yieldStrength')
