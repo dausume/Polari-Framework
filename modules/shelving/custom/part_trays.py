@@ -6,7 +6,7 @@ to be well organized and easily retrieved per part. For kits to be nestable"). B
 it is turned, and how it is taken.
 
   build(order, knobs) -> dict(fits, why_not, trays, not_checked)
-  order   dict(drawer_mm (wide, deep, high), parts [dict(name, size_mm (a, b, c), g, count, need, screw)], jaw dict(opens_mm, thick_mm, wide_mm, deep_mm), carry_kg)
+  order   dict(drawer_mm (wide, deep, high), parts [dict(name, size_mm (a, b, c), g, count, need, screw, and if it is known shape)], jaw dict(opens_mm, thick_mm, wide_mm, deep_mm), carry_kg)
           need 'body' | 'board': posed one by one; 'small': posed if `screw` says dict(shank_mm, head_mm, long_mm), else POURED into a cell, by hand only
   a tray  dict(outer_mm, kg, full_kg, stacks_mm (height one more tray adds), handles, places [dict(part, no, at_mm (its middle, on the pocket's floor), turned (0 | 90), size_mm as it lies, grip dict(width_mm,
           along 'x' | 'y', from 'above', reach_mm, lift_mm) or None)], cells [poured: dict(part, at_mm, size_mm, count)], solid dict(boxes, holes))
@@ -17,7 +17,10 @@ down along the part and the pocket still holds it in place at its ends. Neighbou
 Every pocket has walls of its own, as high as it needs, on one thin floor: light, and quick to print. TRAYS STACK: a foot under each fits into the rim of the one below. A handle slot at each short end takes a
 hand or a gripper; in a drawer too low for it the tray has none and is taken by its rim (handles is then empty).
 
-Parts are boxes here: a real shape may lie less steadily, or be gripped on a softer or curved place. mm, g and kg as named; pure; nothing has a default.
+SHAPES. A part may bring shape dict(high_mm, outline_mm [(x, y), ...] as it rests, seen from above, 0, 0 under its middle of weight, grips [dict(opens_mm, along_deg, touch_mm)] narrowest first): econ's
+export from a machine's CAD. Then it lies as it rests, turned so that the jaws of its best grip close straight across the tray; its place says by how much (turn_deg) and how much of the jaw bears. With a shape
+small parts are posed one by one too. WHAT IS FLAT (under `flat` high: nuts, washers) stands on a low pad narrower than its grip, so that the jaws reach below it and bear on all of it.
+Without a shape a part is its box: a real one may lie less steadily, or be gripped on a softer or curved place. mm, g and kg as named; pure; nothing has a default.
 """
 import json
 import math
@@ -28,9 +31,19 @@ from shelving.custom import printed_unit as P
 
 #: a tray's own sizes. most: the largest tray, as printed on a Prusa CORE One with room to spare; play: round a part; fill: how much of a poured cell parts take; handle: (long, high) of the slot, over which a
 #: bridge stays; foot: how deep one tray sits in the rim of another
-KNOBS = dict(most=(240.0, 200.0), floor=1.6, wall=1.6, play=0.5, jaw_play=1.0, fill=0.35, deep_share=0.6, least_deep=6.0, foot=2.0, foot_play=0.3, handle=(80.0, 18.0), bridge=5.0, screw_gap=4.0, hole_play=0.4, over=2.0)
-NOT_CHECKED = ('the true shape of a part: it is taken as its box', 'whether the jaw reaches every place from where the arm stands', 'a part that tips as it is let go', 'wear and warping of the print', 'trays that nest into one '
+KNOBS = dict(most=(240.0, 200.0), floor=1.6, wall=1.6, play=0.5, jaw_play=1.0, fill=0.35, deep_share=0.6, least_deep=6.0, foot=2.0, foot_play=0.3, handle=(80.0, 18.0), bridge=5.0, flat=6.0, pad=3.0, least_touch=3.0, screw_gap=4.0, hole_play=0.4, over=2.0)
+NOT_CHECKED = ('the true shape of a part that brings none: it is taken as its box', 'holes and hollows under a part: only its outer outline is known', 'whether the jaw reaches every place from where the arm stands', 'a part that tips as it is let go', 'wear and warping of the print', 'trays that nest into one '
                'another when empty: these stack, full or empty')
+
+
+def printer(name, edge=5.0):
+    """the largest tray a printer makes, by its name among our tools (voron.voron_capability_seed): voron-0.2-fdm, voron-2.4-250-fdm, -300-, -350- (Dustin 2026-12-31: the 350 first, all sizes kept). Its
+    figures are how far the axes travel, so `edge` stays free all round. -> (long, wide), and how high"""
+    from voron.voron_capability_seed import SEED_VORON_LIMITS as L
+    v = {x['key']: x['value'] for x in L if x['capability_ref'] == name and x['key'].startswith('build_')}
+    if len(v) != 3:
+        raise ValueError('part_trays: %s is not a printer among our tools' % name)
+    return (v['build_x'] - 2 * edge, v['build_y'] - 2 * edge), v['build_z']
 
 
 def _lie(p):
@@ -49,11 +62,46 @@ def _cell(p, jaw, k):
     return dict(size=(a + 2 * k['play'], b + 2 * k['play'] + 2 * gap), grip=dict(width_mm=b, gap=gap), high=c)
 
 
+def _shaped(p, jaw, k):
+    """as _cell(), for a part that brings its shape; its own frame is turned so that the jaws move along y"""
+    q = p['shape']
+    good = [g for g in q['grips'] if g['opens_mm'] + 2 * k['play'] <= jaw['opens_mm']]
+    g = next((g for g in good if g['touch_mm'] >= k['least_touch']), max(good, key=lambda g: g['touch_mm'], default=None))
+    turn = 90.0 - g['along_deg'] if g else 0.0
+    c, s_ = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    pts = [(x * c - y * s_, x * s_ + y * c) for x, y in q['outline_mm']]
+    x0, x1, y0, y1 = min(x for x, _ in pts), max(x for x, _ in pts), min(y for _, y in pts), max(y for _, y in pts)
+    pocket = (x0 - k['play'], x1 + k['play'], y0 - k['play'], y1 + k['play'])
+    flat = q['high_mm'] < k['flat'] and g is not None
+    if g is None:
+        return dict(size=(pocket[1] - pocket[0], pocket[3] - pocket[2]), grip=None, high=q['high_mm'], frame=dict(turn=turn, pocket=pocket, pts=pts, pad=None))
+    # where the outline meets the jaws: over the jaw's width about the middle of weight
+    half = jaw['wide_mm'] / 2.0
+    ys = [y for x, y in _along(pts) if -half <= x <= half] or [y0, y1]
+    lo, hi, room = min(ys), max(ys), jaw['thick_mm'] + k['jaw_play']
+    if hi - lo + 2 * k['play'] > jaw['opens_mm']:                # the outline is wider there than its grip says: no jaw spans it
+        return dict(size=(pocket[1] - pocket[0], pocket[3] - pocket[2]), grip=None, high=q['high_mm'], frame=dict(turn=turn, pocket=pocket, pts=pts, pad=None))
+    slot = (-half - k['jaw_play'], half + k['jaw_play'], min(lo - room, pocket[2]), max(hi + room, pocket[3]))
+    whole = (min(pocket[0], slot[0]), max(pocket[1], slot[1]), slot[2], slot[3])
+    pad = (max(pocket[0], -half - 20.0), min(pocket[1], half + 20.0), lo + 1.0, hi - 1.0) if flat and hi - lo > 2.5 else None
+    return dict(size=(whole[1] - whole[0], whole[3] - whole[2]), high=q['high_mm'] + (k['pad'] if pad else 0.0), grip=dict(width_mm=hi - lo, middle=(lo + hi) / 2.0, touch_mm=g['touch_mm'], gap=room),
+                frame=dict(turn=turn, pocket=pocket, slot=slot, whole=whole, pts=pts, pad=pad))
+
+
+def _along(pts, step=0.5):
+    """the outline as points close together"""
+    out = []
+    for (a, b), (c, d) in zip(pts, pts[1:] + pts[:1]):
+        n = max(1, int(math.hypot(c - a, d - b) / step))
+        out += [(a + (c - a) * i / n, b + (d - b) * i / n) for i in range(n)]
+    return out
+
+
 def build(order, k):
     if set(k) != set(KNOBS) or set(order) != {'drawer_mm', 'parts', 'jaw', 'carry_kg'} or set(order['jaw']) != {'opens_mm', 'thick_mm', 'wide_mm', 'deep_mm'}:
         raise ValueError('part_trays: an order states drawer_mm, parts, jaw (opens_mm, thick_mm, wide_mm, deep_mm) and carry_kg; every knob is stated')
     for p in order['parts']:
-        if set(p) != {'name', 'size_mm', 'g', 'count', 'need', 'screw'} or p['need'] not in ('body', 'board', 'small') or min(p['size_mm']) <= 0 or p['g'] < 0 or p['count'] < 1:
+        if set(p) - {'shape'} != {'name', 'size_mm', 'g', 'count', 'need', 'screw'} or p['need'] not in ('body', 'board', 'small') or min(p['size_mm']) <= 0 or p['g'] < 0 or p['count'] < 1:
             raise ValueError("part_trays: a part states name, size_mm, g, count, need ('body', 'board' or 'small') and screw (or None)")
     if not order['parts']:
         raise ValueError('part_trays: no parts')
@@ -75,16 +123,16 @@ def build(order, k):
                 here = min(left, rows * cols)
                 items.append(dict(kind='screws', part=p, n=here, size=(cols * pitch, rows * pitch), cols=cols, pitch=pitch, high=s['long_mm'] + s['head_mm'], floor=s['long_mm'] + 1.0, kg=here * p['g'] * 1e-3))
                 left -= here
-        elif p['need'] == 'small':
+        elif p['need'] == 'small' and not p.get('shape'):
             vol = p['size_mm'][0] * p['size_mm'][1] * p['size_mm'][2] * p['count'] / k['fill']
             deep = max(k['least_deep'], 1.5 * max(p['size_mm']))
             deep = min(max(deep, vol / (inner[0] * inner[1])), 25.0) if vol / (inner[0] * inner[1]) <= 25.0 else 25.0
             side = max(math.sqrt(vol / deep), max(p['size_mm']) + 2.0, 20.0)      # 20: a fingertip must get in
             items.append(dict(kind='poured', part=p, n=p['count'], size=(side, max(vol / deep / side, max(p['size_mm']) + 2.0, 20.0)), high=deep, floor=0.0, kg=p['count'] * p['g'] * 1e-3))
         else:
-            c = _cell(p, jaw, k)
+            c = _shaped(p, jaw, k) if p.get('shape') else _cell(p, jaw, k)
             for _ in range(p['count']):
-                items.append(dict(kind='posed', part=p, n=1, size=c['size'], grip=c['grip'], high=c['high'], floor=0.0, kg=p['g'] * 1e-3))
+                items.append(dict(kind='posed', part=p, n=1, size=c['size'], grip=c['grip'], high=c['high'], frame=c.get('frame'), floor=0.0, kg=p['g'] * 1e-3))
     ok = []
     for it in items:
         w, d = it['size'][0] + k['wall'], it['size'][1] + k['wall']
@@ -151,6 +199,7 @@ def _tray(t, k, most_high):
     held = max(top, low + k['handle'][1] + k['bridge'])
     handles = held <= most_high
     top = held if handles else max(top, zb)
+    pads = []
     cuts, rings, places, cells, holes, used = [], [], [], [], [], {}
     jaw_wide = t['jaw']['wide_mm']
     for i in t['laid']:
@@ -168,6 +217,25 @@ def _tray(t, k, most_high):
                 used[p['name']] = used.get(p['name'], 0) + 1
                 places.append(dict(part=p['name'], no=used[p['name']], at_mm=(x + a, y + b, zi - p['screw']['long_mm']), turned=0, size_mm=(p['screw']['head_mm'], p['screw']['head_mm'], i['high']),
                                    grip=dict(width_mm=p['screw']['head_mm'], along='x', **{'from': 'above'}, reach_mm=p['screw']['head_mm'], lift_mm=p['screw']['long_mm'] + top - zi + 5.0)))
+        elif i.get('frame'):
+            # the cell's own frame, turned or not, put onto the tray: u along the part's x, v along the way the jaws move
+            fr, gp = i['frame'], i['grip']
+            box = fr.get('whole', fr['pocket'])
+            on = (lambda u, v: (x + u - box[0], y + v - box[2])) if not i['turn'] else (lambda u, v: (x + box[3] - v, y + u - box[0]))
+            rect = lambda q: (lambda a, b: (min(a[0], b[0]), max(a[0], b[0]), min(a[1], b[1]), max(a[1], b[1])))(on(q[0], q[2]), on(q[1], q[3]))
+            cuts += [rect(fr['pocket'])] + ([rect(fr['slot'])] if gp else [])
+            up = k['pad'] if fr['pad'] else 0.0
+            if fr['pad']:
+                pads.append(rect(fr['pad']))
+            mid = on(0.0, 0.0)
+            outline = [on(u, v) for u, v in fr['pts']]
+            grip = dict(width_mm=gp['width_mm'], along='y' if not i['turn'] else 'x', **{'from': 'above'}, at_mm=on(0.0, gp['middle']), touch_mm=gp['touch_mm'], weak=gp['touch_mm'] < k['least_touch'],
+                        reach_mm=min(t['jaw']['deep_mm'], i['high'] - up + min(up, 2.0)), lift_mm=top - zf + 5.0) if gp else None
+            used[p['name']] = used.get(p['name'], 0) + 1
+            places.append(dict(part=p['name'], no=used[p['name']], at_mm=(mid[0], mid[1], zf + up), turned=i['turn'], turn_deg=(fr['turn'] + i['turn']) % 360.0,
+                               size_mm=(max(u for u, _ in outline) - min(u for u, _ in outline), max(v for _, v in outline) - min(v for _, v in outline), i['high'] - up), outline_mm=outline, grip=grip))
+            m = k['wall']
+            rings.append((zi, [(a - m, b + m, c - m, e + m) for a, b, c, e in cuts[first:]]))
         else:
             a, b, c = _lie(p)
             q = (a, b) if not i['turn'] else (b, a)
@@ -204,6 +272,7 @@ def _tray(t, k, most_high):
         z0 = top - k['bridge'] - hh
         boxes += [((x0, x0 + k['wall']), (0.0, D), (zb, z0)), ((x0, x0 + k['wall']), (0.0, D), (top - k['bridge'], top)), ((x0, x0 + k['wall']), (0.0, (D - hl) / 2.0), (z0, top - k['bridge'])),
                   ((x0, x0 + k['wall']), ((D + hl) / 2.0, D), (z0, top - k['bridge']))]
+    boxes += [((a, b), (c, d), (zf, zf + k['pad'])) for a, b, c, d in pads]
     boxes = [b for b in boxes if all(v[1] - v[0] > 1e-6 for v in b)]
     vol = sum(math.prod(v[1] - v[0] for v in b) for b in boxes) - sum(math.pi * d ** 2 / 4.0 * (z - a) for _, _, d, a, z in holes)
     kg = vol * P.PLA_KG_M3 * 1e-9
@@ -236,10 +305,12 @@ def solids(trays, room_mm):
 
 
 @read_only
-def trays_build(manager=None, order_json=''):
-    """the analysis shelving-part-trays: an order as build() takes it, as JSON; the answer without the solids"""
+def trays_build(manager=None, order_json='', printer_name='voron-2.4-350-fdm'):
+    """the analysis shelving-part-trays: an order as build() takes it, as JSON, and the printer the trays are for (the Voron 2.4 of 350 unless said); the answer without the solids"""
     try:
-        a = build(json.loads(order_json) if isinstance(order_json, str) else order_json, KNOBS)
+        most, high = printer(printer_name or 'voron-2.4-350-fdm')
+        o = json.loads(order_json) if isinstance(order_json, str) else order_json
+        a = build(dict(o, drawer_mm=[*o['drawer_mm'][:2], min(o['drawer_mm'][2], high)]), dict(KNOBS, most=most))
     except (TypeError, KeyError, ValueError) as exc:
         return dict(ok=False, error='the order is not right: %s' % exc)
     return dict(a, ok=True, trays=[{n: v for n, v in t.items() if n != 'solid'} for t in a['trays']])

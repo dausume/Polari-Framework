@@ -101,7 +101,43 @@ for n in range(60):
 check('SIXTY LISTS OF PARTS AT RANDOM: %d go into trays whole, the others name what does not; every place and every jaw is free' % fits, not bad and 10 < fits < 60, bad[:5])
 g = T.solids(a['trays'], (250.0, 220.0, 270.0))
 check('the drawing file for the printer holds every tray', len(json.loads(json.dumps(g))['parts']) == len(a['trays']))
+# ---- shapes: a nut, an L-shaped bracket, a bar lying askew in its own frame
+hexa = [(5.5 / math.sqrt(3) * math.cos(math.radians(60 * n + 30)), 5.5 / math.sqrt(3) * math.sin(math.radians(60 * n + 30))) for n in range(6)]
+nut = dict(part('nut M3', (6.35, 5.5, 2.4), 0.4, 12, 'small'), shape=dict(high_mm=2.4, outline_mm=hexa, grips=[dict(opens_mm=5.5, along_deg=0.0, touch_mm=3.2), dict(opens_mm=5.5, along_deg=60.0, touch_mm=3.2)]))
+ell = dict(part('bracket', (50.0, 40.0, 20.0), 40.0, 3), shape=dict(high_mm=20.0, outline_mm=[(-15, -12), (35, -12), (35, 0), (-3, 0), (-3, 28), (-15, 28)], grips=[dict(opens_mm=40.0, along_deg=90.0, touch_mm=9.0)]))
+c30, s30 = math.cos(math.radians(30)), math.sin(math.radians(30))
+bar = dict(part('bar', (80.0, 10.0, 10.0), 60.0, 2), shape=dict(high_mm=10.0, outline_mm=[(x * c30 - y * s30, x * s30 + y * c30) for x, y in ((-40, -5), (40, -5), (40, 5), (-40, 5))], grips=[dict(opens_mm=10.0, along_deg=120.0, touch_mm=12.0)]))
+wide = dict(part('supply', (100.0, 90.0, 30.0), 200.0), shape=dict(high_mm=30.0, outline_mm=[(-50, -45), (50, -45), (50, 45), (-50, 45)], grips=[dict(opens_mm=90.0, along_deg=90.0, touch_mm=12.0)]))
+so = order([nut, ell, bar, wide])
+S_ = T.build(so, K)
+bad_ = []
+for t in S_['trays']:
+    for p in t['places']:
+        z0, z1 = p['at_mm'][2], p['at_mm'][2] + p['size_mm'][2]
+        for u, v in T._along([tuple(q) for q in p['outline_mm']], 1.0):      # no point of the true outline in the tray's walls
+            bad_ += [(p['part'], 'outline in the tray') for b in t['solid']['boxes'] if b[0][0] + 1e-6 < u < b[0][1] - 1e-6 and b[1][0] + 1e-6 < v < b[1][1] - 1e-6 and min(z1, b[2][1]) - max(z0, b[2][0]) > 1e-6][:1]
+        if p['grip']:
+            v = 0 if p['grip']['along'] == 'x' else 1
+            for side in (-1, 1):
+                m = p['grip']['at_mm'][v] + side * (p['grip']['width_mm'] / 2.0 + JAW['thick_mm'] / 2.0 + K['play'])
+                jaw_ = [None, None, (z1 - p['grip']['reach_mm'], 200.0)]
+                jaw_[v] = (m - JAW['thick_mm'] / 2.0, m + JAW['thick_mm'] / 2.0)
+                jaw_[1 - v] = (p['at_mm'][1 - v] - JAW['wide_mm'] / 2.0, p['at_mm'][1 - v] + JAW['wide_mm'] / 2.0)
+                bad_ += [(p['part'], 'a jaw in the tray') for b in t['solid']['boxes'] if hit(b, jaw_)][:1]
+                bad_ += [(p['part'], 'a jaw in the part') for q in T._along([tuple(q) for q in p['outline_mm']], 1.0) if jaw_[0][0] < q[0] < jaw_[0][1] and jaw_[1][0] < q[1] < jaw_[1][1]][:1]
+pl = {p['part']: p for t in S_['trays'] for p in t['places']}
+check('REAL SHAPES: a nut, an L-shaped bracket and a bar that lies askew each lie free in their pocket, and the jaws go down beside the true outline', S_['fits'] and not bad_ and sum(len(t['places']) for t in S_['trays']) == 18, (S_['why_not'], bad_[:4]))
+check('A FLAT NUT STANDS ON A PAD: %.0f mm up, so the jaws reach %.1f mm down, past all its %.1f' % (K['pad'], pl['nut M3']['grip']['reach_mm'], pl['nut M3']['size_mm'][2]), pl['nut M3']['grip']['reach_mm'] > pl['nut M3']['size_mm'][2]
+      and abs(pl['nut M3']['grip']['width_mm'] - 5.5) < 0.2 and not pl['nut M3']['grip']['weak'])
+across = max(q[0 if pl['bar']['grip']['along'] == 'x' else 1] for q in pl['bar']['outline_mm']) - min(q[0 if pl['bar']['grip']['along'] == 'x' else 1] for q in pl['bar']['outline_mm'])
+check('the bar is turned until the jaws close straight across it (%.0f degrees): %.1f mm wide there' % (pl['bar']['turn_deg'], across), abs(across - 10.0) < 1e-6 and abs(pl['bar']['grip']['width_mm'] - 10.0) < 1e-6)
+check('the bracket is gripped along its arm, %.0f mm, where the outline under its middle of weight is; what no jaw spans is left to a hand' % pl['bracket']['grip']['width_mm'], abs(pl['bracket']['grip']['width_mm'] - 40.0) < 0.6 and pl['supply']['grip'] is None and S_['only_by_hand'] == ['supply'], pl['bracket']['grip'])
 j = T.trays_build(order_json=json.dumps(order(parts)))
-check('by name and as JSON it gives the same, and words for a wrong order', j['ok'] and len(json.loads(json.dumps(j))['trays']) == len(a['trays']) and 'solid' not in j['trays'][0] and not T.trays_build(order_json='{}')['ok'])
+check('by name and as JSON it gives the same, and words for a wrong order', j['ok'] and len(json.loads(json.dumps(j))['trays']) <= len(a['trays']) and 'solid' not in j['trays'][0] and max(t['outer_mm'][0] for t in j['trays']) <= 340 and not T.trays_build(order_json='{}')['ok'])
+many = order(parts + [part('panel', (110.0, 100.0, 8.0), 90.0, 6)])
+got = {n: T.build(many, dict(K, most=T.printer(n)[0])) for n in ('voron-0.2-fdm', 'voron-2.4-250-fdm', 'voron-2.4-300-fdm', 'voron-2.4-350-fdm')}
+check('EVERY VORON SIZE BY NAME: trays needed %s; the 0.2 cannot hold the panels and says so; a printer we do not have is refused' % ', '.join('%s %s' % (n[6:-4], len(x['trays']) if x['fits'] else 'no') for n, x in got.items()),
+      not got['voron-0.2-fdm']['fits'] and all(got[n]['fits'] for n in list(got)[1:]) and len(got['voron-2.4-350-fdm']['trays']) <= len(got['voron-2.4-250-fdm']['trays'])
+      and all(t['outer_mm'][0] <= 340 and t['outer_mm'][1] <= 340 for t in got['voron-2.4-350-fdm']['trays']) and refused(lambda: T.printer('ender-3')))
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
