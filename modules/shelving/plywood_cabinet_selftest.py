@@ -55,6 +55,17 @@ def faults(a, k):
         out += ['the back of %s does not lift out' % c] if meets(b, fixed, 2, 0.0, d['height'] + 20) else []
     room = (k['bed_mm'][0] - k['edge_mm'], k['bed_mm'][1] - k['edge_mm'])
     out += ['%s off the bed' % i['name'] for s in a['sheets'] for i in s['items'] if i['x'] < k['edge_mm'] - 1e-9 or i['y'] < k['edge_mm'] - 1e-9 or i['x'] + i['size_mm'][0] > room[0] + 1e-6 or i['y'] + i['size_mm'][1] > room[1] + 1e-6]
+    for s in a['sheets']:
+        for p, q in itertools.combinations(s['items'], 2):
+            if all(p[c] < q[c] + q['size_mm'][n] + k['gap_mm'] - 1e-6 and q[c] < p[c] + p['size_mm'][n] + k['gap_mm'] - 1e-6 for n, c in enumerate('xy')):
+                out.append('%s over %s on the sheet' % (p['name'], q['name']))
+    grain = {p['name']: p['grain'] for p in ps}
+    want = {p['name']: W.flat(p)[0] for p in ps}
+    for s in a['sheets']:
+        for i in s['items']:
+            x = max(v for v, _ in want[i['name']]), max(v for _, v in want[i['name']])
+            if tuple(round(v, 6) for v in i['size_mm']) != tuple(round(v, 6) for v in (x if s['grain'] == 'along' else x[::-1])):
+                out.append('%s lies against its grain (%s)' % (i['name'], grain[i['name']]))
     cut = sum(W.area(q) for s in a['sheets'] for i in s['items'] for q in i['loops'])
     out += ['pieces lost in cutting'] if abs(cut - sum(p['area_mm2'] for p in ps)) > 1.0 or sum(len(s['items']) for s in a['sheets']) != len(ps) else []
     return out
@@ -106,5 +117,11 @@ from shelving.custom import builders as BB  # noqa: E402
 c = BB.compare(order())
 check('CALLED BY NAME, as a search does: %s; designs that do not take such orders yet are listed with what they lack' % ', '.join(BB.names()), c[0]['name'] == 'plywood-cabinet' and c[0]['fits'] and c[0]['empty_kg'] == a['empty_kg'] and all(BB.WAITING.values())
       and not set(BB.WAITING) & set(BB.BUILDERS))
+used = sum(x['m2'] for x in a['sheets_used'].values())
+check('CUTTING WASTE: %d whole sheets, %.0f %% of them used' % (len(a['sheets']), 100 * sum(a['sheet_m2'].values()) / used), sum(a['sheet_m2'].values()) / used > 0.7)
+import json  # noqa: E402
+j = C.cabinet_build(order_json=json.dumps(order()))
+check('BY NAME AND AS JSON, as another module calls it: the same answer; an unknown builder and a wrong order come back as words, not as a crash', j['ok'] and j['fits'] and json.loads(json.dumps(j))['foot_mm'] == a['foot_mm'] and 'design' not in j and [x['drawer'] for x in j['floors']] == [1, 2, 3, 4]
+      and any('bench top' in w for w in j['not_checked']) and not C.cabinet_build(order_json='{}')['ok'] and not C.cabinet_build(order_json=json.dumps(order()), builder='marble')['ok'] and not C.cabinet_build(order_json='nonsense')['ok'])
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

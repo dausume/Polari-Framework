@@ -18,8 +18,10 @@ years under load (STRENGTH), the load taken `load_factor` times, and no floor sa
 
 mm, N, MPa, kg; pure.
 """
+import json
 import math
 
+from polariNoCode.analysis_calls import read_only
 from shelving.custom import plywood_unit as W
 
 G = 9.80665
@@ -251,21 +253,64 @@ def stands(d, order):
     return dict(one=one, all=ratio(body + sum(out.values()), sum(max(0.0, v) for v in pull.values())), kg=sum(kg(p) for p in d['pieces']))
 
 
+def _place(free, w, h):
+    """the tightest free rectangle for w x h -> (what is left over on its tighter side, index) or None"""
+    return min(((min(fw - w, fh - h), max(fw - w, fh - h), n) for n, (_, _, fw, fh) in enumerate(free) if w <= fw + 1e-9 and h <= fh + 1e-9), default=None)
+
+
+def _take(free, n, w, h):
+    """put w x h into the lower left of free rectangle n; what stays free, as largest rectangles that may overlap"""
+    x, y = free[n][:2]
+    out = []
+    for fx, fy, fw, fh in free:
+        if x >= fx + fw - 1e-9 or x + w <= fx + 1e-9 or y >= fy + fh - 1e-9 or y + h <= fy + 1e-9:
+            out.append((fx, fy, fw, fh))
+            continue
+        out += [r for r in ((fx, fy, x - fx, fh), (x + w, fy, fx + fw - x - w, fh), (fx, fy, fw, y - fy), (fx, y + h, fw, fy + fh - y - h)) if r[2] > 1e-6 and r[3] > 1e-6]
+    keep = [a for m, a in enumerate(out) if not any(m != o and b[0] <= a[0] + 1e-9 and b[1] <= a[1] + 1e-9 and b[0] + b[2] >= a[0] + a[2] - 1e-9 and b[1] + b[3] >= a[1] + a[3] - 1e-9 and (a != b or o < m)
+                                                    for o, b in enumerate(out))]
+    return (x, y), keep
+
+
 def blanks(pieces, k):
-    """-> (sheets, why_not): each piece with its grain along the bed or, cut from a sheet whose grain runs the other way, across it; the two kinds of sheet are never mixed"""
-    bed, room = k['bed_mm'], (k['bed_mm'][0] - 2 * k['edge_mm'], k['bed_mm'][1] - 2 * k['edge_mm'])
-    along, across, bad = [], [], []
-    for c in W.cut_list(pieces):
-        w, h = c['size_mm']
-        if w <= room[0] and h <= room[1]:
-            along.append(c)
-        elif h <= room[0] and w <= room[1]:
-            across.append(dict(c, loops=[[(b, a) for a, b in reversed(q)] for q in c['loops']], size_mm=(h, w)))
-        else:
-            bad.append('%s, %.0f x %.0f mm, does not go on the laser (%.0f x %.0f free)' % (c['name'], max(w, h), min(w, h), *room))
+    """-> (sheets, why_not). Each piece keeps its grain: on a sheet whose outer grain runs along the bed it lies as it is, on one whose grain runs across it lies turned a quarter. A piece that goes on either
+    fills whichever has room. The best of a few orders of laying, not proven to be the least."""
+    edge, gap, bed = k['edge_mm'], k['gap_mm'], k['bed_mm']
+    room = (bed[0] - 2 * edge, bed[1] - 2 * edge)
+    cuts, bad = W.cut_list(pieces), []
+    turned = lambda c: dict(loops=[[(b, a) for a, b in reversed(q)] for q in c['loops']], size_mm=c['size_mm'][::-1])
+    ways, items = {}, {}
+    for n, c in enumerate(cuts):
+        q = {g: x for g, x in (('along', dict(loops=c['loops'], size_mm=c['size_mm'])), ('across', turned(c))) if x['size_mm'][0] <= room[0] + 1e-9 and x['size_mm'][1] <= room[1] + 1e-9}
+        if not q:
+            bad.append('%s, %.0f x %.0f mm, does not go on the laser (%.0f x %.0f free)' % (c['name'], max(c['size_mm']), min(c['size_mm']), *room))
+            continue
+        ways[n] = q
+        items.setdefault(c['sheet'], []).extend((n, name) for name in c['names'])
+    size = lambda n: cuts[n]['size_mm']
+    orders = (lambda i: (len(ways[i[0]]), -size(i[0])[0] * size(i[0])[1]), lambda i: (len(ways[i[0]]), -max(size(i[0]))), lambda i: -size(i[0])[0] * size(i[0])[1], lambda i: -max(size(i[0])),
+              lambda i: (len(ways[i[0]]), -min(size(i[0])), -max(size(i[0]))))
     sheets = []
-    for g, cs in (('along', along), ('across', across)):
-        sheets += [dict(s, grain=g) for s in W.nest(sorted(cs, key=lambda c: (c['sheet'], -c['size_mm'][1], -c['size_mm'][0])), bed, k['edge_mm'], k['gap_mm'])]
+    for sheet in sorted(items):
+        tries = []
+        for order in orders:
+            for first in ('along', 'across'):
+                bins = []
+                for n, name in sorted(items[sheet], key=order):
+                    at = min(((_place(b['free'], ways[n][b['grain']]['size_mm'][0] + gap, ways[n][b['grain']]['size_mm'][1] + gap) or (math.inf, 0, 0)) + (m,) for m, b in enumerate(bins) if b['grain'] in ways[n]), default=(math.inf,))
+                    if at[0] == math.inf:
+                        g = first if first in ways[n] else next(iter(ways[n]))
+                        bins.append(dict(grain=g, items=[], free=[(edge, edge, room[0] + gap, room[1] + gap)]))
+                        at = _place(bins[-1]['free'], ways[n][g]['size_mm'][0] + gap, ways[n][g]['size_mm'][1] + gap) + (len(bins) - 1,)
+                    b = bins[at[3]]
+                    q = ways[n][b['grain']]
+                    (x, y), b['free'] = _take(b['free'], at[2], q['size_mm'][0] + gap, q['size_mm'][1] + gap)
+                    b['items'].append(dict(name=name, x=x, y=y, loops=q['loops'], size_mm=q['size_mm']))
+                last = min(sum(i['size_mm'][0] * i['size_mm'][1] for i in b['items']) for b in bins)
+                tries.append((len(bins), last, len(tries), bins))
+        t = k['stock'][sheet][0]
+        for b in min(tries)[3]:
+            sheets.append(dict(sheet=sheet, t=t, grain=b['grain'], items=b['items'], used=sum(W.area(q) for i in b['items'] for q in i['loops']) / (bed[0] * bed[1])))
     return sheets, bad
 
 
@@ -335,6 +380,7 @@ def build(order, knobs):
     sheets, bad = blanks(d['pieces'], k)
     why += bad
     if order['form'] == 'bench':
+        answer['not_checked'].append('the bench top resting on it: what the cabinet bears from above')
         answer['not_checked'].append('that the bench holds it down: by itself it stands %.1f times over with one full drawer out' % s['one'])
     m2 = {}
     for p in d['pieces']:
@@ -344,3 +390,19 @@ def build(order, knobs):
                   sheets_used={t: dict(count=sum(x['t'] == t for x in sheets), m2=bed * sum(x['t'] == t for x in sheets)) for t in sorted({x['t'] for x in sheets})}, empty_kg=s['kg'],
                   margins=dict(one_out=s['one'], all_out=s['all']), design=d)
     return answer
+
+
+@read_only
+def cabinet_build(manager=None, order_json='', builder='plywood-cabinet'):
+    """the analysis shelving-cabinet-build: one order to one builder of shelving.custom.builders, called by name from other modules. The answer without the pieces' solids; thicknesses as words, so that it
+    can be sent as JSON. Drawers keep the order given, from the bottom up."""
+    from shelving.custom import builders as B
+    if builder not in B.BUILDERS:
+        return dict(ok=False, error='builder is one of %s; waiting: %s' % (', '.join(B.names()), ', '.join(sorted(B.WAITING))))
+    try:
+        order = json.loads(order_json) if isinstance(order_json, str) else order_json
+        a = B.BUILDERS[builder](order)
+    except (TypeError, KeyError, ValueError) as exc:
+        return dict(ok=False, error='the order is not right: %s' % exc)
+    words = lambda d: {'%g' % t: v for t, v in d.items()}
+    return dict({n: words(v) if n in ('sheet_m2', 'sheets_used') else v for n, v in a.items() if n != 'design'}, ok=True, builder=builder)
