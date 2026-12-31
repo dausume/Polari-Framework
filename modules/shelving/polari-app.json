@@ -103,7 +103,8 @@
    "pad_brake_selftest",
    "rope_drum_selftest",
    "turning_cradle_selftest",
-   "size_ladder_selftest"
+   "size_ladder_selftest",
+   "openarm_plan_a_selftest"
   ],
   "custom": [
    "custom/agent_curriculum",
@@ -161,6 +162,7 @@
    "custom/turning_cradle",
    "custom/size_ladder",
    "custom/sway",
+   "custom/openarm_plan_a_joints",
    "custom/structural_size_points"
   ],
   "page": [
