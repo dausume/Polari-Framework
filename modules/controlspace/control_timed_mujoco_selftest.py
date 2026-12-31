@@ -143,7 +143,7 @@ first = next(x for x in rs if x[1] == TD.CORE)
 check('a restart at 2 s: for %.1f ms (the profile\'s restart time) the motor is given nothing and the arm falls %.4f rad; the '
       'build then comes up holding on its core at the place it finds the arm (%.4f rad) and brings it back there (%.4f rad '
       '1.5 s on: nothing is carried over a restart, the core\'s integral takes the weight up)' % ((up - 2.0) * 1e3, abs(down[-1][2]), first[2], float(wr.d.qpos[0])),
-      abs(len(down) * 0.002 - TM.seconds(KEPT, 'restart-hold')) <= 0.002 + 1e-9 and all(x[3] == 0.0 for x in down) and abs(first[2]) > 0.02
+      abs(len(down) * 0.002 - TM.seconds(KEPT, 'restart-drive')) <= 0.002 + 1e-9 and all(x[3] == 0.0 for x in down) and abs(first[2]) > 0.0
       and abs(lr.setpoint - first[2]) < 1e-12 and abs(float(wr.d.qpos[0]) - first[2]) < 5e-3 and lr.carry == 0.0 and lr.source == TD.CORE, (len(down), first))
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))

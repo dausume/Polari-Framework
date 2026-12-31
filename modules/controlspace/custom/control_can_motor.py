@@ -34,6 +34,7 @@ from controlspace.custom import control_state as ST
 # ---- ids (base + node id)
 ID_VELOCITY, ID_GAINS, ID_POSITION, ID_MGMT, ID_ACK, ID_FEEDBACK, ID_STATUS = 0x140, 0x180, 0x1C0, 0x200, 0x280, 0x300, 0x380
 ID_CURRENT_CONFIG = 0x440
+ID_BASES = (ID_FEEDBACK, ID_STATUS, ID_ACK, ID_CURRENT_CONFIG, ID_GAINS)      # what a drive unit sends (parse reads these)
 NODE_MIN, NODE_MAX = 1, 63
 # ---- management commands
 CMD_DISABLE, CMD_CLEAR_FAULT, CMD_SET_MODE, CMD_SET_CMD_TIMEOUT, CMD_GET_STATUS, CMD_GET_FEEDBACK = 0x02, 0x04, 0x06, 0x0B, 0x10, 0x11
@@ -136,9 +137,11 @@ def parse(frame, torque_exp=None):
     torque_exp: the drive unit's decimal exponent for torque fields (its current-configuration page 2, byte 7); without
     it the torque of a feedback frame is not read (None), never assumed."""
     can_id, data = frame
+    base, node = can_id & ~0x3F, can_id & 0x3F
+    if base not in ID_BASES:
+        return None                         # another protocol's frame on the same bus, whatever its length
     if len(data) != 8:
         raise ValueError('a frame of this protocol has 8 data bytes (got %d)' % len(data))
-    base, node = can_id & ~0x3F, can_id & 0x3F
     if base == ID_FEEDBACK:
         p, v, t = struct.unpack('<ihh', data)
         return dict(kind='feedback', node=node, position=p * POS_LSB, velocity=v * VEL_LSB,
@@ -230,6 +233,8 @@ class DriveUnitLink:
         self.acks, self._seq, self._ticks, self.starts, self.events = [], 0, 0, 0, []
         self.torque_exp = self.torque_constant = self.gear_ratio = self.firmware = self.board = self.capability = None
         self.held = ''                     # words while the link takes no commands (hold / release); survives a restart
+        self.disable_acked = True          # False from a DISABLE being sent until the drive unit has answered it ok; a link
+                                           # that starts again meanwhile asks it again once it is ready (see tick)
         self._begin()
 
     # ---- the order of things
@@ -237,6 +242,13 @@ class DriveUnitLink:
         self.phase, self.lost, self.fault, self.faults, self.warnings = 'info', '', False, [], []
         self.unit_state = self.bus_voltage = self.temperature = None
         self._queue, self._was_enabled, self._silent = [], False, 0
+        if self.starts:
+            # the drive unit is started again (it answered after being offline, or it restarted): for whoever reads the
+            # reports this is ANOTHER board start. What was answered before is not known to hold any more: the number
+            # of the start moves on and the last answer is forgotten, so a command confirmed before is "not known, send
+            # again" and the same command number sent again is taken, not swallowed as a repeat.
+            self.state = dict(self.state, boot_session=self.state['boot_session'] + 1, last_command_id=0,
+                              last_command_result='', enable=False)
         self.starts += 1
         self.events.append((self._ticks, 'start', ''))
         self._ask(CMD_GET_DEVICE_INFO, bytes([0]))
@@ -336,14 +348,17 @@ class DriveUnitLink:
             self._was_enabled = True
             out.append(position_command(self.node, s['setpoint'], self.vmax))
         else:
-            if self._was_enabled:
+            if self._was_enabled or (not self.disable_acked and self.phase == 'ready' and not any(q['cmd'] == CMD_DISABLE for q in self._queue)):
                 self._was_enabled = False
+                self.disable_acked = False          # until the drive unit has answered it (see _answered)
                 self._ask(CMD_DISABLE)
             out.append(management(self.node, CMD_GET_FEEDBACK, self._next()))
         return out
 
     def _answered(self, q, m):
         cmd = q['cmd']
+        if cmd == CMD_DISABLE and m.get('result') == 'ok':
+            self.disable_acked = True
         if q['expect'] == 'ack' and m['result'] != 'ok' and cmd not in (CMD_DISABLE, CMD_CLEAR_FAULT):
             return self._stop('unsupported', 'the drive unit answered %s to request 0x%02X' % (m['result'], cmd))
         if cmd == CMD_GET_DEVICE_INFO:
@@ -395,6 +410,14 @@ class DriveUnitLink:
             self.bus_voltage, self.temperature = m['bus_voltage'], m['temperature']
             self.fault = bool(m['fault_code']) or m['state'] == 'fault'
             s['saturated'] = 'current-limit' in m['warnings']
+            if self.phase == 'ready' and m.get('mode') != 'position':
+                # a drive unit that restarted while its loop was off still answers feedback, so nothing went silent; but it is
+                # no longer in the mode this link set, and would drop every position command. Its status says so: start over
+                # (another board start for whoever reads the reports).
+                self.events.append((self._ticks, 'restarted', 'the drive unit reports mode %r while ready' % (m.get('mode'),)))
+                self._begin()
+                self.state['status'] = self._status()
+                return m
             if self.fault:
                 s['enable'] = False
                 self._was_enabled = False

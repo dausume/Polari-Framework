@@ -245,7 +245,7 @@ class DriveUnitGateway:
         self.by_node = {ln.node: ln for ln in links.values()}
         self.spec = spec or DEV.wire_spec()
         self.parser = DEV.new_parser()
-        self.ticks = self.unrouted = self.undecodable = 0
+        self.ticks = self.unrouted = self.undecodable = self.bad_frames = 0
         self.shared = {}                   # {name: control_shared.SharedUnit}: drive units several joints share
 
     def receive(self, data):
@@ -272,7 +272,10 @@ class DriveUnitGateway:
         for frame in self.bus.recv():
             link = self.by_node.get(frame[0] & 0x3F)
             if link is not None:
-                link.receive(frame)
+                try:
+                    link.receive(frame)
+                except ValueError:              # a frame cut short: counted, the frames behind it are still read
+                    self.bad_frames += 1
 
     def tick(self):
         from grpcbridge.custom import wire_ref

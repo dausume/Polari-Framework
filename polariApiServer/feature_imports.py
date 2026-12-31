@@ -1146,6 +1146,15 @@ FEATURE_IMPORT_BLOCKS = (
         # reusable scenarios: a requirement row + the ordered support-option search (shelving-design-for-scenario)
         ('shelving.objects.shelving.ShelvingScenario', ('ShelvingScenario',)),
         ('shelving.shelving_scenario_seed', ('SEED_SHELVING_SCENARIO_ANALYSES', 'SEED_SHELVING_SCENARIO_SOLUTIONS')),
+        # printed stand-ins for plywood, extrusion and formed steel, and the real partners they owe
+        ('shelving.objects.shelving.ShelvingEmulation', ('ShelvingEmulation',)),
+        ('shelving.objects.shelving.ShelvingDrawerContents', ('ShelvingDrawerContents',)),
+        ('shelving.shelving_emulation_seed', ('SEED_SHELVING_EMULATIONS',)),
+        # Structural Shelving: case studies of small shelves in many materials, their test pieces and search ranges
+        ('shelving.objects.shelving.StructuralCaseStudy', ('StructuralCaseStudy',)),
+        ('shelving.objects.shelving.StructuralSample', ('StructuralSample',)),
+        ('shelving.objects.shelving.StructuralParameterRange', ('StructuralParameterRange',)),
+        ('shelving.objects.shelving.StructuralSourceStudy', ('StructuralSourceStudy',)),
     )),
     ('climate', (
         ('climate.climate_basis', (

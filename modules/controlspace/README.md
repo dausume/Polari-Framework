@@ -101,6 +101,82 @@ without a step is not built). Holding means a position setpoint equal to the pre
 speed loop would hold the present speed, which is rarely what is wanted. The fault that hands over to the core is
 the arithmetic one only: a program that is wrong but does not overflow keeps running. No watchdog hand-over yet.
 
+### A command may state the load to carry (cs-22)
+
+`output` in a `ControlLoopState` command, with `enable` on, starts the loop from rest carrying just that output,
+standing where the joint is (or at the command's setpoint). Refused without enable on, with enable off, or beyond the
+drive's full scale. It is the one command behind the guard's `load_of` and `unwind`: a host that knows what a joint
+holds takes a gathered push off its loop without dropping the load. Firmware (`ctl_app_command`), its model, the link
+model and `BoardLoop.command(load=)` / `TimedLoop.command(load=)`; the C equals the model byte for byte over the
+selftest's scenario, on the host and on the simulated chip. No new field: the object's `output` was report-only.
+
+### A joint that does not follow (cs-20)
+
+`ArmScene.guard(follow_rad, for_s, load_of)` is the classical following-error guard: how far each joint may stand from its
+setpoint and for how long, both stated (a joint left out has none and is named). A joint beyond that TRIPS: a move
+under way is ended, and the joint's setpoint is put where the joint is. If its drive stood at its limit it was
+pushing against something, and its loop is started again from rest so the push is taken off; if not, it was only
+lagging and its loop is left as it is (its integral part is what holds the load). Every trip is kept (`trips`).
+Without it a jammed joint is driven at its limit for the rest of the move and the settle time (3.1 s in the
+selftest's case; 0.07 s with the guard). Seen on the OpenArm model in MuJoCo (`robot_mounts` `tool_scene_mujoco_selftest`): a guard tight enough to be useful
+trips BEFORE the drive reaches its limit, so by that rule the loop is left as it is and what its integral part gathered
+while the joint fell behind stays on the jam (7 % of the joint's effort on average there, where no guard leaves 100 %).
+So `guard` also takes `load_of(joint, pose)`, what the twin says the joint holds there (or `None`: not stated). With
+it a tripped loop is always started again carrying just that torque: no push stays on the jam (1.5 % of effort there,
+which is the load), and a joint whose jam lets go does not fall (0.028 rad without it on the selftest's arm, none with).
+The guard also trips a joint whose drive STANDS at its limit for `for_s` while the joint stays where it was, however
+near its setpoint it is held: that is a push inside the band. It is asked only once a move's own time is over (within
+it the following error is the guard, and a drive at its limit is how a fast move begins).
+`unwind(after_move, off_rad)` is what a halt calls. A move that was ended holds where the arm IS: every setpoint is
+put where its joint is, and a joint whose holding torque the twin states is started again there carrying just that.
+Standing, a joint is touched only when its loop is not holding it where it was told (its drive at its limit, or the
+joint further than `off_rad` from its setpoint); a standing joint AT its setpoint is left alone even if its drive
+differs from the twin's figure, because the difference may be a load the twin does not know of.
+It lives in the host's arm scene for now: on a board it belongs beside the
+loop, like the host-silence stop below, and is not in the firmware yet.
+
+### The host goes silent (cs-19)
+
+What a loop that is ON does when nobody talks to its board any more is stated in the build, with no default: the
+link's `host_silence_periods` is a number of control periods, or `'never'`.
+
+- A number: on, and no whole frame addressed to this board for that many periods, the loop is turned off (the drive is
+  0 from the next period). Nothing is latched: the next command that enables starts it from rest. Reports show a
+  loop that is off with its last command still answered `applied`, so the host knows it did not ask for that.
+- `'never'`: the loop runs on with no host. That is the right statement for a joint that must go on holding its place,
+  and the wrong one for a spindle.
+- Any frame with the board's id counts as heard. A host keeps a loop on, changing nothing, by saying its last command
+  again byte for byte (`BoardLoop.still_here()`): the board answers a number it has answered and applies nothing twice.
+  A frame for another board, or a damaged one, does not count.
+
+It is the link's own count (`ctl_link.h`), not the chip's watchdog timer: it catches a host that died or a line that
+broke, not firmware that hangs.
+
+### A damaged frame must not swallow the next one (cs-23)
+
+The generated receiver has two forms (`grpcbridge` `c_twin_v2.RX_PARSERS`). The plain one, on throwing a damaged
+frame away and finding a good one among the bytes it holds, dropped the bytes AFTER that good frame, and with them
+the start of the next. An independent review sent three frames back to back, a setpoint frame with one bit of its
+length flipped, "enable on", "enable off": the chip's C answered the middle one and never saw the off, while the
+Python model, on which every simulation runs, did. On a noisy line one bit error could so swallow the stop that
+follows it. The firmware is now built with the `keep-tail` receiver (`control_vm_firmware.RX_PARSER`), which keeps
+those bytes: C and model agree on that case and on 120 generated scripts of damaged, cut and foreign frames; the build
+still fits the ATmega328P and its timing profile was measured again. On the host side a tool scene asks a spindle's
+stop again every step until its board takes it, and says so (`faults()`) meanwhile.
+
+### What the board refuses in a program, and where chip and model differed (cs-24)
+
+The board runs any program whose checksum matches, so its own check is the last one. An independent review found it
+accepted four things an honest compile never produces: a limit whose low is above its high, a PID whose least output
+is above its most, a rate limit with a step below 0 and a deadband with a half width below 0. The last overflows 32
+bits in the step: on the chip an error of -2147483647 came out as +2147483644, a full-scale drive the wrong way, with
+no fault, while the Python model computed another number. Both checks now refuse all four ("a coefficient is out of
+range"). The same review found three places where chip and model answered differently, all now alike: the model's
+`saturated` flag stayed set one period longer than the chip's; a program part whose offset is near 2^32 wrapped in C
+and was counted as a repeat; a design name with a NUL byte is cut there by the chip (the host now refuses such a
+name). With these set aside the reviewer's 3000 generated programs and 400 generated command scripts, run under
+address and undefined-behaviour checking, show no difference between the C and its model.
+
 ### Where the RAM goes, and the longest name (cs-12e)
 
 Most of this firmware's RAM is the link's: the receive buffer, the object being decoded, the frame being sent, and the
@@ -130,6 +206,7 @@ seconds, each with its basis.
 | `select` | running a program out of the kept library |
 | `use-core`, `use-program` | going onto the compiled core and back |
 | `restart-hold` | from a restart to the first report |
+| `restart-drive` | from a restart to the holding loop's first drive (10.8 ms on the bench build; the first report is ten periods later). This, not `restart-hold`, is how long nothing drives the joint |
 | `keep` | storing a program in the kept library |
 
 - A timing that was not measured has seconds null and is refused when asked for; it is never read as 0.
@@ -378,7 +455,11 @@ Measured on the synthetic card of the motors selftest (20 rev/s command): the de
 
 The machine's current cap falls with speed, and a loop that does not know it is being held back winds up. So a
 `pid` node may take a **second input: the upper limit for this period**, in the output's unit. The output is held to
-`out_min .. min(out_max, that input)` and the anti-windup sees that limit. `out_max` stays the limit that is never
+`out_min .. min(out_max, that input)` and the anti-windup sees that limit. (Since 2026-12-29: while this
+period's addition to the integral would take the output past a limit in the error's direction, the integral is held
+and the output IS the limit; before, it was recomputed from the held integral and could rest up to one addition
+short, so a loop held against its limit gave less than asked. The same change in the float simulator, the integer
+reference, the compiled C, the interpreter and its C; smaller code by about 400 bytes on the ATmega328P.) `out_max` stays the limit that is never
 passed. It is the same in the float reference, the fixed-point model and the generated C (bit for bit).
 On the SRM, the same loop without the cap as an input is 0.181 rad/s from the motors loop instead of 0.035.
 
@@ -522,3 +603,63 @@ other way; the KTH7812 -N sends no check; encoders that only give edges (A/B tra
 
     cd modules && PYTHONPATH=.:.. python3 -m controlspace.control_encoder_selftest
     # on the simulated chip: see the top of control_encoder_avr_selftest.py
+
+## cs-25: what a sixth review found in the arm scene, the timed loop and the encoder reading
+
+An independent review with reproductions (2026-12-30), each fault now held by a regression check:
+
+- **Encoder, a dead data line next to the wrap point.** A frame of all zeros or all ones is believed when the last
+  angle was within `dead_window` of the wrap point, since it may be the angle. Believing it keeps the angle there, so
+  a dead line was believed for ever: no fault, the angle frozen, the loop driving a joint it could not see. Now
+  `bad_frames_max` such frames in a row are taken for the dead line and fault (firmware and model alike). The price:
+  a joint resting exactly on the encoder's wrap count faults too; do not put a rest pose there.
+- **Encoder, frames dropped in a row (stated, NOT cured).** Up to `bad_frames_max - 1` unusable frames pass without a
+  fault, and the next good frame's change is still taken as less than half a turn. So the fastest speed read without
+  losing a turn is `max_speed_with_drops_rad_s` = `max_speed_rad_s / bad_frames_max`, and in speed mode the first
+  reading after a gap is the whole gap's change in one period. Both are in the notes of every compiled reading.
+- **ArmScene.** A refused move no longer changes the profile of the move under way (the setpoint jumped back
+  0.093 rad). The last setpoint of a move is the goal itself, not `a + 1.0 * (b - a)`, which can round past a travel
+  limit and was answered "rejected-invalid" one step short. A move without end (`seconds = inf`) is refused.
+- **TimedLoop.** A world stepped by more than the loop's period is refused (the loop ran one period a step and fell
+  behind without a word). A setpoint or load that is not a finite number is `rejected-invalid`.
+
+### Feedforward of the move's acceleration: tried as a design, and why it is not the way
+
+On drives with a large reflected inertia the loops ask 1.06 to 1.30 times the peak torque the move followed exactly
+would ask (`robot_mounts/arm_drive_plan_mujoco_selftest.py`, "THE LOOP'S RATIO"). The classical cure is to add
+inertia x the setpoint's acceleration to the output. Built as a no-code design (a `state_space` block taking the
+second difference of the setpoint, times J / Ts^2, summed with the PID and limited) it does NOT work, and the run is
+kept as a result:
+
+- in float it cuts the following error about four-fold (0.0053 to 0.0012 rad) but RAISES the torque ratio (to 1.20 to
+  1.48): the second difference is one period late, and the PID's derivative part and the feedforward then add;
+- its states start at 0, so after any jump of the setpoint or a board's restart it asks J q / Ts^2 for a period: the
+  drive at full torque one way, then the other;
+- on the board's number format (12 fraction bits) one count of the setpoint is worth more feedforward torque than the
+  whole move asks (169 N m a count at joint 1 against a peak of 74), and two joints overflow.
+
+The way that remains: the host knows the profile, so it states the move's own acceleration (as a torque) with each
+setpoint, and the loop adds it. That needs a field in the command the board takes; it is not built.
+
+## cs-26: what two more reviews found in the drive-unit link, the gateway, the shared unit and the regions
+
+- **A drive unit that restarts is another board start.** After a restart the link came back ready with the loop
+  off, but its report still named the last command as applied under the same `boot_session`: `confirmed()` was True
+  for a command the unit no longer ran, and the same number sent again was swallowed as a repeat. A link that starts
+  again now moves `boot_session` on and forgets the last answer, so the reader gets "not known, send again".
+- **A restart the link could not see.** A unit that restarts while its loop is off still answers feedback, so nothing
+  goes silent; it is merely no longer in position mode and drops every position command. Its status frame says so:
+  while ready, a status whose mode is not `position` is taken for a restart (event `restarted`).
+- **The shared drive unit is unloaded when it SAYS so.** `unload-unit` counted as done when the DISABLE was queued;
+  the selector disengaged before the answer, and with that frame lost the unit went to the next joint with its bridge
+  closed. The link keeps `disable_acked`; without the answer the change ends in a fault, the unit still on the old joint.
+- **One short frame of another protocol** whose id happened to match a node raised out of the gateway's tick and,
+  through `run()`, stopped every unit on the bus. Such an id is not read at all; a short frame of this protocol is
+  counted (`bad_frames`) and the frames behind it are read.
+- **A value that is not a number lies in no region** (it picked the last one: the heaviest configuration's gains).
+- **A host that starts again must not number from 1.** The board answers a repeat of its last number the same way
+  and does not apply it; `boot_session` is the board's start, not the host's. `control_state.next_command_id(report)`
+  gives the first number to send; `BoardLoop` takes it as `first_command_id`.
+- Left as it is, on purpose: a payload that cannot be decoded is answered `rejected-invalid` on the link it was
+  addressed to while `last_command_id` still names the command before it. A reviewer argued this reads as "that
+  earlier command was refused"; an existing check states the present behaviour, so it stands until decided.

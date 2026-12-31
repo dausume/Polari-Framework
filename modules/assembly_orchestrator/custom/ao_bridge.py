@@ -54,7 +54,11 @@ class Bridge:
         events, space, readings) where readings is the REAL side's drive readings (what firmware would report).
         twin_ctrl: what the twin's drives get when that differs from the real ones (each world has its own
         simulated device closing its own loop on the same command object); None = the same as `ctrl`."""
+        before = None
         if ctrl:
+            # what the real side holds now, so a refusal by the twin can be undone: refused by one = applied to neither
+            held = self.real.readings()['drives']
+            before = {k: held[k]['ctrl'] for k in ctrl if k in held and 'ctrl' in held[k]}
             r = self.real.set_ctrl(ctrl)
             if not r['ok']:
                 return dict(ok=False, error=r['error'])
@@ -62,7 +66,12 @@ class Bridge:
         if tc:
             t = self.twin.set_ctrl(tc)
             if not t['ok']:           # kept so the two never diverge silently
-                return dict(ok=False, error='the twin refused its control input: %s' % t['error'])
+                why = 'the twin refused its control input: %s' % t['error']
+                if ctrl:
+                    back = self.real.set_ctrl(before) if before and len(before) == len(ctrl) else dict(ok=False, error='what it held before is not known')
+                    if not back['ok']:
+                        why += '; THE REAL SIDE KEEPS THE NEW INPUT (it could not be put back: %s)' % back['error']
+                return dict(ok=False, error=why)
         for _ in range(self.n):
             self.real.step()
             self.twin.step()

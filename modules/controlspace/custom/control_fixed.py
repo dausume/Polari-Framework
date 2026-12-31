@@ -235,10 +235,8 @@ class FixedController:
                 hi = e['out_max']
                 if len(x) == 2:                                   # this period's upper limit, from an input
                     hi = max(min(hi, x[1]), e['out_min'])
-                if (u > hi and err > 0) or (u < e['out_min'] and err < 0):
-                    u = pk + self._mul_wide(e['ki_dt'], acc) + dk
-                else:
-                    acc = acc_try
+                if not ((u > hi and err > 0) or (u < e['out_min'] and err < 0)):
+                    acc = acc_try           # else the integral is held and the output is at the limit
                 y = hi if u > hi else e['out_min'] if u < e['out_min'] else u
                 st.update(i=acc, e=err, d=dk, saturated=bool(y != u))
             elif k == 'limit':
@@ -391,9 +389,8 @@ def render_c(prog):
             if len(x) == 2:                                   # this period's upper limit, from an input
                 body += ['        if (%s < hi) { hi = %s; }' % (x[1], x[1]),
                          '        if (hi < (int32_t)%dL) { hi = (int32_t)%dL; }' % (e['out_min'], e['out_min'])]
-            body += ['        if ((u > (int64_t)hi && err > 0) || (u < (int64_t)%dL && err < 0)) {' % e['out_min'],
-                     '            u = (int64_t)pk + ctl_mul(%dL, %du, acc, &s->overflow) + dk;' % tuple(e['ki_dt']),
-                     '        } else {', '            acc = acc_try;', '        }',
+            body += ['        if (!((u > (int64_t)hi && err > 0) || (u < (int64_t)%dL && err < 0))) {' % e['out_min'],
+                     '            acc = acc_try;      /* else the integral is held and the output is at the limit */', '        }',
                      '        %s = (u > (int64_t)hi) ? hi : (u < (int64_t)%dL) ? (int32_t)%dL : (int32_t)u;'
                      % (v, e['out_min'], e['out_min']),
                      '        %s_saturated = (uint8_t)((int64_t)%s != u);' % (s, v),

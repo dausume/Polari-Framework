@@ -51,6 +51,8 @@ def sensor(name, position_mm, normal, aperture_radius_mm, acceptance_half_angle_
     a = _pos('acceptance_half_angle_deg', acceptance_half_angle_deg)
     if a >= 90:
         raise ValueError('an acceptance half angle is below 90 degrees')
+    if not np.all(np.isfinite(np.asarray(position_mm, float))) or not np.all(np.isfinite(np.asarray(normal, float))):
+        raise ValueError("sensor '%s': its position and normal are finite numbers" % name)
     return dict(name=name, position_mm=list(np.asarray(position_mm, float)), normal=CAM._unit(normal).tolist(),
                 aperture_radius_mm=_pos('aperture_radius_mm', aperture_radius_mm), acceptance_half_angle_deg=a, basis=basis)
 
@@ -74,6 +76,8 @@ def cast(view, snr, obstacles=()):
     o, u = np.asarray(view['position_mm'], float), np.asarray(view['axis'], float)
     c, n = np.asarray(snr['position_mm'], float), np.asarray(snr['normal'], float)
     out = dict(lit=False, why='', miss_mm=None, incidence_deg=None, range_mm=None, spot_mm=None)
+    if not (np.all(np.isfinite(o)) and np.all(np.isfinite(u)) and np.all(np.isfinite(c)) and np.all(np.isfinite(n))):
+        return dict(out, why='a position or direction is not a finite number: nothing is known of this beam')
     facing = -float(u @ n)                              # > 0: the beam travels against the normal, into the aperture
     if facing <= EPS:
         return dict(out, why='the beam does not travel toward the sensor\'s face')

@@ -11,3 +11,9 @@ from shelving.objects.shelving.ShelvingOptionResult import ShelvingOptionResult
 from shelving.objects.shelving.ShelvingStowageResult import ShelvingStowageResult
 from shelving.objects.shelving.ShelvingCostResult import ShelvingCostResult
 from shelving.objects.shelving.ShelvingScenario import ShelvingScenario
+from shelving.objects.shelving.ShelvingEmulation import ShelvingEmulation
+from shelving.objects.shelving.ShelvingDrawerContents import ShelvingDrawerContents
+from shelving.objects.shelving.StructuralCaseStudy import StructuralCaseStudy
+from shelving.objects.shelving.StructuralSample import StructuralSample
+from shelving.objects.shelving.StructuralParameterRange import StructuralParameterRange
+from shelving.objects.shelving.StructuralSourceStudy import StructuralSourceStudy

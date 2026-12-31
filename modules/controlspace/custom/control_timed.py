@@ -12,7 +12,8 @@ board is only timing, read from a ControlTimingProfile (control_timing):
   - THE STEADY LOAD IS CARRIED over every change of source, as the firmware does it (cs-15, ctl_app.c): the integral part
     of the outgoing controller's output is added to the carry, and the drive is the incoming controller's output plus
     the carry, inside the drive's full scale. The carry is 0 from off and after a restart;
-  - after a restart nothing is driven for the `restart-hold` time, then the loop holds on its core, or stays off, as
+  - after a restart nothing is driven for the `restart-drive` time (reset to the holding loop's first drive; NOT
+    `restart-hold`, which runs to the first report and is about ten periods longer), then the loop holds on its core, or stays off, as
     the profiled build states.
 
 The times are drawn once per simulation (control_timing.draw: n samples of every timing, the shortest and the longest
@@ -55,6 +56,7 @@ class TimedLoop:
         self._steps = {PROGRAM: tuple(step_of), CORE: tuple(core_step_of)}
         for src in (PROGRAM, CORE):
             TM.seconds(profile, 'step', *self._steps[src])          # refused here if the profile has no such timing
+        TM.seconds(profile, 'restart-drive')
         self.core_design = core
         self.core = CS.Controller(core)
         self.design, self.ctl = None, None
@@ -99,19 +101,33 @@ class TimedLoop:
         self.next_period = t
 
     # ---- commands (not timed)
-    def command(self, setpoint=None, enable=None):
-        """A setpoint and / or enable, taken at once -> 'applied' | 'rejected-invalid' | 'rejected-busy'."""
+    def command(self, setpoint=None, enable=None, load=None):
+        """A setpoint and / or enable, taken at once -> 'applied' | 'rejected-invalid' | 'rejected-busy'.
+        load (cs-22, as the firmware takes it: only with enable on, inside the drive's full scale): the loop is started
+        from rest carrying just that, standing where the joint was last read unless a setpoint is given."""
         if self.source == NONE or self.down_until is not None:
+            return 'rejected-invalid'
+        if load is not None and (not enable or not abs(load) <= self.drive_full or self.measurement is None):
             return 'rejected-invalid'
         if setpoint is not None:
             lo, hi = self._limits()
-            if (lo is not None and setpoint < lo) or (hi is not None and setpoint > hi):
+            if not abs(setpoint) < float('inf') or (lo is not None and setpoint < lo) or (hi is not None and setpoint > hi):
                 return 'rejected-invalid'
             self.setpoint = float(setpoint)
         if enable is not None:
-            if enable and not self.enable:
+            if enable and (load is not None or not self.enable):
                 self._active().reset()
-                self.carry = 0.0
+                self.carry = 0.0 if load is None else float(load)
+                if load is not None:
+                    self.pending = []
+                    if setpoint is None:
+                        self.setpoint = self.measurement
+                    self.output = self.carry
+            if not enable or not self.enable or load is not None:
+                # a loop switched off, or started (again): no period is under way, the next begins when it next runs. A caller
+                # that does not advance a loop while it is off (a spindle that is not running) would otherwise find the period
+                # of its last run still pending
+                self.next_period = None
             self.enable = bool(enable)
             if not self.enable:
                 self.output, self.pending = 0.0, []
@@ -140,10 +156,11 @@ class TimedLoop:
         return plan
 
     def restart(self, t):
-        """The board restarts at t: nothing is driven until the restart-hold time has passed."""
+        """The board restarts at t: nothing is driven until the restart-drive time has passed (the profile's measured
+        time from the reset to the holding loop's first drive)."""
         self.output, self.pending, self.events, self.swapping = 0.0, [], [], False
         self.source, self.enable, self.carry = NONE, False, 0.0
-        self.down_until = t + self.take('restart-hold')
+        self.down_until = t + self.take('restart-drive')
         self.log.append((t, 'restart'))
         return self.down_until
 
@@ -175,11 +192,15 @@ class TimedLoop:
             self._hold(t)
         if self.source == NONE or not self.enable or self.down_until is not None:
             self.output = 0.0
+            self.next_period = None         # a loop that is not running has no period under way: its next begins when it runs again
             return self.output
         if self.next_period is None:
             self.next_period = t
         if t >= self.next_period - 1e-12:
             ctl = self._active()
+            if t > self.next_period + ctl.dt * (1 + 1e-9):
+                raise ValueError('TimedLoop: the world stepped past a whole period of the loop (%g s late for a period of %g s): step the '
+                                 'world no longer than the period, or the loop runs fewer periods than its board would' % (t - self.next_period, ctl.dt))
             began = self.next_period
             self.next_period = began + ctl.dt
             self.periods += 1

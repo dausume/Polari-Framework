@@ -62,6 +62,32 @@ check('what is not stated is named and the route is then neither finished nor fa
       and 'holds_without_power' in bad(lambda: P('x', 'terminal', [0, 0, 0]))
       and 'same place' in bad(lambda: WR.check('a', WIRE, [ROUTE[0], P('z', 'terminal', [0, 0, 0], holds_without_power='yes')], *SPAN))
       and 'source' in bad(lambda: WR.check('a', WIRE, ROUTE, 0.08, '')) and 'assembly' in bad(lambda: WR.check('', WIRE, ROUTE, *SPAN)), unk)
+# a hairpin: two quarter turns of 6 mm radius (each no tighter than the wire's 5 mm) whose points stand gap apart; every
+# place and radius here is a selftest choice
+def hairpin(gap):
+    return [P('t1', 'terminal', [0.0, 0.0, 0.0], holds_without_power='yes'),
+            P('c1', 'holder', [0.04, 0.0, 0.0], holder_ref='clip-a', holds_without_power='yes'),
+            P('b1', 'bend', [0.07, 0.0, 0.0], bend_radius_m=0.006),
+            P('b2', 'bend', [0.07, gap, 0.0], bend_radius_m=0.006),
+            P('c2', 'holder', [0.04, gap, 0.0], holder_ref='clip-b', holds_without_power='yes'),
+            P('t2', 'terminal', [0.0, gap, 0.0], holds_without_power='yes')]
+
+
+PIN_GAP, WIDE_GAP = 0.002, 0.015              # between the bends: 2 mm, and 15 mm (more than the 12 mm both arcs take): selftest choice
+PIN = WR.check('test-box', WIRE, hairpin(PIN_GAP), *SPAN)
+WIDE = WR.check('test-box', WIRE, hairpin(WIDE_GAP), *SPAN)
+pin_b = [b for b in PIN['bends'] if b['at'] in ('b1', 'b2')]
+tan_m = [b['radius_m'] * math.tan(b['angle_rad'] / 2.0) for b in pin_b]
+run_m = lambda pts: math.dist(pts[2]['at_m'], pts[3]['at_m'])
+check('two bends must fit in the run between them: a hairpin of two %s turns round %s mm, each passed on its own (%s), with '
+      '%.0f mm between them is NOT finished ("%s"), because each arc takes r tan(angle/2) = %s mm of the straight on either side, '
+      '%.0f mm in all; with %.0f mm between them the same two bends are finished'
+      % (' and '.join('%.0f deg' % math.degrees(b['angle_rad']) for b in pin_b), ' and '.join('%.0f' % (b['radius_m'] * 1e3) for b in pin_b),
+         ', '.join('%s ok %s' % (b['at'], b['ok']) for b in pin_b), run_m(hairpin(PIN_GAP)) * 1e3, '; '.join(PIN['why']),
+         ' and '.join('%.0f' % (t * 1e3) for t in tan_m), sum(tan_m) * 1e3, run_m(hairpin(WIDE_GAP)) * 1e3),
+      PIN['ok'] is False and len(PIN['why']) == 1 and "between 'b1' and 'b2'" in PIN['why'][0] and len(pin_b) == 2 and all(b['ok'] for b in pin_b)
+      and sum(tan_m) > run_m(hairpin(PIN_GAP)) and sum(tan_m) < run_m(hairpin(WIDE_GAP)) and WIDE['ok'] is True and not WIDE['why'],
+      (PIN['why'], PIN['bends'], WIDE['why']))
 # the assembly stands turned a quarter turn about z, 0.4 m in front of the arm, 0.2 m up; the tool runs 10 mm off its top
 ROT = [[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]
 tp = WR.tool_points(ROUTE, ROT, [0.4, 0.0, 0.2], 0.01)
@@ -79,6 +105,20 @@ check('the lay as task steps: one path per stretch at the stated 30 mm/s (%.1f, 
       % tuple(s[2] for s in steps if s[0] == 'path'),
       [s[0] for s in steps] == ['path', 'wait', 'path', 'wait', 'path'] and abs(steps[0][2] - 2.0) < 1e-9 and steps[1] == ('wait', 0.5)
       and missing == ['how long seating the wire in a terminal takes'] and 'one list of poses' in bad(lambda: WR.lay_steps(R, poses[:2], 0.03, {})), (steps, missing))
+
+ps, pm = WR.plan_steps(R, poses, 0.03, 'line', dict(holder=0.5, terminal=0.8), 'arm', after=['at the start'], feed_speed_m_s=0.05)
+check('the lay as steps of the orchestrator\'s plan: %d steps for the three stretches (%s), each after the one before and the '
+      'first after the step it is told to follow; with both seating times stated nothing is left out. An UNFINISHED route is '
+      'not laid ("%s"), nor one of which something is not stated; an arm that would outrun the wire feed is refused; with no '
+      'feed speed stated that is named'
+      % (len(ps), '; '.join(p_['name'] for p_ in ps[:2]) + '; ...', bad(lambda: WR.plan_steps(hang, poses, 0.03, 'line', {}, 'arm'))[:80]),
+      [p_['kind'] for p_ in ps] == ['path', 'wait', 'path', 'wait', 'path', 'wait'] and ps[0]['after'] == ['at the start']
+      and ps[1]['after'] == [ps[0]['name']] and ps[2]['after'] == [ps[1]['name']] and ps[5]['goal'] == dict(seconds=0.8) and pm == []
+      and ps[0]['goal']['profile'] == 'line' and abs(ps[0]['goal']['seconds'] - 2.0) < 1e-9
+      and 'not finished' in bad(lambda: WR.plan_steps(hang, poses, 0.03, 'line', {}, 'arm'))
+      and 'not stated' in bad(lambda: WR.plan_steps(unk, poses, 0.03, 'line', {}, 'arm'))
+      and 'outrun' in bad(lambda: WR.plan_steps(R, poses, 0.03, 'smooth', {}, 'arm', feed_speed_m_s=0.04))
+      and any('feed' in x for x in WR.plan_steps(R, poses, 0.03, 'line', {}, 'arm')[1]), (ps, pm))
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

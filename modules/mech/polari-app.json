@@ -337,6 +337,7 @@
    "custom/parametric_parts",
    "custom/parametric_parts_selftest",
    "custom/part_feasibility",
+   "custom/fab_constraints",
    "custom/part_route",
    "custom/part_source",
    "custom/profile_feasibility",

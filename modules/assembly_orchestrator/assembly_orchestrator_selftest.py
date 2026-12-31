@@ -221,6 +221,20 @@ except ValueError:
 check('an incomplete error model is refused for training', bad)
 check('an error model with no basis is incomplete',
       not C.error_model('nobasis', 0.002, 0.01, 0.04, 0.05, 0.02, basis='')['complete'])
+# an independent review (2026-12-30): a NaN or negative latency passed the loop-time rung (NaN passes every "over the
+# period" test), and an error model whose values were NaN counted as complete
+odd_lat = [float('nan'), -0.001]                                                       # seconds: selftest choice
+r_lat = [C.check_composition([dict(c, latency_s=v) if c['name'] == 'pose' else c for c in full], period_s=0.1) for v in odd_lat]
+odd_em = [('position_sigma_m', float('nan')), ('delay_s', -0.04), ('miss_rate', 1.5), ('mislabel_rate', float('nan'))]   # selftest choice
+m_em = [C.error_model('odd', **dict({k: em[k] for k in ('position_sigma_m', 'rotation_sigma_rad', 'delay_s', 'miss_rate', 'mislabel_rate')},
+                                     **{k: v}), basis=em['basis']) for k, v in odd_em]
+c_em = [m_['complete'] for m_ in m_em]
+check('a latency that is no number or below 0 is an error naming its component: %s; and an error model with a value that is no '
+      'number, below 0 or a rate above 1 is not complete: %s (the measured one: complete %r)'
+      % ('; '.join('pose at %r s -> ok %r, errors %r, latency %r' % (v, x['ok'], x['errors'], x['latency_s']) for v, x in zip(odd_lat, r_lat)),
+         ', '.join('%s %r complete %r' % (k, m_[k], m_['complete']) for (k, _v), m_ in zip(odd_em, m_em)), em['complete']),
+      all(x['ok'] is False and x['latency_s'] is None and any('pose' in e and 'latency' in e for e in x['errors']) for x in r_lat)
+      and c_em == [False] * len(odd_em) and em['complete'] is True, (r_lat, c_em))
 
 e = C.event('force_mismatch', 'arm:j2', 1.5, 'motor current 1.8 A against 1.1 A predicted', magnitude=0.7)
 check('events: the four kinds; a force mismatch is one of them; an unknown kind is refused',
@@ -514,6 +528,115 @@ dd = S.differences(rw, tw, TH)['differences']
 check('split gives ao_simreal\'s two worlds, so its scoring runs on paired objects: the same single difference',
       [(x['kind'], x['subject']) for x in dd] == [('object_update', 'bolt')]
       and tw['bodies']['bolt']['position_m'] == [0.2, 0, 0] and rw['bodies']['bolt']['position_m'] == [0.21, 0, 0], dd)
+
+# ---- a laser check with a number that is not a number (ao_lasers)
+from assembly_orchestrator.custom import ao_lasers as L
+nan = float('nan')
+snr = L.sensor('s1', [1000.0, 0.0, 0.0], [-1, 0, 0], 2.0, 10.0)      # selftest choice: 1 m along x, a 2 mm aperture, 10 deg
+good = L.aim([0.0, 0.0, 0.0], snr)
+nan_view = K.view([0.0, nan, 0.0], [1.0, 0.0, 0.0])
+nan_axis = dict(good, axis=[1.0, nan, 0.0])
+nan_snr = dict(snr, position_mm=[1000.0, nan, 0.0])                   # built by hand: sensor() itself refuses it (below)
+
+
+def refused(fn):
+    try:
+        fn()
+    except ValueError as e:
+        return str(e)
+    return ''
+
+
+casts = [L.cast(v, s_) for v, s_ in ((nan_view, snr), (nan_axis, snr), (good, nan_snr))]
+v_lit = L.validate(L.check('c-nan', L.laser('l', 'arm1', real=good, sim=nan_view), snr), True, 0.0)
+check('a NaN in a laser pose, its direction or a sensor position is never cast lit: %s (the aimed beam is lit: %s); a sensor '
+      'at a NaN position or with a NaN normal is refused (%r); and a twin pose of NaN against a lit real sensor proves '
+      'nothing about alignment (agree %s, proves %r)'
+      % (' / '.join('lit %s' % c_['lit'] for c_ in casts), L.cast(good, snr)['lit'],
+         refused(lambda: L.sensor('s2', [1000.0, nan, 0.0], [-1, 0, 0], 2.0, 10.0)), v_lit['agree'], v_lit['proves']),
+      L.cast(good, snr)['lit'] is True and all(c_['lit'] is False and 'finite' in c_['why'] for c_ in casts)
+      and 'finite' in refused(lambda: L.sensor('s2', [1000.0, nan, 0.0], [-1, 0, 0], 2.0, 10.0))
+      and 'finite' in refused(lambda: L.sensor('s3', [1000.0, 0.0, 0.0], [-1, nan, 0], 2.0, 10.0))
+      and v_lit['agree'] is False and v_lit['proves'] == '', (casts, v_lit))
+
+# ---- bolt groups that are not symmetric; numbers that are not numbers; names used twice (ao_surfaces)
+from assembly_orchestrator.custom import ao_surfaces as SF
+sf_fl = SF.surface('floor', [0, 0, 0], [1, 0, 0], [0, 1, 0], 10, 10, 50, 'threaded', bolt_tension_n=1000, bolt_shear_n=1000,
+                   basis='selftest choice')                           # 50 mm pitch, 1 kN a bolt: selftest choices
+
+
+def sf_load(name, pattern, force, moment, srf=sf_fl):
+    p = SF.layout([srf], [SF.mount(name, 'jig', srf['name'], (2, 2), pattern)])['placed'][name]
+    return p, SF.bolt_loads(srf, p, force, moment)
+
+
+def sf_balance(p, r):
+    """What the returned tensions carry, from the bolts and their positions: (sum t, sum t b, -sum t a)."""
+    P_ = np.asarray(p['positions_mm'], float) / 1000.0
+    a_, b_ = (P_ - P_.mean(0)) @ [1, 0, 0], (P_ - P_.mean(0)) @ [0, 1, 0]
+    t_ = np.array([x['tension_n'] for x in r['bolts']])
+    return float(t_.sum()), float(t_ @ b_), float(-(t_ @ a_)), a_, b_
+
+
+diag = np.array([1.0, 1.0, 0.0]) / math.sqrt(2)
+_, sf_slant = sf_load('slant', [(0, 0), (1, 1), (2, 2)], [0, 0, 0], (200 * diag).tolist())   # 200 N m: selftest choice
+p_L, sf_L = sf_load('L', [(0, 0), (1, 0), (2, 0), (0, 1), (0, 2)], [0, 0, 0], [10.0, 0, 0])
+L_sum, L_mu, L_mv, a_L, b_L = sf_balance(p_L, sf_L)
+# an independent solve: tensions t = c0 + c1 a + c2 b with sum t = 0, sum t a = -Mv = 0, sum t b = Mu = 10
+A_L = np.array([[len(a_L), a_L.sum(), b_L.sum()], [a_L.sum(), a_L @ a_L, a_L @ b_L], [b_L.sum(), a_L @ b_L, b_L @ b_L]])
+c_L = np.linalg.solve(A_L, [0.0, 0.0, 10.0])
+L_ind = float(max(c_L[0] + c_L[1] * a_L + c_L[2] * b_L))
+check('bolts on one slanted line cannot carry a moment across it (verdict %r, worst %s); an L pattern under 10 N m about u '
+      'gets tensions in balance (sum %.2g N, about u %.3f N m, about v %.3g N m) and its worst bolt is %.1f N where an '
+      'independent rigid-plate solve gives %.1f N'
+      % (sf_slant['verdict'], sf_slant['worst_tension_n'], L_sum, L_mu, L_mv, sf_L['worst_tension_n'], L_ind),
+      sf_slant['verdict'] == 'cannot' and sf_slant['bolts'] == [] and sf_L['verdict'] == 'ok'
+      and abs(L_sum) < 1e-9 and abs(L_mu - 10.0) < 1e-9 and abs(L_mv) < 1e-9 and abs(sf_L['worst_tension_n'] - L_ind) < 1e-6,
+      (sf_slant, sf_L))
+sym_F, sym_M = [0, 0, 300.0], [40.0, -25.0, 0]                       # selftest choices: a pull, moments about u and v
+p_s, sf_s = sf_load('rect', [(0, 0), (3, 0), (0, 1), (3, 1), (0, 2), (3, 2)], sym_F, sym_M)
+_, _, _, a_s, b_s = sf_balance(p_s, sf_s)
+old_t = [sym_F[2] / 6 + sym_M[0] * b_s[k] / float(b_s @ b_s) - sym_M[1] * a_s[k] / float(a_s @ a_s) for k in range(6)]
+sym_diff = max(abs(x['tension_n'] - o) for x, o in zip(sf_s['bolts'], old_t))
+p_u, sf_uv = sf_load('row', [(0, 0), (1, 0), (2, 0)], [0, 0, 0], [0, 30.0, 0])    # 30 N m about v: selftest choice
+_, sf_uu = sf_load('row', [(0, 0), (1, 0), (2, 0)], [0, 0, 0], [30.0, 0, 0])
+_, row_mu, row_mv, _, _ = sf_balance(p_u, sf_uv)
+check('a symmetric pattern gives what the old closed form gave (largest difference %.2g N of %.1f N worst); a line of bolts '
+      'along u still carries a moment about v (verdict %r, %.1f N worst, %.3g N m about v carried) and still cannot carry '
+      'one about u (%r)' % (sym_diff, sf_s['worst_tension_n'], sf_uv['verdict'], sf_uv['worst_tension_n'], row_mv, sf_uu['verdict']),
+      sym_diff < 1e-9 and sf_s['verdict'] == 'ok' and sf_uv['verdict'] == 'ok' and abs(row_mv - 30.0) < 1e-9
+      and abs(row_mu) < 1e-9 and abs(sf_uv['worst_tension_n'] - 300.0) < 1e-6 and sf_uu['verdict'] == 'cannot',
+      (sf_s, sf_uv, sf_uu))
+
+inf = float('inf')
+sf_kw = dict(name='w', origin_mm=[0, 0, 0], u=[1, 0, 0], v=[0, 1, 0], cols=3, rows=3, pitch_mm=50, hole_kind='threaded')
+sf_bad = [refused(lambda kw=kw: SF.surface(**dict(sf_kw, **kw))) for kw in (
+    dict(u=[nan, 0, 0]), dict(v=[0, nan, 0]), dict(origin_mm=[nan, 0, 0]), dict(pitch_mm=nan), dict(pitch_mm=inf),
+    dict(bolt_tension_n=nan), dict(bolt_shear_n=nan), dict(bolt_tension_n=inf))]
+_, sf_nf = sf_load('L', [(0, 0), (1, 0)], [0, 0, nan], [0, 0, 0])
+_, sf_nm = sf_load('L', [(0, 0), (1, 0)], [0, 0, 0], [nan, 0, 0])
+sf_one = SF.cell('c', [sf_fl], [SF.mount('arm1', 'arm', 'floor', (0, 0), [(0, 0)]), SF.mount('j1', 'jig', 'floor', (5, 5), [(0, 0)])])
+sf_okarm, sf_okjig = dict(shoulder_offset_mm=100, r_out_mm=500), dict(size_mm=[100, 100, 50])     # selftest choices
+sf_badfig = [refused(lambda a=a, f=f: SF.elements(sf_one, arms={'arm1': a}, fixtures={'j1': f})) for a, f in (
+    (dict(sf_okarm, shoulder_offset_mm=nan), sf_okjig), (dict(sf_okarm, r_out_mm=nan), sf_okjig),
+    (dict(sf_okarm, pitch_rating_nm=nan), sf_okjig), (sf_okarm, dict(size_mm=[100, nan, 50])))]
+check('a NaN or infinite surface figure is refused (%d of 8: direction u, v, origin, pitch NaN and inf, allowances); a NaN '
+      'force or moment on a mount is verdict %r / %r, never ok; a NaN arm figure or fixture size is refused (%d of 4)'
+      % (sum(1 for x in sf_bad if x), sf_nf['verdict'], sf_nm['verdict'], sum(1 for x in sf_badfig if 'finite' in x)),
+      all(sf_bad) and sf_nf['verdict'] == 'unknown' and sf_nm['verdict'] == 'unknown' and sf_nf['worst_tension_n'] is None
+      and all('finite' in x for x in sf_badfig), (sf_bad, sf_nf, sf_nm, sf_badfig))
+
+sf_wall = SF.surface('floor', [0, 0, 500], [1, 0, 0], [0, 0, 1], 10, 10, 50, 'threaded')     # a wall that took the floor's name
+sf_two = [SF.mount('arm1', 'arm', 'floor', (0, 0), [(0, 0), (1, 0)]), SF.mount('arm2', 'arm', 'floor', (3, 0), [(0, 0), (1, 0)])]
+sf_same = refused(lambda: SF.layout([sf_fl, sf_wall], sf_two))
+sf_twice = refused(lambda: SF.layout([sf_fl], [SF.mount('arm1', 'arm', 'floor', (0, 0), [(0, 0)]),
+                                               SF.mount('arm1', 'arm', 'floor', (5, 5), [(0, 0)])]))
+sf_stray = refused(lambda: SF.elements(sf_one, arms={'arm1': sf_okarm, 'arm9': sf_okarm, 'j1': sf_okarm}, fixtures={'j1': sf_okjig}))
+check('two surfaces with one name are refused (%r); two mounts with one name are refused (%r); figures of the wrong kind for a '
+      'mount the cell has are refused, while figures for a name it does not have are left alone, since one set serves several '
+      'cells (%r)' % (sf_same, sf_twice, sf_stray),
+      'two surfaces share a name' in sf_same and 'two mounts share a name' in sf_twice
+      and 'arm9' not in sf_stray and 'j1' in sf_stray and 'another kind' in sf_stray, (sf_same, sf_twice, sf_stray))
 
 print('%d/%d' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

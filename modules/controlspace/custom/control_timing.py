@@ -19,6 +19,7 @@ and a list of timings. One timing = one ACTION, how many seconds it took, and wh
     use-core       putting the loop on the compiled core (it holds from then)
     use-program    putting the loop on the program
     restart-hold   from a restart to the first report (a build that holds at restart is holding by then)
+    restart-drive  from a restart to the holding loop's first drive (a build that holds at restart; before restart-hold)
     keep           storing a program in the kept library
 
 A timing whose seconds is None was NOT MEASURED; asking for it is refused, it is never read as 0.
@@ -41,7 +42,7 @@ the joint is held by its core controller)
 """
 import json
 
-ACTIONS = ('step', 'part', 'load', 'select', 'use-core', 'use-program', 'restart-hold', 'keep')
+ACTIONS = ('step', 'part', 'load', 'select', 'use-core', 'use-program', 'restart-hold', 'restart-drive', 'keep')
 FORMS = ('compiled', 'interpreted')
 VIAS = ('load', 'select')
 CLASS = 'ControlTimingProfile'
@@ -256,7 +257,7 @@ def simplified(p, periods):
     periods: {design: period_s} for the designs whose step is to be checked against their period.
     Everything that was not measured is LISTED under 'not_measured' and left out; nothing is filled in."""
     out = dict(name=p['name'], arm=p['arm'], joint=p['joint'], board=p['board'], measured_on=p['measured_on'], pose_set=p['pose_set'],
-               step={}, swap={}, restart_hold_s=None, not_measured=[])
+               step={}, swap={}, restart_hold_s=None, restart_drive_s=None, not_measured=[])
     for t in p['timings']:
         if t['seconds'] is None:
             out['not_measured'].append(' '.join(x for x in (t['action'], t['design'], t['form']) if x))
@@ -271,4 +272,7 @@ def simplified(p, periods):
     rh = find(p, 'restart-hold')
     if rh is not None and rh['seconds'] is not None:
         out['restart_hold_s'] = rh['seconds']
+    rd = find(p, 'restart-drive')
+    if rd is not None and rd['seconds'] is not None:
+        out['restart_drive_s'] = rd['seconds']
     return out

@@ -195,7 +195,10 @@ class Worker:
                         raise RuntimeError('FreeCAD worker %s: %s' % (op, msg['error']))
                     return msg['result']
             rem = deadline - time.monotonic()
-            if rem <= 0 or not select.select([self.p.stdout], [], [], rem)[0]:
+            # poll, not select.select: select cannot take a file number >= 1024, which a busy server reaches
+            poller = select.poll()
+            poller.register(self.p.stdout, select.POLLIN | select.POLLHUP | select.POLLERR)
+            if rem <= 0 or not poller.poll(max(1, int(rem * 1000))):
                 self.close()
                 raise TimeoutError('FreeCAD worker %s exceeded %s s' % (op, timeout or self.timeout))
             chunk = os.read(self.p.stdout.fileno(), 1 << 16)

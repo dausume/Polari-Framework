@@ -52,6 +52,8 @@
    "robot_mounts_seed"
   ],
   "selftests": [
+   "dock_entry_mujoco_selftest",
+   "nut_entry_mujoco_selftest",
    "robot_mounts_selftest",
    "mount_control_selftest",
    "arm_state_selftest",
@@ -60,18 +62,24 @@
    "tool_heads_selftest",
    "tool_scene_selftest",
    "tool_scene_mujoco_selftest",
+   "arm_drive_plan_mujoco_selftest",
    "tool_spindle_board_selftest",
+   "tool_dock_board_selftest",
    "wire_route_selftest",
-   "tool_spindle_board_avr_selftest"
+   "tool_spindle_board_avr_selftest",
+   "tool_dock_board_avr_selftest"
   ],
   "custom": [
    "custom/arm_controllers",
    "custom/arm_state",
+   "custom/dock_entry",
    "custom/mount_control",
    "custom/mount_map",
+   "custom/nut_entry",
    "custom/sleeve_mechanism",
    "custom/tool_heads",
    "custom/tool_scene",
+   "custom/tool_scene_cases",
    "custom/tool_task",
    "custom/tool_spindle_board",
    "custom/wire_route"

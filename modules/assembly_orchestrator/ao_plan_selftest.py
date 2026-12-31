@@ -183,6 +183,83 @@ check('blocking follows the chain: with `a` stopped, `b` (after a) and `c` (afte
       oc2['blocked'] == dict(b="it comes after 'a', which stopped", c="it comes after 'b', which is blocked")
       and oc2['running'] == ['d'] and oc2['over'] is False, oc2)
 
+# ---- shared places: takes / frees
+T = lambda name, dev, after=(), takes=(), frees=(): dict(name=name, device=dev, goal={'j': 0.1}, after=list(after), takes=list(takes), frees=list(frees))
+sh = AP.Orchestrator([T('L in', 'left', takes=['dock']), T('L work', 'left', ['L in']), T('L out', 'left', ['L work'], frees=['dock']),
+                      T('R in', 'right', takes=['dock']), T('R out', 'right', ['R in'], frees=['dock'])], 'continue_independent')
+first = [s['name'] for s in sh.ready()]
+sh.started('L in')
+while_held = [s['name'] for s in sh.ready()]
+sh.finished('L in')
+sh.started('L work')
+sh.finished('L work')
+still = ([s['name'] for s in sh.ready()], dict(sh.held))
+sh.started('L out')
+sh.finished('L out')
+freed = ([s['name'] for s in sh.ready()], dict(sh.held))
+dead = AP.Orchestrator([T('L a', 'left', takes=['A']), T('L b', 'left', ['L a'], takes=['B']), T('R b', 'right', takes=['B']),
+                        T('R a', 'right', ['R b'], takes=['A'])], 'continue_independent')
+for n in ('L a', 'R b'):
+    dead.started(n)
+for n in ('L a', 'R b'):
+    dead.finished(n)
+od = dead.outcome()
+stop = AP.Orchestrator([T('L in', 'left', takes=['dock']), T('R in', 'right', takes=['dock'])], 'continue_independent')
+stop.started('L in')
+stop.stopped('L in', 'selftest')
+os_ = stop.outcome()
+check('SHARED PLACES: a step may take and free names. Two devices both ready to take the dock: only the first in the plan\'s order '
+      'is given it (%s). The left device holds it over three steps, from the start of the one that takes it to the end of the one '
+      'that frees it, and the right device\'s step is not ready until then. Two devices that each hold what the other needs next '
+      'are told as STUCK, each with what it waits for ("%s"), so the plan shows that on paper. A stopped step frees nothing (the '
+      'device is still there): what waits on its place is stuck and says so. Freeing what is not held is refused'
+      % (', '.join(first), od['stuck'].get('L b', '')),
+      first == ['L in'] and while_held == [] and still == (['L out'], {'dock': 'left'}) and freed == (['R in'], {})
+      and od['over'] and not od['complete'] and sorted(od['stuck']) == ['L b', 'R a'] and "'B', which device 'right' holds" in od['stuck']['L b']
+      and od['held'] == dict(A='left', B='right') and os_['held'] == {'dock': 'left'} and 'R in' in os_['stuck']
+      and 'does not hold' in bad(lambda: (lambda o_: (o_.started('x'), o_.finished('x')))(AP.Orchestrator([T('x', 'left', frees=['dock'])], 'halt_all')))
+      and 'each once' in bad(lambda: AP.plan([T('x', 'left', takes=['a', 'a'])])), (first, while_held, still, freed, od, os_))
+
+# ---- a plan's own mistakes with places, and races (found by random two-arm plans, 2026-12-30)
+fr = AP.Orchestrator([T('x', 'left', frees=['dock'])], 'halt_all')
+both = AP.plan([T('L in', 'left', takes=['dock']), T('L out', 'left', ['L in'], frees=['dock']),
+                T('R in', 'right', takes=['dock']), T('R out', 'right', ['R in'], frees=['dock'])])
+told = AP.plan([T('L in', 'left', takes=['dock']), T('L out', 'left', ['L in'], frees=['dock']),
+                T('R in', 'right', ['L out'], takes=['dock']), T('R out', 'right', ['R in'], frees=['dock'])])
+check('a step that frees a place its device does not hold is known to be wrong when it STARTS, before anything moves ("%s"), not '
+      'when it is done and cannot free; a step that takes and frees the same place is not wrong. A RACE is told: two arms that '
+      'both take the dock with nothing in the plan saying who is first (%s) get it in the order they happen to be ready, which '
+      'paper and world need not share; with one put after the other there is no race'
+      % (fr.wrong('x'), '; '.join("'%s': %s or %s" % (r['place'], r['a'], r['b']) for r in AP.races(both))),
+      'does not hold' in fr.wrong('x') and AP.Orchestrator([T('y', 'left', takes=['dock'], frees=['dock'])], 'halt_all').wrong('y') == ''
+      and AP.races(both) == [dict(place='dock', a='L in', b='R in')] and AP.races(told) == []
+      and AP.before(told)['R out'] == {'R in', 'L out', 'L in'}, (fr.wrong('x'), AP.races(both), AP.before(told)))
+
+# ---- found by an independent review: a device whose step stopped got its next step; a refused step kept its places
+ci = AP.Orchestrator([T('A1', 'A'), T('A2', 'A'), T('B1', 'B')], 'continue_independent')      # A2 does not say it comes after A1
+ci.started('A1')
+ci.stopped('A1', 'fault: selftest')
+after_stop = [s['name'] for s in ci.ready()]
+rf = AP.Orchestrator([T('A1', 'A', takes=['dock'], frees=['nothing held']), T('B1', 'B', takes=['dock'], frees=['dock'])], 'continue_independent')
+rf.refused('A1', 'refused: ' + rf.wrong('A1'))
+check('under `continue_independent` a device whose step STOPPED is given nothing more, even where the plan does not say its next '
+      'step comes after (ready after A1 stopped: %s; A2 is blocked: "%s"): it is not where the plan thinks it is. A step refused '
+      'before it starts (`refused`) takes no shared place: the dock is held by %s and the other arm\'s step is ready (%s); '
+      '`refused` on a step that is not ready is an error'
+      % (after_stop, ci.outcome()['blocked'].get('A2'), rf.outcome()['held'].get('dock', 'nobody'), [s['name'] for s in rf.ready()]),
+      after_stop == ['B1'] and "its device 'A' stopped at 'A1'" in ci.outcome()['blocked']['A2'] and rf.outcome()['held'] == {}
+      and [s['name'] for s in rf.ready()] == ['B1'] and rf.outcome()['stopped'].keys() == {'A1'}
+      and 'not ready' in bad(lambda: rf.refused('A1', 'again')), (after_stop, ci.outcome(), rf.outcome()))
+
+# ---- found by an independent review (2026-12-30): a path of no poses or one passed, and ao_envelope divided by zero
+PATH = lambda poses: [dict(name='p', device='arm', kind='path', goal=dict(poses=poses, seconds=1.0, profile='smooth'))]
+p_none, p_one = bad(lambda: AP.plan(PATH([]))), bad(lambda: AP.plan(PATH([dict(a=0.0)])))
+p_two = bad(lambda: AP.plan(PATH([dict(a=0.0), dict(a=0.5)])))
+check('a PATH states at least two poses, the first where the arm already is (the arm scene\'s follow asks the same): a path of no '
+      'poses is refused before anything moves ("%s"), and so is one of one pose; a path of two poses is a plan ("%s")'
+      % (p_none[:90], p_two or 'no refusal'),
+      'at least two poses' in p_none and 'at least two poses' in p_one and p_two == '', (p_none, p_one, p_two))
+
 
 def main():
     print('%d/%d checks passed' % (sum(ok), len(ok)))

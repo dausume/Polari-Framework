@@ -1631,6 +1631,10 @@ class polariServer(treeObject):
             ShelvingGridLayout, ShelvingBinPlacement,
             # shelving: a reusable requirement (shelving-design-for-scenario)
             ShelvingScenario,
+            # shelving: a printed shelf that emulates a real building system, and what its real partner still owes
+            ShelvingEmulation,
+            # shelving: what one drawer is there to hold (its front and the kit check read it)
+            ShelvingDrawerContents,
             # engineered_items (arc eit): one item, discipline facets as a tree over other modules' rows
             EngineeredItem, EngineeredItemFacet, EngineeredItemDiscipline, EngineeredItemFacetTemplate,
             EngineeredItemLinkRule, EngineeredItemAlias]

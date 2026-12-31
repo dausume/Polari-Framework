@@ -422,7 +422,7 @@ SEED_EIT_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A + tuple(_pt.ANALY
 
 
 def _pairs():
-    from engineered_items.engineered_items_basis import (EngineeredItemAlias, EngineeredItemDiscipline,
+    from engineered_items.engineered_items_basis import (EngineeredItem, EngineeredItemAlias, EngineeredItemDiscipline,
                                                          EngineeredItemFacetTemplate, EngineeredItemLinkRule, EngineeredItemMetric, EngineeredItemTest)
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
@@ -430,9 +430,24 @@ def _pairs():
             ('EngineeredItemFacetTemplate', EngineeredItemFacetTemplate, SEED_EIT_FACET_TEMPLATES),
             ('EngineeredItemLinkRule', EngineeredItemLinkRule, SEED_EIT_LINK_RULES),
             ('EngineeredItemAlias', EngineeredItemAlias, SEED_EIT_ALIASES),
+            ('EngineeredItem', EngineeredItem, SEED_SHELVING_PRODUCTS),
             ('EngineeredItemMetric', EngineeredItemMetric, _pt.SEED_METRICS), ('EngineeredItemTest', EngineeredItemTest, _pt.SEED_TESTS),
             ('AnalysisDefinition', AnalysisDefinition, SEED_EIT_ANALYSES),
             ('SolutionDefinition', SolutionDefinition, SEED_EIT_SOLUTIONS)]
+
+
+#: the shelves as products, one EngineeredItem each, for whatever is said of a whole shelf (tests, prices, orders) to point at. The DESIGN is meant, not one
+#: printed example of it
+SEED_SHELVING_PRODUCTS = [dict(name='item:polari:%s' % n, display_name=d, level='product', archetype_ref='', parent='', maker='Polari', model=n, root_class='ShelvingEmulation' if r else '',
+                               root_ref=r, is_prior=True, provenance_id='shelving-products', notes=w)
+                          for n, d, r, w in (
+    ('panel-shelf-2x2', 'Panel shelf, two by two drawers', 'emulated-plywood', 'shelving.custom.printed_unit:FIRST; the plywood emulated shelf. Drawn.'),
+    ('framed-six-drawer-shelf', 'Framed six-drawer shelf', '', 'shelving.custom.printed_unit:FRAMED. Modelled after an old box, no copy of it. Drawn.'),
+    ('t-slot-shelf-2x2', 'T-slot shelf, two by two drawers', 'emulated-t-slot', 'Frame and joints agreed 2026-12-30, not drawn.'),
+    ('v-slot-shelf-2x2', 'V-slot shelf, two by two drawers', 'emulated-v-slot', 'As the T-slot shelf; not drawn.'),
+    ('slotted-angle-shelf-2x2', 'Slotted angle shelf, two by two drawers', 'emulated-slotted-angle', 'Joints agreed, not drawn.'),
+    ('strut-shelf-2x2', 'Strut channel shelf, two by two drawers', 'emulated-strut', 'Joints agreed, not drawn.'),
+    ('square-tube-shelf-2x2', 'Square tube shelf, two by two drawers', 'emulated-square-tube', 'Joints agreed, not drawn.'))]
 
 
 ENGINEERED_ITEMS_SEED_PAIRS = _pairs()

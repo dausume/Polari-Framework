@@ -201,13 +201,45 @@ check('with the arm staying on the head, a move away is refused while the dock h
       wk2['ok'] and "holds the head the arm is locked onto" in n4 and ts.spindle_now()['taken_by'] == 'dock'
       and abs(w.q['a'] - POSE['dock']['a']) < 0.02
       and scene(2, on_arm='drv')[0].work('dock', 0.9, 30.0, let_go=True)['why'].startswith('the arm is'), (wk2, n4))
+twice = ts.work('dock', 0.6, 30.0, let_go=False)             # asked again while it runs (random plans, seed 1440)
+check('work asked a second time while the spindle runs is refused ("%s") and changes nothing: the arm is still held at the dock '
+      '(before 2026-12-29 the refusal left it free to move away with the head locked in the dock), and a move away is still refused'
+      % twice['why'], twice['ok'] is False and ts.changer.mated == 'dock' and ts.changer.running == 'drv'
+      and 'holds the head the arm is locked onto' in ts.move(POSE['away'], 1.0), (twice, ts.changer.mated))
 ts3, w3 = scene(2, on_arm='drv')
 go(ts3, 'dock')
 n5 = ts3.work('dock', 0.9, 30.0, let_go=True)
 check('the same refusal with the arm at the dock: the dock would have to hold 1.125 N m and holds 1.0, so the spindle '
-      'does not start, and the head stays seated and locked with the arm free of it (it can be taken back)',
-      n5['ok'] is False and '1.125' in n5['why'] and ts3.changer.running is None and ts3.changer.station_locked['dock']
-      and ts3.finish('dock')['ok'] and ts3.changer.on_arm == 'drv', n5)
+      'does not start, and NOTHING of the sequence is done: a sequence is done whole or not at all, so the head is still on the '
+      'arm, the dock is neither holding nor locked, and what would have been done before the refusal is told (before '
+      '2026-12-29 the head was left seated and locked with the arm free of it)',
+      n5['ok'] is False and '1.125' in n5['why'] and ts3.changer.running is None and not ts3.changer.station_locked['dock']
+      and ts3.changer.on_arm == 'drv' and ts3.changer.seated['dock'] is None and ts3.changer.mated is None and n5['done'] == []
+      and n5['refused_after'] == ['at dock', 'station dock locked', 'coupling unlocked'] and ts3.move(POSE['away'], 1.0) == 'applied', n5)
+# a torque that is not a limit above 0 (an independent review, 2026-12-30: -5 N m passed every "holds at least" test and the
+# clamp max(-limit, min(limit, out)) became a full drive, the spindle at 4592 rad/s for 10 asked)
+ts4, w4 = scene(4, on_arm='drv')                            # seed: selftest choice
+go(ts4, 'dock')
+NOT_LIMITS = (-5.0, 0.0, float('nan'), float('inf'), True)  # selftest choice: negative, zero, no number, no end, a bool
+n7 = {}
+for tq in NOT_LIMITS:
+    try:
+        r_ = ts4.work('dock', tq, 10.0, let_go=False)                         # 10 rad/s asked: selftest choice
+        n7[repr(tq)] = r_.get('why') or 'TAKEN (spindle %s)' % r_.get('spindle')
+    except ValueError as exc:                                                # the scene's own guard, the changer let it by
+        n7[repr(tq)] = 'raised by the scene, the changer having let it by: %s' % exc
+n7_free = ts4.free_run(NOT_LIMITS[0], 10.0)
+n7_free = dict(n7_free, why=n7_free.get('why') or 'TAKEN (spindle %s)' % n7_free.get('spindle'))
+su4 = []
+ts4.run(ts4.arm.now() + 0.5, lambda s_: su4.append(abs(w4.su)))             # 0.5 s on: selftest choice
+check('a torque at the bit that is not a limit above 0 is refused before anything is done: %s asked at the dock and %r in a '
+      'free run off it, each answered "%s"; the spindle is never driven (at most %.3g N m over the next %.1f s, %.3g rad/s), nothing is running and the head is still on '
+      'the arm with the dock empty'
+      % (', '.join(n7), NOT_LIMITS[0], ' / '.join(sorted({v for v in n7.values()} | {n7_free['why']})), max(su4), len(su4) * DT, abs(w4.sw)),
+      all(v.startswith('the torque at the bit is a limit above 0') for v in n7.values()) and n7_free['ok'] is False
+      and n7_free['why'].startswith('the torque at the bit is a limit above 0') and max(su4) == 0.0 and w4.sw == 0.0
+      and ts4.changer.running is None and ts4.changer.on_arm == 'drv' and ts4.changer.seated['dock'] is None and ts4.limit == 0.0,
+      (n7, n7_free, max(su4), w4.sw, ts4.changer.running, ts4.changer.seated))
 
 # ---- a free run on the arm
 ts, w = scene(3, free=0.5, on_arm='drv', in_head=True)
@@ -272,7 +304,8 @@ check('a whole task measured (gripper down, driver up, to the dock, drive the sc
          T0['spindle']['running_s'], T0['spindle']['peak_speed_rad_s']),
       all((r['answer'] == 'applied') if r['step'][0] == 'move' else r['answer']['ok'] for r in T0['steps']) and all(r['settled'] for r in mv)
       and T0['lower_bound'] and any('lock' in m for m in T0['not_stated']) and wk_['seated'] and ts0.changer.on_arm == 'drv'
-      and abs(ja['moving_s'] + ja['holding_s'] - T0['time_s']) < 1e-9 and 3.0 < ja['moving_s'] < 6.0 and ja['peak_speed_rad_s'] > 0.3
+      and abs(ja['moving_s'] + ja['holding_s'] - T0['time_s']) < 1e-9
+      and 0 < ja['longest_still']['seconds'] <= ja['holding_s'] + 1e-9 and ja['longest_still']['mean_abs_torque_nm'] <= ja['longest_still']['peak_torque_nm'] + 1e-12 and 3.0 < ja['moving_s'] < 6.0 and ja['peak_speed_rad_s'] > 0.3
       and 4.0 < ja['rms_torque_nm'] < 9.0 and abs(sum(r['seconds'] for r in T0['steps']) - T0['time_s']) < 1e-9
       and T0['spindle']['peak_torque_nm'] == 0.6, (T0['time_s'], T0['not_stated'], ja))
 n_lock = 8                # put_down, take, work with the arm letting go, finish: a lock and an unlock each
@@ -362,6 +395,157 @@ check('the driver\'s spindle run by ITS BOARD (the generated firmware\'s model: 
       % (wb_.sa, wf_.sa),
       rb['ok'] and rf['ok'] and abs(wb_.su - 0.8) < 1e-9 and abs(wf_.su - 0.8) < 1e-9 and abs(wb_.sa - wf_.sa) / max(wf_.sa, 1e-9) < 0.03
       and wb_.on_arm_nm == 0.0 and wb_.taken == ['dock'] and brd.report()['output'] >= 0.8, (rb, rf, wb_.sa, wf_.sa, wb_.su, wb_.taken))
+
+# ---- rm-head-10: ONE board at the dock behind two heads' spindles (a driver and a nut runner, both with the engine at the station)
+row(B.RoboticToolHead, name='nut', coupling_ref='cp', kind='other', mass_kg=0.25, com_json='[0, 0, 0.04]', tool_point_json='[0, 0, 0.1]',
+    spindle_axis_json='[0, 0, 1]', engine_place='at-station', drive_unit_ref='', engine_at_json='[]', spindle_ratio=1.0,
+    spindle_efficiency='not stated', electrical_json='{}', spindle_torque_nm='not stated', spindle_speed_rad_s='not stated', source='selftest')
+row(B.RoboticToolStation, name='rack_n', kind='rack-pocket', cell_ref='', jig_ref='', coupling_ref='cp', lock_kind='detent',
+    lock_holds_without_power='yes', hold_torque_nm='not stated', hold_axial_n='not stated', hold_moment_nm='not stated',
+    senses_seated='yes', drive_unit_ref='', feeds_head='no', source='selftest')
+NUT, RACK_N = TH.read_head(M, 'nut'), TH.read_station(M, 'rack_n')
+POSE2 = dict(POSE, rack_n=dict(a=0.35, b=0.0))
+DOCK = SB.build_dock('dock', TS.spindle_design('rest', KP, KI, 0.0, 0.1, SP['period']),
+                     [dict(head=HEADS[1], design=TS.spindle_design('spin-drv', KP, KI, 60.0, 1.0, SP['period']), slot=0),
+                      dict(head=NUT, design=TS.spindle_design('spin-nut', KP, KI, 20.0, 0.4, SP['period']), slot=1)],
+                     'atmega328p', VK.PINS, VK.KNOBS, VK.CAPS,
+                     dict(value_at_zero_code=-64.0, value_at_full_scale=64.0, source='selftest: -64 to +64 rad/s over the converter\'s range'),
+                     dict(value_at_full_duty=1.0, source='selftest: full duty means 1 N m at the bit'), dict(VK.LINK, loop_name='dock'), VK.BAUD_OP, VK.STORE)
+
+
+def dock_scene(seed):
+    w = World()
+    loops = {j: TD.TimedLoop(KEPT, jdesign(j, j + '-first'), jdesign(j, j + '-core'), 'sp', 'y', 'drive', (PID_STEP, 'interpreted'),
+                             (PID_STEP, 'compiled'), 10, seed * 100 + i, next(x for x in SET['joints'] if x['name'] == j)['effort_nm'])
+             for i, j in enumerate(sorted(PHYS))}
+    arm = AS.ArmScene(SET, loops, lambda: w.t, lambda j: w.q[j], lambda j, v: w.u.__setitem__(j, v), w.step)
+    db = SB.DockBoard(DOCK)
+    db.prepare()
+    ch = TH.Changer(CP, HEADS + [NUT], STATIONS + [RACK_N], dict(rack_g='grip', rack_n='nut'), on_arm='drv', free_run_torque_nm=None)
+    sp = lambda h: dict(loop=db.loop_for(h), read=lambda: w.sw, drive=lambda v: setattr(w, 'su', v), reaction=w.reaction)
+    ts = TS.ToolScene(arm, ch, {}, {k: v for k, v in POSE2.items() if k != 'away'}, 0.002, w.set_carried, dict(drv=sp('drv'), nut=sp('nut')))
+    arm.enable(True)
+    return ts, w, db
+
+
+def go2(ts, name):
+    r = ts.move(POSE2[name], 1.0)
+    ts.run(ts.arm.now() + 2.0)
+    return r
+
+
+tsd, wd, dbd = dock_scene(11)
+tsd.run(0.5)
+go2(tsd, 'dock')
+wd.screw = True
+def first_drive(seconds):
+    """Run on; -> how long after now the spindle is first driven."""
+    t0, seen = tsd.arm.now(), []
+    tsd.run(t0 + seconds, lambda s_: seen.append(s_.arm.now()) if wd.su != 0.0 and not seen else None)
+    return seen[0] - t0 if seen else None
+
+
+ra = tsd.work('dock', 0.8, 20.0, False)
+lag_switch = first_drive(4.0)                     # the board had no head: the driver's program is switched to first
+drv_was, drv_su, drv_sa = dbd.docked, wd.su, wd.sa
+fa = tsd.finish('dock')
+tsd.run(tsd.arm.now() + 0.2)                     # the 'off' reaches the board over its line while the arm is still there
+off_after = dbd.report().get('enable')
+steps = [go2(tsd, 'rack_d'), tsd.put_down('rack_d')['ok'], go2(tsd, 'rack_n'), tsd.take('rack_n')['ok'], go2(tsd, 'dock')]
+wd.sa, wd.sw = 0.0, 0.0                          # the next fastener
+t_sw = dbd.ticks
+fast = tsd.work('dock', 0.8, 50.0, False)        # more speed than the nut runner's program allows
+fast_docked, fast_running = dbd.docked, tsd.changer.running
+stood = dbd.ticks - t_sw                         # how far ahead of the world the board's count stands: the switch
+tsd.run(tsd.arm.now() + 2.0)
+off_refused = dbd.report().get('enable')
+fin = tsd.finish('dock')                         # the dock lets the head go again before the next try
+tsd.run(tsd.arm.now() + 1.0)
+rn = tsd.work('dock', 0.8, 15.0, False)
+lag_on = first_drive(4.0)                         # the nut runner is already the board's head: only the 'on' and the speed go down
+view, dview = tsd.spindles['nut']['loop'], tsd.spindles['drv']['loop']
+check('ONE board at the dock behind two heads (rm-head-10), in the arm\'s tool scene: the driver works docked and seats its screw at the '
+      '0.8 N m asked (%.2f rad in); it is stopped, put in its pocket and the nut runner taken and docked. Turning the nut runner on is what '
+      'tells the board which head it has: the driver\'s program is left and the nut runner\'s run from its slot: %d board ticks at the line\'s speed, ON '
+      'the world\'s clock (the board stands that long: the driver, switched to from no head in %d ticks, was first driven %.0f ms after it was turned on; '
+      'the nut runner turned on again with no switch, %.0f ms). Asked 50 rad/s the board\'s loop refuses (outside that program\'s travel) and the scene stops the spindle and turns the loop off again; '
+      'asked 15 it runs, and though the job allows 0.8 N m the bit gets %.3f: the nut runner\'s own limit of 0.4. The dock takes the '
+      'torque each time and the arm none'
+      % (drv_sa, view.board_ticks[0], dview.board_ticks[0], lag_switch * 1e3, lag_on * 1e3, abs(wd.su)),
+      ra['ok'] and ra['spindle'] == 'applied' and drv_was == 'drv' and abs(drv_su - 0.8) < 1e-9 and fa['ok'] and off_after is False
+      and steps == ['applied', True, 'applied', True, 'applied'] and 'refused by the spindle' in fast.get('spindle', '') and fast_docked == 'nut'
+      and fast_running is None and off_refused is False and fin['ok'] and rn['ok'] and rn['spindle'] == 'applied' and dbd.docked == 'nut' and 0.38 <= abs(wd.su) <= 0.4 + 1e-9
+      and wd.on_arm_nm == 0.0 and set(wd.taken) == {'dock'} and len(view.board_ticks) == 1 and stood == view.board_ticks[0] and 20 <= view.board_ticks[0] <= 200 and 0 < lag_on < 0.05
+      and abs(lag_switch - lag_on - dview.board_ticks[0] * DT) <= 2 * DT
+      and 'not the one docked' in tsd.spindles['drv']['loop'].command(setpoint=5.0),
+      (ra, drv_was, drv_su, fa, off_after, steps, fast, fast_docked, fast_running, fin, rn, dbd.docked, wd.su, wd.taken, view.board_ticks, stood, lag_on, lag_switch, dview.board_ticks))
+
+# ---- a SECOND jig-dock, the heads' spindles on the board of the first (an independent review, 2026-12-30: work at the
+# second dock ran the first dock's board, whose motor turned with no head in it)
+row(B.RoboticToolStation, name='dock2', kind='jig-dock', cell_ref='', jig_ref='jig2', coupling_ref='cp', lock_kind='vice',
+    lock_holds_without_power='yes', hold_torque_nm='1.0', hold_axial_n='not stated', hold_moment_nm='not stated',
+    senses_seated='yes', drive_unit_ref='unit-d2', feeds_head='no', source='selftest')
+POSE3 = dict(POSE2, dock2=dict(a=1.5, b=-0.3))                 # selftest choice, inside the arm's travel
+w8 = World()
+loops8 = {j: TD.TimedLoop(KEPT, jdesign(j, j + '-first'), jdesign(j, j + '-core'), 'sp', 'y', 'drive', (PID_STEP, 'interpreted'),
+                          (PID_STEP, 'compiled'), 10, 1200 + i, next(x for x in SET['joints'] if x['name'] == j)['effort_nm'])   # seeds: selftest choice
+          for i, j in enumerate(sorted(PHYS))}
+arm8 = AS.ArmScene(SET, loops8, lambda: w8.t, lambda j: w8.q[j], lambda j, v: w8.u.__setitem__(j, v), w8.step)
+db8 = SB.DockBoard(DOCK)
+db8.prepare()
+ch8 = TH.Changer(CP, HEADS + [NUT], STATIONS + [RACK_N, TH.read_station(M, 'dock2')], dict(rack_g='grip', rack_n='nut'), on_arm='drv',
+                 free_run_torque_nm=None)
+sp8 = lambda h: dict(loop=db8.loop_for(h), read=lambda: w8.sw, drive=lambda v: setattr(w8, 'su', v), reaction=w8.reaction)
+ts8 = TS.ToolScene(arm8, ch8, {}, {k: v for k, v in POSE3.items() if k != 'away'}, 0.002, w8.set_carried, dict(drv=sp8('drv'), nut=sp8('nut')))
+arm8.enable(True)
+ts8.run(0.5)
+m8 = ts8.move(POSE3['dock2'], 1.0)
+ts8.run(ts8.arm.now() + 2.0)
+at8 = ts8.at('dock2')
+w8.screw = True
+r8 = ts8.work('dock2', 0.8, 20.0, False)                       # the docked task's 0.8 N m and 20 rad/s: selftest choice
+r8 = dict(r8, why=r8.get('why') or 'TAKEN (spindle %s)' % r8.get('spindle'))
+su8 = []
+ts8.run(ts8.arm.now() + 1.0, lambda s_: su8.append(abs(w8.su)))   # 1 s on: selftest choice
+check('with a SECOND jig-dock in the cell and the heads\' spindles on the board of the first, work at the second dock is refused '
+      '("%s") with the arm %s: the first dock\'s board is not turned on (docked %s, enable %s, duty %d) and the '
+      'spindle is never driven over the next %.1f s (at most %.3g N m); nothing of the sequence is done, the driver still on the '
+      'arm and the second dock empty'
+      % (r8['why'], 'at its pose' if at8 == '' else 'not there: ' + at8, db8.docked, (db8.report() or {}).get('enable'), db8.dev.app.duty, len(su8) * DT, max(su8)),
+      m8 == 'applied' and at8 == '' and r8['ok'] is False and "board at dock 'dock', not at 'dock2'" in r8['why'] and r8['done'] == []
+      and db8.docked is None and (db8.report() or {}).get('enable') is False and db8.dev.app.duty == 0 and max(su8) == 0.0
+      and ch8.running is None and ch8.on_arm == 'drv' and ch8.seated['dock2'] is None and ch8.mated is None,
+      (r8, at8, db8.docked, db8.report(), db8.dev.app.duty, max(su8), ch8.running, ch8.seated, ch8.mated))
+
+
+# ---- review 6, finding 5: a move the guard stopped says so in the task's row
+from robot_mounts.custom import tool_scene_cases as SC  # noqa: E402
+
+
+def guarded_move(jam, pose='away'):
+    """The made-up cell (tool_scene_cases), the following-error guard on (0.05 rad for 0.1 s on both joints: selftest
+    choice), joint a jammed or not, and one task step: a 1 s move to `pose`. -> (the task's row, the arm's stopped)."""
+    ts_, w_, _d = SC.cell(1)
+    ts_.run(0.5)
+    ts_.arm.guard({'a': 0.05, 'b': 0.05}, 0.1, None)
+    if jam:
+        w_.stuck['a'] = True
+    T_ = TT.run(ts_, [('move', pose, 1.0)], dict(SC.POSE, far=dict(a=9.0, b=0.0)), {}, moving_rad_s=0.01, settle_s=0.5,
+                settled_rad=0.002, work_timeout_s=1.0)
+    return T_['steps'][0], ts_.arm.stopped
+
+
+rj, sj = guarded_move(True)
+rf, sf = guarded_move(False)
+rr, sr = guarded_move(False, 'far')
+check('a move the following-error guard STOPPED says so in the task\'s row: joint a jammed, the move is answered %r (what the '
+      'arm said when asked) and its row carries stopped = "%s"; the same move with nothing jammed ran to its end, settled=%r, '
+      'stopped=%r; a move refused when asked (out of travel, answered "%s") carries stopped=%r'
+      % (rj['answer'], (rj.get('stopped') or '')[:72], rf['settled'], rf.get('stopped', 'absent'), rr['answer'][:40], rr.get('stopped', 'absent')),
+      rj['answer'] == 'applied' and rj.get('stopped') == sj and sj and 'pushing against something' in rj['stopped'] and not rj['settled']
+      and 'stopped' in rf and rf['stopped'] is None and rf['answer'] == 'applied' and rf['settled'] and sf == ''
+      and 'stopped' in rr and rr['stopped'] is None and rr['answer'] != 'applied',
+      (rj, rf, rr))
 
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

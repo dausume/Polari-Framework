@@ -279,6 +279,124 @@ check('refusals are answers: a step beyond the travel (the command is answered r
       and "board 'arduino-uno-r3'" in e(binding_name='x1') and 'state the setpoint' in e(setpoint=None)
       and 'between 0 and t_end' in e(silent_at_s=2.0), [e(setpoint=9.0), e(binding_name='real-only'), e(binding_name='x1')])
 
+# ================================================================ a drive unit that restarts; a short frame of another protocol
+rs_near, rs_far = BUS.pair()
+rs_gw = GW.gateway_from_bindings(M, ['shoulder-joint'], rs_near, boot_session=11)
+rs_seg = GW.twin_segment(M, ['shoulder-joint'], rs_far)
+rs_unit, rs_parser, rs_last = rs_seg.drive_units[0], DEV.new_parser(), {}
+
+
+def rs_spin(seconds):
+    from grpcbridge.custom import wire_ref
+    for _ in range(int(round(seconds / SEND))):
+        for _mt, dev, _seq, payload, _ver in rs_parser.feed(rs_gw.tick()):
+            rs_last[dev] = wire_ref.decode(rs_gw.spec, payload)[2]
+        rs_seg.pump(SEND)
+
+
+rs_spin(0.1)
+rs_gw.receive(DEV.command_frame(rs_gw.spec, 1, ST.command('shoulder', 7, setpoint=0.4, enable=True), device_id=3))
+rs_spin(0.6)
+rs_before = dict(rs_last[3])
+rs_unit.restart()
+rs_spin(0.5)                             # selftest choice: long enough for the link to see the restart and come ready again
+rs_after = dict(rs_last[3])
+rs_gw.receive(DEV.command_frame(rs_gw.spec, 2, ST.command('shoulder', 7, setpoint=0.4, enable=True), device_id=3))
+rs_spin(0.2)                             # selftest choice: a few periods for the command to be taken and reported
+rs_again = dict(rs_last[3])
+check('a drive unit that restarts is another board start: command 7 was confirmed under boot session %s (%.3f rad); '
+      'after the restart the link came ready again (start %d) and reports boot session %s, last command %s, enable %s, '
+      'so command 7, sent into session 11, is "not known, send again" (confirmed %s), never confirmed for a unit that no longer runs it. The '
+      'same command number sent again is taken (%r, enable %s, bridge closed %s), not swallowed as a repeat'
+      % (rs_before['boot_session'], rs_before['measurement'], rs_gw.links[3].starts, rs_after['boot_session'],
+         rs_after['last_command_id'], rs_after['enable'], ST.confirmed(rs_after, 7, 11),
+         rs_again['last_command_result'], rs_again['enable'], rs_unit.bridge),
+      ST.confirmed(rs_before, 7, 11) is True and rs_gw.links[3].starts == 2 and rs_gw.links[3].phase == 'ready'
+      and rs_after['boot_session'] == 12 and rs_after['last_command_id'] == 0 and rs_after['enable'] is False
+      and ST.confirmed(rs_after, 7, 11) is None
+      and rs_again['last_command_result'] == 'applied' and rs_again['enable'] is True and rs_unit.bridge is True,
+      (rs_before, rs_after, rs_again))
+rs_gw.receive(DEV.command_frame(rs_gw.spec, 3, ST.command('shoulder', 8, setpoint=0.4, enable=True), device_id=3))
+rs_spin(0.2)                             # a fresh command, so this check does not lean on the one above
+rs_bad0 = rs_gw.bad_frames
+rs_far.send((0x105, b'\x01\x02'))                          # selftest choice: an id of no base of this protocol, low 6 bits = node 5
+rs_far.send((CAN.ID_FEEDBACK + 5, b'\x01\x02\x03'))       # a frame of THIS protocol cut short
+rs_far.send((CAN.ID_FEEDBACK + 5, struct.pack('<ihh', int(round(1.0 / CAN.POS_LSB)), 0, 0)))   # a whole one behind it: 1 rad (selftest choice, to be seen)
+try:
+    rs_gw.tick()
+    rs_raised = ''
+    rs_seen = rs_gw.links[3].state['measurement']        # the whole frame behind the bad ones was read in that tick
+except Exception as exc:                                    # the old behaviour: out of tick(), and through run() every unit stops
+    rs_raised, rs_seen = '%s: %s' % (type(exc).__name__, exc), None
+rs_other = []
+for f_ in ((0x105, b'\x01\x02'), (0x105, bytes(8))):       # another protocol's id, short and whole
+    try:
+        rs_other.append(CAN.parse(f_))
+    except ValueError as exc:
+        rs_other.append(str(exc))
+rs_other = tuple(rs_other)
+rs_spin(0.1)
+check('one short frame on the bus does not stop the gateway: an id of another protocol whose low 6 bits match node 5 '
+      'is not read as this protocol (parse answers None), a frame of this protocol cut short is counted (%d bad frame) '
+      'and the frame behind it is still read (it said %s rad); tick raised nothing (%r) and the loop goes on (%r, %.3f rad)'
+      % (rs_gw.bad_frames - rs_bad0, rs_seen, rs_raised, rs_last[3]['status'], rs_last[3]['measurement']),
+      rs_raised == '' and rs_other == (None, None) and rs_gw.bad_frames - rs_bad0 == 1 and rs_seen is not None and abs(rs_seen - 1.0) < 1e-3
+      and rs_gw.links[3].phase == 'ready' and rs_last[3]['status'] == 'active', (rs_raised, rs_other, rs_gw.bad_frames, rs_last.get(3)))
+for s_ in (rs_near, rs_far):
+    s_.close()
+
+# ================================================================ a drive unit that restarts while its loop is OFF
+# It still answers every request for feedback, so nothing goes silent: only its status (mode no longer 'position') shows it.
+ro_near, ro_far = BUS.pair()
+ro_gw = GW.gateway_from_bindings(M, ['shoulder-joint'], ro_near, boot_session=11)
+ro_seg = GW.twin_segment(M, ['shoulder-joint'], ro_far)
+ro_unit, ro_parser, ro_last, ro_link = ro_seg.drive_units[0], DEV.new_parser(), {}, None
+
+
+def ro_spin(periods):
+    from grpcbridge.custom import wire_ref
+    for _ in range(periods):
+        for _mt, dev, _seq, payload, _ver in ro_parser.feed(ro_gw.tick()):
+            ro_last[dev] = wire_ref.decode(ro_gw.spec, payload)[2]
+        ro_seg.pump(SEND)
+
+
+ro_spin(20)                              # selftest choice: 0.1 s, the link comes ready (it takes 6 periods)
+ro_link = ro_gw.links[3]
+ro_gw.receive(DEV.command_frame(ro_gw.spec, 1, ST.command('shoulder', 5, setpoint=0.3, enable=False), device_id=3))
+ro_spin(1)
+while ro_link._ticks % ro_link.status_every != 1:  # just after a status request: the restart has the whole status period to be seen
+    ro_spin(1)
+ro_first = dict(ro_last[3])
+ro_unit.restart()
+ro_mode = CAN.parse(ro_unit._status())['mode']      # what its status frames say now
+ro_gw.receive(DEV.command_frame(ro_gw.spec, 2, ST.command('shoulder', 6, setpoint=0.25, enable=False), device_id=3))
+ro_spin(1)
+ro_mid = dict(ro_last[3])                # command 6 is taken by a link that does not yet know
+ro_spin(ro_link.status_every)            # one status period
+ro_after = dict(ro_last[3])
+ro_seen = [e_ for e_ in ro_link.events if e_[1] == 'restarted']
+ro_spin(10)                              # selftest choice: 50 ms, enough for the 6 periods of a start
+ro_gw.receive(DEV.command_frame(ro_gw.spec, 3, ST.command('shoulder', 7, setpoint=0.3, enable=True), device_id=3))
+ro_spin(100)                             # selftest choice: 0.5 s for the shaft to get to 0.3 rad
+ro_moved = dict(ro_last[3])
+check('a drive unit that restarts while its loop is off still answers feedback, but its status says mode %r: within one '
+      'status period (%d periods) the link says restarted (%d event) and starts over (start %d, phase %s, boot session %s -> %s); '
+      'command 5 and command 6 (both loop off; 6 sent after the restart and taken while the link did not yet know: %r) are '
+      '"not known" (confirmed %s, %s), never confirmed for a unit that dropped them; once ready again command 7 moves '
+      'the unit (%r, bridge closed %s, %.3f rad of 0.3)'
+      % (ro_mode, ro_link.status_every, len(ro_seen), ro_link.starts, ro_link.phase,
+         ro_first['boot_session'], ro_after['boot_session'], ro_mid['last_command_result'],
+         ST.confirmed(ro_after, 5, 11), ST.confirmed(ro_after, 6, 11), ro_moved['last_command_result'], ro_unit.bridge,
+         ro_moved['measurement']),
+      ro_mode != 'position' and ST.confirmed(ro_first, 5, 11) is True and len(ro_seen) == 1 and ro_link.starts == 2
+      and ro_after['boot_session'] == 12 and ST.confirmed(ro_after, 5, 11) is None and ST.confirmed(ro_after, 6, 11) is None
+      and ro_after['enable'] is False and ro_moved['boot_session'] == 12 and ST.confirmed(ro_moved, 7, 12) is True
+      and ro_link.phase == 'ready' and ro_unit.bridge is True and abs(ro_moved['measurement'] - 0.3) < 0.01,
+      (ro_first, ro_after, ro_moved, ro_link.events))
+for s_ in (ro_near, ro_far):
+    s_.close()
+
 
 def main():
     print('%d/%d checks passed' % (sum(ok), len(ok)))

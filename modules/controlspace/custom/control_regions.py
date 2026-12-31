@@ -78,6 +78,8 @@ class Scheduler:
 
     def home(self, value):
         """The region a value lies in by the borders alone; below the first or above the last is refused (None)."""
+        if value is None or value != value:                  # not a number lies in no region (every comparison with it is False)
+            return None
         if value < self.regions[0]['lo'] * (1 - 1e-9) or value > self.regions[-1]['hi'] * (1 + 1e-9):
             return None
         return next((r['name'] for r in self.regions if value <= r['hi']), self.regions[-1]['name'])
@@ -87,6 +89,6 @@ class Scheduler:
         (its borders widened by the overlap), else the one the value lies in. None = outside every region."""
         if current is not None:
             c = self.by[current]
-            if c['cover_lo'] <= value <= c['cover_hi']:
+            if value is not None and c['cover_lo'] <= value <= c['cover_hi']:
                 return current
         return self.home(value)

@@ -157,6 +157,37 @@ poses, each solved from the one before so the arm goes along it as one motion or
 the driver task at three move times, long reaches of the first two joints, and a wire laid round a made-up test
 assembly.
 
+### One board at a dock, a program per head (rm-head-10)
+
+A station's engine serves several heads, so its board cannot have ONE spindle design compiled in.
+`tool_spindle_board.build_dock(dock, rest, heads, ...)` builds one firmware project for the dock: the `rest` design is
+compiled in (what the board runs with no head docked, and off after a restart), and each head's spindle design is a
+program kept in a stated slot of the board's kept library. The sensor (or encoder), the drive and the pins are the
+board's, so every head's design is held to them. `DockBoard`: `prepare()` keeps each program in its slot (sent only
+where the slot does not already hold it at that revision), `dock(head)` runs that head's program from its slot
+(nothing is written; the loop must be off), `undock()` goes back to the rest design. With no head docked a command
+is refused. After a power cut the programs are still in their slots and the board comes back off.
+
+    cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.tool_dock_board_selftest
+
+In a `ToolScene` every head of the dock gets its own view of the one board (`DockBoard.loop_for(head)`). The board
+does not sense which head sits in its dock: the host knows it from the changer, and turning a head's spindle on is
+what tells the board (the head docked before is left, this one's program run from its slot). Those exchanges are counted
+at the line's speed and are on the world's clock: the board stands that long (37 to 45 ms in the selftest, at a
+1 kHz tick and the selftest's line speed) before the "on" that follows reaches it. A stopped board's time now passes in the scene (`idle`), so the "off"
+still on its line reaches it; and a start the loop refuses leaves the loop off.
+
+On the chip (`tool_dock_board_avr_selftest`, board engines image): the dock project builds for the ATmega328P
+(25,258 bytes of flash, 1,482 of RAM); with no head docked and nothing kept the board itself refuses a speed and
+answers "empty" for a slot, as the model does; after a restart it is off. Keeping and running a program from a slot
+on the chip is controlspace's proof (same C).
+
+**The host goes silent (cs-19).** A board built with a host-silence limit (`host_silence_periods` in its link) turns its
+loop off when it has heard nothing for that long. `BoardSpindle` / `DockBoard` keep a running spindle on by saying the
+last command again at half the limit (`repeats` counts them), so one repeat lost on the line does not stop the work.
+`host_dead = True` models a host that is gone: nothing more is sent. `fault()` then reports a loop this host turned on
+and the board turned off by itself; turning it off (a `finish`) clears that, and nothing is latched.
+
 ### Wire routes (rm-wire-1)
 
 Dustin 2026-12-29: the wire is usually laid round the ASSEMBLY, "since the wire is usually something that is a part of
@@ -166,7 +197,9 @@ holds the wire) or `bend` (the wire only turns, round a stated radius). `check(a
 max_unheld_span_m, span_source)` says whether the route is FINISHED: both ends at terminals, every holding point
 keeping the wire with no power and no tool, every bend no tighter than the wire's least bend radius, no stretch
 between holding points longer than the stated span. `tool_points` puts the route in the arm's frame for a stated pose
-of the assembly and a stated standoff; `lay_steps` gives one path per stretch and a stop at each holding point. The
+of the assembly and a stated standoff; `lay_steps` gives one path per stretch and a stop at each holding point. `plan_steps` gives the lay as steps of the orchestrator's plan (`assembly_orchestrator`
+`ao_plan` / `ao_tools`), for a finished route only: an unfinished one, or one with a figure not stated, is not laid,
+and an arm that would outrun the wire feed is refused. The
 holders' mechanical design is the physics side's: here they are only named.
 
     cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.wire_route_selftest
@@ -196,10 +229,10 @@ cs-18: the open joint design's absolute angle encoders on three pins; `BoardSpin
 analogue signal (`sensor=`); encoders that only give edges are not read yet. What full duty means is the drive
 unit's and is passed in with its source.
 
-Measured (selftest numbers, not a drive unit's): on the simulated ATmega328P the project takes 25,692 B of flash
-and 1,486 B of static RAM; a stalled spindle told 20 rad/s rests at 0.978 N m of a 1 N m limit, because this pid
-stops adding to its integral when the next addition would pass the limit: up to one addition (ki x period x error)
-less than the torque asked. Where the seating torque must be exact, that is the figure to watch.
+Measured (selftest numbers, not a drive unit's): on the simulated ATmega328P the project takes 25,292 B of flash
+and 1,486 B of static RAM; a stalled spindle told 20 rad/s rests AT its 1 N m limit (full duty). Until 2026-12-29
+it rested at 0.978 N m: the pid block recomputed its output from the held integral, up to one addition short of the
+limit. The block now gives the limit itself while its integral is held (controlspace, all of its implementations).
 
 
     cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.tool_heads_selftest

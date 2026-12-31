@@ -20,7 +20,7 @@ class ControlTimingProfile(treeObject):
     Fields: `arm`, `joint` and `binding_name` say what it is a profile of (empty = not bound yet). `board` and
     `implementation_json` say which build (clock, tick, baud, capacities, the core design, the hash of its files).
     `timings_json` is the list: each entry an action (step | part | load | select | use-core | use-program |
-    restart-hold | keep), for a step its design and form (compiled | interpreted), its seconds, and its basis.
+    restart-hold | restart-drive | keep), for a step its design and form (compiled | interpreted), its seconds, and its basis.
     Seconds null means NOT MEASURED, never 0. `pose_set` names the arm sample set that limits the poses.
     `measured_on` says what was measured: a simulated chip is not the real one.
 

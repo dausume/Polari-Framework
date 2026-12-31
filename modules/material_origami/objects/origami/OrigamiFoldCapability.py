@@ -12,7 +12,7 @@ class OrigamiFoldCapability(treeObject):
       min_radius_t      minimum inside bend radius in multiples of t (90 deg cold bend); low..high is the handbook
                         range, the check uses HIGH (the table says the small end is "with extreme caution")
       flow_stress_MPa   sigma_f for the fold-torque model (midpoint of yield and UTS) [I]
-      slots_allowed     1 / 0: may the line be slotted or lanced in this temper (0 where the radius forbids it)
+      slots_allowed     1 / 0: may the line be slotted or lanced in this temper (0 where the radius forbids it); thickness_mm: up to there, 0 = any; no row = unknown
     `thickness_mm` 0 means "any thickness"."""
 
     @treeObjectInit

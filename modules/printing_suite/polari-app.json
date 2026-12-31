@@ -70,6 +70,7 @@
     "custom": [
       "custom/adapters",
       "custom/pipeline",
+   "custom/plate_plan",
       "custom/material_ref",
       "custom/gcode_reader",
       "custom/slicers",
