@@ -194,6 +194,9 @@ p_ = own['best']['units'][0]['pushed']
 check('with empty drawers a stuck arm of ours tips it, a person alone does not: it says fasten and with what', p_['by_a_person']['margin'] > 1 > p_['with_an_arm_stuck']['margin'] and p_['with_an_arm_stuck']['fasten'] and p_['with_an_arm_stuck']['pull_n'] > 0 and 'fastened to the floor' in own['best']['stands'], p_)
 h0, h4 = (K.held_down(64.0, 665.0, 900.0, 200.0, dict(K.KNOBS, arm_shoulder_mm=x), 380.0) for x in (0.0, 400.0))
 check('by hand: 64 kg on 665, 200 N at 900 and 380 at 1300: margin 0.31, and more pull on the anchors than with the arm at the top', abs(h4['margin'] - 64 * 9.81 * 332.5 / (200 * 900 + 380 * 1300)) < .006 and h4['pull_n'] > h0['pull_n'] * 1.3, (h0, h4))
+_u4 = dict(outer_mm=[2000, 600, 900], top=dict(size_mm=[2000, 600, 20]), drawers=[[dict(high=100), dict(high=100)] for _ in range(4)])
+_r4 = [K.drawers_reached(_u4, dict(reach_mm=x), n, K.KNOBS) for x, n in ((648, 1), (600, 1), (400, 1), (648, 2))]
+check('reach by hand: the top front lies hypot(300, 420) = 516 away, the next 612; 250 along the bench makes 574 and 661: one arm gets 2 of 8, on a rail 8; an arm of 600 gets 2 and 4, of 400 none; two arms get 4', [(q['at_best'], q['at_best_on_a_rail']) for q in _r4] == [(2, 8), (2, 4), (0, 0), (4, 8)], _r4)
 check('arms on a carried kit, half an arm and an unknown arm are refused', not any(K.storage_search(M, parts_list='voron-0.2', **a)['ok'] for a in (dict(arms=1, form='kit'), dict(arms=.5), dict(arms=1, arm='x'))))
 check('without the frame analysis the arm is said to be unchecked', 'NOT CHECKED' in K.storage_search(M, parts_list='voron-0.2', kits=5, arms=1)['arm']['borne_by'])
 

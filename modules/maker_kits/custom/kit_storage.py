@@ -712,6 +712,24 @@ def _products(manager, parts_list, parts, product, kits, products):
 
 
 @read_only
+def drawers_reached(u, arm, n, k):
+    """How many drawer fronts lie within an arm's length, AT BEST: the straight line from the shoulder over the middle of the top's depth to the top edge of a closed drawer's front, the arms spread evenly along the bench. A drawer
+    beyond that line cannot be reached; one within it is NOT shown to be: the edge of the top, the joints' ends, the hand's direction and the pull are not checked. on_a_rail: the arm stands right before each drawer."""
+    L, deep, thick = u['outer_mm'][0], u['outer_mm'][1], u['top']['size_mm'][2]
+    cols, reach = u['drawers'], arm['reach_mm']
+    at = [L * (i + 0.5) / n for i in range(n)]
+    all_, fixed, rail = 0, 0, 0
+    for i, col in enumerate(cols):
+        x, below = L * (i + 0.5) / len(cols), thick
+        for d in reversed(col):                                                          # from the top down
+            all_ += 1
+            down = k['arm_shoulder_mm'] + below
+            rail += math.hypot(deep / 2.0, down) <= reach
+            fixed += math.sqrt((deep / 2.0) ** 2 + down ** 2 + min(abs(x - a) for a in at) ** 2) <= reach
+            below += d['high'] + k['drawer_pitch_extra_mm']
+    return dict(drawers=all_, at_best=fixed, at_best_on_a_rail=rail, bench_long_mm=L, reach_mm=reach, shoulder_over_top_mm=k['arm_shoulder_mm'], note='an upper bound: a straight line, no obstacles')
+
+
 def _no_numbers(why):
     return re.sub(r'\d+(\.\d+)?', 'N', why)[:120]
 
@@ -735,7 +753,7 @@ def what_decided(f, no_drawers, no_unit, near_unit, got, n_try, no_build, near_b
     most = near['cabinets'] if near else min([g['boxes'][0]['cabinets'] for g in got] or [0])
     ours = ['cabinets'] if f == 'bench' and k['cabinets'] and most >= max(k['cabinets']) else []
     small = k['materials']['plywood']['blank_mm'] if gate != 'the parts in drawers' and 'plywood' in k['materials'] else None
-    return dict(form=f, gate=gate, holds_only_for='plywood pieces cut whole on a bed of %g x %g mm: a larger bed or jointed pieces were not tried' % tuple(small) if small else '', at_the_end_of_knobs=ours, reasons=dict(why.most_common(5)), of=sum(why.values()), nearest=near, left_untried=left, proven=not left and not ours)
+    return dict(form=f, gate=gate, holds_only_for='our laser\'s bed of %g x %g mm and bases and sides without joints: jointed ones were not tried' % tuple(small) if small else '', at_the_end_of_knobs=ours, reasons=dict(why.most_common(5)), of=sum(why.values()), nearest=near, left_untried=left, proven=not left and not ours)
 
 
 def nearer(old, u, why, short):
@@ -955,9 +973,9 @@ def storage_search(manager=None, parts_list='', parts_json='', kits='', form='',
                 why_this_form=('a person can carry each box' if chosen == 'kit' else 'no kit passes, so it becomes a bench with the drawers under its top' if form == 'auto' and chosen else ''), nearest_kit=nearest if chosen != 'kit' else None,
                 best=dict(brief(best), material=best['material'], units=[_short(u) for u in best['boxes']]) if best else None,
                 best_by_material={m: brief(next(u for u in forms[chosen] if u['material'] == m)) for m in mats if chosen and any(u['material'] == m for u in forms[chosen])},
-                built_by='shelving-cabinet-build, plywood-cabinet' if judge else 'the quick panel model only', judged=judged, arm=dict({x: v for x, v in k['arms'][arm].items() if x not in ('not_yet', 'is_default', 'is_prior', 'provenance_id', 'notes', 'id', 'manager', 'branch', 'inTree') or (x == 'not_yet' and v)}, name=arm, how_many=int(n_arms), too_heavy=sorted(({'part': p['name'], 'g': p['g']} for p in rows if p['g'] > k['arms'][arm]['lifts_kg'] * 1000), key=lambda q: -q['g']), borne_by='the frame' if framed else 'NOT CHECKED: no bench frame analysis here') if n_arms else None, best_quick_usd=(best or {}).get('quick_usd'),
+                built_by='shelving-cabinet-build, plywood-cabinet' if judge else 'the quick panel model only', judged=judged, arm=dict({x: v for x, v in k['arms'][arm].items() if x not in ('not_yet', 'is_default', 'is_prior', 'provenance_id', 'notes', 'id', 'manager', 'branch', 'inTree') or (x == 'not_yet' and v)}, name=arm, how_many=int(n_arms), too_heavy=sorted(({'part': p['name'], 'g': p['g']} for p in rows if p['g'] > k['arms'][arm]['lifts_kg'] * 1000), key=lambda q: -q['g']), borne_by='the frame' if framed else 'NOT CHECKED: no bench frame analysis here', reaches=drawers_reached(best['boxes'][0], k['arms'][arm], int(n_arms), k) if best else None) if n_arms else None, best_quick_usd=(best or {}).get('quick_usd'),
                 easiest=brief(min(pool[chosen], key=lambda u: (u['foot_mm'] > k['foot_most_mm'], u['opened'], u['sheet_usd']))) if chosen else None,
                 part_kits=used, tray_print_kg=kg, tray_usd=trays_usd, trays_made=made if ready else None, total_usd=round(best['sheet_usd'] + trays_usd, 1) if best else None, tried=tried, passed=sum(len(v) for v in forms.values()), refused=dict(refused.most_common(8)), decided=decided, knobs={x: v for x, v in k.items() if x not in ('materials', 'arms')}, knob_basis=KNOB_BASIS,
                 material_basis={m: k['materials'][m]['basis'] for m in mats},
                 not_checked=['the strength of any joint', 'how a drawer slides and stops', 'the top and the leg panel of a bench: larger than the blank, so in layers with staggered joints, not designed', 'what stands between the cabinets and the top (riser_mm): not designed, not in the cost', 'how the base rails are fastened to the cabinets, and the cabinets as legs of the top', 'weights and sizes marked assumed in the parts list', 'cables, tools and packaging not in the list',
-                             'how a hand or gripper gets hold of a tray, and its reach', 'time to fetch: openings are counted, not timed', 'making time', 'nothing built or loaded yet'] + (['where the arms are mounted and what holds them (shelving-arm-mounts, shelving-arm-post): not joined to this search yet; the frame takes a stuck arm at the height of the top only', 'a moving arm that hits something', 'gantries: no weighed one is held', 'what the floor holds an anchor with'] if n_arms else []))
+                             'how a hand or gripper gets hold of a tray, and its reach but for an upper bound (arm.reaches)', 'time to fetch: openings are counted, not timed', 'making time', 'nothing built or loaded yet'] + (['where the arms are mounted and what holds them (shelving-arm-mounts, shelving-arm-post): not joined to this search yet; the frame takes a stuck arm at the height of the top only', 'a moving arm that hits something', 'gantries: no weighed one is held', 'what the floor holds an anchor with'] if n_arms else []))

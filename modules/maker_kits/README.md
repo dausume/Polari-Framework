@@ -72,7 +72,7 @@ many products, and any `KitStorageKnobs` to change, and gives drawers in which e
   by our laser unless `trays_made='printed'`. By default one product is set out when an arm is asked for.
 - **Heavy parts** (from 1 kg) lie in drawers of their own, low down, not in part kits.
 - **Nothing found.** `decided` says which gate stopped the options that came furthest, the nearest miss in mm, whether a limit of the search's own knobs was met (`at_the_end_of_knobs`, then `proven` is false) and
-  for which bed it holds. A bench takes as many cabinets as it needs; the pieces still have to go whole on a 600 x 400 bed, which belongs to the small-shelf material study and is no limit of benches.
+  for which bed it holds. A bench takes as many cabinets as it needs; a base or side is one piece a layer and has to go whole on the laser's 600 x 400 bed: the bed is that laser's own size, the unjointed piece is a choice.
 - **Limits.** Joints, sliding, grips and making time are not checked; every answer says so in `not_checked`. Nothing is built yet.
 
 `custom/parts_lists/voron_0_2_parts.json`: read from the VoronDesign/Voron-0 CAD (GPL-3.0). Board, motor and supply weights are assumed. `voron_0_2_shapes.json`
