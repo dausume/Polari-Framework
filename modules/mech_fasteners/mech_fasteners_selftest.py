@@ -453,7 +453,7 @@ def _call(ref_):
 check('every analysis (%d) resolves and takes the inputs it lists' % len(S.SEED_ANALYSES), all(
     set(json.loads(a_['params_json'])) <= set(inspect.signature(_call(a_['callable_ref'])).parameters)
     | (set(F._SAY) | {'material_ref', 'material_condition'} if a_['name'] == 'mech-bit-holder-check' else set())
-    for a_ in S.SEED_ANALYSES) and len(S.SEED_ANALYSES) == len(S.SEED_SOLUTIONS) == 21)
+    for a_ in S.SEED_ANALYSES) and len(S.SEED_ANALYSES) == len(S.SEED_SOLUTIONS) == 22)
 pr_ = PL.print_strategies(M)
 ps_ = pr_['strategies']
 check('strategies: the ones to use come first, every one with its source; what a patent may stand on is never offered, only named',
