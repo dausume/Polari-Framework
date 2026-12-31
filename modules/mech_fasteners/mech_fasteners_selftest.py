@@ -604,5 +604,12 @@ else:
         check('each shank goes into its holder to full depth, and the pieces do not cut into each other (a nut and its thread aside)', not hits_, hits_)
     finally:
         w_.close()
+from mech_fasteners.custom import mill_start as MS_  # noqa: E402
+_ms = MS_.mill_start(None, material_kind='aluminium', cutter_mm=3.175, flutes=1, rpm_most=30000, wide_share=0.14, deep_mm=3)
+check('milling: the table\'s own case comes back as it stands: 800 mm/min at 14 % width, 3 mm deep', _ms['high']['feed_mm_min'] == 800 and _ms['deep_each_pass_mm'] == 3.0 and _ms['passes'] == 1, _ms)
+_mt = MS_.mill_start(None, material_kind='aluminium', cutter_mm=3, flutes=1, rpm_most=24000, wide_share=1)
+check('milling: a full slot gets the same chip, so less feed: 800 / 30000 x 2 sqrt(.14 x .86) x 3 / 3.175 x 24000', abs(_mt['high']['feed_mm_min'] - 800 / 30000 * 2 * math.sqrt(.14 * .86) * 3 / 3.175 * 24000) < 1 and 'NO source' in _mt['deep_basis'], _mt)
+check('milling: a slot in steel is not backed, an unknown material or a missing spindle speed refused', MS_.mill_start(None, material_kind='low carbon steel', cutter_mm=3, flutes=2, rpm_most=24000, wide_share=1)['verdict'] == 'not backed'
+      and not MS_.mill_start(None, material_kind='brass', cutter_mm=3, flutes=2, rpm_most=24000, wide_share=1)['ok'] and not MS_.mill_start(None, material_kind='aluminium', cutter_mm=3, flutes=1, wide_share=1)['ok'])
 print('%d/%d checks passed' % (_n - _bad, _n))
 sys.exit(1 if _bad else 0)

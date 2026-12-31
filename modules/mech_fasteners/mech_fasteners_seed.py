@@ -374,7 +374,10 @@ _A = [
      'the exact least size at will, the smallest drive tip, and the holders that keep it.')]
 
 
-_A = [(n, 'fasteners:' + fn, p, d) for n, fn, p, d in _A] + printed.ANALYSES + grains.ANALYSES + joints.ANALYSES
+_A = [(n, 'fasteners:' + fn, p, d) for n, fn, p, d in _A] + [('mech-mill-start', 'mill_start:mill_start', {
+    'material_kind': 'aluminium | low carbon steel', 'cutter_mm': 'its diameter', 'flutes': 'its edges', 'rpm_most': 'the spindle\'s top speed', 'wide_share': 'how wide the cut is, as a share of the cutter; 1 = a full slot',
+    'deep_mm': 'how deep in all, for the number of passes'},
+    'Starting values for milling from a published open table, carried over to another cutter, spindle or width of cut by keeping the thickness of the chip. To be tried on scrap.')] + printed.ANALYSES + grains.ANALYSES + joints.ANALYSES
 
 
 def _solution(name, params, desc):
@@ -398,7 +401,16 @@ SEED_ANALYSES = [dict(name=n, domain='mech_fasteners', callable_ref='mech_fasten
 SEED_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
 
 #: seed rows by class, for the analyses when no manager holds them
-SEEDS = {'MechDriveGeometry': SEED_DRIVES, 'MechCutterGeometry': SEED_CUTTERS, 'MechBitShank': SEED_SHANKS,
+def _mill(name, kind, flutes, lo, hi, w0, w1, deep, cooling, notes=''):
+    return dict(name=name, material_kind=kind, cutter_mm=3.175, flutes=flutes, rpm=30000, feed_low_mm_min=lo, feed_high_mm_min=hi, wide_low_share=w0, wide_high_share=w1, deep_mm=deep, cooling=cooling,
+                machine='MPCNC, a printed gantry router; coated solid carbide 1/8 inch cutter, 1/4 inch of edge', source='V1 Engineering documentation, "Milling Metal", baseline settings (docs.v1e.com, github.com/V1EngineeringInc/V1EngineeringInc-Docs), read 2026-12-30',
+                licence='CC BY-SA 4.0', is_prior=True, provenance_id='mms-1', notes=notes)
+
+
+SEED_MILL_STARTS = [_mill('mill-al-1fl', 'aluminium', 1, 300, 800, .089, .14, 3.0, 'mist'), _mill('mill-al-2fl', 'aluminium', 2, 850, None, .089, .14, 3.0, 'mist', 'upper feed: "Max"'),
+                    _mill('mill-steel-2fl', 'low carbon steel', 2, 900, None, .047, .057, 1.5, '', 'upper feed: "Max"; the width must not be exceeded'), _mill('mill-steel-3fl', 'low carbon steel', 3, 1300, None, .047, .057, 1.5, '', 'upper feed: "Max"')]
+
+SEEDS = {'MechMillStart': SEED_MILL_STARTS, 'MechDriveGeometry': SEED_DRIVES, 'MechCutterGeometry': SEED_CUTTERS, 'MechBitShank': SEED_SHANKS,
          'MechBitHolder': SEED_HOLDERS, 'MechToolBit': SEED_BITS,
          'MechScrewBuild': SEED_BUILDS, 'MechFastenerGenerator': SEED_GENERATORS, **printed.SEEDS, **grains.SEEDS, **joints.SEEDS}
 
