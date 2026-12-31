@@ -10,11 +10,15 @@ HOISTS AND LIFTS ARE FASTENED TO THE PIECE: that is the way meant. AN OPTION is 
 that the hoist must keep a set PULL, not a set place (else it and the arm work against each other), the hand must bear the whole piece, and the arm must bear what friction leaves: over its sheaves the same pull on the
 rope holds less while going up than while going down, and that difference grows with every fall.
 
+WITH THE POWER OFF a hoist must hold by TWO FENCES that do not lean on one another, one of them on the load's side of the gears: a brake on the motor does nothing about a broken tooth or shaft behind it (econ 2026-12-31),
+and a screw that locks by itself may creep when it shakes or is greased, so it wants a brake besides (mech_screw's survey, Q4: an axis that must hold needs a brake whatever the margin). Each fence must hold 1.25 times
+what the rope bears (OSHA 1910.179 (f)(2); microfactory_rating).
+
   tackle(...)    what a pull on the rope gives at the hook over so many falls, friction taken off, and what the rope then bears
   build(order)   for each piece the ways it can be done, from above, from below, or handed from one to the other; the fewest falls that do it; the steps in order, each with who bears the piece and what must be true before
                  the next one may start
       order dict(hoists [{name, pull_n (of the drive unit on the rope, rated with one motor failed: microfactory_tool_press.drive_unit), falls_most, loss (the share of the load that every sheave adds as friction), loss_basis,
-        rope_breaks_n, block_kg, hand_kg (what an arm has in its hand while it hooks on: the lower block and the rope it drags), hook_mm [lowest, highest] over the bench, holds (True only if it holds the load with the power off), optional even_pull (True if it can keep a set pull)}],
+        rope_breaks_n, block_kg, hand_kg (what an arm has in its hand while it hooks on: the lower block and the rope it drags), hook_mm [lowest, highest] over the bench, fences [{what, side (motor or load), rope_n}] (what holds the rope with the power off, each by itself, and how hard: see held), optional even_pull (True if it can keep a set pull)}],
         lifts {jig: dict(capacity_n (microfactory_jig_lift.payload_capacity_n, its factor in it), low_mm, high_mm (its platform, over the bench), holds, hand_kg (the clamp an arm puts on))},
         arm dict(name, holds_kg, optional hand_bears_n (what its hand and grip bear, the line fastened to it)),
         pieces [{name, kg, jig, bolt_mm (its underside when bolted, over the bench), lug_mm (where the hook takes it, over its underside), arrives_mm (its underside when it comes), over_mm (it must be carried clear over this),
@@ -31,11 +35,12 @@ from polariNoCode.analysis_calls import read_only
 from shelving.custom import microfactory_rating as MR
 
 STATIC = MR.FACTORS[MR.GOVERNING]['static_test_powered'][0]
+BRAKE = MR.FACTORS['osha']['holding_brake'][0]
 ROPE = MR.FACTORS[MR.GOVERNING]['rope'][0]
 G = MR.G_N
 #: a rule for ordinary rigging blocks; the same figure stands in the US Navy's Steelworker manual. Read by econ 2026-12-31, confirmed here by a search only, the page itself refuses to be fetched
 FM_55_501 = dict(loss=0.10, loss_basis='US Army FM 55-501, chapter 20: 10 percent of the load for each sheave in the tackle')
-NOT_CHECKED = ('whether an arm can close the hook or clamp: grip, angle, the force the rope drags with', 'swing while the plate moves, and a jerk', 'the plate, its beams and posts under the load: arm_mounts takes plate_lift_kg for that', 'slings, lugs and the hook', 'rope wear, its bending over small sheaves, creep', 'the brake or self-locking stage that `holds` asks for: none of our drive units has one yet (econ 2026-12-31), so no hoist of ours may bear a piece until it is designed',
+NOT_CHECKED = ('whether an arm can close the hook or clamp: grip, angle, the force the rope drags with', 'swing while the plate moves, and a jerk', 'the plate, its beams and posts under the load: arm_mounts takes plate_lift_kg for that', 'slings, lugs and the hook', 'rope wear, its bending over small sheaves, creep', 'the fences themselves: none of our drive units has one yet (econ 2026-12-31), so no hoist of ours may bear a piece until they are designed',
                'whether several hoists share evenly', 'leaking of a hydraulic lift over time (no cited rate): bolt soon, or have a stop under it', 'the piece tipping on a lift')
 
 
@@ -44,6 +49,16 @@ def tackle(pull_n, falls, loss):
     hook's load that the rope at the drum bears then)"""
     part = (1.0 + loss * (falls - 1)) / falls
     return pull_n / part, part
+
+
+def held(h, rope_n):
+    """does the hoist hold rope_n with the power off? -> '' or why not"""
+    ask = BRAKE * rope_n
+    good = [x for x in h['fences'] if x['rope_n'] is not None and x['rope_n'] >= ask]
+    weak = ['%s %s' % (x['what'], 'holds an unknown force' if x['rope_n'] is None else 'holds %.0f N of %.0f' % (x['rope_n'], ask)) for x in h['fences'] if x not in good]
+    if len({x['what'] for x in good}) >= 2 and any(x['side'] == 'load' for x in good):
+        return ''
+    return '%s: with the power off it must hold by two fences, one on the load\'s side; it has %s' % (h['name'], '; '.join(['%s (%s)' % (x['what'], x['side']) for x in good] + weak) or 'none')
 
 
 def _hoist(h, share_kg):
@@ -57,6 +72,8 @@ def _hoist(h, share_kg):
             why = '%s pulls %.0f N with %d falls, %.0f asked' % (h['name'], gives, n, STATIC * hangs)
         elif rope * ROPE > h['rope_breaks_n']:
             why = 'the rope of %s bears %.0f N; five times that is more than the %.0f it breaks at' % (h['name'], rope, h['rope_breaks_n'])
+        elif held(h, rope):
+            why = held(h, rope)
         else:
             return dict(hoist=h['name'], falls=n, hook_n=gives, asked_n=STATIC * hangs, rope_n=rope, slower=n, use=STATIC * hangs / gives), ''
     return None, why
@@ -78,8 +95,6 @@ def _on_arm(o, p):
         row, no = _hoist(h, p['kg'])
         if h.get('even_pull') is not True:
             why.append('%s: %s that it can keep a set pull' % (h['name'], 'not known' if h.get('even_pull') is None else 'it is not so'))
-        elif h['holds'] is not True:
-            why.append('%s: %s that it holds with the power off' % (h['name'], 'not known' if h['holds'] is None else 'it is not so'))
         elif not h['hook_mm'][0] <= min(p['arrives_mm'], p['bolt_mm']) + p['lug_mm'] <= ask <= h['hook_mm'][1]:
             why.append('%s: its hook does not go where the hand must' % h['name'])
         elif not row:
@@ -104,8 +119,6 @@ def _above(o, p, high):
             why.append('%s: the hook comes down to %.0f only, the piece is taken at %.0f' % (h['name'], low, min(high, p['arrives_mm']) + p['lug_mm']))
         elif h['hand_kg'] > o['arm']['holds_kg']:
             why.append('%s: its hook is %.1f kg to carry over, %s holds %.1f' % (h['name'], h['hand_kg'], o['arm']['name'], o['arm']['holds_kg']))
-        elif h['holds'] is not True:
-            why.append('%s: %s that it holds with the power off' % (h['name'], 'not known' if h['holds'] is None else 'it is not so'))
         else:
             fit.append(h)
     if fit and not p['lugs_mm']:
@@ -162,12 +175,14 @@ def _steps(way, names, p):
 
 def build(order):
     o = order
-    hk, lk = {'name', 'pull_n', 'falls_most', 'loss', 'loss_basis', 'rope_breaks_n', 'block_kg', 'hook_mm', 'holds', 'hand_kg'}, {'capacity_n', 'low_mm', 'high_mm', 'holds', 'hand_kg'}
+    hk, lk = {'name', 'pull_n', 'falls_most', 'loss', 'loss_basis', 'rope_breaks_n', 'block_kg', 'hook_mm', 'fences', 'hand_kg'}, {'capacity_n', 'low_mm', 'high_mm', 'holds', 'hand_kg'}
     pk = {'name', 'kg', 'jig', 'bolt_mm', 'lug_mm', 'arrives_mm', 'over_mm', 'on_lift', 'jig_bears_n', 'lugs_mm', 'clamps_mm', 'bolts_mm'}
     if set(o) != {'hoists', 'lifts', 'pieces', 'arm'} or set(o['arm']) - {'hand_bears_n'} != {'name', 'holds_kg'} or o['arm']['holds_kg'] <= 0 or not o['pieces'] or any(set(h) - {'even_pull'} != hk for h in o['hoists']) or any(set(x) != lk for x in o['lifts'].values()) or any(set(p) != pk for p in o['pieces']):
         raise ValueError('heavy_lift: an order states arm (name, holds_kg), hoists (%s), lifts {jig: %s}, pieces (%s)' % (', '.join(sorted(hk)), ', '.join(sorted(lk)), ', '.join(sorted(pk))))
     if any(not 0 <= h['loss'] < 1 or not h['loss_basis'] or h['falls_most'] < 1 or min(h['pull_n'], h['rope_breaks_n']) <= 0 or h['block_kg'] < 0 or h['hook_mm'][0] >= h['hook_mm'][1] for h in o['hoists']):
         raise ValueError('heavy_lift: a hoist states a pull and a rope above 0, one fall or more, what a sheave costs (0 to 1) with where that is from, and how far its hook goes')
+    if any(set(x) != {'what', 'side', 'rope_n'} or x['side'] not in ('motor', 'load') for h in o['hoists'] for x in h['fences']):
+        raise ValueError('heavy_lift: a fence states what it is, its side (motor or load) and rope_n (None = not known)')
     if any(p['kg'] <= 0 for p in o['pieces']) or len({h['name'] for h in o['hoists']}) != len(o['hoists']):
         raise ValueError('heavy_lift: a piece weighs something; every hoist has a name of its own')
     out, worst = [], 0.0

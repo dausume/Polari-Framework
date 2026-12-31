@@ -1,5 +1,6 @@
 """Selftest of shelving.custom.heavy_lift.  From modules/: PYTHONPATH=.:.. python3 -m shelving.heavy_lift_selftest"""
 import json
+import math
 import sys
 
 from shelving.custom import arm_mounts as M
@@ -22,7 +23,8 @@ def refused(fn):
 
 
 # MADE UP for this test: the pull, the rope, the lift, the blocks, and that they hold without power
-hoist = lambda **c: dict(dict(name='A', pull_n=200.0, falls_most=8, **H.FM_55_501, rope_breaks_n=5000.0, block_kg=1.0, hook_mm=[50.0, 500.0], holds=True, hand_kg=1.2), **c)
+FENCES = [dict(what='brake', side='motor', rope_n=4000.0), dict(what='screw', side='load', rope_n=4000.0)]
+hoist = lambda **c: dict(dict(name='A', pull_n=200.0, falls_most=8, **H.FM_55_501, rope_breaks_n=5000.0, block_kg=1.0, hook_mm=[50.0, 500.0], fences=FENCES, hand_kg=1.2), **c)
 lift = lambda **c: dict(dict(capacity_n=1000.0, low_mm=20.0, high_mm=150.0, holds=True, hand_kg=0.5), **c)
 piece = lambda **c: dict(dict(name='bed', kg=60.0, jig='floor', bolt_mm=100.0, lug_mm=80.0, arrives_mm=0.0, over_mm=200.0, on_lift=False, jig_bears_n=2000.0, lugs_mm=[[400, 250, 80], [500, 350, 80]], clamps_mm=[[380, 300, 60]], bolts_mm=[[400, 260, 100], [500, 340, 100]]), **c)
 o = lambda **c: dict(dict(arm=dict(name='plan A', holds_kg=2.0), hoists=[hoist()], lifts={'floor': lift()}, pieces=[piece()]), **c)
@@ -44,7 +46,11 @@ two = H.build(o(pieces=[piece(kg=120.0)], lifts={}, hoists=[hoist(), hoist(name=
 check('TWO HOISTS TOGETHER take what one cannot: 120 kg', not heavy['fits'] and 'falls' in heavy['pieces'][0]['no']['above'][0] and two['fits'] and len(two['pieces'][0]['ways'][0]['hoists']) == 2)
 thin = H.build(o(hoists=[hoist(rope_breaks_n=400.0)], lifts={}))
 check('A THIN ROPE is refused by name: it must hold five times what it bears', not thin['fits'] and 'rope' in thin['pieces'][0]['no']['above'][0], thin['pieces'][0]['no'])
-check('a hoist or a lift that lets go without power never bears a piece; if that is not known, neither', all(not H.build(o(hoists=[hoist(holds=v)], lifts={'floor': lift(holds=v)}, pieces=[piece(on_lift=True)]))['fits'] for v in (False, None)))
+no = lambda fences: H.build(o(hoists=[hoist(fences=fences)], lifts={}))
+two_brakes = [FENCES[0], dict(FENCES[0], what='second brake')]
+check('TWO FENCES, ONE BY THE LOAD: none, the brake alone, the screw alone, two on the motor, a weak or an unknown one are all refused', a['fits'] and not any(no(x)['fits'] for x in ([], FENCES[:1], FENCES[1:], two_brakes, [FENCES[0], dict(FENCES[1], rope_n=50.0)], [FENCES[0], dict(FENCES[1], rope_n=None)]))
+      and 'two fences' in no(FENCES[:1])['pieces'][0]['no']['above'][0] and no(two_brakes + FENCES[1:])['fits'], no([])['pieces'][0]['no'])
+check('a lift that lets go without power, or may, bears nothing', all('below' not in [w['way'] for w in H.build(o(lifts={'floor': lift(holds=v)}, pieces=[piece(on_lift=True)]))['pieces'][0]['ways']] for v in (False, None)))
 low = H.build(o(hoists=[hoist(hook_mm=[50.0, 250.0])]))
 check('a hook that cannot lift it clear, a lift that is too weak or too short, a jig that does not bear it, or not known: each is said', not low['fits'] and 'clear' in low['pieces'][0]['no']['above'][0]
       and 'lift gives' in H.build(o(lifts={'floor': lift(capacity_n=100.0)}))['pieces'][0]['no']['below'][0] and 'bolted at' in H.build(o(lifts={'floor': lift(high_mm=90.0)}))['pieces'][0]['no']['below'][0]
@@ -70,10 +76,15 @@ print('  a line on the arm itself: ' + '; '.join('%.0f kg %s' % (k, '%d falls, t
 opt = H.build(o(arm=arm, hoists=[hoist(even_pull=True)], pieces=[piece(kg=10.0)]))['pieces'][0]
 check('A LINE ON THE ARM IS AN OPTION for lighter pieces; fastening to the piece stays first; 60 kg only that way', rows[10.0] and not rows[60.0] and opt['ways'][0]['way'] != 'on the arm' and opt['ways'][-1]['way'] == 'on the arm' and opt['ways'][-1]['steps'][-1]['do'].startswith('let go'))
 check('it is refused with its reason when the hand is not known to bear it, or the hoist not known to keep a set pull', 'hand bears' in a['pieces'][0]['no']['on the arm'][0] and 'set pull' in H.build(o(arm=arm))['pieces'][0]['no']['on the arm'][0], a['pieces'][0]['no'])
-ours = {n_: max(kg for kg in range(1, 2001) if H._hoist(dict(hoist(), pull_n=880.0 if n_ == 'A, joint 4' else 1868.0 if n_ == 'A, joint 1' else 3145.0, rope_breaks_n=1e9, falls_most=4), float(kg))[0]) for n_ in ('A, joint 4', 'A, joint 1', 'B7, joint 1')}
-print('  our own drive units on a drum of 20 mm, holding still, four falls at most (simulated motors; econ): ' + ', '.join('%s: %d kg' % v for v in ours.items()) + ' - IF a brake is added')
-unbraked = H.build(o(hoists=[hoist(pull_n=1868.0, holds=False)], lifts={}))
-check('OUR DRIVE UNITS HAVE NO BRAKE: strong enough, and still refused, for a power cut would drop the piece', not unbraked['fits'] and 'power off' in unbraked['pieces'][0]['no']['above'][0])
+strong = [dict(x, rope_n=1e6) for x in FENCES]
+ours = {n_: max(kg for kg in range(1, 1001) if H._hoist(hoist(pull_n=v, rope_breaks_n=1e9, falls_most=4, fences=strong), float(kg))[0]) for n_, v in (('A, joint 1', 1000.0), ('B7, joint 1', 1670.0))}
+print('  our own drive units with ONE MOTOR FAILED, drum of 20 mm, four falls at most (simulated motors; econ): ' + ', '.join('%s: %d kg' % v for v in ours.items()) + ' - once they have their fences')
+bare = H.build(o(hoists=[hoist(pull_n=1000.0, fences=[])], lifts={}))
+check('OUR DRIVE UNITS HAVE NO FENCE: strong enough, and still refused, for a power cut would drop the piece', not bare['fits'] and 'power off' in bare['pieces'][0]['no']['above'][0])
+from shelving.custom import microfactory_hoist as MH  # noqa: E402
+lead = {n_: MH.screw(8.0, p, st, mu_static=0.10) for n_, p, st in (('Tr8x2', 2.0, 1), ('Tr8x4', 2.0, 2), ('Tr8x8', 2.0, 4))}
+least = {n_: math.tan(math.radians(v['lead_angle_deg'])) * math.cos(MH.FLANK_HALF_ANGLE_RAD) for n_, v in lead.items()}
+check('A SCREW LOCKS ONLY WHILE ITS FRICTION STAYS UP: above %s' % ', '.join('%.2f for %s' % (v, n_) for n_, v in least.items()), lead['Tr8x2']['self_locking'] and not lead['Tr8x4']['self_locking'] and not lead['Tr8x8']['self_locking'] and abs(MH.screw(8.0, 2.0, 1, mu_static=least['Tr8x2'])['backdrive_margin']) < 1e-9)
 j = H.lift_build(order_json=json.dumps(o()))
 check('by name, as JSON', j['ok'] and j['fits'] and json.dumps(j) and not H.lift_build(order_json='{}')['ok'] and not H.lift_build(order_json='[1]')['ok'])
 print('%d/%d checks passed' % (sum(ok), len(ok)))
