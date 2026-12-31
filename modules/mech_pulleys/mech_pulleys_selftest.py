@@ -670,6 +670,8 @@ check('the joint analyses go by their rows: another crank in the row, another cr
 _rp = RP.rod_pair(None, torque_nm=18.5, apart_mm=121, angle_deg=45, hub_mm=36, room_mm=45, reach_mm=98)
 check('two rods for the wrist bend of plan A: found, inside 45 mm, by hand T / (2 r cos 45)', _rp['verdict'] == 'found' and _rp['best']['out_to_mm'] <= 45
       and abs(_rp['best']['rod_n'] - 18.5e3 / (2 * _rp['best']['crank_mm'] * math.cos(math.radians(45)))) < 1, _rp.get('best') or _rp.get('refused'))
+_r5 = RP.rod_pair(None, torque_nm=18.5, apart_mm=135, angle_deg=50, hub_mm=36, room_mm=46, reach_mm=98)['best']
+check('a pin held on one side bends: at 50 degrees each way it takes 6 mm, not 4 (400 N x 8 mm)', _r5['pin_mm'] == 6.0 and abs(_r5['pin_bends_mpa'] - 18.5e3 / (2 * 36 * math.cos(math.radians(50))) * 8 / (math.pi * 216 / 32)) < 1, _r5)
 check('a joint that turns 80 degrees each way is refused, and a hub too thick leaves no room', not RP.rod_pair(None, torque_nm=1, apart_mm=100, angle_deg=80, hub_mm=10, room_mm=40, reach_mm=100)['ok']
       and RP.rod_pair(None, torque_nm=18.5, apart_mm=121, angle_deg=45, hub_mm=70, room_mm=45, reach_mm=98)['verdict'] == 'none')
 
