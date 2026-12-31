@@ -15,6 +15,11 @@ import json
 
 from polariNoCode import graph_builder as gb
 
+from jig_generation.custom.arm_tools import ARM_TOOL, VERSION as ARM_TOOL_VERSION
+from jig_generation.custom.kit_dock import KIT, VERSION as KIT_VERSION
+from jig_generation.custom.nut_loader import LOADER
+from jig_generation.custom.slab_mould import SLAB, VERSION as SLAB_VERSION, VERSION as LOADER_VERSION
+from jig_generation.custom.fasten_station import STATION, VERSION as STATION_VERSION
 from jig_generation.objects.jig._shared import PROV
 
 CHECKED = '2026-12-10'
@@ -44,6 +49,8 @@ SEED_JIG_FAMILIES = [
          '', 'material_origami'),
         ('thread-making', 'Make or fit a thread', 'thread', 'thread cutting, whirling and own-nut assembly (D-msr-4)',
          '', 'mech_screw'),
+        ('screw-station', 'Stand at each screw', 'fasten', 'one socket at every screw that takes a hand bush, a robot dock or a pin inserter '
+         '(Dustin 2026-12-30: hand jigs and robot docks as alike as possible, the dock an add-on)', 'pla', 'mech_fasteners'),
         ('work-support', 'Work supports', 'support', 'benches, sawhorses and stands that hold jigs and parts during '
          'assembly and folding; every jig declares how it mounts to one (Dustin 2026-12-10)', '', 'jig_generation'))]
 
@@ -210,6 +217,18 @@ SEED_OWN_KNOB_SETS = [
     dict(name='knobs:NUT-CLIP@' + NUT_CLIP_VERSION, set_name='NUT-CLIP', version=NUT_CLIP_VERSION,
          knobs_json=_j(NUT_CLIP), basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True,
          provenance_id=PROV, notes='assembly clip for the own spring split nut (D-msr-4)'),
+    dict(name='knobs:STATION@' + STATION_VERSION, set_name='STATION', version=STATION_VERSION, knobs_json=_j(STATION),
+         basis='knob (stated). arm_miss_mm 3 and arm_tilt_deg 3 are isle\'s design targets, 2026-12-30, not measurements; entry_runs and turn_catch_deg are isle\'s MuJoCo runs, 2026-12-30; the reaction factor is D-mfc-1',
+         supersedes_ref='', is_prior=True, provenance_id=PROV, notes='screw stations: socket, bush, dock, inserter'),
+    dict(name='knobs:ARM-TOOL@' + ARM_TOOL_VERSION, set_name='ARM-TOOL', version=ARM_TOOL_VERSION, knobs_json=_j(ARM_TOOL),
+         basis='the jaw: openarm_description of Enactic (Apache-2.0), its pinch gripper; reach, thickness and width: isle, 2026-12-30; the rest knobs (stated)',
+         supersedes_ref='', is_prior=True, provenance_id=PROV, notes='finger tips and driver head for an arm'),
+    dict(name='knobs:NUT-LOADER@' + LOADER_VERSION, set_name='NUT-LOADER', version=LOADER_VERSION, knobs_json=_j(LOADER), basis='slot: isle\'s panel shelf, 2026-12-30; ribs, chute and tray: knobs (stated)',
+         supersedes_ref='', is_prior=True, provenance_id=PROV, notes='tray, guide and stick for nuts in side slots'),
+    dict(name='knobs:SLAB@' + SLAB_VERSION, set_name='SLAB', version=SLAB_VERSION, knobs_json=_j(SLAB), basis='chosen: 12 mm walls, one 6 mm cutter, sand up to 2 mm with 2.5 grains round a hole (rule of thumb), 10 C spare',
+         supersedes_ref='', is_prior=True, provenance_id=PROV, notes='wax moulds for cast slabs'),
+    dict(name='knobs:KIT@' + KIT_VERSION, set_name='KIT', version=KIT_VERSION, knobs_json=_j(KIT), basis='bed adhesion: Spitaels et al. 2024 (CC BY 3.0); the pull on a bin: accessible use, 22.2 N; the rest knobs (stated)',
+         supersedes_ref='', is_prior=True, provenance_id=PROV, notes='part release, kit dock, screw tray'),
     dict(name='knobs:ARBOR@' + ARBOR_VERSION, set_name='ARBOR', version=ARBOR_VERSION, knobs_json=_j(ARBOR),
          basis='knob (stated; no sourced value)', supersedes_ref='', is_prior=True, provenance_id=PROV,
          notes='ball-nut loading arbor (D-msr-4)')]
@@ -381,6 +400,31 @@ SEED_WORK_SUPPORTS = [
          design_status='own-design', basis='own design (jgn-sup-1 generator)', strategy_ref='jig:support-roller-stand',
          is_prior=True, provenance_id=PROV, notes='holds the free end of a long sheet level with the jig'),
 ]
+_OWN = 'own design; quarter-turn lugs are long-standing practice; nothing patented'
+SEED_STATION_STRATEGIES = [
+    _planned('screw-station', 'screw-station', 0, 'fasten', 'a plate with fences and a two-lug socket at every screw; a guide bush keeps the driver '
+             'square by hand, the dock added to the same socket catches a robot\'s miss', 'the outer side face and the front edge of the part',
+             'flat parts with a row of screws along each side; screws too close for two sockets go to a second plate', 'guide bush turned by its paddle, any '
+             'screwdriver through it', 'dock on the same socket; the arm\'s head locks by a quarter turn', _OWN,
+             generator='jig_generation.custom.fasten_station:fasten_jig', status='designed', knob='knobs:STATION@' + STATION_VERSION,
+             physics=dict(covers=['stops, lugs and lock peg against the tightening torque', 'what the cone catches, wedging', 'error at the screw'],
+                          not_covered=['the arm\'s springiness', 'wear', 'warping'])),
+    _planned('drill-sleeve', 'screw-station', 2, 'fasten', 'a sleeve on the bit of any hand drill that drops into the same socket or dock and lets the bit slide '
+             'out of the screw before it is home', 'the socket', 'driving many screws by hand; not for tightening', 'any hand drill, last turn by hand',
+             'an arm uses its own driver head in the same dock', _OWN + '; letting go by depth is how plasterboard screwdrivers work',
+             generator='jig_generation.custom.fasten_station:drill_adapter', status='designed', knob='knobs:STATION@' + STATION_VERSION,
+             physics=dict(covers=['reach of the bit, where it lets go'], not_covered=['the drill\'s torque on a screw that binds'])),
+    _planned('nut-loader', 'nut-load', 9, 'load', 'a guide plate with a chute over every side slot, a stick with a shoulder, and a tray of square nuts; ribs in the slot keep them', 'two edges of the part',
+             'nuts that go into slots from the side before parts are joined', 'drop the nuts into the chutes, push them home with the stick', 'the same guide and stick, taken by the arm\'s finger tips', _OWN,
+             generator='jig_generation.custom.nut_loader:nut_loader', status='designed', knob='knobs:NUT-LOADER@' + LOADER_VERSION, physics=dict(covers=['push past the ribs and hold after it, over the printing error', 'what the chute catches'],
+             not_covered=['ribs used twice'])),
+    _planned('pin-inserter', 'screw-station', 1, 'fasten', 'a barrel with the same two lugs carries two pegs or one pin; a screw pushes them out to a '
+             'fixed depth', 'the socket: its stop sets the angle', 'pegs in a screw\'s rim, locating pins', 'turned by a hand screwdriver',
+             'the same barrel on the arm\'s coupling, turned by its driver', _OWN, generator='jig_generation.custom.fasten_station:pin_inserter',
+             status='designed', knob='knobs:STATION@' + STATION_VERSION,
+             physics=dict(covers=['push, lift on the socket, error at the hole'], not_covered=['the push a printed pin really needs', 'what keeps the pins in']))]
+
+
 SEED_SUPPORT_STRATEGIES = [
     _planned('support-sawhorse', 'work-support', 0, 'support', 'a pair of sawhorses with flat clamping edges and a '
              'bolt pattern matching the jig lands', 'the floor', 'jigs and long parts',
@@ -476,6 +520,47 @@ _A = (
       'bend radius', 'joint_angle_deg': '90 only (jgn-tab-1)', 'lever_m': 'bending tool lever'},
      'The tab locator for one tab-and-slot corner: base with relief windows on risers, fence; tab and slot sizes '
      'from the joint rules, the hand force to bend each tab, the clamp force holding the corner square.'),
+    ('jgn-fasten-station', 'fasten_station',
+     {'size_mm': 'screw size, e.g. 6', 'head_d_mm': 'its head (blank = the printed screw\'s)', 'bore_d_mm': 'free hole wanted, e.g. the sunk hole\'s',
+      'pegs': 'yes: wide enough for two pegs in the head\'s rim', 'torque_nm': 'tightening (blank = the printed screw\'s allowed)',
+      'arm_miss_mm': 'how far the arm may miss (blank = the knob)', 'arm_tilt_deg': 'and lean', 'arm_turn_deg': 'and be turned', 'arm_push_n': 'its push down', 'arm_stiffness_n_mm': 'itssideways stiffness (with the push: can the cone shove it over)'},
+     'The one socket for hand and robot at a screw: its measures, what it holds, what the dock catches, the error at the screw by hand and by arm, the '
+     'least distance between screws, and the guide bush, dock and pegs as solids.'),
+    ('jgn-fasten-jig', 'fasten_jig',
+     {'size_mm': 'screw size', 'stations': 'JSON list, mm from the front edge', 'width_mm': 'part width', 'edge_in_mm': 'screw row to side edge, one row along each side',
+      'rows': 'or where the rows lie: JSON list, mm from the fence side',
+      'sole_mm': 'part thickness', 'head_d_mm': 'head', 'bore_d_mm': 'free hole', 'pegs': 'yes | no', 'torque_nm': 'tightening', 'mirror': 'yes: the twin '
+      'for the other hand', 'fence': 'both (default): over the part and the one below | own-edge', 'deck': 'yes: closed plate, a place for a weight'},
+     'The jig plates for a flat part with a row of screws along each side: fences, a socket per screw, split where screws are too close.'),
+    ('jgn-drill-sleeve', 'drill_adapter',
+     {'size_mm': 'screw size', 'head_d_mm': 'head', 'bore_d_mm': 'free hole', 'hand_miss_mm': 'how far a hand misses (optional)', 'hand_tilt_deg': 'and leans'},
+     'A sleeve that rides on the bit of any hand drill and fits the same socket and dock: how far the bit must stand out, where it lets go of the screw, '
+     'what it catches, and a test of whether the dock helps by hand.'),
+    ('jgn-grip-tips', 'grip_tips',
+     {'thickness_mm': 'JSON list of the plates to be held', 'holes_apart_mm': 'two sunk holes to hold a part by, spreading', 'hole_d_mm': 'their size', 'hole_deep_mm': 'their depth', 'mass_kg': 'heaviest part',
+      'offset_mm': 'its middle to the side of the pads', 'reach_beyond_mm': 'beyond the jaw\'s own point (90)', 'thick_mm': 'of a tip, pad included (6)', 'wide_mm': '(14)', 'material': 'of the bar', 'torque_nm': 'of the jaw\'s finger (its limit)'},
+     'A pair of long thin finger tips for a jaw that swings on two pivots: toed in, padded, with ends that also hold a part in two sunk holes; what they carry, how they bend, bar and saddle as solids.'),
+    ('jgn-driver-head', 'driver_head',
+     {'torque_nm': 'tightening torque', 'screw_breaks_at_nm': 'blank = a printed M6', 'motor': 'MotorCatalogEntry (blank = the lightest that will do)', 'slim_mm': 'across the front part', 'slim_long_mm': 'its length'},
+     'A screwdriver head for an arm: a small stepper whose current is its clutch, chosen so that even its full torque breaks no screw; its size and mass.'),
+    ('jgn-nut-loader', 'nut_loader',
+     {'places': 'JSON list of [x, y] of the slots on the face, mm from its two fenced edges', 'long_mm': 'of the face, along x', 'wide_mm': 'of the face, along y', 'count': 'nuts in the tray (blank = one for each slot)',
+      'nut_g': 'mass of a nut (0.9)', 'push_n': 'push at hand (20)', 'mirror': 'yes: the twin for the other face', 'catch_mm': 'how far a nut may miss the chute (3); less where slots are near each other'},
+     'Square nuts into side slots, by hand or by an arm alike: a tray that holds them ready, a guide with a chute over each slot, a stick that seats them all at one depth, the rib that keeps them in, and a small block to try it on.'),
+    ('jgn-part-release', 'part_release', {'foot_a_mm': 'what touches the plate, one way', 'foot_b_mm': 'the other way', 'high_mm': 'of the part', 'arm_n': 'what the arm may push (20)'},
+     'Can an arm take this printed part off its plate: by tilting it, by pushing it, or only once the plate has let go; from published tests on a hot glass bed.'),
+    ('jgn-kit-dock', 'kit_dock', {'long_mm': 'kit, along x', 'wide_mm': 'along y, the way its bins are pulled', 'high_mm': 'its height', 'mass_kg': 'its mass', 'pull_at_mm': 'height of the highest bin pulled (blank = the top)', 'pull_n': 'pull on a bin (22.2)', 'off_mm': 'how roughly it is put down (optional)', 'turned_deg': 'and turned'},
+     'A dock in which a kit put down roughly slides home: how far off and turned it may be, or how it is pushed home from farther off; whether pulling a bin tips it; corner pieces, posts, stops and buttons as solids.'),
+    ('jgn-screw-tray', 'screw_tray', {'size_mm': 'screw size', 'length_mm': 'under the head', 'count': 'screws', 'columns': 'blank = near square'},
+     'A tray of printed screws, standing, heads up, each kept from turning by its flat, with room for an arm\'s finger tips.'),
+    ('jgn-slab-mould', 'slab_mould', {'long_mm': 'the way the holes run', 'wide_mm': 'of the slab', 'thick_mm': 'of the slab', 'holes_at_mm': '[y, ...] from one long edge', 'hole_mm': '8',
+                                      'mix': 'geopolymer or mortar', 'cure_c': 'curing temperature of a geopolymer (40)'},
+     'A mould of wax composite, milled or printed, for a slab of mortar or geopolymer with long straight holes: which wax stands the curing heat, and tray, rods and saddles as solids.'),
+    ('jgn-pin-inserter', 'pin_inserter',
+     {'size_mm': 'screw size of the station', 'kind': 'pegs (default) | pin', 'pin_d_mm': 'pin', 'pin_long_mm': 'pin', 'push_n': 'wanted push (blank = the knob)',
+      'dock_on': 'yes: longer snout, through a dock', 'head_d_mm': 'head', 'bore_d_mm': 'free hole'},
+     'The head that puts in two pegs or one pin, by hand screwdriver or by a robot\'s driver: barrel and pusher as solids, torque, push, lift on the jig, '
+     'and whether the pins find their holes.'),
     ('jgn-knob-parity', 'knob_parity', {},
      'Migration step 1 proof: the seeded knob sets and strategies equal mech.custom.assembly_jigs, and design hashes '
      'made from the rows equal the code\'s.'),
@@ -491,7 +576,9 @@ SEED_JGN_ANALYSES = [dict(name=n, domain='jig_generation', callable_ref={'fold_c
                                                                     'tab_locator': 'jig_generation.custom.tab_locator:tab_locator',
                                                                     'clinch_cframe': 'jig_generation.custom.clinch_cframe:clinch_cframe',
                                                                     'toggle_press': 'jig_generation.custom.toggle_press:toggle_press',
-                                                                    'unit_placement': 'jig_generation.custom.unit_placement:unit_placement'}
+                                                                    'unit_placement': 'jig_generation.custom.unit_placement:unit_placement',
+                                                                    **{f: 'jig_generation.custom.fasten_station:' + f for f in ('fasten_station', 'fasten_jig', 'pin_inserter', 'drill_adapter')},
+                                                                    **{f: 'jig_generation.custom.arm_tools:' + f for f in ('grip_tips', 'driver_head')}, 'nut_loader': 'jig_generation.custom.nut_loader:nut_loader', **{f: 'jig_generation.custom.kit_dock:' + f for f in ('part_release', 'kit_dock', 'screw_tray')}, 'slab_mould': 'jig_generation.custom.slab_mould:slab_mould'}
                           .get(fn, 'jig_generation.custom.jig_checks:' + fn),
                           description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV,
                           notes='arc jgn') for n, fn, p, d in _A]
@@ -521,7 +608,7 @@ SEED_JGN_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
 def tables():
     from jig_generation import clock_jig_seed as cjg, motor_jig_seed as mjg
     return {'JigFamily': SEED_JIG_FAMILIES + [cjg.FAMILY, mjg.FAMILY],
-            'JigStrategy': _registry_rows() + SEED_PLANNED_STRATEGIES + SEED_SUPPORT_STRATEGIES + cjg.strategy_rows()
+            'JigStrategy': _registry_rows() + SEED_PLANNED_STRATEGIES + SEED_SUPPORT_STRATEGIES + SEED_STATION_STRATEGIES + cjg.strategy_rows()
             + mjg.strategy_rows(),
             'JigKnobSet': _knob_rows() + SEED_OWN_KNOB_SETS, 'JigWorkSupport': SEED_WORK_SUPPORTS,
             'JigMountInterface': SEED_MOUNT_INTERFACES}

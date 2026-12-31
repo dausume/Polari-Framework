@@ -111,3 +111,62 @@ it). `mech-arm-task-duty` samples the arm with whatever rides on it and gives ev
 weight puts on it at any pose) and a peak point (that plus a point-mass inertia floor brought to speed).
 `duty_for_solve[joint]` goes to `motors-own-drive-unit-solve` as `duty`, in place of the fitted actuator's rating.
 The speeds and times are the movement side's to give; the seeded ones are provisional.
+
+## mpl-10: a whole arm's drives planned for a task (2026-12-30)
+
+`mech-arm-drive-plan` (rule row `MechArmDrivePlanRule`, `mdpr-own-srm-fewest-motors`) takes an arm, a task
+(`MechArmTask`) and which joints are driven how (`on-base`, `on-joint`, `by-cord`), and picks every joint's drive
+unit from the far end to the base: the fewest motors that keep the rule's margin at rest, at the rated point and at
+the peak. A unit already picked is weighed for the joints before it. Each planned joint becomes a
+`MechArmJointDrive` row in the shape agreed with the movement side (torques at the joint, reduction as two whole
+numbers, speed limit, inertia at the joint, mass and mass centre, supply); what nothing gives is null with its
+reason in `not_stated_json`, never zero.
+
+What the plan counts that a single unit solve did not:
+- **the unit's own inertia.** Through a reduction of hundreds to one the rotors outweigh the arm; the torque to
+  speed them up is added to the peak and the unit solved again until the two agree (`own_inertia_rounds`).
+- **slow tasks.** The reduction is capped at what the gear space's teeth make and stepped down until a set is strong
+  enough; below the slowest simulated speed a motor answers what it holds at rest at the worst rotor angle.
+- **kept motor runs** (`motor_runs`): a motor simulated once (alone, end of a gang, middle of a gang) answers every
+  later solve; refused unless design, supply and design changes are the same.
+- **rotor stagger** (`gang_rotor_stagger`): `alike` or `spread` over one stroke; spread holds more at rest.
+
+Tasks measured on the MuJoCo model by the movement side are rows (`mat-openarm-driver-dock-*`,
+`mat-openarm-long-reach-*`), each joint with its own speed. Joints with no drive request (3, 5, 7 of the OpenArm
+sample) are named as not driven, not guessed.
+
+Three more analyses stand on the plan's rows, for the movement side to call:
+- `mech-arm-drive-envelope`: what a joint's unit can do before gears are looked for (top speed against speeding-up
+  per motor count); seconds to run, from kept motor runs.
+- `mech-arm-joint-move-time`: the least time one planned drive takes over an angle against a load.
+- `mech-arm-plan-step-check`: a movement plan's steps against the planned drives (can hold, can move in time,
+  least time); joints with no drive or a missing figure are named, never passed.
+  Each step also gives the copper heat of standing still at its end, taken with the torque held.
+  A joint whose step states `peak_speed_rad_s` also gets the angle it runs on after a halt in mid-move.
+
+A plan is only as good as the task row it is sized for. A task row may give each joint its own speed
+(`joint_speeds_rad_s`) and its own time to reach it (`joint_reach_times_s`); `mat-openarm-named-tasks` is derived
+from the measured task rows as the worst of them per joint. The rule's `loop_peak_factor` multiplies the peak of a
+move for what a position loop asks above the move followed exactly (measured on the movement side's model,
+provisional: it moves with the loop tuning).
+
+All seven OpenArm joints map to a drive request (the elbow requests stand for joints 3 and 4, the wrist requests
+for 5, 6 and 7); no cord route is laid out for the roll joints, so those are planned on-joint.
+
+## The suite of open arms (mpl-11)
+
+There is no single arm: "a suite of 'fully open source arms' that we can test composing with orchestrators to make it
+compatible with as many different assembly and/or sub-assembly processes as possible" (Dustin 2026-12-30).
+
+- `MechArmBuild`: an arm skeleton with one set of joint drives, the joints it holds rigid, its purpose, and how open each of its
+  parts is. A build is fully open only when every part is. Five open arms are held (`mech_pulleys_arms_seed`, read from the
+  makers' own model files); OpenArm also with three sets of our own drives.
+- `mech-arm-suite`: every build side by side: the load it holds at every pose, the joint that limits it, its tool point's
+  reach (a bound), the drives it carries, the parts not open.
+- `mech-arm-suite-match`: builds against process steps, keyed by `RoutingOperation` name. The joint figures of a step per arm
+  come from the movement side; a step without them is an open question, never a pass. Choosing the arm is the orchestrator's.
+
+A maker's model file gives one torque limit and does not say whether it can be held; it is taken as held, the high side. So the
+maker's own stated payload stands beside it and **the smaller of the two counts** (`load_to_count_on_kg`); a step is passed for
+such an arm only with a `load_kg` its maker states it carries.
+Placeholder limits (1000 N m, 10 N m on every joint) are not taken: those arms have no load figure.

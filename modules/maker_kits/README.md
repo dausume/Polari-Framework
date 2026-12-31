@@ -55,3 +55,27 @@ arm in `kit_handlers.HANDLERS`; what a maker does not state is `unknown`, never 
 
 The list Dustin asked for on 2026-12-30: each configurable handle, label, screw, stop or place, how and why it works for people and for robots, what limits it,
 and what is not used and why (no knobs: they must be pinched). `refuse_unless_shared(name)` is for generators. `python3 -m maker_kits.shared_features_selftest`
+## Storage from any parts list (`custom/kit_storage.py`, kst-1)
+
+Dustin 2026-12-30: "make arbitrary kits or part storage drawers to very specific specs something we can parameter search". `kit-storage-search` takes a `KitPartsList` (or parts as JSON), how
+many products, and any `KitStorageKnobs` to change, and gives drawers in which every part has a place.
+
+- **Form.** A kit is boxes a person carries (NIOSH 94-110 lifting limit); when none passes it becomes a bench: drawers below, the top is where the thing is put together.
+- **Part kits.** The small parts of one section for one product lie in a printed tray that is lifted out whole. Panels and bars lie in drawers of their own. Parts used in many sections may go to common
+  stock instead (`stock_if_sections`).
+- **Several products.** `products_json` names several lists; equal parts become one stock. Tried on made-up lists only.
+- **Retrieval.** Drawers opened and trays lifted for one build are counted, not timed. `rank='retrieval'` puts the fewest openings first.
+- **Builder.** Where shelving's `shelving-cabinet-build` is present it judges the best sizes and prices whole sheets; `built_by` says so. Without it the quick panel model answers alone.
+- **Arms.** `arms` = how many stand on the bench; without `arm` it is our own OpenArm with our own drives (`openarm-own-b7`), arms with bought motors only when named. Shelving's `shelving-bench-frame`
+  carries top, cabinets and arms. `pushed` says whether the bench, its drawers empty, must be fastened to the floor.
+- **Set out for a robot.** `robot_ready` products have posed trays from shelving's `shelving-part-trays`; cut from plywood
+  by our laser unless `trays_made='printed'`. By default one product is set out when an arm is asked for.
+- **Heavy parts** (from 1 kg) lie in drawers of their own, low down, not in part kits.
+- **Limits.** Joints, sliding, grips and making time are not checked; every answer says so in `not_checked`. Nothing is built yet.
+
+`custom/parts_lists/voron_0_2_parts.json`: read from the VoronDesign/Voron-0 CAD (GPL-3.0). Board, motor and supply weights are assumed. `voron_0_2_shapes.json`
+(GPL-3.0, from the same CAD): resting pose, outline from above and grips of every part that goes into a part kit.
+
+`openarm_own_b7_*.json`: one OpenArm 2.0 (CERN-OHL-S-2.0) with our own seven drives (simulated, none built) in place of the bought ones; hand motor still bought; how our drives are fastened is not designed.
+
+    PYTHONPATH=.:modules python3 -m maker_kits.kit_storage_selftest

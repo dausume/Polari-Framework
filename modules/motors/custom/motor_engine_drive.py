@@ -37,12 +37,27 @@ def _fn(ref):
     return getattr(importlib.import_module(mod), fn)
 
 
+def _inertia(run):
+    """the rotor inertia a campaign run reports, wherever its adapter puts it; None when it reports none"""
+    for where in (run, run.get('margins') or {}):
+        if where.get('inertia_kg_m2') is not None:
+            return float(where['inertia_kg_m2'])
+        if where.get('rotor_inertia_g_cm2') is not None:
+            return float(where['rotor_inertia_g_cm2']) * 1e-7
+    return None
+
+
 def open_motor(manager, row, conditions, patch, gen):
     from motors.custom import spm_radial as S
     from motors.custom.motor_engine_card import _interp, _reach
     K = S._j(gen.get('parameters_json'))
+    # a kept row made before a knob existed lacks it (seeding adds rows, never fields): the seed row's value stands in
+    from motors import drive_interconnect_seed as DI
+    seeded = next((S._j(g['parameters_json']) for g in DI.SEED_MOTOR_GENERATORS if g['name'] == gen.get('name')), {})
+    K = dict({k: v for k, v in seeded.items() if k not in K}, **K)
     refs = {k: (K.get(k) or {}).get('default') for k in ('drive_ref', 'gates_ref', 'drive_speeds_rpm',
-                                                        'drive_ambient_c', 'drive_fixed_from')}
+                                                        'drive_ambient_c', 'drive_fixed_from', 'hold_ref',
+                                                        'hold_phases_on')}
     if not refs['drive_ref'] or not refs['gates_ref']:
         return None, None, 'motor generator %s names no drive simulation' % gen['name']
     camp = S._j(row['params_json']).get('campaign')
@@ -88,7 +103,32 @@ def open_motor(manager, row, conditions, patch, gen):
     curve = [(p['rpm'] * RPM, p['torque']) for p in pts]
     i_cap = fixed.get('driver_i_max_a')
 
+    hold = None
+    if refs['hold_ref']:                       # what the motor holds without turning: the kind's own model of it
+        hold = _fn(refs['hold_ref'])(manager, row['name'], volts, patch, refs['hold_phases_on'] or 1)
+        if not hold.get('ok'):
+            hold = dict(refusal=hold.get('refusal'))
+
     def ask(torque, w):
+        if w == 0:
+            cont = (hold or {}).get('hold_torque_worst_nm')
+            within = None if torque is None or cont is None else torque <= cont * (1 + 1e-9)
+            return dict(torque_nm=torque, speed_rad_s=0.0, current_a_peak=hold.get('current_a') if within else None,
+                        driver_ok=True if within else None, speed_reachable_rad_s=0.0 if within else None,
+                        heat_limited_torque_nm=cont,
+                        heat_note='held at rest, worst rotor angle (%s)' % refs['hold_ref'] if cont is not None else
+                        'no model of this kind at rest' if hold is None else 'at rest: %s' % hold.get('refusal'))
+        if w is not None and 0 < w < curve[0][0] * (1 - 1e-9) and (hold or {}).get('hold_torque_worst_nm') is not None:
+            # slower than the slowest simulated speed: no simulation there. Taken as no better than at rest at the
+            # worst rotor angle (turning slowly shares the heat between the phases, so this is the low side), and
+            # no better than the slowest simulated point
+            cont = min(hold['hold_torque_worst_nm'], curve[0][1])
+            within = None if torque is None else torque <= cont * (1 + 1e-9)
+            return dict(torque_nm=torque, speed_rad_s=w, current_a_peak=hold.get('current_a') if within else None,
+                        driver_ok=True if within else None, speed_reachable_rad_s=w if within else None,
+                        heat_limited_torque_nm=cont,
+                        heat_note='below the slowest simulated speed (%.4g rad/s): taken as what is held at rest at '
+                                  'the worst rotor angle, the low side' % curve[0][0])
         inside = w is not None and curve[0][0] * (1 - 1e-9) <= w <= curve[-1][0] * (1 + 1e-9)
         cont = _interp(curve, w) if inside else None
         note = 'the drive simulation\'s continuous curve (hot spot at its limit); peaks are not modelled'
@@ -116,7 +156,7 @@ def open_motor(manager, row, conditions, patch, gen):
                   end_turn_basis='the campaign\'s derived case'),
         masses=dict(active_kg=mass, magnet_kg=None if mag else 0.0, copper_kg=None, stator_steel_kg=None,
                     rotor_steel_kg=None, basis='the campaign\'s derived values; what is None it does not report'),
-        rotor_inertia_kg_m2=None,
+        rotor_inertia_kg_m2=_inertia(first),
         materials=dict(magnet=mag, conductor=None, stator=design.get('steel'), former=design.get('former'),
                        potting=design.get('potting'), reference_only=bool(mprops and mprops.get('reference_only')),
                        magnet_grade_stated=None),
@@ -143,4 +183,6 @@ def open_motor(manager, row, conditions, patch, gen):
         conditions_own=dict(heat_path='own model', limit_c=limit_c, ambient_c=amb, bus_v=volts,
                             cooling='h %s W/m2K (campaign fixed)' % fixed.get('h_w_m2k'),
                             case_d_mm=der.get('case_od_mm'), case_l_mm=None, family=fixed.get('family')))
+    if hold is not None:
+        out['hold'] = hold
     return json.loads(json.dumps(out, default=float)), ask, None

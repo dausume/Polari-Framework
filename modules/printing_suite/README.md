@@ -39,3 +39,12 @@ Conformance: `pol modules conform printing_suite`
 Each slice is one throwaway container: no network, memory and CPU capped (`POLARI_SLICER_MEMORY`, `POLARI_SLICER_CPUS`, `POLARI_SLICER_LIMIT_S`), the model handed in and the file handed back over the container's input and output, so no folder is shared with it.
 
 `custom/gcode_reader.py` turns the sliced file back into data (`read_gcode`): layers with their height, path, filament, travel and retractions; totals; the box the print fills; temperatures; the split by kind of line (walls, infill, ...); and every setting the slicer wrote into the file. The pipeline's slice step stores that beside the G-code as `<shape>.gcode.json`, for simulation and analysis.
+
+## Print plan: time, energy, packing, learning
+
+- `prt-print-plan` (`custom/print_plan.py`): hours, energy, plates and expected loss to print a set of parts, for one part a plate, same parts together and the best number for each
+  part; mixed plates come in as `plates_json`. The goal is speed, least loss or a balance (`grams_per_hour`).
+- `prt-failure-rates`: how often a part fails on one machine, from `PrintPartOutcome` rows. Few prints lean on the machine, the machine on its model, the model on everything.
+  Nothing printed is unknown, never 0: state `assume_fail_pct` until plates are counted.
+- Rows: `FabMachine` (one exact machine), `PrintPartOutcome` (counted off a plate), `PrintPartTime` (from slices), `PrinterPower` (a wall meter reading of the machine wins),
+  `PrintPlanKnobs`.

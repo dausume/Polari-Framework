@@ -50,7 +50,7 @@ def ratio_best_worst_point(curve, duty, rated, K):
             if not p.get('output_torque_nm'):
                 continue
             w = p.get('output_speed_rad_s')
-            have = top if w is None else (_interp(curve, w * r) or 0.0)
+            have = top if w is None else K.get('hold_torque_nm') or 0.0 if w == 0 else (_interp(curve, w * r) or 0.0)
             m = have * r / p['output_torque_nm']
             worst = m if worst is None else min(worst, m)
         if worst is not None and (best is None or worst > best[0]):
@@ -59,13 +59,14 @@ def ratio_best_worst_point(curve, duty, rated, K):
         best[0], n + 1, lo, hi)
 
 
-def gang_planetary(manager, R, G, K, motor_design, count, cooling, bus, reduction=None, gap_mm=None, margin=None):
+def gang_planetary(manager, R, G, K, motor_design, count, cooling, bus, reduction=None, gap_mm=None, margin=None,
+                   kept=None):
     from motors.custom import motor_engine as ME, drive_couplings as DC
     from motors.custom.motor_engine_card import own_conditions
     from mech_gearbox.custom import gearbox as GB
     cooling = cooling or K['gang_cooling']
     motor, ask, why = ME.open_gang(manager, motor_design, own_conditions(bus), count, cooling, gap_mm,
-                                   detail=K['detail'])
+                                   detail=K['detail'], kept=kept, stagger=K.get('gang_rotor_stagger') or 'alike')
     if why:
         return dict(ok=False, refusal=why)
     duty = S._j(R['duty_json'])
@@ -74,6 +75,13 @@ def gang_planetary(manager, R, G, K, motor_design, count, cooling, bus, reductio
     if rated is None:
         return dict(ok=False, refusal='%s states no continuous point with a speed: nothing to set the reduction by'
                                       % R['name'])
+    if any(p.get('output_speed_rad_s') == 0 and p.get('output_torque_nm') for p in duty):
+        hold = motor.get('hold') or {}
+        if not hold.get('ok'):
+            return dict(ok=False, motor=motor, refusal='the duty holds a point at rest and %s' % (
+                'the motor\'s model at rest refuses: %s' % hold['refusal'] if hold.get('refusal') else
+                'this kind of motor has no model at rest (its generator names no hold_ref)'))
+        K = dict(K, hold_torque_nm=hold['hold_torque_worst_nm'])
     live = [p for p in motor['curve'] if p['continuous_torque_nm']]
     if not live:
         return dict(ok=False, refusal='the motor holds no torque at any simulated speed', motor=motor)
@@ -84,27 +92,40 @@ def gang_planetary(manager, R, G, K, motor_design, count, cooling, bus, reductio
         ratio, ratio_why = float(reduction), 'asked'
     else:
         ratio, ratio_why = getattr(importlib.import_module(mod), fn)(curve, duty, rated, K)
-    w_m = ratio * rated['output_speed_rad_s']
-    best = dict(speed_rad_s=w_m, continuous_torque_nm=_interp(curve, w_m) or 0.0)
-    need_w = rated['output_torque_nm'] * rated['output_speed_rad_s']
-    have_w = best['continuous_torque_nm'] * best['speed_rad_s']
-    t_big = max(p['output_torque_nm'] for p in duty if p.get('output_torque_nm'))
-    if margin:                            # one fatigue margin asked for gears and shafts alike
-        R = dict(R, limits_json=json.dumps(dict(S._j(R.get('limits_json')), min_bending_margin=margin,
-                                                basis='asked of this solve')))
-        K = dict(K, box=dict(K['box'], shaft_margin=margin))
-    margin = S._j(R.get('limits_json')).get('min_bending_margin') or 1.0
-    pick, eff, sz = None, 1.0, None
-    low = ratio * (1.0 - K['ratio_tol'])  # the gear set found may be this much under the reduction asked: sized for it
-    for _ in range(2):                    # sized once without loss, then for the torque the loss adds
-        sz = GB.size(manager, ratio, t_big / low / eff, best['speed_rad_s'], ratio_tol=K['ratio_tol'],
-                     min_margin=margin, material=K['gear_material'], lubricant=K['lubricant'], space=K['gear_space'])
-        if not sz.get('ok'):
-            return dict(ok=False, refusal=sz.get('refusal'), motor=motor)
-        pick = next((r for r in sz['rows'] if r['status'] == 'ok'), None)
-        if pick is None:
+        most, _w = GB.reach(manager, K['gear_space'])
+        if most and ratio > most * (1.0 - K['ratio_tol']):
+            # a slow task asks more reduction than the gear space's teeth make: take the most it makes. The motors
+            # then turn slower than their best speed at the rated point, and the margins are judged there
+            ratio, ratio_why = most * (1.0 - K['ratio_tol']), (
+                'the most %s makes (%.4g : 1); the rule asked more (%s)' % (K['gear_space'], most, ratio_why))
+    capped = ratio_why.startswith('the most')
+    for _step in range(1 + (int(K.get('ratio_steps_down') or 0) if capped else 0)):
+        # capped at what the teeth make: the strongest sets sit below that, so step the reduction down until
+        # one is strong enough. A reduction the rule chose or the caller asked is never stepped
+        w_m = ratio * rated['output_speed_rad_s']
+        best = dict(speed_rad_s=w_m, continuous_torque_nm=_interp(curve, w_m) or 0.0)
+        need_w = rated['output_torque_nm'] * rated['output_speed_rad_s']
+        have_w = best['continuous_torque_nm'] * best['speed_rad_s']
+        t_big = max(p['output_torque_nm'] for p in duty if p.get('output_torque_nm'))
+        if margin:                            # one fatigue margin asked for gears and shafts alike
+            R = dict(R, limits_json=json.dumps(dict(S._j(R.get('limits_json')), min_bending_margin=margin,
+                                                    basis='asked of this solve')))
+            K = dict(K, box=dict(K['box'], shaft_margin=margin))
+        margin = S._j(R.get('limits_json')).get('min_bending_margin') or 1.0
+        pick, eff, sz = None, 1.0, None
+        low = ratio * (1.0 - K['ratio_tol'])  # the gear set found may be this much under the reduction asked: sized for it
+        for _ in range(2):                    # sized once without loss, then for the torque the loss adds
+            sz = GB.size(manager, ratio, t_big / low / eff, best['speed_rad_s'], ratio_tol=K['ratio_tol'],
+                         min_margin=margin, material=K['gear_material'], lubricant=K['lubricant'], space=K['gear_space'])
+            if not sz.get('ok'):
+                return dict(ok=False, refusal=sz.get('refusal'), motor=motor)
+            pick = next((r for r in sz['rows'] if r['status'] == 'ok'), None)
+            if pick is None:
+                break
+            eff = pick['efficiency']
+        if pick is not None:
             break
-        eff = pick['efficiency']
+        ratio *= K.get('ratio_step_down') or 1.0
     heat = [(p['speed_rad_s'], p['heat_w']) for p in motor['curve'] if p.get('heat_w') is not None]
     heat_there = _interp(heat, w_m) if len(heat) == len(motor['curve']) and heat else None
     electrical = dict(
@@ -158,6 +179,7 @@ def gang_planetary(manager, R, G, K, motor_design, count, cooling, bus, reductio
     return dict(ok=True, status=res['status'], unit=U, box=box, interconnect_rows=links, reduction=summary,
                 electrical=electrical,
                 gearbox=dict({k: pick.get(k) for k in ('ratio', 'ratio_error', 'outer_d_mm', 'length_mm', 'mass_kg',
+                                                       'inertia_at_input_kg_m2',
                                                        'efficiency', 'min_bending_margin', 'weakest')},
                              stages=pick['stages'], candidates=sz['counts'], gaps=sz['gaps']),
                 motor=motor, couplings=res, gaps=S._j(G['gaps_json']),
@@ -269,7 +291,8 @@ def one_of_several(R, n=''):
 
 def solve(manager=None, request='', motor_design='', motor_count='', gang_cooling='', bus_v='', generator='',
           reduction='', gang_gap_mm='', fatigue_margin='', save_as='', drum_turns_per_joint_turn='', drum_turns='',
-          passed_cord_loads='', units_on_joint='', carried_loads='', duty='', gear_space='', **_):
+          passed_cord_loads='', units_on_joint='', carried_loads='', duty='', gear_space='', motor_runs='',
+          gang_rotor_stagger='', **_):
     """analysis motors-own-drive-unit-solve"""
     R = S.named(manager, 'MechanicalDriveRequest', request or 'mdr-own-arm-shoulder-on-base')
     if R is None:
@@ -302,13 +325,19 @@ def solve(manager=None, request='', motor_design='', motor_count='', gang_coolin
     if not bus:
         return dict(ok=False, refusal='%s leaves the supply open: give bus_v' % R['name'])
     K = {k: v['default'] for k, v in S._j(G['parameters_json']).items()}
+    kept = (S._j(motor_runs) if isinstance(motor_runs, str) else motor_runs) if motor_runs else None
+    if kept is not None and not isinstance(kept, dict):
+        return dict(ok=False, refusal='motor_runs: {place: kept run}, places alone | end | middle')
     if gear_space:
         K['gear_space'] = gear_space
+    if gang_rotor_stagger:
+        K['gang_rotor_stagger'] = gang_rotor_stagger
     mod, fn = G['model_ref'].split(':')
     out = getattr(importlib.import_module(mod), fn)(manager, R, G, K, motor_design, int(motor_count or 1),
                                                     gang_cooling or '', bus, float(reduction) if reduction else None,
                                                     float(gang_gap_mm) if gang_gap_mm not in ('', None) else None,
-                                                    float(fatigue_margin) if fatigue_margin else None)
+                                                    float(fatigue_margin) if fatigue_margin else None,
+                                                    **({'kept': kept} if kept else {}))
     out.update(request=R['name'], generator=G['name'], bus_v=bus)
     if cord:
         out['cord'] = cord

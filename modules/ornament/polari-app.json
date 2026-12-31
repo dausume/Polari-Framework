@@ -1,0 +1,105 @@
+{
+ "schema": "polari-app/1",
+ "id": "ornament",
+ "package": "ornament",
+ "title": "Ornaments and part engravings",
+ "description": "A small catalogue of open ornaments with proven origins (old works, nature, artists who released their work), drawn on request from simple geometry for themed shelves, as grey maps for a relief and as SVG; and engravings of any part our own generators draw. A pattern without a clear open source is refused",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 5,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "ornament",
+   "engraving",
+   "relief",
+   "pattern",
+   "theme",
+   "svg"
+  ]
+ },
+ "requires": {
+  "modules": [],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/ornament/OrnamentLicence",
+   "objects/ornament/OrnamentSource",
+   "objects/ornament/OrnamentTheme",
+   "objects/ornament/OrnamentPattern",
+   "objects/ornament/OrnamentPartDimensions"
+  ],
+  "basis": [
+   "ornament_basis"
+  ],
+  "seed": [
+   "ornament_seed",
+   "ornament_sources_seed"
+  ],
+  "selftests": [
+   "ornament_selftest"
+  ],
+  "custom": [
+   "custom/designs",
+   "custom/dimensions",
+   "custom/drawn",
+   "custom/motifs",
+   "custom/part_view"
+  ]
+ },
+ "classes": [
+  "OrnamentLicence",
+  "OrnamentSource",
+  "OrnamentTheme",
+  "OrnamentPattern",
+  "OrnamentPartDimensions"
+ ],
+ "imports": [
+  [
+   "ornament.ornament_basis",
+   [
+    "OrnamentLicence",
+    "OrnamentSource",
+    "OrnamentTheme",
+    "OrnamentPattern",
+    "OrnamentPartDimensions",
+    "ORNAMENT_CLASSES"
+   ]
+  ],
+  [
+   "ornament.ornament_seed",
+   [
+    "ORNAMENT_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "seedPairs": "ornament.ornament_seed:ORNAMENT_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "ornament_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

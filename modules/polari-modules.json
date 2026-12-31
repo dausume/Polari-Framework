@@ -932,7 +932,9 @@
    "requires": [
     "mech",
     "material_origami",
-    "mech_screw"
+    "mech_screw",
+    "mech_fasteners",
+    "motors"
    ],
    "wave": 4,
    "description": "Jigs as math-defined, hash-named generated designs: families, strategies (each with a hand and a machine route), versioned knob sets, designs and variants, and the work supports (benches, sawhorses, stands) and mount interfaces that hold them; the fold-clamp-leaf generator; coverage and migration-parity checks (arc jgn)",
@@ -1070,6 +1072,28 @@
    ],
    "wave": 4,
    "description": "Mechanical Rails and Linear Guides (arc mrl-1, Dustin 2026-12-12: dedicated modules for belts, pulleys and rails, pulling in broad open standards): cited reference rows for linear guides: profile rails, shafts and bushings, supports, V-slot, slides with V/I/D/A evidence, and read-only checks. Page /display/mech-rails.",
+   "tier": "optional"
+  },
+  "ornament": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/ornament",
+   "repo": "",
+   "requires": [],
+   "wave": 5,
+   "description": "A small catalogue of open ornaments with proven origins (old works, nature, artists who released their work), drawn on request from simple geometry for themed shelves, as grey maps for a relief and as SVG; and engravings of any part our own generators draw. A pattern without a clear open source is refused",
+   "tier": "optional"
+  },
+  "mech_fasteners": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/mech_fasteners",
+   "repo": "",
+   "requires": [
+    "mech"
+   ],
+   "wave": 4,
+   "description": "Screws and tool bits as rows, each linked to a material (with its condition: hardened, as rolled) and to a geometry, drawn on request (arc mfn): the drive shapes shared by a screw's recess and a bit's tip, fluted cutters, shanks of any shape and size with the uses of the standard ones, and the devices that hold bits (sockets, keyed chuck, collets, set-screw and keyed holders). A bit answers with what it can take and which holders keep it securely; a load answers with the size, material and holder it needs. Nothing drawn is kept. A figure no open source gives stays unknown",
    "tier": "optional"
   },
   "mech_encoders": {

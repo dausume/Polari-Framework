@@ -31,7 +31,10 @@
   "modules": [
    "mech",
    "material_origami",
-   "mech_screw"
+   "mech_screw",
+   "mech_fasteners",
+   "motors",
+   "casting"
   ],
   "libraries": [],
   "engines": []
@@ -51,11 +54,14 @@
    "jig_generation_basis"
   ],
   "seed": [
-   "jig_generation_seed"
+   "jig_generation_seed",
+   "clock_jig_seed",
+   "motor_jig_seed"
   ],
   "selftests": [
    "jig_generation_selftest",
-   "jig_generation_migration_selftest"
+   "jig_generation_migration_selftest",
+   "fasten_station_selftest"
   ],
   "custom": [
    "custom/jig_checks",
@@ -67,7 +73,12 @@
    "custom/clinch_cframe",
    "custom/unit_placement",
    "custom/toggle_press",
-   "custom/seam_roll"
+   "custom/seam_roll",
+   "custom/fasten_station",
+   "custom/arm_tools",
+   "custom/nut_loader",
+   "custom/kit_dock",
+   "custom/slab_mould"
   ]
  },
  "classes": [
@@ -106,7 +117,8 @@
  "initialData": false,
  "selftests": [
   "jig_generation_selftest",
-  "jig_generation_migration_selftest"
+  "jig_generation_migration_selftest",
+  "fasten_station_selftest"
  ],
  "security": {
   "profile": "web-app",

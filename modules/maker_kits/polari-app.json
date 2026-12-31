@@ -42,6 +42,8 @@
    "objects/kit/KitHandler",
    "objects/kit/KitGripOption",
    "objects/kit/KitSharedFeature",
+   "objects/kit/KitPartsList",
+   "objects/kit/KitStorageKnobs",
    "objects/kit/_shared"
   ],
   "basis": [
@@ -53,13 +55,15 @@
   "selftests": [
    "handles_selftest",
    "maker_kits_selftest",
-   "shared_features_selftest"
+   "shared_features_selftest",
+   "kit_storage_selftest"
   ],
   "custom": [
    "custom/kit_derive",
    "custom/handles",
    "custom/kit_handlers",
-   "custom/shared_features"
+   "custom/shared_features",
+   "custom/kit_storage"
   ],
   "page": [
    "maker_kits_page"
@@ -71,7 +75,9 @@
   "MakerKitContainerPart",
   "KitHandler",
   "KitGripOption",
-  "KitSharedFeature"
+  "KitSharedFeature",
+  "KitPartsList",
+  "KitStorageKnobs"
  ],
  "imports": [
   [
@@ -97,7 +103,8 @@
  "derivedSeeds": false,
  "initialData": false,
  "selftests": [
-  "maker_kits_selftest"
+  "maker_kits_selftest",
+  "kit_storage_selftest"
  ],
  "security": {
   "profile": "web-app",

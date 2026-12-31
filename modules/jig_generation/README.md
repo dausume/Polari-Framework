@@ -50,6 +50,19 @@ Each runs as a solution named `jgn-run-*`.
 - `jgn-ball-nut-arbor`: a tube that holds the balls in a ball nut while it moves on or off the screw. Its OD is the
   screw root diameter less clearance, and its length is the nut length plus margins.
   - There is no design without a root diameter, which is not held for any shaft row (D-msr-2 gap).
+- `jgn-fasten-station`, `jgn-fasten-jig`, `jgn-pin-inserter` (`custom/fasten_station.py`): one two-lug socket at every screw of a jig, for hand and
+  robot alike. A guide bush goes in by hand; a dock with a catching cone is added to the same socket for a robot; an inserter for two
+  pegs or one pin fits either. Tightening turns the lock further shut; the stop fixes the angle; a peg with a loop locks it for undoing.
+  - The dock's cone runs down to the bore (isle's MuJoCo runs: a shorter one leaves a flat ring the nose lands on). Good for 3 mm of miss and 2 degrees
+    of lean with a 10 N push on an arm giving 2 N/mm. Not for 3 degrees, 3.5 mm, or 5 N with any lean. Anything not simulated does not pass.
+  - `fence=own-edge` keeps clear of a wider part below; a middle part goes on first, while a side is free. No jig locates in a screw's hole.
+  - `jgn-drill-sleeve`: the same nose riding on the bit of any hand drill. The bit slides out of the screw 1 mm before it is home, so the
+    drill never tightens a printed screw; the last turn is by hand. With a test plan: does the dock help a hand?
+  - Screws closer than 22.9 mm (M6) go to a second plate. Every part is checked on real solids in `fasten_station_selftest`.
+- `jgn-grip-tips`, `jgn-driver-head` (`custom/arm_tools.py`): what an arm needs to build a shelf. Finger tips for a jaw that swings on two pivots, toed in and
+  padded, that also hold a part by two sunk holes; a screwdriver head whose motor's current is its clutch. The jaw's figures are its maker's.
+- `jgn-nut-loader` (`custom/nut_loader.py`): square nuts into side slots by tray, guide, stick and one rib a slot. `jgn-part-release`, `jgn-kit-dock`, `jgn-screw-tray`
+  (`custom/kit_dock.py`): between printer, kit and assembly: whether an arm can take a part off its plate, a dock in which a roughly placed kit slides home, screws standing ready.
 - `jgn-knob-parity`: proves step 1 of the migration (below).
 
 ## Migration from mech's assembly_jigs (keep-old-code rule)

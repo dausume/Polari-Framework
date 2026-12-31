@@ -396,6 +396,10 @@ SEED_EIT_ANALYSES = [dict(name=n, domain='engineered_items', callable_ref='engin
                           notes='arc eit') for n, fn, p, d in _A]
 
 
+from engineered_items import product_tests_seed as _pt  # noqa: E402
+SEED_EIT_ANALYSES += [dict(name=n, domain='engineered_items', callable_ref='engineered_items.custom.product_tests:' + fn, description=d, params_json=json.dumps(p), enabled=True, is_prior=True, provenance_id=_pt.PROV, notes='tests of a product') for n, fn, p, d in _pt.ANALYSES]
+
+
 def _solution(analysis_name, params, description):
     name = analysis_name.replace('eit-', 'eit-run-', 1)
     graph = gb.solution(
@@ -414,12 +418,12 @@ def _solution(analysis_name, params, description):
             'category': ''}
 
 
-SEED_EIT_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
+SEED_EIT_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A + tuple(_pt.ANALYSES)]
 
 
 def _pairs():
     from engineered_items.engineered_items_basis import (EngineeredItem, EngineeredItemAlias, EngineeredItemDiscipline,
-                                                         EngineeredItemFacetTemplate, EngineeredItemLinkRule)
+                                                         EngineeredItemFacetTemplate, EngineeredItemLinkRule, EngineeredItemMetric, EngineeredItemTest)
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
     return [('EngineeredItemDiscipline', EngineeredItemDiscipline, SEED_EIT_DISCIPLINES),
@@ -427,6 +431,7 @@ def _pairs():
             ('EngineeredItemLinkRule', EngineeredItemLinkRule, SEED_EIT_LINK_RULES),
             ('EngineeredItemAlias', EngineeredItemAlias, SEED_EIT_ALIASES),
             ('EngineeredItem', EngineeredItem, SEED_SHELVING_PRODUCTS),
+            ('EngineeredItemMetric', EngineeredItemMetric, _pt.SEED_METRICS), ('EngineeredItemTest', EngineeredItemTest, _pt.SEED_TESTS),
             ('AnalysisDefinition', AnalysisDefinition, SEED_EIT_ANALYSES),
             ('SolutionDefinition', SolutionDefinition, SEED_EIT_SOLUTIONS)]
 

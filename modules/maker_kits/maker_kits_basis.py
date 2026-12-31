@@ -11,5 +11,7 @@ from maker_kits.objects.kit.MakerKitContainerPart import MakerKitContainerPart  
 from maker_kits.objects.kit.KitHandler import KitHandler  # noqa: F401
 from maker_kits.objects.kit.KitGripOption import KitGripOption  # noqa: F401
 from maker_kits.objects.kit.KitSharedFeature import KitSharedFeature  # noqa: F401
+from maker_kits.objects.kit.KitPartsList import KitPartsList  # noqa: F401
+from maker_kits.objects.kit.KitStorageKnobs import KitStorageKnobs  # noqa: F401
 
-MAKER_KITS_CLASSES = [MakerKit, MakerKitLine, MakerKitContainerPart, KitHandler, KitGripOption, KitSharedFeature]
+MAKER_KITS_CLASSES = [MakerKit, MakerKitLine, MakerKitContainerPart, KitHandler, KitGripOption, KitSharedFeature, KitPartsList, KitStorageKnobs]

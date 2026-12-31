@@ -51,7 +51,9 @@
   "custom": [
    "custom/belt_tables",
    "custom/belt_rows",
-   "custom/belt_checks"
+   "custom/belt_checks",
+   "custom/upstream/freecad-gears-1c27042/freecad/gears/timinggear",
+   "custom/upstream/freecad-gears-1c27042/freecad/gears/timinggear_t"
   ],
   "page": [
    "mech_belts_page"

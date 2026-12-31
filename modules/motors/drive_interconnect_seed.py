@@ -115,6 +115,18 @@ def _card(ref, **kwargs):
                          'basis': 'the model that already exists for this kind'}}
 
 
+#: a kind whose model also says what the motor holds WITHOUT TURNING names it here; a kind without it answers no
+#: duty point at rest
+_HOLD_SRM = {'hold_ref': {'default': 'motors.custom.srm_standstill:hold',
+                          'meaning': 'what one motor holds at rest without end (worst rotor angle), asked with the '
+                                     'same design changes as the drive simulation',
+                          'basis': 'the design\'s own flux map and hot-spot model; axial reluctance designs only '
+                                   'so far'},
+             'hold_phases_on': {'default': 1, 'meaning': 'phases kept on while holding',
+                                'basis': 'one phase on holds more than two at the hot-spot limit (srx6 axial torque '
+                                         'design, 36 V, 2026-12-29: 0.070 against 0.040 N m)'}}
+
+
 def _drive(drive_ref, gates_ref, card, **fixed_from):
     """the knobs of a kind that also answers at detail drive (the campaign's step-by-step drive simulation)"""
     return dict(card, drive_ref={'default': drive_ref, 'meaning': 'the campaign function run at each speed',
@@ -165,7 +177,7 @@ SEED_MOTOR_GENERATORS = [
          'motors.custom.axial_flux', 'built', _CARD_MODEL, _card('motors.custom.axial_flux:pm_card'), (), ('card',),
          _CARD_GAPS, 'our own design rows (axf-*)'),
     _mmg('axial-dual-stator', 'Axial flux switched reluctance, two stators', 'switched-reluctance',
-         'motors.custom.axf_srm', 'built', _CARD_MODEL, _drive('motors.custom.campaign_srm:refine', 'motors.custom.campaign_srm:gates', _card('motors.custom.axf_srm:srm_card'),
+         'motors.custom.axf_srm', 'built', _CARD_MODEL, _drive('motors.custom.campaign_srm:refine', 'motors.custom.campaign_srm:gates', dict(_card('motors.custom.axf_srm:srm_card'), **_HOLD_SRM),
                 angle_search='ANGLE_SEARCH'), (), ('card', 'drive'),
          _CARD_GAPS, 'our own design rows (axf-srm-*)'),
     _mmg('radial-dual-salient', 'Radial flux switched reluctance', 'switched-reluctance', 'motors.custom.rsrm',
@@ -730,6 +742,10 @@ SEED_DRIVE_UNIT_GENERATORS = [dict(
         'ratio_scan_steps': _knob(60, 'reductions tried between the slowest and fastest simulated motor speed',
                                   'KNOB: steps of about 1 in the reduction over the simulated speeds'),
         'ratio_tol': _knob(0.02, 'how far the tooth counts may miss the reduction', 'as mech-gearbox-size'),
+        'ratio_step_down': _knob(0.8, 'when the reduction was capped at the most the gear space makes and no set '
+                                 'there is strong enough: the factor it is stepped down by', 'KNOB: coarse enough '
+                                 'that a three-stage search (minutes each) is tried a handful of times'),
+        'ratio_steps_down': _knob(8, 'how many such steps at most', 'KNOB: 0.8^8 = a sixth of the cap'),
         'gear_space': _knob('mgs-planetary-small', 'MechanicalGearboxSpace the stages are sized in', 'the one held'),
         'gear_material': _knob('grb-medium-carbon-steel-proxy', 'gear material row', 'as motors-drive-couplings'),
         'lubricant': _knob('grb-lube-50cp', 'lubricant row', 'as motors-drive-couplings'),
@@ -781,6 +797,11 @@ DRIVE_ANALYSES = [
                     '(it also follows the bends the cords pass)',
       'units_on_joint': 'how many equal units drive this joint together, each from its own side (default 1); this '
                         'unit is solved for its share',
+      'motor_runs': 'JSON {place: MechanicalMotorCandidate name}: motor runs made before and kept (motors-engine-'
+                    'motor with save_as), one per place a unit can have (alone | end | middle), used in place of '
+                    'running the motor model again; each must be of the same design, supply and design changes',
+      'gang_rotor_stagger': 'alike (default: every rotor of a gang at the same angle) | spread (rotors set evenly '
+                            'over one stroke, so the gang holds more at rest)',
       'gear_space': 'MechanicalGearboxSpace the stages are sized in, in place of the generator\'s',
       'duty': 'JSON duty points in place of the request\'s own: the duty of a task for this joint '
               '(mech-arm-task-duty, duty_for_solve); weight riding on the arm is then already in it',

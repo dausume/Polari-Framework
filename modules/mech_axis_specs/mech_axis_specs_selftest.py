@@ -251,12 +251,12 @@ check('at 6:1 the margin is 2.58 and the fall settles at 1.7 mm/s, 29 x under th
 E1 = run('mas-limiter-check', limiter='mas-limiter-picker-eddy-1to1')
 E4 = run('mas-limiter-check', limiter='mas-limiter-picker-eddy-4to1')
 check('hexaferrite pair (B_r 0.39 T, 5 mm each side, 4 mm gap): 0.279 T in the gap (upper bound); 4 poles of 100 '
-      'mm^2 at 25 mm on 3 mm aluminium: 0.00102 N m s/rad', E1['gap_flux_T'] == 0.2786
-      and E1['rotational_damping_Nms'] == 0.001019)
-check('directly on the 6.37 mm pulley it lets the 3 kg picker fall at 1.17 m/s -> FAILS the 300 mm/s target; '
-      'stepped up 4:1 the damping is 16 x (402 N s/m) and it falls at 73 mm/s (margin 4.1)',
-      E1['status'] == 'fails' and E1['terminal_speed_mm_s'] == 1170.584 and E4['load_damping_N_s_per_m'] == 402.12
-      and E4['terminal_speed_mm_s'] == 73.162 and E4['checks'][-1]['margin'] == 4.101)
+      'mm^2 at 25 mm on 3 mm aluminium (3.538e7 S/m, cited at pms-4): 0.00103 N m s/rad', E1['gap_flux_T'] == 0.2786
+      and E1['rotational_damping_Nms'] == 0.00103)
+check('directly on the 6.37 mm pulley it lets the 3 kg picker fall at 1.16 m/s -> FAILS the 300 mm/s target; '
+      'stepped up 4:1 the damping is 16 x (406 N s/m) and it falls at 72 mm/s (margin 4.1)',
+      E1['status'] == 'fails' and E1['terminal_speed_mm_s'] == 1158.012 and E4['load_damping_N_s_per_m'] == 406.49
+      and E4['terminal_speed_mm_s'] == 72.376 and E4['checks'][-1]['margin'] == 4.145)
 check('the eddy law is used only in its low-speed regime (pole speed 0.076 of critical) and its return-path '
       'factor and the one-way clutch stay named unknowns', E4['checks'][0]['ratio'] == 0.0758
       and E4['status'] == 'unknown' and any('return-path' in g for g in E4['gaps']))
@@ -491,12 +491,13 @@ src = ''.join(open(os.path.join(dp, f)).read() for dp, _d, fs in os.walk(here) f
 check('no machine paths in the module source', not re.search(r'/home/|/tmp/', src))
 check('every formula is an equation row (no inline physics: the analyses call eq())',
       len(S.SEED_AXIS_EQUATION_ROWS) >= 14 and 'm * (' not in open(os.path.join(here, 'custom', 'axis_derive.py')).read())
-check('eleven analyses with run solutions and a page',
+check('fourteen analyses with run solutions and a page',
       {a['name'] for a in S.SEED_MAS_ANALYSES} == {'mas-derive', 'mas-match', 'mas-lock-check', 'mas-route-plan',
                                                  'mas-limiter-check', 'mas-transfer-plan', 'mas-sequence-check',
                                                  'mas-drive-size', 'mas-scale-study', 'mas-member-check',
-                                                 'mas-lift-capability'}
-      and len(S.SEED_MAS_SOLUTIONS) == 11
+                                                 'mas-lift-capability', 'mas-coupling-seat', 'mas-coupling-seat-materials',
+                                                 'mas-coupling-ramp-lock'}
+      and len(S.SEED_MAS_SOLUTIONS) == 14
       and [n for n, _c, rows in S.MECH_AXIS_SPECS_SEED_PAIRS if n == 'DisplayDefinition' and rows])
 
 print('== review 2026-12-15: a stored option is derived-ok only when nothing it rests on is unknown ==')
@@ -614,6 +615,67 @@ check('refused cleanly: unknown route, a failed gang evaluation, no torque',
       and LCM.gang_lift(None, 'g', 'mas-route-ball-screw-eddy', compare=dict(ok=False, error='x'))['knob'] == 'gang'
       and LCM.gang_lift(None, 'g', 'mas-route-ball-screw-eddy', compare=dict(
           _cmp, ours=[dict(motor='m', torque_nm={'75': None})]))['status'] == 422)
+
+print('\n== coupling seat (three balls, three grooves) ==')
+from mech_axis_specs.custom import coupling_seat as _cs  # noqa: E402
+_h = math.radians(45.0)
+_pull = _cs.seat(0.06, 0.008, _h, 100.0, [dict(force_n=(0, 0, 30.0), at_m=(0, 0, 0))])
+_tipa = _cs.seat(0.06, 0.008, _h, 0.0, [dict(force_n=(0, 0, 0), moment_nm=(0, 1.0, 0))])
+_tipb = _cs.seat(0.06, 0.008, _h, 0.0, [dict(force_n=(0, 0, 0), moment_nm=(0, -1.0, 0))])
+check('a three-ball seat by hand: a straight pull needs its own size in preload, each contact carries the preload '
+      'over 6 sin(half angle); a tipping moment M needs M / r one way and 2 M / r the other (one ball against two)',
+      abs(_pull['preload_needed_n'] - 30.0) < 1e-9 and abs(_pull['per_unit_preload'] - 1 / (6 * math.sin(_h))) < 1e-12
+      and not _pull['lifts_off'] and abs(min(_tipa['preload_needed_n'], _tipb['preload_needed_n']) - 1 / 0.03) < 1e-9
+      and abs(max(_tipa['preload_needed_n'], _tipb['preload_needed_n']) - 2 / 0.03) < 1e-9,
+      (_pull, _tipa['preload_needed_n'], _tipb['preload_needed_n']))
+_car = json.dumps([dict(what='head', mass_kg=0.31, com_m=[0, 0, 0.06]),
+                   dict(what='part', mass_kg=1.0, com_m=[0, 0, 0.12])])
+_s1 = _cs.coupling_seat(None, 60, 8, 45, 200, _car, '', 1, 6)
+_s2 = _cs.coupling_seat(None, 60, 8, 45, 50, _car, '', 1, 6)
+_s3 = _cs.coupling_seat(None, 60, 8, 45, 200, _car, '', 3, 6)
+check('a seat carrying a head and a part: enough preload holds in every direction, too little lifts off, a move '
+      'at three g needs three times the preload; with no materials the contact pressure is unknown, not passed',
+      _s1['ok'] and _s1['holds'] and _s1['contact'] == 'unknown' and _s2['status'] == 'lifts-off'
+      and abs(_s3['preload_needed_n'] - 3 * _s1['preload_needed_n']) < 1e-6
+      and _s1['preload_margin'] > 1 > _s2['preload_margin'], (_s1.get('preload_needed_n'), _s2.get('status')))
+check('the seat check refuses without its sizes, without anything carried, and without the acceleration or the '
+      'directions stated; with no preload it answers only the preload needed',
+      not _cs.coupling_seat(None, 60, '', 45, 10, _car, '', 1, 6)['ok']
+      and not _cs.coupling_seat(None, 60, 8, 45, 10, '', '', 1, 6)['ok']
+      and not _cs.coupling_seat(None, 60, 8, 45, 10, _car, '', '', 6)['ok']
+      and not _cs.coupling_seat(None, 60, 8, 45, 10, _car, '', 1, '')['ok']
+      and _cs.coupling_seat(None, 60, 8, 45, '', _car, '', 1, 6)['holds'] is None)
+
+_rl = _cs.ramp_lock(0.5, 0.02, math.radians(5.0), 0.2)
+_rs = _cs.ramp_lock(0.5, 0.02, math.radians(20.0), 0.2)
+check('a twist lock by hand: 0.5 N m at 20 mm up a 5 degree ramp with friction 0.2 presses with 0.5 / (0.02 tan(5 '
+      'deg + atan 0.2)) = 85.6 N and stays shut without torque (tan 5 deg < 0.2); at 20 degrees it presses with '
+      'less and springs open; without friction it would press with torque / (r tan angle)',
+      abs(_rl['axial_n'] - 0.5 / (0.02 * math.tan(math.radians(5.0) + math.atan(0.2)))) < 1e-9
+      and 85.0 < _rl['axial_n'] < 86.5 and _rl['holds_without_torque'] and _rl['release_torque_nm'] > 0
+      and not _rs['holds_without_torque'] and _rs['release_torque_nm'] == 0.0
+      and abs(_cs.ramp_lock(0.5, 0.02, math.radians(5.0), 0.0)['axial_n'] - 0.5 / (0.02 * math.tan(math.radians(5.0)))) < 1e-9,
+      (_rl, _rs))
+_cl = _cs.coupling_ramp_lock(None, 0.5, 20, 5, 0.2, 91.3)
+check('the lock against what a seat needs: 85.6 N against 91.3 N is too weak and says so; nothing stated is refused',
+      _cl['ok'] and _cl['status'] == 'too-weak' and 0.9 < _cl['preload_margin'] < 1.0
+      and not _cs.coupling_ramp_lock(None, 0.5, 20, 5, '')['ok']
+      and _cs.coupling_ramp_lock(None, 0.5, 20, 5, 0.2)['status'] == 'not-compared')
+
+from mech.custom.contact_forces import hertz_point as _hpt, combined_modulus as _cmod  # noqa: E402
+_es = _cmod(210e9, 0.3, 210e9, 0.3)['E_star_pa']
+_flat = _hpt(100.0, 0.004, 210e9, 0.3, 210e9, 0.3)
+_far = _cs.hertz_ball_on_pin(100.0, 0.004, 1e6, _es)
+_pin = _cs.hertz_ball_on_pin(100.0, 0.004, 0.002, _es)
+_Kk, _Ee = _cs._elliptic(0.5)
+check('a ball on a round pin is an elliptical contact: on a pin of endless radius it is the ball on a flat '
+      '(pressure and approach to six figures); on a 4 mm pin an 8 mm ball makes a narrower patch and more '
+      'pressure; the elliptic integrals at e^2 = 0.5 are 1.8540747 and 1.3506439',
+      abs(_far['peak_pressure_pa'] / _flat['peak_pressure_pa'] - 1) < 1e-6
+      and abs(_far['approach_m'] / _flat['approach_m'] - 1) < 1e-6
+      and _pin['peak_pressure_pa'] > _flat['peak_pressure_pa'] and _pin['half_axes_m'][0] > _pin['half_axes_m'][1]
+      and abs(3 * 100.0 / (2 * math.pi * _pin['half_axes_m'][0] * _pin['half_axes_m'][1]) - _pin['peak_pressure_pa']) < 1
+      and abs(_Kk - 1.8540747) < 1e-6 and abs(_Ee - 1.3506439) < 1e-6, (_far, _pin))
 
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
 sys.exit(0 if all(_results) else 1)

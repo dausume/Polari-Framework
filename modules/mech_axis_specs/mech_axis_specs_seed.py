@@ -389,6 +389,43 @@ _A = [
      'Check a lock against the load its spec asks it to hold: strength from material yield through equation rows, '
      'fail-safe engagement, the week-long hold, and the drop a fail-safe catch must absorb; writes status and '
      'result_json on the lock row.'),
+    ('mas-coupling-seat', 'coupling_seat:coupling_seat',
+     {"ball_circle_mm": "circle the three balls sit on", "ball_d_mm": "ball diameter",
+      "groove_half_angle_deg": "half angle of the V-grooves (45 = a 90 degree groove)",
+      "preload_n": "what the lock presses the seat shut with; blank = answer only the preload needed",
+      "carried_json": "[{what, mass_kg, com_m [x, y, z]}] in the coupling's frame, z from the arm side to the tool",
+      "extra_loads_json": "[{what, force_n [x, y, z], at_m, moment_nm}]: a driver's reaction, a wire's pull",
+      "acceleration_g": "how many g the carried masses are taken at: 1 standing still, more for a move",
+      "directions": "steps over the half circle the load direction is swept in, e.g. 12",
+      "groove_pin_d_mm": "each groove is two round pins of this diameter (blank: flat flanks)",
+      "ball_material": "material of the balls (an option row or a core material)",
+      "ball_condition": "the condition they are in, e.g. quenched-tempered-175C; blank = as the material row states",
+      "groove_material": "material of the grooves or pins", "groove_condition": "the condition they are in",
+      "yield_onset_factor": "peak contact pressure at first yield over yield strength: 1.60 for a point contact "
+                            "(Johnson, Contact Mechanics, 1985; as eq-mech-hertz-point-capacity)"},
+     'A three-ball, three-groove tool seat under what it carries, in every direction the arm may hold it: the six '
+     'contact forces, the least preload that keeps every contact shut (what the lock must give), and the contact '
+     'pressure at the heaviest contact, each body against its own limit: the highest pressure at which no dent was '
+     'measured where its material states one, else first yield. Frictionless; what is not stated stays unknown.'),
+    ('mas-coupling-seat-materials', 'coupling_seat:seat_materials',
+     {"pairs": "JSON [[ball material, its condition, pin material, its condition], ...]; blank = every hard body of "
+               "mech_fasteners with itself",
+      "ball_d_mm": "ball diameters, a list", "groove_pin_d_mm": "pin diameters, a list",
+      "least_margin": "margin wanted at the contact (default 1: no dent)",
+      "ball_circle_mm": "as mas-coupling-seat", "groove_half_angle_deg": "as mas-coupling-seat",
+      "preload_n": "as mas-coupling-seat", "carried_json": "as mas-coupling-seat",
+      "extra_loads_json": "as mas-coupling-seat", "acceleration_g": "as mas-coupling-seat",
+      "directions": "as mas-coupling-seat", "yield_onset_factor": "as mas-coupling-seat"},
+     'One tool seat in several materials and ball and pin sizes: the contact pressure and the margin of each, and which '
+     'keep the margin wanted. A body with no stated limit is unknown, not passed.'),
+    ('mas-coupling-ramp-lock', 'coupling_seat:coupling_ramp_lock',
+     {"lock_torque_nm": "torque the lock's actuator turns the wedge plate with",
+      "ramp_radius_mm": "radius the pin meets the ramp at", "ramp_angle_deg": "the ramp's helix angle",
+      "friction": "coefficient of the ramp pair, stated from a material row or a test",
+      "preload_needed_n": "what the seat needs (mas-coupling-seat), optional"},
+     'A twist lock (wedge plate): the force it presses a seat shut with from its torque, whether it stays shut with '
+     'the torque taken away (ramp angle under the friction angle), the torque to open it, and its margin over the '
+     'preload a seat needs.'),
     ('mas-limiter-check', 'limiter_check:limiter_check', {"limiter": "MechSpeedLimiter name"},
      'Check a passive speed limiter (shorted motor windings or an eddy disc) against the fall it must slow: '
      'runaway margin, terminal speed against the target, catch energy at that speed; writes status and result_json '

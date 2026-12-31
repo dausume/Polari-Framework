@@ -884,7 +884,8 @@ FEATURE_IMPORT_BLOCKS = (
     ('engineered_items', (
         ('engineered_items.engineered_items_basis', (
             'EngineeredItem', 'EngineeredItemFacet', 'EngineeredItemDiscipline', 'EngineeredItemFacetTemplate',
-            'EngineeredItemLinkRule', 'EngineeredItemAlias', 'ENGINEERED_ITEMS_CLASSES',
+            'EngineeredItemLinkRule', 'EngineeredItemAlias', 'EngineeredItemMetric', 'EngineeredItemTest',
+            'EngineeredItemTestReading', 'ENGINEERED_ITEMS_CLASSES',
         )),
         ('engineered_items.engineered_items_seed', ('ENGINEERED_ITEMS_SEED_PAIRS',)),
     )),
@@ -1057,12 +1058,27 @@ FEATURE_IMPORT_BLOCKS = (
         )),
         ('mech_encoders.mech_encoders_seed', ('MECH_ENCODERS_SEED_PAIRS',)),
     )),
+    # mech_fasteners (arc mfn, Dustin 2026-12-30): screws and driver bits linked to a material and a geometry, drawn on request.
+    ('mech_fasteners', (
+        ('mech_fasteners.mech_fasteners_basis', (
+            'MechDriveGeometry', 'MechCutterGeometry', 'MechScrewBuild', 'MechToolBit', 'MechBitShank', 'MechBitHolder',
+            'MechFastenerGenerator', 'MechPrintedPlastic', 'MechPrintedScrewRule', 'MechPrintedScrewTest',
+            'MechPrintStrategy', 'MechMaterialGrain', 'MechScrewAdvice', 'MechThreadKind', 'MechJointCase', 'MechSlotProfile',
+            'MECH_FASTENERS_CLASSES',
+        )),
+        ('mech_fasteners.mech_fasteners_seed', ('MECH_FASTENERS_SEED_PAIRS',)),
+    )),
+    # ornament (arc orn, Dustin 2026-12-30): open ornaments with proven origins; engravings of our own parts on request.
+    ('ornament', (
+        ('ornament.ornament_basis', ('OrnamentLicence', 'OrnamentSource', 'OrnamentTheme', 'OrnamentPattern', 'OrnamentPartDimensions', 'ORNAMENT_CLASSES')),
+        ('ornament.ornament_seed', ('ORNAMENT_SEED_PAIRS',)),
+    )),
     # mech_pulleys (arc mpl, Dustin 2026-12-28): arm skeletons and pose samples, cord and pulley systems.
     ('mech_pulleys', (
         ('mech_pulleys.mech_pulleys_basis', (
             'MechArmDefinition', 'MechArmSampling', 'MechArmSampleSet', 'MechPulleyRouting', 'MechPulleySystem',
             'MechDriveBayLayout', 'MechDriveBay', 'MechArmVariationAxis', 'MechArmDriveArrangement',
-            'MechArmSupplyRule', 'MechArmTask', 'MechWireKind', 'MechWireFeed', 'MechWireStation',
+            'MechArmSupplyRule', 'MechArmTask', 'MechArmDrivePlanRule', 'MechArmJointDrive', 'MechArmBuild', 'MechWireKind', 'MechWireFeed', 'MechWireStation',
             'MECH_PULLEYS_CLASSES',
         )),
         ('mech_pulleys.mech_pulleys_seed', ('MECH_PULLEYS_SEED_PAIRS',)),
@@ -1668,7 +1684,8 @@ FEATURE_IMPORT_BLOCKS = (
     ('printing_suite', (
         ('printing_suite.printing_suite_basis', (
             'MaterialLot', 'PrintProfile', 'SliceJob', 'GcodeArtifact', 'PrintJob', 'PrintOutcome',
-            'ProductionRun', 'RunStepRecord', 'PRINTING_SUITE_SEED_PAIRS', 'SEED_PRINTING_SUITES', 'SEED_PRINTING_PARTS', 'SEED_PRINTING_CONTRACTS',
+            'ProductionRun', 'RunStepRecord', 'FabMachine', 'PrintPartOutcome', 'PrintPartTime', 'PrinterPower', 'PrintPlanKnobs',
+            'PRINTING_SUITE_SEED_PAIRS', 'SEED_PRINTING_SUITES', 'SEED_PRINTING_PARTS', 'SEED_PRINTING_CONTRACTS',
         )),
         ('printing_suite.printing_suite_page', (
             'SEED_PRINTING_SUITE_PAGE_DISPLAYS',

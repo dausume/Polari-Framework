@@ -62,7 +62,9 @@ SEED_SLICER_PROFILES = [{'name': 'voron-2.4-350@kirimoto', 'printer': 'voron-2.4
                         _prusa('prusa-mk3s', 'PrusaResearch', 'Original Prusa i3 MK3S & MK3S+', '0.20mm QUALITY @MK3', 'Generic PLA', (250.0, 210.0, 210.0), _BY_HAND),
                         _prusa('prusa-mini', 'PrusaResearch', 'Original Prusa MINI & MINI+', '0.20mm QUALITY @MINI', 'Generic PLA', (180.0, 180.0, 180.0), _BY_HAND),
                         _prusa('prusa-mk4s', 'PrusaResearch', 'Original Prusa MK4S 0.4 nozzle', '0.20mm STRUCTURAL @MK4S 0.4', 'Generic PLA @MK4S', (250.0, 210.0, 220.0), _BY_HAND),
-                        _prusa('prusa-core-one', 'PrusaResearch', 'Prusa CORE One 0.4 nozzle', '0.20mm STRUCTURAL @COREONE 0.4', 'Generic PLA @COREONE', (250.0, 220.0, 270.0), _BY_HAND)]
+                        _prusa('prusa-core-one', 'PrusaResearch', 'Prusa CORE One 0.4 nozzle', '0.20mm STRUCTURAL @COREONE 0.4', 'Generic PLA @COREONE', (250.0, 220.0, 270.0), _BY_HAND),
+                        _prusa('voron-0.2-120', 'Voron', 'Voron_v0 0.4 nozzle', '0.2mm 0.4nozzle V0', 'Basic PLA @VORON', (120.0, 120.0, 115.0),
+                               'the bundle marks this preset unofficial: a bowden machine with a V6 nozzle; solid parts need a fill pattern that can be solid, so lines', {'fill_pattern': 'rectilinear'})]
 
 KIRIMOTO_SEED_PAIRS = [('SlicerInstance', SlicerInstance, SEED_SLICER_INSTANCES), ('SlicerProfile', SlicerProfile, SEED_SLICER_PROFILES)]
 KIRIMOTO_CLASSES = [cls for _, cls, _ in KIRIMOTO_SEED_PAIRS]

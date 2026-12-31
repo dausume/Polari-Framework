@@ -89,7 +89,9 @@
       "objects/motor_control/BoardPinBinding",
       "objects/motor_control/PowerStageProfile",
       "objects/motor_control/ValidatedOperatingEnvelope",
-      "objects/motor_control/ControllerCompatibilityRun"
+      "objects/motor_control/ControllerCompatibilityRun",
+      "objects/clock_power/ClockCellDefinition",
+      "objects/clock_power/ClockDriverCircuitDefinition"
     ],
     "basis": [
       "clock_scene_basis",
@@ -124,7 +126,10 @@
       "axial_flux_seed",
       "motors_read_seed",
       "motor_design_campaign_seed",
-      "motor_control_seed"
+      "motor_control_seed",
+      "drive_interconnect_seed",
+      "rsrm_seed",
+      "spm_radial_seed"
     ],
     "page": [
       "motors_page",
@@ -150,7 +155,16 @@
       "solenoid_task_selftest",
       "spm_radial_selftest",
       "drive_couplings_selftest",
-      "motor_engine_selftest"
+      "motor_engine_selftest",
+      "axf_winding_selftest",
+      "campaign_rsrm_selftest",
+      "clock_build_selftest",
+      "clock_power_selftest",
+      "dspm_drive_sim_selftest",
+      "dspm_selftest",
+      "motor_build_selftest",
+      "motor_card_selftest",
+      "rsrm_selftest"
     ],
     "custom": [
       "custom/bench_campaign",
@@ -209,7 +223,46 @@
       "custom/cold_fit_sheet",
       "custom/design_campaign_cli",
       "custom/control_compat",
-      "custom/srm_timing_replay"
+      "custom/srm_timing_replay",
+      "custom/axf_srm_waveform",
+      "custom/axf_thermal",
+      "custom/campaign_dspm",
+      "custom/campaign_lavet",
+      "custom/campaign_rsrm",
+      "custom/clock_build",
+      "custom/clock_build_solenoid",
+      "custom/clock_power",
+      "custom/drive_box",
+      "custom/drive_control_numbers",
+      "custom/drive_couplings",
+      "custom/drive_unit_solve",
+      "custom/dspm",
+      "custom/dspm_axial",
+      "custom/dspm_drive_sim",
+      "custom/motor_build",
+      "custom/motor_engine",
+      "custom/motor_engine_card",
+      "custom/motor_engine_drive",
+      "custom/motor_engine_fit",
+      "custom/motor_engine_spm",
+      "custom/motor_families",
+      "custom/motor_gangs",
+      "custom/motor_material_search",
+      "custom/motor_shape_trends",
+      "custom/nema_study",
+      "custom/rsrm",
+      "custom/solenoid_prototype_sheet",
+      "custom/spm_fem",
+      "custom/spm_iron",
+      "custom/spm_radial",
+      "custom/spm_search",
+      "custom/spm_thermal",
+      "custom/srm_operating_envelope",
+      "custom/srm_standstill",
+      "custom/srm_torque_speed",
+      "custom/srm_turn_search",
+      "custom/srm_winding_thermal",
+      "custom/winding_insulation"
     ]
   },
   "classes": [
@@ -257,7 +310,9 @@
     "PhaseBindingDefinition",
     "PowerStageProfile",
     "PrinterAxisRequirement",
-    "ValidatedOperatingEnvelope"
+    "ValidatedOperatingEnvelope",
+    "ClockCellDefinition",
+    "ClockDriverCircuitDefinition"
   ],
   "imports": [
     [

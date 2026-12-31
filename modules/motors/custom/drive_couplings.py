@@ -33,14 +33,17 @@ def _motor_side(ctx, point):
     ratio, t_out, w_out = ctx['card']['ratio'], point.get('output_torque_nm'), point.get('output_speed_rad_s')
     if t_out is None:
         return dict(torque=None, speed=None, gears=None, assumed_speed=False)
-    w = w_out * ratio if w_out is not None else ctx['rated_rad_s']
+    at_rest = w_out == 0
+    # at rest the teeth are checked as if turning at the motor's rated speed: tooth friction then helps the motor
+    # hold, so charging it the loss of turning asks more of it than holding does
+    w = w_out * ratio if w_out else ctx['rated_rad_s']
     t, g = t_out / ratio, None
     for _ in range(4):
         g = S._gear_check(ctx['manager'], ctx['stages'], t, w, GEAR_MATERIAL, LUBRICANT)
         if g['status'] != 'ok':
-            return dict(torque=None, speed=w, gears=g, assumed_speed=w_out is None)
+            return dict(torque=None, speed=0.0 if at_rest else w, gears=g, assumed_speed=w_out is None)
         t = t_out / ratio / g['efficiency']
-    return dict(torque=t, speed=None if w_out is None else w, gears=g, assumed_speed=w_out is None)
+    return dict(torque=t, speed=None if w_out is None else 0.0 if at_rest else w, gears=g, assumed_speed=w_out is None)
 
 
 def shaft_torque(ctx):

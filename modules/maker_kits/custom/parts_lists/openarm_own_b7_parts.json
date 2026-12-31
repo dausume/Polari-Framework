@@ -1,0 +1,1254 @@
+{
+"name": "openarm-own-b7",
+"source": "enactic/openarm_hardware 2.0.0, OpenArm_2.0.STEP (sha256 0f97a5fb308d5b09...), CERN-OHL-S-2.0, one arm; sizes and volumes read with FreeCAD 1.1.4; drives: MechArmJointDrive rows openarm-b7-dock (mech_pulleys)",
+"left_out": [
+"the seven bought Damiao motors of the joints: ours take their place",
+"electronics, brakes, cords, cables: not designed or not in the CAD",
+"how our drives are fastened to the links: not designed",
+"pedestal, chest cover, head camera"
+],
+"product": {
+"name": "OpenArm with our drives",
+"size_mm": [
+667,
+175,
+107
+],
+"kg": 19.7,
+"basis": "one arm as it stands in the CAD"
+},
+"order": [
+"J1 and J2",
+"J2 to J3",
+"J3 to J5",
+"J6",
+"J7",
+"Hand"
+],
+"order_basis": "from the base outward, chosen here; no build guide read",
+"parts": [
+{
+"name": "Our drive for joint3",
+"size_mm": [
+225.6,
+117.0,
+117.0
+],
+"g": 4173.0,
+"count": 1,
+"need": "heavy",
+"sections": {
+"J3 to J5": 1
+},
+"mass_basis": "row majd-openarm-b7-dock-joint3: motors and gears SIMULATED, none built; without electronics, brake and cords"
+},
+{
+"name": "Our drive for joint2",
+"size_mm": [
+207.2,
+143.2,
+143.2
+],
+"g": 3935.0,
+"count": 1,
+"need": "heavy",
+"sections": {
+"J1 and J2": 1
+},
+"mass_basis": "row majd-openarm-b7-dock-joint2: motors and gears SIMULATED, none built; without electronics, brake and cords"
+},
+{
+"name": "Our drive for joint1",
+"size_mm": [
+208.0,
+131.2,
+131.2
+],
+"g": 3667.0,
+"count": 1,
+"need": "heavy",
+"sections": {
+"J1 and J2": 1
+},
+"mass_basis": "row majd-openarm-b7-dock-joint1: motors and gears SIMULATED, none built; without electronics, brake and cords"
+},
+{
+"name": "Our drive for joint4",
+"size_mm": [
+117.0,
+117.0,
+109.3
+],
+"g": 1371.0,
+"count": 1,
+"need": "heavy",
+"sections": {
+"J3 to J5": 1
+},
+"mass_basis": "row majd-openarm-b7-dock-joint4: motors and gears SIMULATED, none built; without electronics, brake and cords"
+},
+{
+"name": "Our drive for joint5",
+"size_mm": [
+117.0,
+117.0,
+107.1
+],
+"g": 1307.0,
+"count": 1,
+"need": "heavy",
+"sections": {
+"J3 to J5": 1
+},
+"mass_basis": "row majd-openarm-b7-dock-joint5: motors and gears SIMULATED, none built; without electronics, brake and cords"
+},
+{
+"name": "Our drive for joint7",
+"size_mm": [
+117.0,
+117.0,
+100.8
+],
+"g": 1285.0,
+"count": 1,
+"need": "heavy",
+"sections": {
+"J7": 1
+},
+"mass_basis": "row majd-openarm-b7-dock-joint7: motors and gears SIMULATED, none built; without electronics, brake and cords"
+},
+{
+"name": "Our drive for joint6",
+"size_mm": [
+117.0,
+117.0,
+98.6
+],
+"g": 1269.0,
+"count": 1,
+"need": "heavy",
+"sections": {
+"J6": 1
+},
+"mass_basis": "row majd-openarm-b7-dock-joint6: motors and gears SIMULATED, none built; without electronics, brake and cords"
+},
+{
+"name": "Hand motor DM4310",
+"size_mm": [
+57.0,
+57.0,
+46.0
+],
+"g": 300.0,
+"count": 1,
+"sections": {
+"Hand": 1
+},
+"mass_basis": "bought hand motor, 300 g by its maker; no drive of our own held for the hand",
+"need": "body"
+},
+{
+"name": "J1_A",
+"size_mm": [
+122.0,
+79.0,
+12.0
+],
+"g": 125.15,
+"count": 1,
+"sections": {
+"J1 and J2": 1
+},
+"mass_basis": "volume from CAD x aluminium: assumed",
+"need": "body"
+},
+{
+"name": "J4_A",
+"size_mm": [
+182.5,
+65.0,
+62.0
+],
+"g": 87.68,
+"count": 1,
+"sections": {
+"J3 to J5": 1
+},
+"mass_basis": "volume from CAD x 5052, 1.4 times as thick as drawn (no stainless, Dustin 2026-12-31); size still as drawn",
+"need": "body"
+},
+{
+"name": "J1_C",
+"size_mm": [
+63.5,
+62.2,
+14.4
+],
+"g": 62.31,
+"count": 1,
+"sections": {
+"J1 and J2": 1
+},
+"mass_basis": "volume from CAD x aluminium: assumed",
+"need": "body"
+},
+{
+"name": "J2_B",
+"size_mm": [
+58.4,
+43.0,
+23.3
+],
+"g": 61.58,
+"count": 1,
+"sections": {
+"J2 to J3": 1
+},
+"mass_basis": "volume from CAD x aluminium: assumed",
+"need": "body"
+},
+{
+"name": "J2_A",
+"size_mm": [
+84.0,
+50.0,
+5.0
+],
+"g": 53.19,
+"count": 1,
+"sections": {
+"J2 to J3": 1
+},
+"mass_basis": "volume from CAD x 5052, 1.4 times as thick as drawn (no stainless, Dustin 2026-12-31); size still as drawn",
+"need": "body"
+},
+{
+"name": "J4_B",
+"size_mm": [
+57.0,
+57.0,
+19.2
+],
+"g": 52.42,
+"count": 1,
+"sections": {
+"J3 to J5": 1
+},
+"mass_basis": "volume from CAD x aluminium: assumed",
+"need": "body"
+},
+{
+"name": "J3-J4_cover_v2.",
+"size_mm": [
+134.0,
+77.3,
+65.0
+],
+"g": 50.62,
+"count": 1,
+"sections": {
+"J3 to J5": 1
+},
+"mass_basis": "volume from CAD x 1.05: taken as a solid print (more than it weighs)",
+"need": "body"
+},
+{
+"name": "end-efector_cover",
+"size_mm": [
+94.5,
+77.0,
+74.1
+],
+"g": 45.25,
+"count": 1,
+"sections": {
+"Hand": 1
+},
+"mass_basis": "volume from CAD x 1.05: taken as a solid print (more than it weighs)",
+"need": "body"
+},
+{
+"name": "end-efector_finger_L_v5",
+"size_mm": [
+85.7,
+55.0,
+31.2
+],
+"g": 41.37,
+"count": 1,
+"sections": {
+"Hand": 1
+},
+"mass_basis": "volume from CAD x 1.05: taken as a solid print (more than it weighs)",
+"need": "body"
+},
+{
+"name": "end-efector_finger_R_v5",
+"size_mm": [
+85.7,
+55.0,
+31.2
+],
+"g": 41.37,
+"count": 1,
+"sections": {
+"Hand": 1
+},
+"mass_basis": "volume from CAD x 1.05: taken as a solid print (more than it weighs)",
+"need": "body"
+},
+{
+"name": "J6-J7_cover",
+"size_mm": [
+88.0,
+76.0,
+71.6
+],
+"g": 40.18,
+"count": 1,
+"sections": {
+"J6": 1
+},
+"mass_basis": "volume from CAD x 1.05: taken as a solid print (more than it weighs)",
+"need": "body"
+},
+{
+"name": "J4-J5_cover_v1.",
+"size_mm": [
+78.2,
+76.5,
+75.0
+],
+"g": 39.63,
+"count": 1,
+"sections": {
+"J3 to J5": 1
+},
+"mass_basis": "volume from CAD x 1.05: taken as a solid print (more than it weighs)",
+"need": "body"
+},
+{
+"name": "end-efector_base",
+"size_mm": [
+87.4,
+57.0,
+7.0
+],
+"g": 39.37,
+"count": 1,
+"sections": {
+"Hand": 1
+},
+"mass_basis": "volume from CAD x aluminium: assumed",
+"need": "body"
+},
+{
+"name": "J2-J3_cover",
+"size_mm": [
+112.0,
+98.0,
+83.2
+],
+"g": 37.69,
+"count": 1,
+"sections": {
+"J1 and J2": 1
+},
+"mass_basis": "volume from CAD x 1.05: taken as a solid print (more than it weighs)",
+"need": "body"
+},
+{
+"name": "J4_E",
+"size_mm": [
+125.0,
+57.0,
+51.1
+],
+"g": 37.33,
+"count": 1,
+"sections": {
+"J3 to J5": 1
+},
+"mass_basis": "volume from CAD x 5052, 1.4 times as thick as drawn (no stainless, Dustin 2026-12-31); size still as drawn",
+"need": "body"
+},
+{
+"name": "J4_D",
+"size_mm": [
+125.0,
+57.0,
+51.1
+],
+"g": 36.29,
+"count": 1,
+"sections": {
+"J3 to J5": 1
+},
+"mass_basis": "volume from CAD x 5052, 1.4 times as thick as drawn (no stainless, Dustin 2026-12-31); size still as drawn",
+"need": "body"
+},
+{
+"name": "SL-GEAHS1.0-36-6-A-17-QFC24-M3",
+"size_mm": [
+37.9,
+37.9,
+6.0
+],
+"g": 35.8,
+"count": 2,
+"sections": {
+"Hand": 2
+},
+"mass_basis": "volume from CAD x steel",
+"need": "body"
+},
+{
+"name": "J1-J2_cover_v1.1_A",
+"size_mm": [
+111.0,
+98.0,
+46.9
+],
+"g": 34.12,
+"count": 1,
+"sections": {
+"J1 and J2": 1
+},
+"mass_basis": "volume from CAD x 1.05: taken as a solid print (more than it weighs)",
+"need": "body"
+},
+{
+"name": "J5_A_v2.0",
+"size_mm": [
+46.5,
+37.9,
+14.2
+],
+"g": 34.04,
+"count": 1,
+"sections": {
+"J3 to J5": 1
+},
+"mass_basis": "volume from CAD x aluminium: assumed",
+"need": "body"
+},
+{
+"name": "SETS8-74.2-SC0-M3-N001",
+"size_mm": [
+74.2,
+8.0,
+8.0
+],
+"g": 28.49,
+"count": 1,
+"sections": {
+"J3 to J5": 1
+},
+"mass_basis": "volume from CAD x steel",
+"need": "body"
+},
+{
+"name": "SETS8-74.2-SC0-M3-N3",
+"size_mm": [
+74.2,
+8.0,
+8.0
+],
+"g": 28.49,
+"count": 1,
+"sections": {
+"J3 to J5": 1
+},
+"mass_basis": "volume from CAD x steel",
+"need": "body"
+},
+{
+"name": "J7_A",
+"size_mm": [
+57.0,
+55.0,
+8.5
+],
+"g": 27.68,
+"count": 1,
+"sections": {
+"J7": 1
+},
+"mass_basis": "volume from CAD x aluminium: assumed",
+"need": "body"
+},
+{
+"name": "B0495",
+"size_mm": [
+45.5,
+38.0,
+34.4
+],
+"g": 25.25,
+"count": 1,
+"sections": {
+"Hand": 1
+},
+"mass_basis": "volume from CAD x plastic: assumed",
+"need": "board"
+},
+{
+"name": "J6_A",
+"size_mm": [
+120.7,
+57.0,
+16.9
+],
+"g": 25.25,
+"count": 1,
+"sections": {
+"J6": 1
+},
+"mass_basis": "volume from CAD x 5052, 1.4 times as thick as drawn (no stainless, Dustin 2026-12-31); size still as drawn",
+"need": "body"
+},
+{
+"name": "SETS8-61-SC0-M3-N3",
+"size_mm": [
+61.0,
+8.0,
+8.0
+],
+"g": 23.29,
+"count": 1,
+"sections": {
+"J3 to J5": 1
+},
+"mass_basis": "volume from CAD x steel",
+"need": "body"
+},
+{
+"name": "J6_B",
+"size_mm": [
+120.7,
+30.0,
+16.9
+],
+"g": 20.14,
+"count": 1,
+"sections": {
+"J6": 1
+},
+"mass_basis": "volume from CAD x 5052, 1.4 times as thick as drawn (no stainless, Dustin 2026-12-31); size still as drawn",
+"need": "body"
+},
+{
+"name": "end-efector_J7_joint_B",
+"size_mm": [
+36.2,
+35.0,
+9.5
+],
+"g": 20.04,
+"count": 1,
+"sections": {
+"Hand": 1
+},
+"mass_basis": "volume from CAD x aluminium: assumed",
+"need": "body"
+},
+{
+"name": "end-efector_J7_joint_C",
+"size_mm": [
+60.2,
+46.5,
+7.1
+],
+"g": 18.93,
+"count": 1,
+"sections": {
+"Hand": 1
+},
+"mass_basis": "volume from CAD x aluminium: assumed",
+"need": "body"
+},
+{
+"name": "end-efector_finger_mount_adapter_A",
+"size_mm": [
+63.5,
+31.0,
+6.0
+],
+"g": 18.43,
+"count": 1,
+"sections": {
+"Hand": 1
+},
+"mass_basis": "volume from CAD x aluminium: assumed",
+"need": "body"
+},
+{
+"name": "end-efector_finger_mount_adapter_B",
+"size_mm": [
+63.5,
+31.0,
+6.0
+],
+"g": 18.43,
+"count": 1,
+"sections": {
+"Hand": 1
+},
+"mass_basis": "volume from CAD x aluminium: assumed",
+"need": "body"
+},
+{
+"name": "end-efector_J7_joint_A",
+"size_mm": [
+75.3,
+22.7,
+6.5
+],
+"g": 16.68,
+"count": 1,
+"sections": {
+"Hand": 1
+},
+"mass_basis": "volume from CAD x aluminium: assumed",
+"need": "body"
+},
+{
+"name": "end-efector_shaft_A",
+"size_mm": [
+36.0,
+32.5,
+14.0
+],
+"g": 16.25,
+"count": 1,
+"sections": {
+"Hand": 1
+},
+"mass_basis": "volume from CAD x aluminium: assumed",
+"need": "body"
+},
+{
+"name": "J1_B",
+"size_mm": [
+86.3,
+30.6,
+8.7
+],
+"g": 15.41,
+"count": 1,
+"sections": {
+"J1 and J2": 1
+},
+"mass_basis": "volume from CAD x aluminium: assumed",
+"need": "body"
+},
+{
+"name": "J2_C",
+"size_mm": [
+46.0,
+43.4,
+41.6
+],
+"g": 15.2,
+"count": 1,
+"sections": {
+"J2 to J3": 1
+},
+"mass_basis": "volume from CAD x 5052, 1.4 times as thick as drawn (no stainless, Dustin 2026-12-31); size still as drawn",
+"need": "body"
+},
+{
+"name": "J1_E",
+"size_mm": [
+84.9,
+40.0,
+3.0
+],
+"g": 14.47,
+"count": 1,
+"sections": {
+"J1 and J2": 1
+},
+"mass_basis": "volume from CAD x 5052, 1.4 times as thick as drawn (no stainless, Dustin 2026-12-31); size still as drawn",
+"need": "body"
+},
+{
+"name": "J4_C",
+"size_mm": [
+42.5,
+42.5,
+6.3
+],
+"g": 13.52,
+"count": 1,
+"sections": {
+"J3 to J5": 1
+},
+"mass_basis": "volume from CAD x aluminium: assumed",
+"need": "body"
+},
+{
+"name": "J1_D",
+"size_mm": [
+94.1,
+46.0,
+3.0
+],
+"g": 13.17,
+"count": 1,
+"sections": {
+"J1 and J2": 1
+},
+"mass_basis": "volume from CAD x 5052, 1.4 times as thick as drawn (no stainless, Dustin 2026-12-31); size still as drawn",
+"need": "body"
+},
+{
+"name": "FL6803ZZ",
+"size_mm": [
+28.0,
+28.0,
+5.0
+],
+"g": 12.66,
+"count": 1,
+"sections": {
+"J3 to J5": 1
+},
+"mass_basis": "volume from CAD x steel",
+"need": "small"
+},
+{
+"name": "cable_holder_J4_A",
+"size_mm": [
+98.1,
+61.0,
+11.1
+],
+"g": 11.08,
+"count": 1,
+"sections": {
+"J3 to J5": 1
+},
+"mass_basis": "volume from CAD x 1.05: taken as a solid print (more than it weighs)",
+"need": "body"
+},
+{
+"name": "cable_holder_J4_B",
+"size_mm": [
+98.1,
+61.0,
+11.1
+],
+"g": 11.08,
+"count": 1,
+"sections": {
+"J3 to J5": 1
+},
+"mass_basis": "volume from CAD x 1.05: taken as a solid print (more than it weighs)",
+"need": "body"
+},
+{
+"name": "B6802ZZ",
+"size_mm": [
+24.0,
+24.0,
+5.0
+],
+"g": 10.82,
+"count": 1,
+"sections": {
+"Hand": 1
+},
+"mass_basis": "volume from CAD x steel",
+"need": "small"
+},
+{
+"name": "J1-J2_cover_v1.1_B",
+"size_mm": [
+92.0,
+58.0,
+16.0
+],
+"g": 9.95,
+"count": 1,
+"sections": {
+"J1 and J2": 1
+},
+"mass_basis": "volume from CAD x 1.05: taken as a solid print (more than it weighs)",
+"need": "body"
+},
+{
+"name": "J6_D",
+"size_mm": [
+57.0,
+44.2,
+3.0
+],
+"g": 9.36,
+"count": 1,
+"sections": {
+"J6": 1
+},
+"mass_basis": "volume from CAD x 5052, 1.4 times as thick as drawn (no stainless, Dustin 2026-12-31); size still as drawn",
+"need": "body"
+},
+{
+"name": "J7_C",
+"size_mm": [
+36.9,
+15.9,
+12.5
+],
+"g": 9.13,
+"count": 1,
+"sections": {
+"J7": 1
+},
+"mass_basis": "volume from CAD x aluminium: assumed",
+"need": "small"
+},
+{
+"name": "camera_mount",
+"size_mm": [
+57.7,
+35.1,
+17.6
+],
+"g": 8.8,
+"count": 1,
+"sections": {
+"Hand": 1
+},
+"mass_basis": "volume from CAD x 5052, 1.4 times as thick as drawn (no stainless, Dustin 2026-12-31); size still as drawn",
+"need": "body"
+},
+{
+"name": "J7_E",
+"size_mm": [
+53.5,
+35.0,
+5.6
+],
+"g": 8.0,
+"count": 1,
+"sections": {
+"J7": 1
+},
+"mass_basis": "volume from CAD x aluminium: assumed",
+"need": "body"
+},
+{
+"name": "J6_C",
+"size_mm": [
+68.6,
+35.7,
+15.0
+],
+"g": 7.94,
+"count": 1,
+"sections": {
+"J6": 1
+},
+"mass_basis": "volume from CAD x 5052, 1.4 times as thick as drawn (no stainless, Dustin 2026-12-31); size still as drawn",
+"need": "body"
+},
+{
+"name": "J7_D",
+"size_mm": [
+88.0,
+18.0,
+7.5
+],
+"g": 6.87,
+"count": 1,
+"sections": {
+"J7": 1
+},
+"mass_basis": "volume from CAD x aluminium: assumed",
+"need": "body"
+},
+{
+"name": "end-efector_shaft_B",
+"size_mm": [
+17.0,
+17.0,
+13.5
+],
+"g": 6.7,
+"count": 1,
+"sections": {
+"Hand": 1
+},
+"mass_basis": "volume from CAD x aluminium: assumed",
+"need": "small"
+},
+{
+"name": "J7_B",
+"size_mm": [
+35.8,
+15.0,
+9.6
+],
+"g": 6.14,
+"count": 2,
+"sections": {
+"J7": 2
+},
+"mass_basis": "volume from CAD x aluminium: assumed",
+"need": "small"
+},
+{
+"name": "M5x10 button or cap bolt CBE",
+"size_mm": [
+15.0,
+8.5,
+8.5
+],
+"g": 3.5,
+"count": 12,
+"sections": {
+"J2 to J3": 6,
+"J1 and J2": 6
+},
+"mass_basis": "volume from CAD x steel",
+"screw": {
+"shank_mm": 5.0,
+"head_mm": 8.5,
+"long_mm": 10.0
+},
+"need": "small"
+},
+{
+"name": "M4x6 step bolt DBSY",
+"size_mm": [
+13.8,
+10.0,
+10.0
+],
+"g": 3.45,
+"count": 2,
+"sections": {
+"J7": 2
+},
+"mass_basis": "volume from CAD x steel",
+"need": "small"
+},
+{
+"name": "FL6700ZZ",
+"size_mm": [
+16.5,
+16.5,
+4.0
+],
+"g": 3.32,
+"count": 2,
+"sections": {
+"J7": 2
+},
+"mass_basis": "volume from CAD x steel",
+"need": "small"
+},
+{
+"name": "UGREEN_typeC",
+"size_mm": [
+33.6,
+18.8,
+8.3
+],
+"g": 2.77,
+"count": 1,
+"sections": {
+"Hand": 1
+},
+"mass_basis": "volume from CAD x plastic: assumed",
+"need": "board"
+},
+{
+"name": "M4x10 button or cap bolt CBE",
+"size_mm": [
+14.0,
+7.0,
+7.0
+],
+"g": 2.07,
+"count": 12,
+"sections": {
+"J2 to J3": 2,
+"J1 and J2": 10
+},
+"mass_basis": "volume from CAD x steel",
+"screw": {
+"shank_mm": 4.0,
+"head_mm": 7.0,
+"long_mm": 10.0
+},
+"need": "small"
+},
+{
+"name": "M4x8 button or cap bolt CBE",
+"size_mm": [
+12.0,
+7.0,
+7.0
+],
+"g": 1.88,
+"count": 6,
+"sections": {
+"J1 and J2": 6
+},
+"mass_basis": "volume from CAD x steel",
+"screw": {
+"shank_mm": 4.0,
+"head_mm": 7.0,
+"long_mm": 8.0
+},
+"need": "small"
+},
+{
+"name": "M4x6 button or cap bolt CBE",
+"size_mm": [
+10.0,
+7.0,
+7.0
+],
+"g": 1.68,
+"count": 10,
+"sections": {
+"J2 to J3": 8,
+"J1 and J2": 2
+},
+"mass_basis": "volume from CAD x steel",
+"screw": {
+"shank_mm": 4.0,
+"head_mm": 7.0,
+"long_mm": 6.0
+},
+"need": "small"
+},
+{
+"name": "M3x20 button or cap bolt CBE",
+"size_mm": [
+23.0,
+5.5,
+5.5
+],
+"g": 1.61,
+"count": 6,
+"sections": {
+"Hand": 6
+},
+"mass_basis": "volume from CAD x steel",
+"screw": {
+"shank_mm": 3.0,
+"head_mm": 5.5,
+"long_mm": 20.0
+},
+"need": "small"
+},
+{
+"name": "M3x18 button or cap bolt CBE",
+"size_mm": [
+21.0,
+5.5,
+5.5
+],
+"g": 1.5,
+"count": 6,
+"sections": {
+"J3 to J5": 6
+},
+"mass_basis": "volume from CAD x steel",
+"screw": {
+"shank_mm": 3.0,
+"head_mm": 5.5,
+"long_mm": 18.0
+},
+"need": "small"
+},
+{
+"name": "M3x15 button or cap bolt CBE",
+"size_mm": [
+18.0,
+5.5,
+5.5
+],
+"g": 1.34,
+"count": 6,
+"sections": {
+"J2 to J3": 6
+},
+"mass_basis": "volume from CAD x steel",
+"screw": {
+"shank_mm": 3.0,
+"head_mm": 5.5,
+"long_mm": 15.0
+},
+"need": "small"
+},
+{
+"name": "MR106ZZ1",
+"size_mm": [
+10.0,
+10.0,
+3.0
+],
+"g": 1.18,
+"count": 2,
+"sections": {
+"J7": 2
+},
+"mass_basis": "volume from CAD x steel",
+"need": "small"
+},
+{
+"name": "M3x10 button or cap bolt CBE",
+"size_mm": [
+13.0,
+5.5,
+5.5
+],
+"g": 1.06,
+"count": 6,
+"sections": {
+"Hand": 6
+},
+"mass_basis": "volume from CAD x steel",
+"screw": {
+"shank_mm": 3.0,
+"head_mm": 5.5,
+"long_mm": 10.0
+},
+"need": "small"
+},
+{
+"name": "M3x8 button or cap bolt CBE",
+"size_mm": [
+11.0,
+5.5,
+5.5
+],
+"g": 0.95,
+"count": 43,
+"sections": {
+"J6": 6,
+"J7": 9,
+"Hand": 28
+},
+"mass_basis": "volume from CAD x steel",
+"screw": {
+"shank_mm": 3.0,
+"head_mm": 5.5,
+"long_mm": 8.0
+},
+"need": "small"
+},
+{
+"name": "M3x6 button or cap bolt CBE",
+"size_mm": [
+9.0,
+5.5,
+5.5
+],
+"g": 0.82,
+"count": 70,
+"sections": {
+"J3 to J5": 46,
+"J6": 11,
+"J7": 6,
+"Hand": 7
+},
+"mass_basis": "volume from CAD x steel",
+"screw": {
+"shank_mm": 3.0,
+"head_mm": 5.5,
+"long_mm": 6.0
+},
+"need": "small"
+},
+{
+"name": "MSGS4-8",
+"size_mm": [
+8.0,
+4.0,
+4.0
+],
+"g": 0.78,
+"count": 2,
+"sections": {
+"Hand": 2
+},
+"mass_basis": "volume from CAD x steel",
+"need": "small"
+},
+{
+"name": "MSGS3-10",
+"size_mm": [
+10.0,
+3.0,
+3.0
+],
+"g": 0.55,
+"count": 2,
+"sections": {
+"Hand": 2
+},
+"mass_basis": "volume from CAD x steel",
+"need": "small"
+},
+{
+"name": "M3x6 low head bolt CBSTNR",
+"size_mm": [
+6.8,
+6.0,
+6.0
+],
+"g": 0.48,
+"count": 6,
+"sections": {
+"Hand": 6
+},
+"mass_basis": "volume from CAD x steel",
+"screw": {
+"shank_mm": 3.0,
+"head_mm": 6.0,
+"long_mm": 6.0
+},
+"need": "small"
+},
+{
+"name": "M2x4 cap bolt SCB",
+"size_mm": [
+6.5,
+4.2,
+3.8
+],
+"g": 0.26,
+"count": 4,
+"sections": {
+"Hand": 4
+},
+"mass_basis": "volume from CAD x steel",
+"screw": {
+"shank_mm": 2.0,
+"head_mm": 4.2,
+"long_mm": 4.0
+},
+"need": "small"
+},
+{
+"name": "SWSPS12-6-0.5",
+"size_mm": [
+12.0,
+12.0,
+0.5
+],
+"g": 0.06,
+"count": 4,
+"sections": {
+"J7": 4
+},
+"mass_basis": "volume from CAD x plastic: assumed",
+"need": "small"
+}
+]
+}

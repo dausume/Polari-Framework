@@ -1,0 +1,154 @@
+{
+ "schema": "polari-app/1",
+ "id": "mech_fasteners",
+ "package": "mech_fasteners",
+ "title": "Mechanical fasteners, tool bits and holders",
+ "description": "Screws and tool bits as rows, each linked to a material (with its condition: hardened, as rolled) and to a geometry, drawn on request (arc mfn): the drive shapes shared by a screw's recess and a bit's tip, fluted cutters, shanks of any shape and size with the uses of the standard ones, and the devices that hold bits (sockets, keyed chuck, collets, set-screw and keyed holders). A bit answers with what it can take and which holders keep it securely; a load answers with the size, material and holder it needs. Nothing drawn is kept. A figure no open source gives stays unknown",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "mechanical",
+   "screw",
+   "tool bit",
+   "bit holder",
+   "fastener",
+   "generator"
+  ]
+ },
+ "requires": {
+  "modules": [
+   "mech"
+  ],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/fastener/MechDriveGeometry",
+   "objects/fastener/MechCutterGeometry",
+   "objects/fastener/MechScrewBuild",
+   "objects/fastener/MechToolBit",
+   "objects/fastener/MechBitShank",
+   "objects/fastener/MechBitHolder",
+   "objects/fastener/MechFastenerGenerator",
+   "objects/fastener/MechPrintedPlastic",
+   "objects/fastener/MechPrintedScrewRule",
+   "objects/fastener/MechPrintedScrewTest",
+   "objects/fastener/MechPrintStrategy",
+   "objects/fastener/MechMaterialGrain",
+   "objects/fastener/MechScrewAdvice",
+   "objects/fastener/MechThreadKind",
+   "objects/fastener/MechJointCase",
+   "objects/fastener/MechSlotProfile"
+  ],
+  "basis": [
+   "mech_fasteners_basis"
+  ],
+  "seed": [
+   "mech_fasteners_seed",
+   "mech_fasteners_printed_seed",
+   "mech_fasteners_grain_seed",
+   "mech_fasteners_joint_seed"
+  ],
+  "selftests": [
+   "mech_fasteners_selftest"
+  ],
+  "custom": [
+   "custom/bit_solid",
+   "custom/fasteners",
+   "custom/hard_materials",
+   "custom/holder_solid",
+   "custom/holding",
+   "custom/joint_choice",
+   "custom/layer_angle",
+   "custom/print_layout",
+   "custom/printed_screw",
+   "custom/printed_screws",
+   "custom/profiles",
+   "custom/ring_solid",
+   "custom/screw_clock",
+   "custom/screw_solid",
+   "custom/screw_suggest",
+   "custom/slot_joint",
+   "custom/stud_pin"
+  ]
+ },
+ "classes": [
+  "MechDriveGeometry",
+  "MechCutterGeometry",
+  "MechScrewBuild",
+  "MechToolBit",
+  "MechBitShank",
+  "MechBitHolder",
+  "MechFastenerGenerator",
+  "MechPrintedPlastic",
+  "MechPrintedScrewRule",
+  "MechPrintedScrewTest",
+  "MechPrintStrategy",
+  "MechMaterialGrain",
+  "MechScrewAdvice",
+  "MechThreadKind",
+  "MechJointCase",
+  "MechSlotProfile"
+ ],
+ "imports": [
+  [
+   "mech_fasteners.mech_fasteners_basis",
+   [
+    "MechDriveGeometry",
+    "MechCutterGeometry",
+    "MechScrewBuild",
+    "MechToolBit",
+    "MechBitShank",
+    "MechBitHolder",
+    "MechFastenerGenerator",
+    "MechPrintedPlastic",
+    "MechPrintedScrewRule",
+    "MechPrintedScrewTest",
+    "MechPrintStrategy",
+    "MechMaterialGrain",
+    "MechScrewAdvice",
+    "MechThreadKind",
+    "MechJointCase",
+    "MechSlotProfile",
+    "MECH_FASTENERS_CLASSES"
+   ]
+  ],
+  [
+   "mech_fasteners.mech_fasteners_seed",
+   [
+    "MECH_FASTENERS_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "seedPairs": "mech_fasteners.mech_fasteners_seed:MECH_FASTENERS_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "mech_fasteners_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [],
+  "network": [],
+  "capabilities": [],
+  "devices": [],
+  "ports": []
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}
