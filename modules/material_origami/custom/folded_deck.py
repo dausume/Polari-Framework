@@ -40,6 +40,30 @@ def slides(t, wide, deep, q, span):
     return q * wide * span / 2.0 * (leg * t * (t + leg / 2.0 - c)) / s['i_mm4'] / t
 
 
+def slip_needed(t, wide, deep, q, span, e, sag_mm):
+    """HOW STIFF THE CORNERS MUST BE, which is not how strong they are (Dustin's document of 2026-12-31): the least stiffness against sliding, N of shear per mm of length for each mm of slip, both corners of
+    a pan together, that keeps its sag along the span to sag_mm. By the rule for parts joined by yielding fasteners (EN 1995-1-1 Annex B). 0: even loose it holds; None: not even without any slip. No glue's
+    stiffness is held here, so this is what a slip test has to show."""
+    a1, a2, legs = wide * t, 2 * (deep - t) * t, deep - t
+    own = wide * t ** 3 / 12.0 + 2 * t * legs ** 3 / 12.0
+    apart = t / 2.0 + legs / 2.0
+
+    def sag(k):
+        g = 1.0 / (1.0 + math.pi ** 2 * e * a1 / (k * span ** 2)) if k else 0.0
+        x2 = g * a1 * apart / (g * a1 + a2)
+        return 5.0 * q * wide * span ** 4 / (384.0 * e * (own + g * a1 * (apart - x2) ** 2 + a2 * x2 ** 2))
+
+    if sag(0.0) <= sag_mm:
+        return 0.0
+    lo, hi = 0.0, 1e12
+    if sag(hi) > sag_mm:
+        return None
+    for _ in range(200):
+        mid = (lo + hi) / 2.0
+        lo, hi = (lo, mid) if sag(mid) <= sag_mm else (mid, hi)
+    return hi
+
+
 def bears(t, wide, deep, q, span, e, yield_mpa, e_across=None, yield_across_mpa=None):
     s = pan(t, wide, deep)
     m = q * wide * span ** 2 / 8.0

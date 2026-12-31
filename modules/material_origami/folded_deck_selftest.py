@@ -45,5 +45,9 @@ i = F.pan(3.0, 80.0, 23.0)
 check('by hand, the sliding at the corner: V S / (I t)', abs(F.slides(3.0, 80.0, 23.0, 0.001, 300.0) - 0.001 * 80 * 150 * (60 * (13 - 16.0 / 3)) / 14760 / 3) < 1e-9)
 weak = F.choose(q, 300.0, 460.0, dict(PLY, glue_mpa=0.01), dict(sheets=[3.0], depths=[9.0, 12.0], pans=[3, 4], least_leg=4.0), 2.0, 1.0)
 check('with bad glue nothing folded is offered, and the corner is named as the reason', weak['best'] is None and any('corners' in x['why'] for x in weak['ruled_out']))
+full = 5 * q * b['pans'] ** -1 * 460 * 300 ** 4 / (384 * PLY['e'] * F.pan(3.0, 460.0 / b['pans'], b['deep_mm'])['i_mm4'])
+need = [F.slip_needed(3.0, 460.0 / b['pans'], b['deep_mm'], q, 300.0, PLY['e'], full * m) for m in (0.99, 1.02, 1.1, 1.25)]
+check('STIFF GLUE IS ANOTHER QUESTION THAN STRONG GLUE: for the floor above its corners may cost 10 %% of sag if they yield no more than 1 mm for %.0f N on each mm, 25 %% at %.0f; no glue makes it better than one piece' % (need[2], need[3]),
+      need[0] is None and need[1] > need[2] > need[3] > 0 and F.slip_needed(3.0, 460.0 / b['pans'], b['deep_mm'], q, 300.0, PLY['e'], full * 100) == 0.0, need)
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
