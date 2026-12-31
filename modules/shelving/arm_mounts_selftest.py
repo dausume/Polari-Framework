@@ -82,12 +82,22 @@ print('  PLAN A, which works in one plane:')
 for q in pa['front'][:6]:
     print('    ' + say(q))
 r1, wall = M.mount(o(arm='openarm-own-a'), 'y+', 'standing', 300.0, 1), M.mount(o(arm='openarm-own-a'), 'y+', 'wall', 300.0, 1)
-n1 = sum(1 for i in range(36) for k in range(24) if 75 <= (i + .5) * 25 <= 825 and 660 - (k + .5) * 25 <= M.hand_down('openarm-own-a', 300.0)[1])
+lo, hi = M.one_side('openarm-own-a', 300.0)
+n1 = sum(1 for i in range(36) for k in range(24) if 75 <= (i + .5) * 25 <= 825 and lo <= 660 - (k + .5) * 25 <= hi)
 check('PLAN A NEEDS A RAIL OR A TURNING PLATE: on the rear rail it gets at %d of 864 points, as counted by hand; fixed on a wall it is refused, with the reason' % n1, bin(r1['_bits'][0]).count('1') == n1 and any('one line' in w for w in wall['why'])
       and all(m['kind'] in M.RAILED for q in pa['front'] for m in q['mounts']))
+
+
+def elbow(arm, drop, x_):
+    """the arm drawn: is there a stand of upper arm and forearm, elbow 0 to 140 degrees one way, wrist within 45, that brings the hand to x_? tried every quarter degree"""
+    return any(abs(220 * math.sin(math.radians(b / 4 + g / 4)) + 216 * math.sin(math.radians(g / 4)) - x_) < 1.5 and abs(220 * math.cos(math.radians(b / 4 + g / 4)) + 216 * math.cos(math.radians(g / 4)) + 98 - drop) < 1.5
+               for b in range(0, 561) for g in range(-180, 181))
+
+
+check('ITS ELBOW CLOSES ONE WAY: at 300 it works from %.0f to %.0f on one side and not at all on the other, tried stand by stand' % (lo, hi), lo > 0 and elbow('a', 300.0, hi - 2) and elbow('a', 300.0, lo + 2) and not elbow('a', 300.0, lo - 6) and not elbow('a', 300.0, -200.0))
 one = [bin(M.mount(tall(arm='openarm-own-a'), 'top', k, 400.0, 1)['_bits'][0]).count('1') / 864 for k in M.PLATES]
 pair = [bin(M.mount(tall(arm='openarm-own-a'), 'top', k, 400.0, 2)['_two'][0]).count('1') / 864 for k in M.PLATES]
-check('under a plate it gets at %.0f %%, under one that turns at %.0f; two of them together %.0f and %.0f' % tuple(100 * v for v in one + pair), one[0] < one[1] == 1.0 and 0 < pair[0] < pair[1])
+check('under a plate it gets at %.0f %%, under one that turns at %.0f; two of them facing each other, together at %.0f and %.0f' % tuple(100 * v for v in one + pair), one[0] < one[1] and pair[0] <= pair[1] and pair[1] > 0)
 j = M.mounts_build(order_json=json.dumps(o()))
 check('by name, as JSON', j['ok'] and len(j['front']) == len(a['front']) and json.dumps(j) and not M.mounts_build(order_json='{}')['ok'])
 print('%d/%d checks passed' % (sum(ok), len(ok)))

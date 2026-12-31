@@ -40,6 +40,10 @@ the same circle between screws, which take the turning; the screws bear the tilt
   edges(order)       the screws along the edges of the upper arm's box: a closed box is stiff only if its edges hand the twist round, so much a millimetre. M4 through the side plates into the edges of the back plate, and into
       rivet nuts in the flanges of the cover -> dict(ok, why, pitch_mm, each_n, places_mm)
       order dict(arm (row of upper_arm), tilt_nm, long_mm (of the box), flange_mm (the cover's sheet), end_mm (first and last screw from the box's ends), metal, factor)
+  rail_cradle(order)   what carries the arm on its rail, joint 1's axis ALONG the rail (plan A needs that: arm_mounts.PLANE): the base plate stands across it, joint 1's drive lies behind it between two cheeks, and a saddle
+      plate under them rides on four carriages. The base plate is wider here, for its screws must stand outside the drive, in the cheeks' edges
+      order dict(kg (arm and piece), push_n, tilt_nm, torque_nm, body_mm (radius of the drive), air_mm, cheek_mm (thick), high_mm (of the cheeks at the base plate, and the base plate's), long_mm (from the base plate back),
+      saddle_mm (thick), rails_mm (apart), carriages_mm (apart along the rail), rods_mm, rod_mm, hole_mm, screw_mm, edge_mm (first screw from the plate's edge), carriage_n (what a carriage bears), carriage_basis, metal, factor)
   base_plate(order)  joint 1's new mounting plate: the unit's body behind it, its bearing housing through a hole in the middle, four rods on their circle, its own bolts at the corners -> dict(ok, why, holes, kg, pull on the
       bolts, bending)
       order dict(size_mm, thick_mm or None, hole_mm, rods_mm (circle), rod_mm (hole), bolts_mm (square, apart), bolt_mm (hole), tilt_nm, torque_nm, metal, factor)
@@ -415,6 +419,43 @@ def edges(o):
         if all(v <= allow[k] for k, v in mpa.items()) and pitch <= 40.0:      # and no sheet of 2 to 3 mm left free over more than 40
             return dict(ok=True, why=[], flow_n_mm=flow, screws=n, pitch_mm=pitch, each_n=each, mpa=mpa, places_mm=[o['end_mm'] + i * pitch for i in range(n)])
     return dict(ok=False, why=['no row of screws will do'])
+
+
+def rail_cradle(o):
+    need = {'kg', 'push_n', 'tilt_nm', 'torque_nm', 'body_mm', 'air_mm', 'cheek_mm', 'high_mm', 'long_mm', 'saddle_mm', 'rails_mm', 'carriages_mm', 'rods_mm', 'rod_mm', 'hole_mm', 'screw_mm', 'edge_mm', 'carriage_n', 'carriage_basis',
+            'metal', 'factor'}
+    if set(o) != need or not o['carriage_basis'] or o['factor'] < 1 or o['screw_mm'] not in (4.0, 5.0, 6.0) or min(o[k] for k in need - {'carriage_basis', 'metal'}) <= 0:
+        raise ValueError('arm_brackets: a cradle states %s' % ', '.join(sorted(need)))
+    y, rho, _ = _metal(o['metal'])
+    f, area = o['factor'], {4.0: 8.78, 5.0: 14.2, 6.0: 20.1}[o['screw_mm']]
+    m, t, w = f * o['tilt_nm'] * 1e3, f * o['torque_nm'] * 1e3, f * o['kg'] * 9.80665
+    inside = o['body_mm'] + o['air_mm']                              # the cheeks' inner faces, from the axis
+    across, up = 2.0 * inside + o['cheek_mm'], o['high_mm'] - 2.0 * o['edge_mm']      # between the screws, one way and the other
+    screw = m / min(across, up) / 2.0 / area, math.hypot(t / 2.0 / math.hypot(across, up), (w + f * o['push_n']) / 4.0) / area / SHEAR
+    plate = None
+    rod = m / o['rods_mm']
+    wide = (o['high_mm'] - o['hole_mm']) / 2.0 - o['rod_mm']         # the strip of the base plate over or under the housing's hole, bent between the cheeks
+    for th in PLATES:
+        if rod * max(across, up) / 4.0 / (wide * th * th / 6.0) <= USE * y:
+            plate = th
+            break
+    # the cheeks as beams from the saddle: at the base plate the tilt and the torque come in, as forces up and down in the two of them
+    cheek = (m / 2.0 + t / across * o['long_mm'] / 2.0) / (o['cheek_mm'] * (o['high_mm'] / 2.0) ** 2 / 6.0)
+    each = m / 2.0 / min(o['carriages_mm'], o['rails_mm']) + t / 2.0 / o['rails_mm'] + (w + f * o['push_n']) / 4.0      # the hardest pressed of four, all of it as if it met there
+    over = (o['rails_mm'] - across) / 2.0                             # the saddle reaches out past the cheeks to the rails
+    saddle = 2.0 * each * max(over, 0.0) / (o['long_mm'] * 0.5 * o['saddle_mm'] ** 2 / 6.0)
+    mpa = {'a screw in the cheek\'s edge': math.hypot(*screw), 'the cheek': cheek, 'the saddle': saddle}
+    allow = {'a screw in the cheek\'s edge': USE * LAP_YIELD, 'the cheek': USE * y, 'the saddle': USE * y}
+    why = ['%s: %.0f MPa, %.0f allowed' % (k, v, allow[k]) for k, v in mpa.items() if v > allow[k]]
+    if plate is None:
+        why.append('no base plate will do')
+    if each > o['carriage_n']:
+        why.append('a carriage bears %.0f N, %.0f allowed' % (each, o['carriage_n']))
+    if o['cheek_mm'] < 2.0 * o['screw_mm']:
+        why.append('a cheek of %.0f is too thin for M%.0f in its edge' % (o['cheek_mm'], o['screw_mm']))
+    wide_ = 2.0 * (inside + o['cheek_mm'])
+    kg = ((plate or 0.0) * (wide_ * o['high_mm'] - math.pi / 4.0 * o['hole_mm'] ** 2) + 2.0 * o['cheek_mm'] * o['long_mm'] * o['high_mm'] * 0.65 + o['saddle_mm'] * o['long_mm'] * (o['rails_mm'] + 40.0)) * rho * 1e-9
+    return dict(ok=not why, why=why, mpa=mpa, plate_mm=plate, plate_size_mm=(wide_, o['high_mm']), screws_mm=(across, up), carriage_n=each, inside_mm=inside, kg=kg, saddle_size_mm=(o['long_mm'], o['rails_mm'] + 40.0))
 
 
 def base_plate(o):

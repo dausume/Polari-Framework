@@ -26,6 +26,7 @@ there, is a PLATE ON AN XY GANTRY, which may or may not turn; arms may hang from
 
 A RAIL here is two plywood bars one above the other, `gap` apart, that take the arm's tilting as a pair of forces; each is bent by it between its supports. Over the top it needs posts, judged as arm_post judges them, one
 of them taking everything when the carriage stands beside it; below the top the frame's legs hold it. Which guide runs on those bars, and what it bears, is mech_rails' matter.
+PLAN A WORKS ON ONE SIDE of its rail only (one_side): beside the bench it faces the work.
 REACH: the OpenArm's links (upper 220, fore 216, hand 98 mm; wrist 45 degrees each way: econ 2026-12-31 from the maker's v2.urdf), hand straight down. The maker's arm and plan B7 are taken to turn freely
 about the upright through their shoulder (of B7 a sampling showed at least 52 % of the circle within 5 degrees of straight down, 81 within 10); plan A works in a plane only, see PLANE. Known for the OpenArms only. Doorway: assembly_orchestrator.ao_gantries. mm, N, MPa, kg; pure.
 """
@@ -71,20 +72,48 @@ def hand_down(arm, drop):
     return near, max(abs(v) for v in out)
 
 
+#: the elbow closes ONE way only, degrees (joint 4's limits in the maker's v2.urdf: 0 to 2.4435 rad)
+BEND = 140.0
+
+
+def one_side(arm, drop):
+    """for an arm of PLANE: from where to where its hand gets sideways of the shoulder, pointing straight down, counted toward the ONE side its elbow lets it work on (below 0: past the shoulder to the other) -> or None.
+    The upper arm leans that way, the forearm folds back under it; an arm turned round on its rail works on the other side instead, never on both"""
+    k = LINKS[arm]
+    d, out = drop - k['hand'], []
+    for i in range(361):
+        w = math.radians(-k['wrist'] + i * k['wrist'] / 180.0)
+        c = (d - k['fore'] * math.cos(w)) / k['upper']
+        for a in (math.acos(c), -math.acos(c)) if abs(c) <= 1.0 else ():
+            if -1e-9 <= a - w <= math.radians(BEND):
+                out.append(k['upper'] * math.sin(a) + k['fore'] * math.sin(w))
+    return (min(out), max(out)) if out else None
+
+
+def reach(o, kind, drop):
+    """what gets() wants to know of the arm: (nearest, farthest), for an arm in a plane its one side"""
+    if o['arm'] not in PLANE:
+        return hand_down(o['arm'], drop)
+    r = one_side(o['arm'], drop)
+    return (max(0.0, r[0]), r[1]) if r and kind == 'turning plate' else r
+
+
 def gets(o, kind, run, x, y, r):
-    """does an arm on this mount get its hand over x, y? run: where its shoulder can be, r: nearest and farthest sideways"""
-    near = [x - min(max(x, run[0]), run[2]), y - min(max(y, run[1]), run[3])]
+    """does an arm on this mount get its hand over x, y? run: where its shoulder can be, r: reach()"""
     if o['arm'] in PLANE and kind != 'turning plate':
         if kind in ('post', 'wall'):
             return False                                            # a line, no area
         along = 1 if run[0] == run[2] else 0                        # the rail's way; under a plate along the bench
-        if abs(near[along]) > 1e-6:
+        p, u0, u1 = (x, y)[along], (run[0], run[1])[along], (run[2], run[3])[along]
+        if not u0 - 1e-6 <= p <= u1 + 1e-6:
             return False
-        near = [near[1 - along], 0.0]
-        far = max(abs((y if along == 0 else x) - v) for v in ((run[1], run[3]) if along == 0 else (run[0], run[2])))
-    else:
-        far = math.hypot(max(abs(x - run[0]), abs(x - run[2])), max(abs(y - run[1]), abs(y - run[3])))
-    return math.hypot(*near) <= r[1] and far >= r[0]              # along the run the distance takes every value between the two
+        q, c0, c1 = (x, y)[1 - along], (run[0], run[1])[1 - along], (run[2], run[3])[1 - along]
+        toward = -1.0 if c0 == c1 and c0 > o['work_mm'][1 - along] / 2.0 else 1.0      # from a side it works inward; under a plate that does not turn, to the rear
+        a, b = sorted(((q - c0) * toward, (q - c1) * toward))
+        return b >= r[0] - 1e-9 and a <= r[1] + 1e-9
+    near = math.hypot(x - min(max(x, run[0]), run[2]), y - min(max(y, run[1]), run[3]))
+    far = math.hypot(max(abs(x - run[0]), abs(x - run[2])), max(abs(y - run[1]), abs(y - run[3])))
+    return near <= r[1] and far >= r[0]                            # along the run the distance takes every value between the two
 
 
 def _shoulders(o, kind, side):
@@ -107,7 +136,7 @@ def cover(o, kind, run, shoulder):
     pts = [((i + 0.5) * w / nx, (j + 0.5) * d / ny) for i in range(nx) for j in range(ny)]
     out = []
     for z in o['levels_mm']:
-        r, bits = hand_down(o['arm'], shoulder - z), 0
+        r, bits = reach(o, kind, shoulder - z), 0
         for n, (x, y) in enumerate(pts) if r else ():
             if gets(o, kind, run, x, y, r):
                 bits |= 1 << n
@@ -117,12 +146,12 @@ def cover(o, kind, run, shoulder):
 
 def on_plate(o, run, shoulder, turns):
     """the points that TWO arms on one plate get at together: they hang arms_apart from one another; the plate stands as near over the point as it can (another place may do better: never too many points). An arm that
-    turns freely: apart along the bench, or any way round when the plate turns. One that works in a plane: apart in that plane, for side by side their planes never meet"""
+    turns freely: apart along the bench, or any way round when the plate turns. One that works in a plane: apart in that plane and facing each other, for side by side their planes never meet"""
     w, d = o['work_mm']
     nx, ny, s = max(1, round(w / STEP)), max(1, round(d / STEP)), o['plate']['arms_apart_mm'] / 2.0
     out = []
     for z in o['levels_mm']:
-        r, bits = hand_down(o['arm'], shoulder - z), 0
+        r, bits = (one_side if o['arm'] in PLANE else hand_down)(o['arm'], shoulder - z), 0
         for n in range(nx * ny) if r else ():
             x, y = (n // ny + 0.5) * w / nx, (n % ny + 0.5) * d / ny
             ex, ey = x - min(max(x, run[0]), run[2]), y - min(max(y, run[1]), run[3])
@@ -130,7 +159,8 @@ def on_plate(o, run, shoulder, turns):
             if o['arm'] in PLANE:
                 if not turns and abs(ex) > 1e-6:
                     continue
-                both = abs(e - s), e + s
+                e = e if turns else ey                                # the two face each other, each works toward the other
+                both = s + e, s - e
             else:
                 both = (math.hypot(e, s),) * 2 if turns else (math.hypot(ex - s, ey), math.hypot(ex + s, ey))
             if r[0] <= min(both) and max(both) <= r[1]:
@@ -276,7 +306,7 @@ def served(o, kind, run, shoulder):
     for g in o['jigs']:
         got = set()
         for i, (x, y, z) in enumerate(g['works_mm']):
-            r = hand_down(o['arm'], shoulder - z)
+            r = reach(o, kind, shoulder - z)
             if r and gets(o, kind, run, x, y, r):
                 got.add(i)
         out[g['name']] = got

@@ -119,6 +119,12 @@ eo = dict(arm=arm8, tilt_nm=76.0, long_mm=210.0, flange_mm=2.0, end_mm=9.0, meta
 g_ = B.edges(eo)
 print('  edges: %.0f N a mm, %d M4 on each of four edges, %.0f apart, %.0f N each; %s' % (g_['flow_n_mm'], g_['screws'], g_['pitch_mm'], g_['each_n'], ', '.join('%s %.0f' % v for v in g_['mpa'].items())))
 check('THE EDGES HAND THE TWIST ROUND: by hand %.1f N a mm' % (114000 / 2 / arm8['section']['ring']), g_['ok'] and abs(g_['flow_n_mm'] - 114000 / 2 / arm8['section']['ring']) < 1e-9 and g_['pitch_mm'] <= 40 and B.edges(dict(eo, tilt_nm=250.0))['screws'] > g_['screws'])
+rc = lambda **c: dict(dict(kg=18.5, push_n=139.0, tilt_nm=87.0, torque_nm=74.0, body_mm=58.5, air_mm=2.5, cheek_mm=10.0, high_mm=130.0, long_mm=230.0, saddle_mm=8.0, rails_mm=200.0, carriages_mm=150.0, rods_mm=107.0, rod_mm=6.6,
+                       hole_mm=86.0, screw_mm=5.0, edge_mm=9.0, carriage_n=1500.0, carriage_basis='ASSUMED: half of what small profile rail carriages are usually sold for; go by the maker', metal='aluminium', factor=1.5), **c)
+k_ = B.rail_cradle(rc())
+print('  rail cradle: base plate %.0f x %.0f x %.0f, %.0f N on the hardest carriage, %.2f kg; %s' % (*k_['plate_size_mm'], k_['plate_mm'] or 0, k_['carriage_n'], k_['kg'], ', '.join('%s %.0f' % v for v in k_['mpa'].items())))
+check('THE ARM ON ITS RAIL: the cradle holds; a carriage by hand', k_['ok'] and abs(k_['carriage_n'] - 1.5 * (87000 / 300 + 74000 / 400 + (18.5 * 9.80665 + 139) / 4)) < 1e-6, k_['why'])
+check('thin cheeks, weak carriages, a saddle too thin: named', all(any(n in w for w in B.rail_cradle(rc(**c))['why']) for n, c in (('too thin for M5', dict(cheek_mm=6.0)), ('carriage', dict(carriage_n=300.0)), ('saddle', dict(saddle_mm=2.0)))))
 check('what is not stated is asked for', refused(lambda: B.flange({})) and refused(lambda: B.flange(f('joint1', pins=1))) and refused(lambda: B.base_plate({})) and refused(lambda: B.upper_arm({})) and refused(lambda: B.shoulder({})))
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
