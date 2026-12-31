@@ -189,6 +189,9 @@ u = unit_check(M(), 'unit:damper')
 check('3 mm birch kerf unit: radii 60 and 50 mm >= 50/3 t x 3 = 50 mm (Grasos 2026) -> passes',
       u['verdict'] == 'passes' and len(u['folds']) == 2, u)
 check('40 mm kerf fold -> fails the measured minimum', unit_check(M(), 'unit:tight')['verdict'] == 'fails')
+for lp in ('line-kerf-mated', 'line-slit-back-slide', 'line-kerf-filled'):
+    c = fold_check(None, 'plywood-birch', 'pf-bonded', 3.0, 60.0, line_pattern=lp, route='machine')
+    check('%s: basis is an expired patent, its radius stays unknown' % lp, c['checks']['basis']['basis_kind'] == 'expired-patent' and c['checks']['min_radius']['verdict'] == 'unknown' and c['verdict'] != 'passes', c)
 fc = fold_check(None, 'plywood-birch', 'pf-bonded', 3.0, 60.0, line_pattern='line-kerf-hinge', route='machine')
 check('the kerf radius row holds only for its own pattern: another kerf pattern -> unknown',
       fc['checks']['min_radius']['verdict'] == 'unknown', fc['checks']['min_radius'])

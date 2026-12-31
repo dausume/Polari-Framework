@@ -120,6 +120,21 @@ SEED_LINE_PATTERNS = [
         {'pitch_mm': {'note': 'about 3 mm (densest linear pattern tested)'}}, 1.0, 'prior-art',
         'Grasos, Ntalos & Ninikas 2026, Appl. Sci. 16:3897', 'published and tested pattern; kerfing is old practice',
         'https://www.mdpi.com/2076-3417/16/8/3897', label='D', licence='article CC BY 4.0'),
+    # bent plywood that is GLUED RIGID, from expired patents (Dustin's list 2026-12-30; each read on Google Patents that day). None states a thickness, a radius or a test:
+    # curves, not sharp folds, and every radius is unknown until bent here
+    _lp('line-kerf-mated', 'Two kerfed sheets glued kerf to kerf, bent cold (plywood)', 'kerf-hinge', ['plywood'],
+        'Two plywood strips, each kerfed on one face through the core, kerfs along the outer grain and parallel to the bend, stopping short of the front edge. The kerfed faces are '
+        'glued together, bent without steam or heat and held until the glue sets.', {}, 1.0, 'expired-patent', 'US2365334A',
+        'filed 1943-09-28, granted 1944-12-19; Expired - Lifetime 1961-12-19 (Google Patents)', 'https://patents.google.com/patent/US2365334A/en',
+        notes='kerfs of a set depth: a saw or router, not our laser. That it keeps its shape is asserted, not tested'),
+    _lp('line-slit-back-slide', 'Back ply slit, slides and closes while the glue is wet (plywood)', 'kerf-hinge', ['plywood'],
+        'The back ply is loosened from the core across the bend and slit, leaving a gap; glue goes in; while it is wet the board is bent, the back slides and closes the gap; held until set.',
+        {}, 1.0, 'expired-patent', 'US2074854A', 'filed 1936-10-27, granted 1937-03-23; Expired - Lifetime 1954-03-23 (Google Patents)',
+        'https://patents.google.com/patent/US2074854A/en', notes='the ply must be loosened inside the board: easiest when the plywood is pressed here'),
+    _lp('line-kerf-filled', 'Slanted kerfs, steamed, bent, dried and filled (plywood)', 'kerf-hinge', ['plywood'],
+        'Parallel saw kerfs through the full thickness, about 45 degrees to the plank and 45 to 20 degrees to its face, ending 3 to 4 in before the edges; bent on a form with wet steam or hot water, '
+        'dried with warm air, then the kerfs filled with a setting waterproof plastic. For curves in two directions (boat planking).', {}, 1.0, 'expired-patent', 'US2980153A',
+        'filed 1958-11-12, granted 1961-04-18; Expired - Lifetime 1978-04-18 (Google Patents)', 'https://patents.google.com/patent/US2980153A/en'),
     _lp('line-j-section-joinder', 'J-section joinder tab (excluded)', 'lanced-strap', ['metal'],
         'Industrial Origami J-tab with ramped snap.', {}, 1.0, 'expired-patent', 'US2006/0277965A1',
         'abandoned application (2010) - abandoned applications can be revived by petition, so not "cannot be '
