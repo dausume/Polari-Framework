@@ -47,13 +47,14 @@ LOOSE = ('heavy', 'flat', 'long')                                       # these 
 KNOBS = dict(
     gap_mm=1.0, cell_wall_mm=2.0, loose_fill=0.35, small_cell_least_mm=20.0, heights_mm=[25, 35, 50, 70, 100, 140, 160], drawer_kg_most=12.0,
     inside_from_mm=200, inside_to_mm=560, inside_step_mm=20, columns=[1, 2, 3], drawer_pitch_extra_mm=12.0, column_wall_mm=18.0, side_wall_mm=12.0, back_mm=6.0, slab_mm=12.0,
-    load_factor=2.0, heavy_from_g=1000.0, posed_deep_mm=[320, 300, 280, 260, 240], posed_heights_mm=[50, 70, 100], posed_wide_from_mm=360, posed_carry_kg=5.0, posed_printer='voron-2.4-350-fdm', jaw=dict(opens_mm=60.0, wide_mm=12.0, thick_mm=5.0, deep_mm=25.0), boxes=[1, 2, 3], cabinets=[1, 2, 3, 4], build_try=80, build_want=8, waste_in_price=1.3, frame_bar_mm=48.0, cabinet_play_mm=4.0, press_n=1000.0, push_n=200.0, sway_mm=3.0, top_sag_mm=2.0, arm_nearest_mm=330.0, arm_place_mm=1.0, hold_down_margin=1.5, stock_if_sections=0, tray_most_mm=[240.0, 200.0], tray_wall_mm=1.6, tray_floor_mm=1.6, tray_step_mm=20.0, tray_usd_kg=20.0, sag_share=1 / 150.0, tip_margin=2.5, foot_most_mm=60.0,
+    load_factor=2.0, heavy_from_g=1000.0, posed_deep_mm=[320, 300, 280, 260, 240], posed_heights_mm=[50, 70, 100], posed_wide_from_mm=360, posed_carry_kg=5.0, posed_printer='voron-2.4-350-fdm', jaw=dict(opens_mm=60.0, wide_mm=12.0, thick_mm=5.0, deep_mm=25.0), boxes=[1, 2, 3], cabinets=[1, 2, 3, 4], build_try=80, build_want=8, waste_in_price=1.3, frame_bar_mm=48.0, cabinet_play_mm=4.0, press_n=1000.0, push_n=200.0, sway_mm=3.0, top_sag_mm=2.0, arm_nearest_mm=330.0, arm_place_mm=1.0, arm_shoulder_mm=400.0, hold_down_margin=1.5, stock_if_sections=0, tray_most_mm=[240.0, 200.0], tray_wall_mm=1.6, tray_floor_mm=1.6, tray_step_mm=20.0, tray_usd_kg=20.0, sag_share=1 / 150.0, tip_margin=2.5, foot_most_mm=60.0,
     kit_longest_mm=600.0, lift_from_mm=400.0, lift_by_mm=600.0, coupling=0.95,
     bench_height_mm=900.0, bench_plinth_mm=60.0, bench_round_mm=[300.0, 200.0], bench_work_kg=100.0, bench_work_spot_mm=100.0, bench_sag_mm=2.0, bench_top_layer_mm=6.0, bench_leg_mm=36.0)
 #: the reason or source of every knob that is not plain geometry
 KNOB_BASIS = dict(
     jaw='narrow tips of our own on the OpenArm hand: PROPOSED, not designed; the maker\'s fingers are some 55 mm wide', heavy_from_g='chosen: from 1 kg a part lies in a drawer of its kind, low down', posed_deep_mm='drawer depths posed trays are worked out for', posed_printer='Dustin 2026-12-31: the Voron 2.4 of 350 first',
     build_try='how many of the best sizes the cabinet builder judges at most', build_want='how many that fit are enough', waste_in_price='the sheet price held includes 30 % waste; taken out where whole sheets are counted',
+    arm_shoulder_mm='height of the arm\'s shoulder over the top, where a stuck arm pushes: 300 for flat work, 400 for a standing Voron 0.2 (reach worked out 2026-12-31)',
     arm_place_mm='chosen; only judged for a machine whose work stands beside the bench, ours works on the top it stands on',
     press_n='Dustin 2026-12-31', push_n='Dustin 2026-12-31', sway_mm='Dustin 2026-12-31', arm_nearest_mm='nearest thing beside the bench an arm in the middle of a 665 deep top can press on', hold_down_margin='chosen: against tipping by a push',
     boxes='a kit may be carried in so many equal boxes', cabinets='a bench may stand on so many equal cabinets, the outer ones at its ends', stock_if_sections='small parts used in at least so many sections of a product lie in common stock, not in the part kits; 0 = never',
@@ -89,10 +90,11 @@ def machines(arm, n, k):
     return [dict({x: a[x] for x in ('kg', 'moving_kg', 'reach_mm', 'held_kg', 'jolt_n')}, name='%s %d' % (arm, i + 1), jam_n=round(a['jam_n'] * near, 1), shares_top=True) for i in range(n)]
 
 
-def held_down(weight_kg, deep_mm, high_mm, push_n, k):
-    """Whether a push at the top tips the bench over its long edge, its drawers EMPTY, and what a fastening at the far edge must hold (N). Sliding: the grip the floor would need."""
-    stay, turn = weight_kg * 9.81 * deep_mm / 2.0, push_n * high_mm
-    return dict(push_n=round(push_n), margin=round(stay / turn, 2) if turn else None, fasten=stay < k['hold_down_margin'] * turn, pull_n=round(max(k['hold_down_margin'] * turn - stay, 0.0) / deep_mm), floor_grip_needed=round(push_n / (weight_kg * 9.81), 2))
+def held_down(weight_kg, deep_mm, high_mm, push_n, k, jam_n=0.0):
+    """Whether a push at the top, and with it a stuck arm pressing at its shoulder's height, tips the bench over its long edge, its drawers EMPTY, and what a fastening at the far edge must hold (N). Sliding: the grip the
+    floor would need."""
+    stay, turn, all_n = weight_kg * 9.81 * deep_mm / 2.0, push_n * high_mm + jam_n * (high_mm + k['arm_shoulder_mm']), push_n + jam_n
+    return dict(push_n=round(all_n), margin=round(stay / turn, 2) if turn else None, fasten=stay < k['hold_down_margin'] * turn, pull_n=round(max(k['hold_down_margin'] * turn - stay, 0.0) / deep_mm), floor_grip_needed=round(all_n / (weight_kg * 9.81), 2))
 
 
 def _num(x, d=None):
@@ -443,7 +445,7 @@ def unit(drawers, W, D, cols, name, m, k, form, product, cabs=1):
         add = tx * ty * t + leg + rails
         usd += add * 1e-6 * wm['usd_m2_mm']
         topkg = add * 1e-9 * wm['rho']
-        top = dict(size_mm=[round(tx), round(ty), t], work_height_mm=k['bench_height_mm'], span_mm=round(span), usd=round(add * 1e-6 * wm['usd_m2_mm'], 1), knee_room_mm=round(max(gap, 0)), kg=round(topkg, 1), knob_work_kg=k['bench_work_kg'])
+        top = dict(size_mm=[round(tx), round(ty), t], work_height_mm=k['bench_height_mm'], span_mm=round(span), product_kg=product.get('kg') or 0.0, usd=round(add * 1e-6 * wm['usd_m2_mm'], 1), knee_room_mm=round(max(gap, 0)), kg=round(topkg, 1), knob_work_kg=k['bench_work_kg'])
         alone = (body + topkg) * (D + back + 6) / 2.0 / max((load + own) * D / 2.0, 1e-9)      # on the cabinets' own depth, every drawer out
         top.update(rails_mm=[k['bench_leg_mm'], k['bench_plinth_mm'], round(ty)], margin_without_rails=round(alone, 2))
         half, still, wide, deep, tall = ty / 2.0, body + topkg, tx, ty, k['bench_height_mm']
@@ -479,7 +481,7 @@ def orders(u, k):
     return [dict(inside_mm=u['inside_mm'], columns=cols[i * c:(i + 1) * c], load_factor=k['load_factor'], tip_margin=k['tip_margin'], open_rule='all', form=u['form']) for i in range(u['cabinets'])]
 
 
-def built(manager, g, k, memo, arms=(), framed=False):
+def built(manager, g, k, memo, arms=(), framed=False, top_built=False):
     """One ranked choice judged by the cabinet builder: (the choice with real pieces and sheets, '') or (None, why not)."""
     def ask(o):
         key = json.dumps(o, sort_keys=True)
@@ -528,8 +530,20 @@ def built(manager, g, k, memo, arms=(), framed=False):
             if framed:
                 # the frame carries the top and holds the cabinets close under its top bars; the bars' height comes with the answer, so it is asked again when it differs
                 bar, tb, topkg = k['frame_bar_mm'], k['frame_bar_mm'], tx * ty * t['size_mm'][2] * 1e-9 * MATERIALS['plywood']['rho']
-                for _ in range(3):
+                topped = None
+                for _ in range(4):
                     tx = max(tx, round(n * (wide + k['cabinet_play_mm']) + (n + 1) * bar))
+                    if top_built:                                                          # the top itself, by shelving: its layers for this bay
+                        o = dict(wide_mm=float(tx), deep_mm=float(ty), bay_mm=round((tx - (n + 1) * bar) / n, 1), span_mm=round(ty - 2 * bar, 1), press_n=k['press_n'], patch_mm=k['bench_work_spot_mm'], top_kg=round((u['top'].get('product_kg') or 0.0), 1), sag_mm=k['bench_sag_mm'], load_factor=k['load_factor'], grid_mm=0)
+                        key = 'top' + json.dumps(o, sort_keys=True)
+                        if key not in memo:
+                            memo[key] = call_analysis(manager, 'shelving-bench-top', dict(order_json=json.dumps(o)))
+                        topped = memo[key]
+                        if topped.get('error') or topped.get('ok') is False:
+                            raise ValueError('shelving-bench-top: %s' % topped.get('error'))
+                        if not topped['fits']:
+                            return None, 'the top: %s' % (topped['why_not'] if isinstance(topped['why_not'], str) else '; '.join(topped['why_not']))
+                        t['size_mm'], topkg = [tx, ty, topped['thick_mm']], topped['kg']
                     high = k['bench_height_mm'] - t['size_mm'][2]
                     lift = high - tb - k['cabinet_play_mm'] - tall
                     if lift < bar:
@@ -546,7 +560,7 @@ def built(manager, g, k, memo, arms=(), framed=False):
                         break
                     tb = fr['top_bar_high_mm']
                 fr_kg, f_usd = fr['kg'], sum(float(h) * x['m2'] for h, x in fr['sheets_used'].items()) * price
-                t.update(usd=round(tx * ty * t['size_mm'][2] * 1e-6 * MATERIALS['plywood']['usd_m2_mm'], 1), kg=round(topkg, 1), size_mm=[tx, ty, t['size_mm'][2]], knee_room_mm=0, frame=dict({x: fr.get(x) for x in ('kind', 'kg', 'bar_m', 'top_bar_high_mm', 'sway_mm', 'sheets_used')}, usd=round(f_usd, 1), lift_mm=round(lift), not_checked=a.get('not_checked') or []))
+                t.update(usd=round(sum(float(h) * x['m2'] for h, x in topped['sheets_used'].items()) * price, 1) if topped else round(tx * ty * t['size_mm'][2] * 1e-6 * MATERIALS['plywood']['usd_m2_mm'], 1), layers=topped['layers'] if topped else None, kg=round(topkg, 1), size_mm=[tx, ty, t['size_mm'][2]], knee_room_mm=0, frame=dict({x: fr.get(x) for x in ('kind', 'kg', 'bar_m', 'top_bar_high_mm', 'sway_mm', 'sheets_used')}, usd=round(f_usd, 1), lift_mm=round(lift), not_checked=a.get('not_checked') or []))
                 t.pop('rails_mm', None)
                 sheets += f_usd
             D, back = u['inside_mm'][1], (ty - deep) / 2.0
@@ -564,7 +578,7 @@ def built(manager, g, k, memo, arms=(), framed=False):
             all_kg = empty + load + t['kg'] + fr_kg + sum(x['kg'] for x in arms)
             jam = max([x['jam_n'] for x in arms] or [0.0])
             if fr:
-                pull = held_down(all_kg - load, ty, k['bench_height_mm'], k['push_n'] + jam, k)['pull_n']
+                pull = held_down(all_kg - load, ty, k['bench_height_mm'], k['push_n'], k, jam)['pull_n']
                 if pull:
                     b_ = frame(dict(last, anchor_n=float(pull)))
                     if not b_.get('ok'):
@@ -576,8 +590,8 @@ def built(manager, g, k, memo, arms=(), framed=False):
             t.update(riser_mm=0 if fr else round(k['bench_height_mm'] - k['bench_plinth_mm'] - t['size_mm'][2] - tall), cabinet_behind_edge_mm=round(sb), drawer_clear_mm=round(D - sb), margin_all_out=None if m is None else round(m, 2), margin_one_out=None if over(sb, out[:1]) is None else round(over(sb, [max(out)]), 2),
                      clear_if_one_at_a_time_mm=round(D) if (over(0.0, [max(out)]) or 99) >= k['tip_margin'] else None)
             v.update(outer_mm=[tx, ty, round(k['bench_height_mm'])], total_kg=round(all_kg, 1), empty_kg=round(empty + t['kg'] + fr_kg, 1), arms=[x['name'] for x in arms],
-                     pushed=dict(by_a_person=held_down(all_kg - load, ty, k['bench_height_mm'], k['push_n'], k), with_an_arm_stuck=held_down(all_kg - load, ty, k['bench_height_mm'], k['push_n'] + jam, k) if arms else None), top=t, foot_mm=0.0, foot_ok=ok,
-                     stands=('in its frame, %d mm deep' % ty if fr else 'only on base rails as deep as the top (%d mm), fastened to the cabinets' % ty) + ('' if ok else ', and held down') + (', fastened to the floor' if held_down(all_kg - load, ty, k['bench_height_mm'], k['push_n'] + jam, k)['fasten'] else ''))
+                     pushed=dict(by_a_person=held_down(all_kg - load, ty, k['bench_height_mm'], k['push_n'], k), with_an_arm_stuck=held_down(all_kg - load, ty, k['bench_height_mm'], k['push_n'], k, jam) if arms else None), top=t, foot_mm=0.0, foot_ok=ok,
+                     stands=('in its frame, %d mm deep' % ty if fr else 'only on base rails as deep as the top (%d mm), fastened to the cabinets' % ty) + ('' if ok else ', and held down') + (', fastened to the floor' if held_down(all_kg - load, ty, k['bench_height_mm'], k['push_n'], k, jam)['fasten'] else ''))
             sheets += t['usd']
         v['sheet_usd'] = round(sheets, 1)
         v['room_litre'] = round(v['outer_mm'][0] * v['outer_mm'][1] * v['outer_mm'][2] * 1e-6, 1)
@@ -776,6 +790,7 @@ def storage_search(manager=None, parts_list='', parts_json='', kits='', form='',
     used_at = {}
     held, forms, refused, tried, nearest = {}, {}, Counter(), 0, None
     judge = 'plywood' in mats and any(_g(r, 'name') == 'shelving-cabinet-build' for r in _rows(manager, 'AnalysisDefinition'))
+    top_built = judge and any(_g(r, 'name') == 'shelving-bench-top' for r in _rows(manager, 'AnalysisDefinition'))
     framed = judge and any(_g(r, 'name') == 'shelving-bench-frame' for r in _rows(manager, 'AnalysisDefinition'))
     real, judged, memo = {}, {}, {}
     for f in (['kit', 'bench'] if form == 'auto' else [form]):
@@ -829,7 +844,7 @@ def storage_search(manager=None, parts_list='', parts_json='', kits='', form='',
                     break
                 n_try += 1
                 try:
-                    b, why = built(manager, g, k, memo, on_top, framed)
+                    b, why = built(manager, g, k, memo, on_top, framed, top_built)
                 except ValueError as e:
                     return dict(ok=False, error=str(e))
                 if b:
@@ -875,4 +890,4 @@ def storage_search(manager=None, parts_list='', parts_json='', kits='', form='',
                 part_kits=used, tray_print_kg=kg, tray_usd=trays_usd, trays_made=made if ready else None, total_usd=round(best['sheet_usd'] + trays_usd, 1) if best else None, tried=tried, passed=sum(len(v) for v in forms.values()), refused=dict(refused.most_common(8)), knobs=k, knob_basis=KNOB_BASIS,
                 material_basis={m: MATERIALS[m]['basis'] for m in mats},
                 not_checked=['the strength of any joint', 'how a drawer slides and stops', 'the top and the leg panel of a bench: larger than the blank, so in layers with staggered joints, not designed', 'what stands between the cabinets and the top (riser_mm): not designed, not in the cost', 'how the base rails are fastened to the cabinets, and the cabinets as legs of the top', 'weights and sizes marked assumed in the parts list', 'cables, tools and packaging not in the list',
-                             'how a hand or gripper gets hold of a tray, and its reach', 'time to fetch: openings are counted, not timed', 'making time', 'nothing built or loaded yet'] + (['how an arm is screwed to the top, and the top under an arm', 'a moving arm that hits something', 'gantries: no weighed one is held', 'what the floor holds an anchor with'] if n_arms else []))
+                             'how a hand or gripper gets hold of a tray, and its reach', 'time to fetch: openings are counted, not timed', 'making time', 'nothing built or loaded yet'] + (['where the arms are mounted and what holds them (shelving-arm-mounts, shelving-arm-post): not joined to this search yet; the frame takes a stuck arm at the height of the top only', 'a moving arm that hits something', 'gantries: no weighed one is held', 'what the floor holds an anchor with'] if n_arms else []))
