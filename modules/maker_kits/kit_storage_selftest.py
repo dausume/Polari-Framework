@@ -95,5 +95,33 @@ check('unknown list, knob, form, material, product count', not any(K.storage_sea
 check('part kits without sections are refused', not K.storage_search(None, parts_json=[dict(name='b', size_mm=[9, 9, 9], g=1, count=3)], arrangement='part kits')['ok'])
 check('a knob row is what the search uses', K.storage_search(SimpleNamespace(objectTables={'KitStorageKnobs': {'a': dict(name='knobs:' + K.VERSION, knobs_json='{"drawer_kg_most": 7}')}}), parts_json=[bar])['knobs']['drawer_kg_most'] == 7)
 
+print('\n== 5. the cabinet builder has the last word ==')
+asked_, real_call = [], K.call_analysis
+
+
+def fake(manager, name, params):
+    """stands in for shelving's builder: no drawer deeper than 240, sheets by size; stands only with one drawer out"""
+    o = json.loads(params['order_json'])
+    asked_.append((name, params['builder'], o))
+    W, D = o['inside_mm']
+    high = sum(d['high_mm'] + 12 for d in o['columns'][0]) + 24
+    if D > 240 or o['form'] == 'kit' and o['open_rule'] == 'all':
+        return dict(ok=True, fits=False, why_not=['too deep' if D > 240 else 'falls over'], floors=[], not_checked=[])
+    return dict(ok=True, fits=True, why_not=[], outer_mm=[W + 31, D + 54, high], foot_mm=0.0, tail_mm=30.0, floors=[], blanks=[], sheets_used={'6': dict(count=9, m2=2.16)}, empty_kg=5.0, margins=dict(one_out=3.0, all_out=.5), not_checked=['glue'])
+
+
+J = SimpleNamespace(objectTables=dict(M.objectTables, AnalysisDefinition={'a': dict(name='shelving-cabinet-build')}))
+K.call_analysis = fake
+b1, b5 = (K.storage_search(J, parts_list='voron-0.2', kits=n) for n in (1, 5))
+K.call_analysis = real_call
+check('asked by name for the plywood cabinet, every drawer with height, load and heaviest cell, every drawer out first', all(a[0] == 'shelving-cabinet-build' and a[1] == 'plywood-cabinet' for a in asked_) and asked_[0][2]['open_rule'] == 'all'
+      and all(set(d) == {'high_mm', 'kg', 'heaviest'} for a in asked_ for c in a[2]['columns'] for d in c))
+check('what the builder refuses is not chosen; its reasons are counted', all(u['inside_mm'][1] <= 240 for r in (b1, b5) for u in r['best']['units']) and b1['judged']['kit']['tried'] >= b1['judged']['kit']['fit'] > 0 and b1['built_by'].startswith('shelving'), b1['judged'])
+check('a kit that stands with one drawer only says so', 'one drawer at a time' in b1['best']['stands'] and b1['best']['units'][0]['open_rule'] == 'one', b1['best']['stands'])
+check('the price is whole sheets without the waste already in the price: 2.16 m2 of 6 mm at 12 / 1.3', abs(b1['best']['units'][0]['sheet_usd'] - 2.16 * 12 / 1.3) < .06, b1['best']['units'][0]['sheet_usd'])
+t5 = b5['best']['units'][0]['top']
+check('a bench keeps 2.5 with every drawer out, its cabinets as far forward as that allows, and names the gap under the top', b5['form'] == 'bench' and t5['margin_all_out'] >= 2.5 and t5['drawer_clear_mm'] == b5['best']['inside_mm'][1] - t5['cabinet_behind_edge_mm'] > 0 and t5['riser_mm'] >= 0, t5)
+check('every piece still has its place', count(b5) == asked(V, 5) and count(b1) == asked(V, 1))
+
 print('\n%d/%d checks passed' % (sum(_r), len(_r)))
 sys.exit(0 if all(_r) else 1)
