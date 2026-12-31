@@ -153,9 +153,15 @@ def case_rows():
              ['bending strength of our own mix, and its scatter', 'its stiffness', 'least thickness that can be cast sound']),
             ('case-shelf-ceramic', 'Ceramic shelf', 'ceramic', 'clay body, pressed or slip cast, fired', ['pressed or slip cast', 'fired'], 'brittle, and it shrinks when fired: sizes must be planned ahead', 'a sudden crack from a small flaw',
              ['shrinkage', 'bending strength of our own clay: published ones differ ninefold', 'no kiln is chosen']),
+            ('case-shelf-slotted-angle', 'Shelf of punched steel angle', 'steel-s235', 'L-shaped steel angle with punched holes', ['bought or folded angle', 'cut to length', 'bolted'],
+             'an open L twists easily, and its holes take section away: how much is left decides', 'twisting of the angle, bearing at the bolt holes', ['no shelf of it is designed yet: only the angle itself can be drawn (mech.custom.families.formed_steel)', 'smallest angle worth using at this size', 'no saw for metal sections is held as a tool']),
+            ('case-shelf-t-slot', 'Shelf of aluminium T-slot bars', 'aluminium-6063', 'aluminium T-slot extrusion', ['bought extrusion', 'cut to length', 'T-nuts and brackets'],
+             'a frame that can be taken apart and changed: the joints hold by friction', 'slip of the T-nuts', ['no aluminium shelf of it is designed yet: a larger one of PRINTED 30 mm T-slot beams, 600 x 300 x 800, is (mech.custom.furniture_units shelf-unit)', 'which bar size suits so small a shelf', 'no saw for metal sections is held as a tool']),
+            ('case-shelf-v-slot', 'Shelf of aluminium V-slot bars', 'aluminium-6063', 'aluminium V-slot extrusion', ['bought extrusion', 'cut to length', 'drawers that run in the grooves'],
+             'the sloped groove can guide a drawer as well as hold the frame', 'slip of the T-nuts', ['no shelf of it is designed yet', 'whether a drawer can run in the groove', 'no saw for metal sections is held as a tool']),
             ('case-shelf-steel-die-formed', 'Steel shelf with die-formed drawers', 'steel-dc01', 'steel sheet', ['die formed', 'drawn in a press'], 'forming: the sheet thins in the corners and hardens where it is worked, so the part is not the sheet it came from', 'thinned corners',
              ['how deep this sheet can be drawn in one step', 'press force', 'the die itself'])):
-        out.append(_case(name, label, ref, stock, tech, 'planned', '', teaches, weak, [], open_, False, None, ('brittle',) if 'steel' not in name else ('press', 'forming', 'ductile')))
+        out.append(_case(name, label, ref, stock, tech, 'planned', '', teaches, weak, [], open_, False, None, ('press', 'forming', 'ductile') if 'die' in name else ('frame', 'standard bars', 'bolted') if 'slot' in name else ('brittle',)))
     return out
 
 
