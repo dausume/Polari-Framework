@@ -157,14 +157,18 @@ def layout(way, parts, inside, o):
     return dict(drawers=drawers, access=access, wood_m2=wood)
 
 
+def _parts(parts):
+    for p in parts:
+        if set(p) != {'name', 'size_mm', 'g', 'count', 'shape'} or len(p['size_mm']) != 3 or min(p['size_mm']) <= 0 or p['g'] < 0 or p['count'] < 1:
+            raise ValueError('a part states name, size_mm (three), g, count and shape (or null)')
+    if len({p['name'] for p in parts}) != len(parts):
+        raise ValueError('two parts bear one name')
+
+
 def _check(o):
     if set(o) != KEYS or o['by'] not in ('litres', 'empty_kg') or not o['parts'] or not o['wides'] or not o['deeps'] or not o['columns']:
         raise ValueError('an order states exactly %s; by is litres or empty_kg' % ', '.join(sorted(KEYS)))
-    for p in o['parts']:
-        if set(p) != {'name', 'size_mm', 'g', 'count', 'shape'} or len(p['size_mm']) != 3 or min(p['size_mm']) <= 0 or p['g'] < 0 or p['count'] < 1:
-            raise ValueError('a part states name, size_mm (three), g, count and shape (or null)')
-    if len({p['name'] for p in o['parts']}) != len(o['parts']):
-        raise ValueError('two parts bear one name')
+    _parts(o['parts'])
 
 
 def store(way, o):
@@ -207,3 +211,26 @@ def kinds_store(manager=None, order_json='', way=''):
     except (TypeError, KeyError, ValueError) as exc:
         return dict(ok=False, error='the order is not right: %s' % exc)
     return dict(ok=True, fits=any(a['fits'] for a in ways.values()), ways=ways)
+
+
+@read_only
+def kinds_layout(manager=None, order_json='', way=''):
+    """the analysis shelving-storage-layout: the drawers alone, for a search that puts them into a cabinet of its own. order: parts, hand, jaw, pile_mm as in store(), and insides [[wide, deep], ...].
+    -> dict(ok, ways {way: [one answer for each inside size, in the order given]}); an answer: dict(fits, inside_mm, why_not, and if it fits drawers, access, own_m2, own_kg (already in the drawers' kg))"""
+    try:
+        o = json.loads(order_json) if isinstance(order_json, str) else order_json
+        if set(o) != {'parts', 'hand', 'jaw', 'pile_mm', 'insides'} or not o['parts'] or not o['insides']:
+            raise ValueError('an order states exactly parts, hand, jaw, pile_mm and insides [[wide, deep], ...]')
+        if any(len(i) != 2 or min(i) <= 0 for i in o['insides']):
+            raise ValueError('an inside size is [wide, deep], above 0')
+        _parts(o['parts'])
+        ways = {}
+        for w in ([way] if way else WAYS):
+            ways[w] = []
+            for i in o['insides']:
+                x = layout(w, o['parts'], tuple(i), o)
+                ways[w].append(dict(fits=False, inside_mm=i, why_not=[x['why']]) if 'why' in x else
+                               dict(fits=True, inside_mm=i, why_not=[], drawers=x['drawers'], access=x['access'], own_m2=x['wood_m2'], own_kg=x['wood_m2'] * PLY * PC.DENSITY * 1e-3))
+    except (TypeError, KeyError, ValueError) as exc:
+        return dict(ok=False, error='the order is not right: %s' % exc)
+    return dict(ok=True, ways=ways, not_checked=list(NOT_CHECKED))
