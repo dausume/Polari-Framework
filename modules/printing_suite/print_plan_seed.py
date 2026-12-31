@@ -73,7 +73,7 @@ _A = (
      'Hours, energy, plates and expected loss to print a set of parts for each packing strategy, and the best number per plate for each part, from failure rates learned per model, machine and part.'),
 )
 SEED_PRT_ANALYSES = [dict(name=n, domain='printing_suite', callable_ref='printing_suite.custom.print_plan:' + f, description=d, params_json=json.dumps(p, sort_keys=True), enabled=True, is_prior=True, provenance_id=PROV,
-                          notes='arc prt') for n, f, p, d in _A]
+                          _converge=('callable_ref', 'description', 'params_json'), notes='arc prt') for n, f, p, d in _A]
 
 
 def _solution(analysis, params, description):
@@ -86,7 +86,7 @@ def _solution(analysis, params, description):
                                          'returns': [{'name': 'result', 'description': 'the analysis dict'}], 'executionRights': 'invoker'})}
 
 
-SEED_PRT_SOLUTIONS = [_solution(n, p, d) for n, f, p, d in _A]
+SEED_PRT_SOLUTIONS = [dict(_solution(n, p, d), _converge=('definition', 'contract_json')) for n, f, p, d in _A]
 
 
 def pairs():

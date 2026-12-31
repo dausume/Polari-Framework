@@ -37,11 +37,12 @@ MODEL, nothing built or loaded yet. Panels are strips and beams by hand formulas
 """
 import json
 import math
+import re
 from collections import Counter
 
 from polariNoCode.analysis_calls import call_analysis, read_only
 
-VERSION = 'kst-1'
+VERSION = 'kst-2'
 NEEDS = ('heavy', 'flat', 'long', 'body', 'board', 'small')
 LOOSE = ('heavy', 'flat', 'long')                                       # these lie in drawers of their own, never in a lift-out part kit
 KNOBS = dict(
@@ -832,7 +833,7 @@ def storage_search(manager=None, parts_list='', parts_json='', kits='', form='',
                                     got.append(dict(material=name, trays_usd=round(cost_at.get(min(float(W), float(D)), (0.0,))[0], 1), boxes=us, sheet_usd=round(sum(u['sheet_usd'] for u in us), 1), room_litre=round(sum(u['room_litre'] for u in us), 1), foot_mm=max(u['foot_mm'] for u in us), handling=hand,
                                                     opened=sum(h['drawers_opened'] * pr['kits'] for h, pr in zip(hand.values(), prods))))
                                 else:
-                                    refused[''.join(ch for ch in bad['why'][0] if not ch.isdigit() and ch != '.')[:70]] += 1
+                                    refused[re.sub(r'\d+(\.\d+)?', 'N', bad['why'][0])[:90]] += 1
                                     if f == 'kit' and bad.get('total_kg') and (nearest is None or max(u.get('total_kg', 1e9) for u in us) < nearest['heaviest_box_kg']):
                                         nearest = dict(boxes=int(b), heaviest_box_kg=max(u.get('total_kg', 1e9) for u in us), why=bad['why'])
         got.sort(key=lambda u: (u['foot_mm'] > k['foot_most_mm'],) + ((u['opened'], u['sheet_usd'] + u['trays_usd']) if rank == 'retrieval' else (u['sheet_usd'] + u['trays_usd'], u['opened'])) + (u['room_litre'],))

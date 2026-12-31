@@ -588,7 +588,7 @@ SEED_JGN_ANALYSES = [dict(name=n, domain='jig_generation', callable_ref={'fold_c
                                                                     **{f: 'jig_generation.custom.arm_tools:' + f for f in ('grip_tips', 'driver_head', 'tray_tips')}, 'nut_loader': 'jig_generation.custom.nut_loader:nut_loader', **{f: 'jig_generation.custom.kit_dock:' + f for f in ('part_release', 'kit_dock', 'screw_tray')}, 'slab_mould': 'jig_generation.custom.slab_mould:slab_mould'}
                           .get(fn, 'jig_generation.custom.jig_checks:' + fn),
                           description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV,
-                          notes='arc jgn') for n, fn, p, d in _A]
+                          _converge=('callable_ref', 'description', 'params_json'), notes='arc jgn') for n, fn, p, d in _A]
 
 
 def _solution(analysis_name, params, description):
@@ -609,7 +609,7 @@ def _solution(analysis_name, params, description):
             'category': ''}
 
 
-SEED_JGN_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
+SEED_JGN_SOLUTIONS = [dict(_solution(n, p, d), _converge=('definition', 'contract_json')) for n, fn, p, d in _A]
 
 
 def tables():

@@ -85,7 +85,7 @@ SEED_KITS_PAGE_DISPLAYS = [_page(
     title='Maker Kits',
     scope_query=['kit'])]
 
-_S = '{scope:store}'
+_S = '{scope:store}'        # with a comma before it the filter is a set: with no store picked an empty one, so no parts are shown instead of the parts of every store
 _KEEP = _form('kit-run-storage-keep', [
     ('title', 'Name of the store'), ('parts_list', 'Parts list, e.g. voron-0.2 or openarm-own-b7'), ('kits', 'For how many products'),
     ('products_json', 'Or several products, JSON: [{"parts_list": "voron-0.2", "kits": 5}, {"parts_list": "openarm-own-b7", "kits": 2}]'),
@@ -105,7 +105,7 @@ SEED_KITS_PAGE_DISPLAYS.append(_page(
                      description='One row = one store that was asked for. Prices are sheet and trays only: no screws, no slides, no work.'),
               _component('store-search', 1, 4, 'Search a store', 'door-form', _KEEP, description='The cheapest store that passes every limit is kept under its name.')], min_height=320),
      _row(1, [_table('store-places', 0, 12, 'Where every part lies', 'KitStoragePlace',
-                     columns='part,pieces,words,from_left_mm,from_front_mm,place_mm,shares_with,robot_grip_json', filter_field='design_ref', filter_value=_S, empty_text='Pick a store above.',
+                     columns='part,pieces,words,from_left_mm,from_front_mm,place_mm,shares_with,robot_grip_json', filter_field='design_ref', filter_value=',' + _S, empty_text='Pick a store above.',
                      description='Drawers count from the bottom. from left / from front = the corner of the place, in the tray or straight in the drawer. A robot grip is given where every piece has a place of its own.')], min_height=320),
      _row(2, [_table('store-reasons', 0, 7, 'Why the other sizes fell out, and what nobody has checked', 'KitStorageDesign', columns='title,why_this_form,built_by,refused_json,not_checked_json,asked_json'),
               _table('store-lists', 1, 5, 'Parts lists to choose from', 'KitPartsList', columns='name,display_name,source,licence,left_out_json,notes',
