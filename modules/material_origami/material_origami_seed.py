@@ -140,6 +140,7 @@ _AL_RADIUS = {  # temper -> {t: (low, high)} in multiples of t, 90 deg cold bend
     ('al-6061', 'T6'): {0.8: (0.5, 1.5), 1.6: (1, 2), 3.2: (1.5, 3), 4.8: (2, 4)},
 }
 _CU = 'Aurubis datasheets C11000 / C26000 (r/t, 90 deg, GW = bend axis across rolling, BW = along)'
+_SLOTS = 'https://hackaday.com/2016/05/18/the-art-and-science-of-bending-sheet-metal/ ; https://sendcutsend.com/blog/hand-bend-laser-cut-metal/'
 _K = 'Kalpakjian & Schmid, Manufacturing Engineering and Technology, Table 7.2 (soft condition) [handbook]'
 
 
@@ -176,6 +177,9 @@ SEED_FOLD_CAPABILITIES = (
             line_pattern_ref='line-kerf-dense-linear',
             name='fold-plywood-birch-pf-bonded-%s-min-radius-t-kerf-dense' % ('%g' % t))
        for t in (3.0, 4.0)]
+    # where slotting the line is published practice (read 2026-12-30). Trade guides: no strength or fatigue test in either, and Hackaday calls it "a no-no for heavy load-bearing parts"
+    + [_fc('steel-dc01', 'annealed', 3.2, 'slots_allowed', 1, 1, 1, 'bool', 'V', _SLOTS, 'Hackaday: "a density of 20% for up to 1/8\" steel"; thicker is not covered. Low-carbon steel taken for its "steel"'),
+       _fc('al-5052', 'H32', 3.2, 'slots_allowed', 1, 1, 1, 'bool', 'V', _SLOTS, 'SendCutSend: 5052 "better for forming than many other aluminum alloys"; its temper is not named; its aluminum example is 0.125 in')]
     + [_fc('al-6061', 'T6', 0, 'slots_allowed', 0, 0, 0, 'bool', 'I', FOLD_SURVEY + ' §A.3',
            'slotted lines force a radius under 2/3 t, below the T6 minimum: fold 6061 in O or T4 and age after')]
 )

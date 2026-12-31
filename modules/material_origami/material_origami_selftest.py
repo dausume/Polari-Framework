@@ -65,6 +65,10 @@ check('... the machine route is not hand-force limited', 'hand_force' not in
 r = fold_check(None, 'al-6061', 'T6', 1.6, 1.0, 'line-slot-row', 300, 0.3, 'hand', 0.5)
 check('6061-T6 slot row: slots not allowed, radius 1.0 < 2t fails', r['checks']['slots_allowed']['verdict'] == 'fails'
       and r['checks']['min_radius']['verdict'] == 'fails' and r['verdict'] == 'fails', r['checks'])
+slot = lambda mk, tp, line='line-slot-row', t=1.0: fold_check(None, mk, tp, t, 1.0, line, 100, 0.2, 'machine')['checks'].get('slots_allowed', {}).get('verdict')
+check('slotted folds only where a source names the material: soft steel and 5052 yes, 304 stainless, 6061-T4 and copper unknown, never a silent yes; a plain fold is not asked',
+      [slot('steel-dc01', 'annealed'), slot('al-5052', 'H32'), slot('ss-304', 'annealed'), slot('al-6061', 'T4'), slot('cu-c110', 'soft'), slot('ss-304', 'annealed', 'line-plain'), slot('steel-dc01', 'annealed', t=4.0)]
+      == ['passes', 'passes', 'unknown', 'unknown', 'unknown', None, 'unknown'])
 r = fold_check(None, 'al-6061', 'T4', 2.0, 4.0, 'line-plain', 300)
 check('6061-T4 2.0 mm between table rows takes the worse neighbour (2t = 4.0 mm) and passes at 4.0',
       r['checks']['min_radius']['verdict'] == 'passes' and r['checks']['min_radius']['min_radius_mm'] == 4.0, r['checks'])
