@@ -166,5 +166,30 @@ check('with empty drawers a stuck arm of ours tips it, a person alone does not: 
 check('arms on a carried kit, half an arm and an unknown arm are refused', not any(K.storage_search(M, parts_list='voron-0.2', **a)['ok'] for a in (dict(arms=1, form='kit'), dict(arms=.5), dict(arms=1, arm='x'))))
 check('without the frame analysis the arm is said to be unchecked', 'NOT CHECKED' in K.storage_search(M, parts_list='voron-0.2', kits=5, arms=1)['arm']['borne_by'])
 
+print('\n== 7. trays set out for a robot ==')
+wants = []
+
+
+def fake3(manager, name, params):
+    if name != 'shelving-part-trays':
+        return fake2(manager, name, params)
+    o = json.loads(params['order_json'])
+    wants.append(o)
+    if o['drawer_mm'][2] < 70:
+        return dict(ok=True, fits=False, why_not=['too high'], trays=[], not_checked=[])
+    pl = [dict(part=p['name'], no=i, at_mm=[0, 0], turned=0, size_mm=p['size_mm'], grip=None if 'Belt' in p['name'] else dict(width_mm=5)) for p in o['parts'] for i in range(p['count'])]
+    return dict(ok=True, fits=True, why_not=[], not_checked=[], trays=[dict(outer_mm=[200.0, 318.0, 60.0], kg=.4, full_kg=.4 + sum(p['g'] * p['count'] for p in o['parts']) / 1000, stacks_mm=58, handles=[], places=pl, cells=[])])
+
+
+JT = SimpleNamespace(objectTables=dict(M.objectTables, AnalysisDefinition={i: dict(name=n) for i, n in enumerate(('shelving-cabinet-build', 'shelving-bench-frame', 'shelving-part-trays'))}))
+wide = {'cabinets': [2, 3, 4, 5, 6], 'posed_deep_mm': [240]}
+K.call_analysis = fake3
+one, every, none = (K.storage_search(JT, parts_list='voron-0.2', kits=3, arms=1, knobs_json=wide, **a) for a in (dict(), dict(robot_ready=3), dict(robot_ready=0)))
+K.call_analysis = real_call
+check('one arm: one printer set out, two poured, every piece in its place once', one['robot_ready']['products'] == 1 and count(one) == asked(V, 3) and {t.get('how_many') for t in one['part_kits'] if t.get('posed')} == {1} and {t['how_many'] for t in one['part_kits'] if not t.get('posed')} == {2}, one.get('error') or one['robot_ready'])
+check('all three set out, and none: nothing lost either way', count(every) == asked(V, 3) == count(none) and all(t.get('posed') for t in every['part_kits']) and none['robot_ready'] is None, every.get('error'))
+check('the tray builder gets shapes, screws, our narrow tips and each section once a size', all(('shape' in p) != bool(p['screw']) or 'Belt' in p['name'] for o in wants for p in o['parts']) and all(o['jaw']['wide_mm'] == 12 for o in wants) and one['robot_ready']['by_hand'] == ['A Belt (coiled)', 'B Belt (coiled)'])
+check('a build finds its trays: eleven lifted, set out or poured', all(r['best']['handling']['Voron 0.2']['trays_lifted'] == 11 for r in (one, every, none)), [r['best']['handling'] for r in (one, every, none)])
+
 print('\n%d/%d checks passed' % (sum(_r), len(_r)))
 sys.exit(0 if all(_r) else 1)
