@@ -412,7 +412,7 @@ def build(order):
     level = ['%g' % z for z in o['levels_mm']]
     out = [dict(cover_least=q[0], two_arms_least=q[1], lifts_kg=q[8], kg=q[2], arms=q[3], walls=sorted(q[4]), sheets=sum(good[i]['sheets'] for i in q[5]), cover=dict(zip(level, q[6])), two_arms=dict(zip(level, q[7])),
                 mounts=[{k: v for k, v in good[i].items() if k[0] != '_' and k != 'why'} for i in q[5]]) for q in front]
-    return dict(fits=bool(out), front=out, tried=tries, good=len(rows), clash=clash, jigs_missed=missed, refused=[{k: m[k] for k in ('place', 'kind', 'shoulder_mm', 'arms', 'why')} for m in ones if m['why']], not_checked=list(NOT_CHECKED))
+    return dict(fits=bool(out), front=out, tried=tries, good=len(rows), clash=clash, jigs_missed=missed, arm_not_yet=F.ARMS[o['arm']].get('not_yet', ''), refused=[{k: m[k] for k in ('place', 'kind', 'shoulder_mm', 'arms', 'why')} for m in ones if m['why']], not_checked=list(NOT_CHECKED))
 
 
 @read_only

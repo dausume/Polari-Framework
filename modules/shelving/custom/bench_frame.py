@@ -60,7 +60,7 @@ ARMS = {'openarm-v2': dict(holds_kg=3.6, name='OpenArm v2 with the maker\'s boug
         'openmanipulator-x': dict(holds_kg=0.5, name='OpenMANIPULATOR-X, 0.5 kg held', kg=0.70, moving_kg=0.52, reach_mm=380.0, held_kg=0.5, jolt_n=12.0, jam_n=12.0, source='weight by the maker; push with 4.1 N m, a figure still to be checked'),
         # OUR bench uses these: open source drives of our own (Dustin 2026-12-31: an OpenArm with actual open source drives weighs more)
         'openarm-own-a': dict(name='OpenArm with our own drives, plan A (4 joints), 2 kg held', holds_kg=1.1, kg=16.5, moving_kg=12.0, reach_mm=648.0, held_kg=2.0, jolt_n=5.0, jam_n=115.0, source=_OWN),
-        'openarm-own-b7': dict(name='OpenArm with our own drives, plan B7 (all 7 joints), 2 kg held', holds_kg=0.4, kg=26.5, moving_kg=19.2, reach_mm=648.0, held_kg=2.0, jolt_n=7.0, jam_n=193.7, source=_OWN)}
+        'openarm-own-b7': dict(name='OpenArm with our own drives, plan B7 (all 7 joints), 2 kg held', holds_kg=0.4, not_yet='NOT TO BE BUILT AS IT IS: planned with its true weights it wants 19 motors and 39 kg of drives to hold 1 kg (econ 2026-12-31); it waits for a light drive for joints 5 to 7', kg=26.5, moving_kg=19.2, reach_mm=648.0, held_kg=2.0, jolt_n=7.0, jam_n=193.7, source=_OWN)}
 
 
 def arm(name, shares_top, nearest_mm):
@@ -69,7 +69,7 @@ def arm(name, shares_top, nearest_mm):
     a = ARMS[name]
     if not 0 < nearest_mm <= a['reach_mm']:
         raise ValueError('bench_frame: the nearest contact lies between 0 and the reach, %g mm' % a['reach_mm'])
-    return dict({k: v for k, v in a.items() if k not in ('source', 'holds_kg')}, jam_n=a['jam_n'] * a['reach_mm'] / nearest_mm, shares_top=shares_top)
+    return dict({k: v for k, v in a.items() if k not in ('source', 'holds_kg', 'not_yet')}, jam_n=a['jam_n'] * a['reach_mm'] / nearest_mm, shares_top=shares_top)
 
 
 #: birch plywood of 6.5 mm along its outer grain, in the plane of the sheet, characteristic: pulled, pressed, and the mean stiffness (Handbook of Finnish Plywood, table 3-2, as plywood_cabinet.SOURCE)

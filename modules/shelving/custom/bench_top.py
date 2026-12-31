@@ -179,7 +179,7 @@ def build(order):
         for m in arms:
             p = f * tilts(m)['bolt_n']
             dent, shear = p / (math.pi / 4.0 * (WASHER ** 2 - HOLE ** 2)), p / (math.pi * WASHER * h)
-            held.append(dict(arm=m['arm'], bolt_n=p, dent_mpa=dent, dent_allow=PRESS_FLAT * SHORT, shear_mpa=shear, shear_allow=9.5 * SHORT))
+            held.append(dict(not_yet=F.ARMS[m['arm']].get('not_yet', ''), arm=m['arm'], bolt_n=p, dent_mpa=dent, dent_allow=PRESS_FLAT * SHORT, shear_mpa=shear, shear_allow=9.5 * SHORT))
             why += ['a washer of %s presses %.1f MPa into the wood, %.1f allowed: larger washers, or bolts farther apart' % (m['arm'], dent, PRESS_FLAT * SHORT)] if dent > PRESS_FLAT * SHORT else []
             why += ['a bolt of %s pulls through: %.1f MPa, %.1f allowed' % (m['arm'], shear, 9.5 * SHORT)] if shear > 9.5 * SHORT else []
         if why:

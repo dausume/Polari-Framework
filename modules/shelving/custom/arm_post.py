@@ -83,7 +83,7 @@ def build(order, bars=BARS):
     for r in good:
         kinds.setdefault(r['kind'], r)
     front = list(kinds.values())
-    return dict(fits=bool(good), best=front[0] if good else None, others=front[1:], ruled_out=[r for r in rows if r['why']], why_not='' if good else '; '.join(rows[-1]['why']),
+    return dict(arm_not_yet=F.ARMS[order['arm']].get('not_yet', ''), fits=bool(good), best=front[0] if good else None, others=front[1:], ruled_out=[r for r in rows if r['why']], why_not='' if good else '; '.join(rows[-1]['why']),
                 not_checked=['how the arm is fastened to the post, and the post in its two holds: blocks and bolts are not drawn', 'the turning of the post about its own length', 'how far the frame itself gives under the arm (bench_frame says it for a push at the top)',
                              'the hole it leaves in the top', 'the cabinet beside it: the post takes room_mm from the width of that bay', 'in the middle: how the top is screwed to the frame; what else stands on the two legs beside it (bench_frame judges that apart)'])
 
