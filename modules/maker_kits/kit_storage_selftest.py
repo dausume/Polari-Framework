@@ -173,8 +173,13 @@ wants = []
 def fake3(manager, name, params):
     if name != 'shelving-part-trays':
         return fake2(manager, name, params)
-    o = json.loads(params['order_json'])
-    wants.append(o)
+    os_ = json.loads(params['order_json'])
+    wants.extend(os_)
+    each = [posed_one(o) for o in os_]
+    return dict(ok=True, fits=all(e['fits'] for e in each), orders=each, sheets_used={'3': dict(count=8, m2=1.92), '6': dict(count=8, m2=1.92)} if params['made'] == 'laser' else {})
+
+
+def posed_one(o):
     if o['drawer_mm'][2] < 70:
         return dict(ok=True, fits=False, why_not=['too high'], trays=[], not_checked=[])
     pl = [dict(part=p['name'], no=i, at_mm=[0, 0], turned=0, size_mm=p['size_mm'], grip=None if 'Belt' in p['name'] else dict(width_mm=5)) for p in o['parts'] for i in range(p['count'])]
@@ -190,6 +195,20 @@ check('one arm: one printer set out, two poured, every piece in its place once',
 check('all three set out, and none: nothing lost either way', count(every) == asked(V, 3) == count(none) and all(t.get('posed') for t in every['part_kits']) and none['robot_ready'] is None, every.get('error'))
 check('the tray builder gets shapes, screws, our narrow tips and each section once a size', all(('shape' in p) != bool(p['screw']) or 'Belt' in p['name'] for o in wants for p in o['parts']) and all(o['jaw']['wide_mm'] == 12 for o in wants) and one['robot_ready']['by_hand'] == ['A Belt (coiled)', 'B Belt (coiled)'])
 check('a build finds its trays: eleven lifted, set out or poured', all(r['best']['handling']['Voron 0.2']['trays_lifted'] == 11 for r in (one, every, none)), [r['best']['handling'] for r in (one, every, none)])
+
+check('laser trays are priced by whole sheets: 1.92 m2 of 3 and of 6 mm at 12 / 1.3 a m2 of 6', one['trays_made'] == 'laser' and abs(one['tray_usd'] - (sum(t['tray_kg'] * t['how_many'] for t in one['part_kits'] if not t.get('posed')) * 20 + 1.92 * (9 / 6) * 12 / 1.3)) < .3, one['tray_usd'])
+
+print('\n== 8. a second real product: the OpenArm with our own drives ==')
+OA = json.loads(S.SEED_KIT_PARTS_LISTS[1]['parts_json'])
+heavy = [p for p in OA if p['need'] == 'heavy']
+check('seven drives of ours, no joint motor of the maker\'s; about 19 kg an arm', len(heavy) == 7 and all('MechArmJointDrive' in p['mass_basis'] or 'majd-openarm-b7' in p['mass_basis'] for p in heavy) and not any(p['name'].startswith('DM') for p in OA) and 18 < sum(p['g'] * p['count'] for p in OA) / 1000 < 20)
+both = K.storage_search(M, products_json=[dict(parts_list='voron-0.2', kits=2), dict(parts_list='openarm-own-b7', kits=1)], form='bench')
+held_ = [d for d, _, _ in drawers(both)] if both.get('best') else []
+both_n = asked(V, 2)
+for a, b in asked(OA, 1).items():
+    both_n[a] = both_n.get(a, 0) + b
+check('both in one bench, every piece of both in its place', both.get('best') and count(both) == both_n, both.get('error') or both.get('refused'))
+check('heavy drives lie alone and below what is lighter', held_ and all(d['holds'] == ['heavy'] for d in held_ if 'heavy' in d['holds']) and all(c[i]['kg'] >= c[i + 1]['kg'] - 1e-9 for u in both['best']['units'] for c in u['drawers'] for i in range(len(c) - 1)))
 
 print('\n%d/%d checks passed' % (sum(_r), len(_r)))
 sys.exit(0 if all(_r) else 1)

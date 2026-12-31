@@ -59,10 +59,14 @@ many products, and any `KitStorageKnobs` to change, and gives drawers in which e
 - **Builder.** Where shelving's `shelving-cabinet-build` is present it judges the best sizes and prices whole sheets; `built_by` says so. Without it the quick panel model answers alone.
 - **Arms.** `arms` = how many stand on the bench; without `arm` it is our own OpenArm with our own drives (`openarm-own-b7`), arms with bought motors only when named. Shelving's `shelving-bench-frame`
   carries top, cabinets and arms. `pushed` says whether the bench, its drawers empty, must be fastened to the floor.
-- **Set out for a robot.** `robot_ready` products have posed trays from shelving's `shelving-part-trays`; they take about three times the plastic of poured ones, so by default one when an arm is asked for.
+- **Set out for a robot.** `robot_ready` products have posed trays from shelving's `shelving-part-trays`; cut from plywood
+  by our laser unless `trays_made='printed'`. By default one product is set out when an arm is asked for.
+- **Heavy parts** (from 1 kg) lie in drawers of their own, low down, not in part kits.
 - **Limits.** Joints, sliding, grips and making time are not checked; every answer says so in `not_checked`. Nothing is built yet.
 
 `custom/parts_lists/voron_0_2_parts.json`: read from the VoronDesign/Voron-0 CAD (GPL-3.0). Board, motor and supply weights are assumed. `voron_0_2_shapes.json`
 (GPL-3.0, from the same CAD): resting pose, outline from above and grips of every part that goes into a part kit.
+
+`openarm_own_b7_*.json`: one OpenArm 2.0 (CERN-OHL-S-2.0) with our own seven drives (simulated, none built) in place of the bought ones; hand motor still bought; how our drives are fastened is not designed.
 
     PYTHONPATH=.:modules python3 -m maker_kits.kit_storage_selftest

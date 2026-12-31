@@ -43,6 +43,7 @@ _A = [
         'arrangement': 'auto (default) | part kits: a lift-out tray for each section | by need | mixed',
         'arms': 'robot arms on the bench top (default 0)', 'arm': 'which: openarm-own-b7 (default, our own drives) | openarm-own-a | openarm-published | so-arm-102 | openmanipulator-x',
         'robot_ready': 'for how many of the products every small part lies in a place of its own with a grip, in trays by shelving-part-trays (default 1 with an arm, else 0); the rest stays poured',
+        'trays_made': 'laser (default): trays for a robot from plywood layers | printed',
         'rank': 'cost (default) | retrieval: fewest drawers opened for a build',
         'product_json': 'JSON {size_mm: [wide, deep, high]} of the finished thing, for a bench', 'materials_json': 'JSON list of plywood, steel (default both)',
         'knobs_json': 'JSON of any knob of KitStorageKnobs to use other than the row says'},
@@ -98,7 +99,7 @@ def _parts_list(name, licence):
 
 
 #: kst-1: what kit-storage-search reads
-SEED_KIT_PARTS_LISTS = [_parts_list('voron-0.2', 'GPL-3.0')]
+SEED_KIT_PARTS_LISTS = [_parts_list('voron-0.2', 'GPL-3.0'), _parts_list('openarm-own-b7', 'CERN-OHL-S-2.0')]
 SEED_KIT_STORAGE_KNOBS = [dict(name='knobs:' + KST, knobs_json=_j(STORAGE_KNOBS), basis_json=_j(KNOB_BASIS), is_prior=True, provenance_id='kst-1', notes='')]
 SEED_KIT_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
 
