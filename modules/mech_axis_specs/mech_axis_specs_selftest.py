@@ -491,13 +491,13 @@ src = ''.join(open(os.path.join(dp, f)).read() for dp, _d, fs in os.walk(here) f
 check('no machine paths in the module source', not re.search(r'/home/|/tmp/', src))
 check('every formula is an equation row (no inline physics: the analyses call eq())',
       len(S.SEED_AXIS_EQUATION_ROWS) >= 14 and 'm * (' not in open(os.path.join(here, 'custom', 'axis_derive.py')).read())
-check('fourteen analyses with run solutions and a page',
+check('fifteen analyses with run solutions and a page',
       {a['name'] for a in S.SEED_MAS_ANALYSES} == {'mas-derive', 'mas-match', 'mas-lock-check', 'mas-route-plan',
                                                  'mas-limiter-check', 'mas-transfer-plan', 'mas-sequence-check',
                                                  'mas-drive-size', 'mas-scale-study', 'mas-member-check',
                                                  'mas-lift-capability', 'mas-coupling-seat', 'mas-coupling-seat-materials',
-                                                 'mas-coupling-ramp-lock'}
-      and len(S.SEED_MAS_SOLUTIONS) == 14
+                                                 'mas-coupling-ramp-lock', 'mas-gantry-frame'}
+      and len(S.SEED_MAS_SOLUTIONS) == 15
       and [n for n, _c, rows in S.MECH_AXIS_SPECS_SEED_PAIRS if n == 'DisplayDefinition' and rows])
 
 print('== review 2026-12-15: a stored option is derived-ok only when nothing it rests on is unknown ==')
@@ -687,6 +687,14 @@ check('always the same arm: a counterweight leaves about a thirtieth of the work
 _as = {n: run('mas-sequence-check', sequence=n) for n in ('mas-seq-arm-gantry', 'mas-seq-arm-gantry-screw')}
 check('both sequences are read whole; nothing in them fails with the counterweight', all(v['ok'] for v in _as.values()) and not [p for p in _as['mas-seq-arm-gantry']['parts'] if p['status'] == 'fails'],
       {n: [(p['part'], p['status'], p.get('reasons')) for p in v.get('parts', ())] for n, v in _as.items()})
+
+print('\n== the gantry\'s column, hung and standing (gan-2) ==')
+_gf = {n: run('mas-gantry-frame', frame='mas-gantry-arm-' + n, sizes='100,140,200,280') for n in ('hung', 'standing')}
+_gp = {n: next(c for c in v['checks'] if c['check'].endswith(': pull')) for n, v in _gf.items()}
+check('a pull of 55 N beside a 200 mm box 1300 high twists it by 55 x 648 x 1300 / (620 x 6.4 x 193.6^3), at the hand 1.043 mm', approx(_gp['standing']['made_of']['column twists'], 55 * 648 * 1300 / (620 * 6.4 * 193.6 ** 3) * 648, 1e-3), _gp['standing'])
+check('hung and standing both hold, the hand gives way less than 3 mm; the guide stays unknown, so neither is called proven', all(v['holds'] and v['status'] == 'unknown' for v in _gf.values()) and all(p['mm'] <= 3 for p in _gp.values()), _gp)
+check('a box of 100 is refused, a larger one found', all(v['lightest'] and v['lightest']['column_mm'] > 100 for v in _gf.values()), {n: v['lightest'] for n, v in _gf.items()})
+check('a frame that names no sizes is refused', not run('mas-gantry-frame', frame='none')['ok'] and not run('mas-gantry-frame', frame='mas-gantry-arm-hung', sizes='wide')['ok'])
 
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
 sys.exit(0 if all(_results) else 1)

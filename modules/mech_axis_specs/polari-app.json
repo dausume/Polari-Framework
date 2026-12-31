@@ -55,6 +55,7 @@
    "objects/axis/MechDriveOption",
    "objects/axis/MechScaleStudy",
    "objects/axis/MechTensionTest",
+   "objects/axis/MechGantryFrame",
    "objects/axis/_shared"
   ],
   "basis": [
@@ -77,7 +78,8 @@
    "custom/transfer_plan",
    "custom/drive_size",
    "custom/lift_capability",
-   "custom/member_check"
+   "custom/member_check",
+   "custom/gantry_frame"
   ],
   "page": [
    "mech_axis_specs_page"
@@ -98,7 +100,8 @@
   "MechLiftSequence",
   "MechDriveOption",
   "MechScaleStudy",
-  "MechTensionTest"
+  "MechTensionTest",
+  "MechGantryFrame"
  ],
  "imports": [
   [
@@ -119,6 +122,7 @@
     "MechDriveOption",
     "MechScaleStudy",
     "MechTensionTest",
+    "MechGantryFrame",
     "MECH_AXIS_SPECS_CLASSES"
    ]
   ],

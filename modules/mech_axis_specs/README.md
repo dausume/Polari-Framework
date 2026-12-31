@@ -284,3 +284,8 @@ prints the statement.
 
 The coupling row itself (`RoboticToolCoupling`) belongs to the robot_mounts module; these analyses give the
 figures its lock and seat fields need.
+
+## A gantry an arm rides on (gan-2)
+
+`MechGantryFrame` rows, judged by `mas-gantry-frame`: a column hung from a beam overhead or standing on floor rails. The gantry goes to a place and LOCKS before the arm moves (Dustin 2026-12-31), so the lift is sized for the arm alone
+(`mas-spec-arm-lift`, a counterweight cancels nearly all of it) and the frame for the working arm: how far the hand gives way, and a stuck arm. Guides stay `unknown`: no open load rating is held.

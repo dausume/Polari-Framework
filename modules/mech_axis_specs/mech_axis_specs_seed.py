@@ -425,7 +425,27 @@ SEED_MAS_SEQUENCES = [dict(zip(_SQ, row), is_prior=True, provenance_id='mas-8') 
      'mas-lock-arm-lift-tr8x2', '', 'mas-spec-arm-gantry-along', 'mas-transfer-steel-wheels-track', 40.0, 'the same rule with no counterweight and no pins: fewest parts, slow, about 30 times the work'),
 ]]
 
+_PLY = _j(dict(e_mpa=9844.0, g_mpa=620.0, bend_mpa=13.46, shear_mpa=3.2, kg_m3=680.0,
+               basis='birch plywood 6.5 mm (6.4 measured), Handbook of Finnish Plywood tables 3-2 and 3-7 (figures cited): pull and press 9844, panel shear 620; bend: as shelving bench_frame allows its glued bars, joints counted (13.46); shear: 9.5 x 0.9 (short load) x 0.75 / 2; '
+                     'weight ASSUMED. Walls glued of two sheets with staggered joints (a sheet is 590 long on our laser): ONE counts'))
+_ARM_WORK = _j(dict(pull_n=55.0, stuck_n=115.0, swing_nm=28.0, reach_mm=648.0, lifted_kg=19.9, counterweight_kg=19.35, basis='pull: what the arm can pull steadily by poses (maker_kits.custom.arm_poses, 2026-12-31); stuck: row openarm-own-a at full reach; swing: gravity on joint 1 stretched out; lift: mas-spec-arm-lift, mas-route-belt-counterweight'))
+
+
+def _side(outer):
+    return _j(dict(outer_mm=outer, wall_mm=6.4, made_wall_mm=12.8))
+
+
+#: give 3 mm: CHOSEN for fetching trays, half of the 6 mm the poses were told apart by; assembly asks 1 mm (KitStorageKnobs arm_place_mm)
+SEED_MAS_GANTRY_FRAMES = [dict(name=n, display_name=dn, layout=lay, lift_spec_ref='mas-spec-arm-lift', lock_ref='mas-lock-arm-lift-steel-pins', column_json=_side(c), beam_json=_side(b) if b else '{}', post_json=_side(b) if b else '{}',
+                               geometry_json=_j(g), material_json=_PLY, loads_json=_ARM_WORK, give_mm=3.0, is_prior=True, provenance_id='gan-2', notes=nt) for n, dn, lay, c, b, g, nt in [
+    ('mas-gantry-arm-hung', 'Arm gantry hung from a beam over the front of the bench, posts 2.4 m apart', 'hung', 200.0, 200.0,
+     dict(shoulder_low_mm=800, shoulder_high_mm=1300, beam_z_mm=1550, posts_apart_mm=2400, hand_below_mm=500, block_along_mm=150, block_across_mm=130), 'floor before the bench stays clear; beam centre 1550: shoulder 1300, half a carriage 100, half a beam 100, 50 of air; the lowest drawer is pulled some 500 below the shoulder'),
+    ('mas-gantry-arm-standing', 'Arm gantry standing on floor rails before the bench', 'standing', 200.0, 0.0,
+     dict(shoulder_low_mm=800, shoulder_high_mm=1300, block_along_mm=150, block_across_mm=130), 'its foot is taken as fixed: wheels and hold-down not worked out; rails on the floor where people walk')]]
+
 _A = [
+    ('mas-gantry-frame', 'gantry_frame:gantry_frame', {"frame": "MechGantryFrame name, e.g. mas-gantry-arm-hung", "sizes": "box sizes to try for the lightest that holds, mm, e.g. 120,160,200 ('' = only the row as it is)"},
+     'An arm\'s gantry, locked, with the arm working: how far the hand gives way when it pulls a drawer or swings its weight, whether column, beam and posts bear a stuck arm, the load on a guide block; writes status and result_json on the row.'),
     ('mas-derive', 'axis_derive:derive', {"concept": "MechAxisConcept name, e.g. mas-concept-tool-head-x-rail"},
      'Derive the load envelope of every element of an axis concept (belt, drive pulley, idler, guide) from its '
      'spec ranges, through equation rows; writes MechConceptElement rows.'),
@@ -576,7 +596,7 @@ def _pairs():
     from polariApiServer.equationDefinition import EquationDefinition
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
-    from mech_axis_specs.mech_axis_specs_basis import (MechAxisConcept, MechLiftRoute, MechLiftSequence,
+    from mech_axis_specs.mech_axis_specs_basis import (MechAxisConcept, MechGantryFrame, MechLiftRoute, MechLiftSequence,
                                                        MechLockDesign, MechLockKind, MechMotionSpec,
                                                        MechRollingPair, MechScaleStudy, MechSpeedLimiter,
                                                        MechTensionTest, MechTransferRoute)
@@ -593,6 +613,7 @@ def _pairs():
             ('MechLiftSequence', MechLiftSequence, SEED_MAS_SEQUENCES),
             ('MechScaleStudy', MechScaleStudy, SEED_MAS_STUDIES),
             ('MechTensionTest', MechTensionTest, []),
+            ('MechGantryFrame', MechGantryFrame, SEED_MAS_GANTRY_FRAMES),
             ('AnalysisDefinition', AnalysisDefinition, SEED_MAS_ANALYSES),
             ('SolutionDefinition', SolutionDefinition, SEED_MAS_SOLUTIONS),
             ('DisplayDefinition', DisplayDefinition, SEED_MAS_PAGE_DISPLAYS)]
