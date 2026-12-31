@@ -34,13 +34,13 @@ VERSION = 'kst-1'
 NEEDS = ('flat', 'long', 'body', 'board', 'small')
 KNOBS = dict(
     gap_mm=1.0, cell_wall_mm=2.0, loose_fill=0.35, small_cell_least_mm=20.0, heights_mm=[25, 35, 50, 70, 100, 140], drawer_kg_most=12.0,
-    inside_from_mm=200, inside_to_mm=560, inside_step_mm=40, columns=[1, 2, 3], drawer_pitch_extra_mm=12.0, column_wall_mm=18.0, side_wall_mm=12.0, back_mm=6.0, slab_mm=12.0,
-    load_factor=2.0, boxes=[1, 2, 3], stock_if_sections=0, tray_most_mm=[240.0, 200.0], tray_wall_mm=1.6, tray_floor_mm=1.6, tray_step_mm=20.0, tray_usd_kg=20.0, sag_share=1 / 150.0, tip_margin=2.5, foot_most_mm=60.0,
+    inside_from_mm=200, inside_to_mm=560, inside_step_mm=20, columns=[1, 2, 3], drawer_pitch_extra_mm=12.0, column_wall_mm=18.0, side_wall_mm=12.0, back_mm=6.0, slab_mm=12.0,
+    load_factor=2.0, boxes=[1, 2, 3], cabinets=[1, 2, 3], stock_if_sections=0, tray_most_mm=[240.0, 200.0], tray_wall_mm=1.6, tray_floor_mm=1.6, tray_step_mm=20.0, tray_usd_kg=20.0, sag_share=1 / 150.0, tip_margin=2.5, foot_most_mm=60.0,
     kit_longest_mm=600.0, lift_from_mm=400.0, lift_by_mm=600.0, coupling=0.95,
     bench_height_mm=900.0, bench_plinth_mm=60.0, bench_round_mm=[300.0, 200.0], bench_work_kg=100.0, bench_work_spot_mm=100.0, bench_sag_mm=2.0, bench_top_layer_mm=6.0, bench_leg_mm=36.0)
 #: the reason or source of every knob that is not plain geometry
 KNOB_BASIS = dict(
-    boxes='a kit may be carried in so many equal boxes', stock_if_sections='small parts used in at least so many sections of a product lie in common stock, not in the part kits; 0 = never',
+    boxes='a kit may be carried in so many equal boxes', cabinets='a bench may stand on so many equal cabinets, two of them one at each end', stock_if_sections='small parts used in at least so many sections of a product lie in common stock, not in the part kits; 0 = never',
     tray_most_mm='outside size printed in one piece on a 250 x 220 bed', tray_usd_kg='assumed filament price, as in print planning',
     loose_fill='ASSUMED: share of a cell filled by the outer boxes of parts poured in; count and pour one kind to replace it', load_factor='chosen: floors carry twice the listed weight',
     sag_share='chosen: 1/150 of the span, wood counted at half its stiffness for years', tip_margin='Dustin 2026-12-30: "Margin of 2.5 should be plenty", every drawer full and right out',
@@ -49,8 +49,8 @@ KNOB_BASIS = dict(
     bench_work_kg='ASSUMED: a person leaning on the top, on one spot', heights_mm='chosen: few heights, so that drawers are alike')
 #: sheet materials: thicknesses held, USD a m2 with waste, kg/m3, planning stress MPa, E MPa along the grain, share of E left after years, largest blank
 MATERIALS = dict(
-    plywood=dict(floors_mm=[3.0, 6.0, 9.0, 12.0], wall_mm=6.0, usd_m2_mm=2.0, rho=650.0, plan_mpa=7.5, e_mpa=9000.0, years=0.5, blank_mm=[600, 400], grain='outer grain of a floor along its SHORT side',
-                 basis='price: 8.8 to 15.4 USD a m2 of 6 mm with 30 % waste (drive plan, 2026-12-30), 12 taken; stress and stiffness ASSUMED low for thin birch plywood; blank: our laser, fabulaser-mini'),
+    plywood=dict(floors_mm=[3.0, 6.0, 9.0, 12.0], wall_mm=6.0, usd_m2_mm=2.0, rho=650.0, plan_mpa=7.5, e_mpa=9000.0, years=0.5, blank_mm=[600, 400], body=dict(wide_mm=590.0, one_mm=31.0, more_mm=25.0, deep_mm=336.0, side_mm=590.0), grain='outer grain of a floor along its SHORT side',
+                 basis='price: 8.8 to 15.4 USD a m2 of 6 mm with 30 % waste (drive plan, 2026-12-30), 12 taken; stress and stiffness ASSUMED low for thin birch plywood; blank: our laser, fabulaser-mini; body: isle, from plywood_unit with every piece in one and 5 mm free all round, 2026-12-30: 559 wide in one column, 267 each in two, 336 deep less the foot; a side 590 long'),
     steel=dict(floors_mm=[1.0], wall_mm=1.0, usd_m2_mm=68.0, rho=7850.0, plan_mpa=105.0, e_mpa=205000.0, years=1.0, blank_mm=[1000, 1000], grain='',
                basis='price: 19 USD for 0.31 m2 of 0.9 mm (dealer, one sheet); stress 0.75 of DC01 least yield 140; blank ASSUMED for shear and notcher'))
 
@@ -306,7 +306,7 @@ def lift_limit(depth_mm, k):
     return 0.0 if H > 63 else 23.0 * (25.0 / H) * (1 - 0.003 * abs(V - 75.0)) * (0.82 + 4.5 / D) * k['coupling']
 
 
-def unit(drawers, W, D, cols, name, m, k, form, product):
+def unit(drawers, W, D, cols, name, m, k, form, product, cabs=1):
     """One unit from drawers: every figure, and why it is refused."""
     why, usd, own = [], 0.0, 0.0
     for d in drawers:
@@ -319,25 +319,35 @@ def unit(drawers, W, D, cols, name, m, k, form, product):
         fl, wl = W * D * 1e-6, 2 * (W + D) * d['high'] * 1e-6
         usd += (fl * f['t'] + wl * m['wall_mm']) * m['usd_m2_mm']
         d['own_kg'] = (fl * f['t'] + wl * m['wall_mm']) * 1e-3 * m['rho']
-    if len(drawers) < cols:
+    if len(drawers) < cols * cabs:
         return dict(ok=False, why=['fewer drawers than columns'])
-    col = [[] for _ in range(cols)]
+    col = [[] for _ in range(cols * cabs)]
     for d in sorted(drawers, key=lambda d: -d['kg']):                                  # heaviest first: they come to lie lowest
         min(col, key=lambda c: sum(x['high'] + k['drawer_pitch_extra_mm'] for x in c)).append(d)
     high = max(sum(d['high'] + k['drawer_pitch_extra_mm'] for d in c) for c in col)
+    b, stacked = m.get('body'), 1
+    if b:
+        most = (b['wide_mm'] - b['one_mm'] - (cols - 1) * b['more_mm']) / cols
+        if W > most:
+            return dict(ok=False, why=['base and top in one piece allow %d mm inside a column on our laser' % most])
+        if D > b['deep_mm']:
+            return dict(ok=False, why=['base and top in one piece allow %d mm of depth on our laser' % b['deep_mm']])
+        stacked = math.ceil(high / (b['side_mm'] - 2 * k['slab_mm']))                    # a side is one piece: taller stands as units on each other
     tw = {'plywood': 1.0}.get(name, None)
     side, mid, slab, back = ((k['side_wall_mm'], k['column_wall_mm'], k['slab_mm'], k['back_mm']) if tw else (m['wall_mm'],) * 4)
-    wide, deep, tall = cols * W + 2 * side + (cols - 1) * mid + 4 * cols, D + back + 6, high + 2 * slab
-    vol = (2 * side + (cols - 1) * mid) * high * deep + 2 * slab * wide * deep + back * wide * tall
+    wide, deep, tall = cols * W + 2 * side + (cols - 1) * mid + 4 * cols, D + back + 6, high + 2 * slab * stacked
+    vol = (2 * side + (cols - 1) * mid) * high * deep + 2 * slab * stacked * wide * deep + back * wide * tall
+    vol *= cabs
     usd += vol * 1e-6 * m['usd_m2_mm']
     body = vol * 1e-9 * m['rho']
     load, own = sum(d['kg'] for d in drawers), sum(d['own_kg'] for d in drawers)
     top = None
     if form == 'bench':
         sx, sy = k['bench_round_mm']
-        tx, ty = max(product['size_mm'][0] + 2 * sx, wide + 2 * k['bench_leg_mm']), max(product['size_mm'][1] + 2 * sy, deep + 20)
+        tx, ty = max(product['size_mm'][0] + 2 * sx, cabs * wide + (2 * k['bench_leg_mm'] if cabs == 1 else 0)), max(product['size_mm'][1] + 2 * sy, deep + 20)
         room = k['bench_height_mm'] - k['bench_plinth_mm'] - tall
-        span = max(tx - wide - k['bench_leg_mm'], wide / cols)                          # beside the drawers to a leg panel, or over one column
+        gap = tx - wide - k['bench_leg_mm'] if cabs == 1 else (tx - cabs * wide) / (cabs - 1)   # to a leg panel, or between cabinets
+        span = max(gap, wide / cols)
         P = (k['bench_work_kg'] + (product.get('kg') or 0.0)) * 9.81
         wm = MATERIALS['plywood']
         t = 0.0
@@ -351,11 +361,11 @@ def unit(drawers, W, D, cols, name, m, k, form, product):
             why.append('no top up to 60 mm carries the work over %d mm' % span)
         if room < t:
             why.append('the drawers are %d mm too tall to lie under a top at %g mm' % (t - room, k['bench_height_mm']))
-        leg = k['bench_leg_mm'] * ty * (k['bench_height_mm'] - t)
+        leg = k['bench_leg_mm'] * ty * (k['bench_height_mm'] - t) if cabs == 1 else 0.0
         add = tx * ty * t + leg
         usd += add * 1e-6 * wm['usd_m2_mm']
         topkg = add * 1e-9 * wm['rho']
-        top = dict(size_mm=[round(tx), round(ty), t], work_height_mm=k['bench_height_mm'], span_mm=round(span), knee_room_mm=round(max(tx - wide - k['bench_leg_mm'], 0)), kg=round(topkg, 1), knob_work_kg=k['bench_work_kg'])
+        top = dict(size_mm=[round(tx), round(ty), t], work_height_mm=k['bench_height_mm'], span_mm=round(span), knee_room_mm=round(max(gap, 0)), kg=round(topkg, 1), knob_work_kg=k['bench_work_kg'])
         half, still, wide, deep, tall = ty / 2.0, body + topkg, tx, ty, k['bench_height_mm']
     else:
         half, still = deep / 2.0, body
@@ -371,7 +381,9 @@ def unit(drawers, W, D, cols, name, m, k, form, product):
         if max(wide, deep, tall) > k['kit_longest_mm']:
             why.append('%d mm long, a kit is held to %g' % (max(wide, deep, tall), k['kit_longest_mm']))
     fixed = foot > k['foot_most_mm']
-    return dict(ok=not why, why=why, form=form, material=name, inside_mm=[W, D], columns=cols, outer_mm=[round(wide), round(deep), round(tall)], drawers=[[dict(d) for d in c] for c in col], n_drawers=len(drawers),
+    if b and form == 'kit' and foot and not fixed and D + foot > b['deep_mm']:
+        why.append('base and top in one piece allow %d mm of depth and foot on our laser' % b['deep_mm'])
+    return dict(ok=not why, why=why, form=form, material=name, inside_mm=[W, D], columns=cols, cabinets=cabs, outer_mm=[round(wide), round(deep), round(tall)], stacked_units=stacked, drawers=[[dict(d) for d in c] for c in col], n_drawers=len(drawers),
                 sheet_usd=round(usd, 1), empty_kg=round(body + own + (top or {}).get('kg', 0.0), 1), load_kg=round(load, 2), total_kg=round(total + (top or {}).get('kg', 0.0), 1), lift_limit_kg=round(limit, 1) if form == 'kit' else None,
                 foot_mm=foot, stands=('opened one drawer at a time' if form == 'kit' else 'fixed to a wall or one drawer at a time') + ': a foot of %d mm would be needed' % foot if fixed else 'by itself with feet %d mm out' % foot if foot else 'by itself', top=top,
                 room_litre=round(wide * deep * tall * 1e-6, 1))
@@ -541,11 +553,12 @@ def storage_search(manager=None, parts_list='', parts_json='', kits='', form='',
                         continue
                     for name in mats:
                         for c in k['columns']:
-                            for b in (k['boxes'] if f == 'kit' else [1]):
+                            for b in (k['boxes'] if f == 'kit' else k['cabinets']):
                                 if len(ds) < b * c:
                                     continue
                                 tried += 1
-                                us = [unit([dict(d) for d in x], float(W), float(D), int(c), name, MATERIALS[name], k, f, largest) for x in in_boxes(ds, int(b))]
+                                us = [unit([dict(d) for d in x], float(W), float(D), int(c), name, MATERIALS[name], k, f, largest) for x in in_boxes(ds, int(b))] if f == 'kit' else \
+                                    [unit([dict(d) for d in ds], float(W), float(D), int(c), name, MATERIALS[name], k, f, largest, int(b))]
                                 bad = next((u for u in us if not u['ok']), None)
                                 if bad is None:
                                     got.append(dict(material=name, boxes=us, sheet_usd=round(sum(u['sheet_usd'] for u in us), 1), room_litre=round(sum(u['room_litre'] for u in us), 1), foot_mm=max(u['foot_mm'] for u in us), handling=hand,
@@ -571,7 +584,7 @@ def storage_search(manager=None, parts_list='', parts_json='', kits='', form='',
         for p in pr['rows']:
             w[p['need']] += p['g'] * p['n'] / 1000.0
     def brief(g):
-        return dict(sheet_usd=g['sheet_usd'], boxes=len(g['boxes']), outer_mm=g['boxes'][0]['outer_mm'], inside_mm=g['boxes'][0]['inside_mm'], columns=g['boxes'][0]['columns'], total_kg=round(sum(u['total_kg'] for u in g['boxes']), 1), stands=g['boxes'][0]['stands'], handling=g['handling'])
+        return dict(sheet_usd=g['sheet_usd'], boxes=len(g['boxes']), outer_mm=g['boxes'][0]['outer_mm'], inside_mm=g['boxes'][0]['inside_mm'], columns=g['boxes'][0]['columns'], cabinets=g['boxes'][0]['cabinets'], total_kg=round(sum(u['total_kg'] for u in g['boxes']), 1), stands=g['boxes'][0]['stands'], handling=g['handling'])
     kg = round(sum(t['tray_kg'] * t['how_many'] for t in used), 2)
     return dict(ok=True, version=VERSION, verdict='found' if best else 'none', products=[dict(name=p['name'], kits=p['kits'], sections=p['order']) for p in prods], pieces=sum(p['n'] for pr in prods for p in pr['rows']), parts_kg=round(sum(w.values()), 2),
                 kg_by_need={a: round(b, 2) for a, b in w.items()}, shared_stock=sorted(p['name'] for p in rows if len(p['for']) > 1), form=chosen, arrangement=arrangement, rank=rank,
@@ -581,5 +594,5 @@ def storage_search(manager=None, parts_list='', parts_json='', kits='', form='',
                 easiest=brief(min(forms[chosen], key=lambda u: (u['foot_mm'] > k['foot_most_mm'], u['opened'], u['sheet_usd']))) if chosen else None,
                 part_kits=used, tray_print_kg=kg, tray_usd=round(kg * k['tray_usd_kg'], 1), tried=tried, passed=sum(len(v) for v in forms.values()), refused=dict(refused.most_common(8)), knobs=k, knob_basis=KNOB_BASIS,
                 material_basis={m: MATERIALS[m]['basis'] for m in mats},
-                not_checked=['the strength of any joint', 'how a drawer slides and stops', 'pieces of the body longer than the blank: laid in layers with staggered joints', 'weights and sizes marked assumed in the parts list', 'cables, tools and packaging not in the list',
+                not_checked=['the strength of any joint', 'how a drawer slides and stops', 'the top and the leg panel of a bench: larger than the blank, so in layers with staggered joints, not designed', 'how units standing on each other are held together', 'the plinth of a bench, and its cabinets as legs of the top', 'weights and sizes marked assumed in the parts list', 'cables, tools and packaging not in the list',
                              'how a hand or gripper gets hold of a tray, and its reach', 'time to fetch: openings are counted, not timed', 'making time', 'nothing built or loaded yet'])

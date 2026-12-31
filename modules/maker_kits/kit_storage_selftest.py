@@ -72,6 +72,8 @@ check('five: the drawers fit under the top, the top is larger than the printer, 
 check('trays are printed in one piece and there is one for every section and printer', all(t['size_mm'][0] <= 240 and t['size_mm'][1] <= 200 and t['how_many'] == 5 for t in R[5]['part_kits']) and {t['section'] for t in R[5]['part_kits']} == set(ORDER))
 check('no floor passes its planning stress or sags more than 1/150', all(d['floor_sag_mm'] <= W / 150 + .01 for r in R.values() for d, L, W in drawers(r)))
 
+check('plywood keeps to what the laser cuts in one piece: 559 in one column, 267 in two, 336 deep, sides of 590', all(u['material'] != 'plywood' or u['inside_mm'][0] <= {1: 559, 2: 267}.get(u['columns'], 169.7) and u['inside_mm'][1] <= 336 for r in R.values() for u in r['best']['units'])
+      and not K.unit([dict(d) for d in K.fill(K.clean([dict(name='a', size_mm=[90, 50, 20], g=5, count=9)], 1)[0], 560., 300., K.KNOBS)[0]], 560., 300., 1, 'plywood', K.MATERIALS['plywood'], K.KNOBS, 'kit', {})['ok'])
 print('\n== 3. arrangement, retrieval, several products ==')
 mixed = K.storage_search(M, parts_list='voron-0.2', kits=5, arrangement='mixed')
 easy = K.storage_search(M, parts_list='voron-0.2', kits=2, rank='retrieval')
