@@ -14,6 +14,7 @@ THE TOP OF THE ASSEMBLY BENCH, and a corner of its frame to test (bench_frame.co
 
 mm, N, MPa, kg; pure; strengths as plywood_cabinet and bench_frame hold them. Untested, like everything here.
 """
+import functools
 import json
 import math
 
@@ -27,7 +28,7 @@ G = 9.80665
 SHORT = PC.SHORT_LASTS / PC.SAFETY
 #: Roark's Formulas for Stress and Strain, flat rectangular plates simply supported, uniform load over a small circle at the middle: longer over shorter side -> (beta, alpha); Poisson's ratio 0.3
 ROARK = ((1.0, 0.435, 0.1267), (1.2, 0.650, 0.1478), (1.4, 0.789, 0.1621), (1.6, 0.875, 0.1715), (1.8, 0.927, 0.1770), (2.0, 0.958, 0.1805), (1e9, 1.0, 0.1851))
-MOST_LAYERS, HOLE = 8, 8.0
+MOST_LAYERS, HOLE, TILE_LEAST = 8, 8.0, 60.0
 
 
 def _roark(ratio):
@@ -65,14 +66,28 @@ def tilt_bears(m, h, f):
     return 3.0 * f * tilts(m)['side_n'] / (2.0 * math.pi * h ** 2) * (1.3 * math.log(s / r) + 1.0)
 
 
-def _seams(whole, most):
-    """where the joints of one layer go: most[layer] is its longest tile this way. Layer by layer each takes the place farthest from all joints before it; the best of several beginnings. -> ([[x, ...]], the
-    least distance between joints of any two layers)"""
-    ways = []
-    for m in most:
-        k = max(1, math.ceil(whole / m - 1e-9)) - 1               # joints this layer needs, and by how much its pattern may be moved
-        slack = (k + 1) * m - whole
-        ways.append([[m - slack * c / 40.0 + i * m for i in range(k)] for c in range(41)] if k else [[]])
+def _ways(whole, m, extra):
+    """the ways to divide one layer into tiles no longer than m: evenly spaced joints, moved as a whole, the first and the last tile as long as is left, none narrower than TILE_LEAST"""
+    k = max(1, math.ceil(whole / m - 1e-9)) - 1
+    if not k:
+        return [[]]
+    k += extra
+    out = []
+    for step in range(5):                                           # from full tiles down to all alike
+        p = m - (m - whole / (k + 1)) * step / 4.0
+        lo, hi = max(TILE_LEAST, whole - (k - 1) * p - m), min(m, whole - (k - 1) * p - TILE_LEAST)      # where the first joint may lie
+        out += [[lo + (hi - lo) * c / 40.0 + i * p for i in range(k)] for c in range(41)] if hi >= lo - 1e-9 else []
+    return out
+
+
+@functools.lru_cache(maxsize=4096)
+def _seams(whole, most, extra=0):
+    """where the joints of one layer go: most[layer] is its longest tile this way. Layer by layer each takes the place farthest from all joints before it; the best of several beginnings. Where the whole is just about so
+    many full tiles there is no room to move the joints and they come to lie over one another: then one `extra` joint a layer gives that room, at the price of a tile. -> ([[x, ...]], the least distance between joints of
+    any two layers)"""
+    ways = [_ways(whole, m, extra) for m in most]
+    if not all(ways):
+        return [w[0] if w else [] for w in ways], 0.0
     best = (-1.0, None)
     for first in range(0, len(ways[0]), 4):
         out, least = [ways[0][first]], whole
@@ -81,16 +96,18 @@ def _seams(whole, most):
             q = max(w, key=gap)
             least = min(least, gap(q))
             out.append(q)
+            if least <= best[0]:
+                break
         if least > best[0]:
             best = (least, out)
     return best[1], best[0]
 
 
-def _tiles(o, n, room):
+def _tiles(o, n, room, extra=(0, 0)):
     """layers of tiles, two ways by turns: the bed's long side across the bench, or along its depth -> ([[(x0, x1, y0, y1)]], least distance between joints)"""
     turn = [(room[0], room[1]) if j % 2 == 0 else (room[1], room[0]) for j in range(n)]
-    xs, a = _seams(o['wide_mm'], [t[0] for t in turn])
-    ys, b = _seams(o['deep_mm'], [t[1] for t in turn])
+    xs, a = _seams(o['wide_mm'], tuple(t[0] for t in turn), extra[0])
+    ys, b = _seams(o['deep_mm'], tuple(t[1] for t in turn), extra[1])
     out = []
     for p, q in zip(xs, ys):
         cx, cy = [0.0] + p + [o['wide_mm']], [0.0] + q + [o['deep_mm']]
@@ -112,8 +129,8 @@ def build(order):
     beta, alpha = _roark(long_ / short_)
     e = (9844.0 + 7656.0) / 2.0                                    # its layers turn by turns: the mean of both ways in the plane of the sheet (table 3-2)
     last = ''
-    for n in range(3, MOST_LAYERS + 1):
-        tiles, stagger = _tiles(o, n, room)
+    for n, extra in ((n, x) for n in range(3, MOST_LAYERS + 1) for x in ((0, 0), (1, 0), (0, 1), (1, 1))):      # an extra joint before an extra layer
+        tiles, stagger = _tiles(o, n, room, extra)
         h = (n - 1) * t
         r = max(o['patch_mm'] / 2.0, 0.325 * h)
         f = o['load_factor']

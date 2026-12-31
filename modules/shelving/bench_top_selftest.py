@@ -45,6 +45,20 @@ b_, al_ = T._roark(569.0 / 460.0)
 h = (a['layers'] - 1) * 6.0
 check('by hand, a plate resting on its edges: %.2f mm under 1000 N' % (al_ * 1000 * 460 ** 2 / (8750 * h ** 3)), abs(c['sag_mm'] - al_ * 1000 * 460 ** 2 / (8750 * h ** 3) - 1.8 * 5 * 80 * T.G / (976 * 665) * 460 ** 4 / (384 * 8750 * h ** 3 / 12)) < 1e-9)
 check('more load, more layers; what no top holds is refused; so is an order with a word missing', T.build(o(press_n=3000.0))['layers'] > a['layers'] and not T.build(o(press_n=60000.0))['fits'] and refused(lambda: T.build({k: v for k, v in o().items() if k != 'patch_mm'})))
+odd = {w: T.build(o(wide_mm=float(w), grid_mm=0.0, top_kg=80.0 * w / 976.0)) for w in range(500, 3000, 65)}
+odd.update({w: T.build(o(wide_mm=float(w), grid_mm=0.0, top_kg=80.0 * w / 976.0)) for w in (780, 1170, 1180, 1560, 1770, 1950, 2340, 2360, 2730, 2950)})
+thick = {w: x.get('layers') for w, x in odd.items()}
+
+
+def whole(x, w):
+    by = {}
+    for p in x['pieces']:
+        by.setdefault(p['at'], []).append(p)
+    return all(abs(sum(p['area_mm2'] for p in q) - w * 665.0) < 1.0 for q in by.values()) and all(min(max(u for u, _ in l) - min(u for u, _ in l), max(v for _, v in l) - min(v for _, v in l)) > 0 for q in by.values() for p in q for l in p['loops'])
+
+
+check('NO WIDTH IS LEFT OUT: %d widths from 500 to 2950, also those of just so many tiles, all do with %s layers, every layer whole' % (len(odd), ' or '.join(str(v) for v in sorted(set(thick.values()), key=str))), all(x['fits'] for x in odd.values()) and set(thick.values()) == {4} and all(whole(x, w) for w, x in odd.items()), {w: v for w, v in thick.items() if v != 4})
+check('the extra joint is taken only where it is needed: the usual top keeps its %d tiles' % len(a['pieces']), len(a['pieces']) == 20)
 # ---- corners
 j = F.corner(48.0, 8, 172000.0)
 check('A CORNER BY HAND: seven faces of 48 x 48 share 172 N m: %.2f MPa in the glue, %.2f allowed' % (j['mpa'], j['allow']), abs(j['mpa'] - 172000.0 * 48 / math.sqrt(2) / (7 * 48 ** 4 / 6.0)) < 1e-9 and abs(j['wood_mpa'] - 172000.0 / (4 * 6 * 48 ** 2 / 6.0)) < 1e-9 and j['ok'] and not F.corner(48.0, 8, 200000.0)['ok'])
