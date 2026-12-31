@@ -48,12 +48,13 @@ LOOSE = ('heavy', 'flat', 'long')                                       # these 
 KNOBS = dict(
     gap_mm=1.0, cell_wall_mm=2.0, loose_fill=0.35, small_cell_least_mm=20.0, heights_mm=[25, 35, 50, 70, 100, 140, 160], drawer_kg_most=12.0,
     inside_from_mm=200, inside_to_mm=560, inside_step_mm=20, columns=[1, 2, 3], drawer_pitch_extra_mm=12.0, column_wall_mm=18.0, side_wall_mm=12.0, back_mm=6.0, slab_mm=12.0,
-    load_factor=2.0, heavy_from_g=1000.0, posed_deep_mm=[320, 300, 280, 260, 240], posed_heights_mm=[50, 70, 100], posed_wide_from_mm=360, posed_carry_kg=5.0, posed_printer='voron-2.4-350-fdm', jaw=dict(opens_mm=66.0, wide_mm=12.0, thick_mm=5.0, deep_mm=25.0), boxes=[1, 2, 3], cabinets=[1, 2, 3, 4], build_try=80, build_want=8, waste_in_price=1.3, frame_bar_mm=48.0, cabinet_play_mm=4.0, press_n=1000.0, push_n=200.0, sway_mm=3.0, top_sag_mm=2.0, arm_nearest_mm=330.0, arm_place_mm=1.0, arm_shoulder_mm=400.0, hold_down_margin=1.5, stock_if_sections=0, tray_most_mm=[240.0, 200.0], tray_wall_mm=1.6, tray_floor_mm=1.6, tray_step_mm=20.0, tray_usd_kg=20.0, sag_share=1 / 150.0, tip_margin=2.5, foot_most_mm=60.0,
+    load_factor=2.0, heavy_from_g=1000.0, posed_deep_mm=[320, 300, 280, 260, 240], posed_heights_mm=[50, 70, 100], posed_wide_from_mm=360, posed_carry_kg=5.0, posed_printer='voron-2.4-350-fdm', jaw=dict(opens_mm=66.0, wide_mm=12.0, thick_mm=5.0, deep_mm=25.0), boxes=[1, 2, 3], cabinets=[1, 2, 3, 4], cradle_bay_mm=0.0, cradle_wide_mm=330.0, cradle_deep_mm=485.0, cradle_strip_mm=80.0, cradle_kg=7.7, build_try=80, build_want=8, waste_in_price=1.3, frame_bar_mm=48.0, cabinet_play_mm=4.0, press_n=1000.0, push_n=200.0, sway_mm=3.0, top_sag_mm=2.0, arm_nearest_mm=330.0, arm_place_mm=1.0, arm_shoulder_mm=400.0, hold_down_margin=1.5, stock_if_sections=0, tray_most_mm=[240.0, 200.0], tray_wall_mm=1.6, tray_floor_mm=1.6, tray_step_mm=20.0, tray_usd_kg=20.0, sag_share=1 / 150.0, tip_margin=2.5, foot_most_mm=60.0,
     kit_longest_mm=600.0, lift_from_mm=400.0, lift_by_mm=600.0, coupling=0.95,
     bench_height_mm=900.0, bench_plinth_mm=60.0, bench_round_mm=[300.0, 200.0], bench_work_kg=100.0, bench_work_spot_mm=100.0, bench_sag_mm=2.0, bench_top_layer_mm=6.0, bench_leg_mm=36.0)
 #: the reason or source of every knob that is not plain geometry
 KNOB_BASIS = dict(
     jaw='narrow tips of our own on the OpenArm hand: analysis jgn-tray-tips; designed, not made; the maker\'s fingers are some 55 mm wide', heavy_from_g='chosen: from 1 kg a part lies in a drawer of its kind, low down', posed_deep_mm='drawer depths posed trays are worked out for', posed_printer='Dustin 2026-12-31: the Voron 2.4 of 350 first',
+    cradle_bay_mm='0 = no cradle; cradle=yes takes cradle_wide_mm; isle\'s cradle for the Voron 0.2 is 290 across (shelving-turning-cradle, 2026-12-31)', cradle_deep_mm='isle: 400 to 445 are needed, 485 leaves room for a hand', cradle_strip_mm='chosen: top left before and behind the opening; isle found strips of 90 to give 0.08 mm', cradle_kg='isle, estimated: cradle 3.2 and the printer at its heaviest turn 4.5',
     build_try='how many of the best sizes the cabinet builder judges at most', build_want='how many that fit are enough', waste_in_price='the sheet price held includes 30 % waste; taken out where whole sheets are counted',
     arm_shoulder_mm='height of the arm\'s shoulder over the top, where a stuck arm pushes: 300 for flat work, 400 for a standing Voron 0.2 (reach worked out 2026-12-31)',
     arm_place_mm='chosen; only judged for a machine whose work stands beside the bench, ours works on the top it stands on',
@@ -529,14 +530,25 @@ def built(manager, g, k, memo, arms=(), framed=False, top_built=False):
             tx, ty = max(t['size_mm'][0], round(n * wide)), t['size_mm'][1]
             t['usd'], t['kg'], t['size_mm'] = t['usd'] * tx / t['size_mm'][0], round(t['kg'] * tx / t['size_mm'][0], 1), [tx, ty, t['size_mm'][2]]
             fr, fr_kg = None, 0.0
+            # a cradle that turns the half-made product stands in a bay of its own: no cabinet, the top open over it
+            well, mid = k['cradle_bay_mm'], (n + 1) // 2
+            room = well + k['frame_bar_mm'] if well else 0.0
+            if well and not framed:
+                return None, 'a cradle stands in a bay of the frame: no frame builder here'
             if framed:
                 # the frame carries the top and holds the cabinets close under its top bars; the bars' height comes with the answer, so it is asked again when it differs
                 bar, tb, topkg = k['frame_bar_mm'], k['frame_bar_mm'], tx * ty * t['size_mm'][2] * 1e-9 * MATERIALS['plywood']['rho']
                 topped = None
                 for _ in range(4):
-                    tx = max(tx, round(n * (wide + k['cabinet_play_mm']) + (n + 1) * bar))
+                    tx = max(tx, round(n * (wide + k['cabinet_play_mm']) + (n + 1) * bar + room))
+                    bay = round((tx - (n + 1) * bar - room) / n, 1)
+                    bays = [bay] * mid + ([well] if well else []) + [bay] * (n - mid)
+                    hole = dict(x_mm=round(mid * (bay + bar) + bar, 1), y_mm=round((ty - k['cradle_deep_mm']) / 2.0, 1), wide_mm=well, deep_mm=k['cradle_deep_mm'], over_mm=round(max((ty - k['cradle_deep_mm']) / 2.0 - bar, 0.0), 1),
+                                across_n=round(k['push_n'] + max([x['jam_n'] for x in arms] or [0.0]), 1)) if well else None
+                    if hole and hole['y_mm'] < k['cradle_strip_mm']:
+                        return None, 'a top %g deep leaves no strip of %g mm before and behind the cradle' % (ty, k['cradle_strip_mm'])
                     if top_built:                                                          # the top itself, by shelving: its layers for this bay
-                        o = dict(wide_mm=float(tx), deep_mm=float(ty), bay_mm=round((tx - (n + 1) * bar) / n, 1), span_mm=round(ty - 2 * bar, 1), press_n=k['press_n'], patch_mm=k['bench_work_spot_mm'], top_kg=round((u['top'].get('product_kg') or 0.0), 1), sag_mm=k['bench_sag_mm'], load_factor=k['load_factor'], grid_mm=0)
+                        o = dict(wide_mm=float(tx), deep_mm=float(ty), bay_mm=max(bays), span_mm=round(ty - 2 * bar, 1), press_n=k['press_n'], patch_mm=k['bench_work_spot_mm'], top_kg=round((u['top'].get('product_kg') or 0.0), 1), sag_mm=k['bench_sag_mm'], load_factor=k['load_factor'], grid_mm=0, **(dict(opening=hole) if hole else {}))
                         key = 'top' + json.dumps(o, sort_keys=True)
                         if key not in memo:
                             memo[key] = call_analysis(manager, 'shelving-bench-top', dict(order_json=json.dumps(o)))
@@ -550,7 +562,8 @@ def built(manager, g, k, memo, arms=(), framed=False, top_built=False):
                     lift = high - tb - k['cabinet_play_mm'] - tall
                     if lift < bar:
                         return None, 'the cabinets are too tall for a frame under a top at %g mm' % k['bench_height_mm']
-                    last = dict(bays_mm=[round((tx - (n + 1) * bar) / n, 1)] * n, deep_mm=ty, high_mm=round(high, 1), lift_mm=round(lift, 1), cabinet_kg=[round(x['empty_kg'] + sum(d['kg'] for c in u['drawers'][i * u['columns']:(i + 1) * u['columns']] for d in c), 1) for i, x in enumerate(got)],
+                    held = [round(x['empty_kg'] + sum(d['kg'] for c in u['drawers'][i * u['columns']:(i + 1) * u['columns']] for d in c), 1) for i, x in enumerate(got)]
+                    last = dict(bays_mm=bays, deep_mm=ty, high_mm=round(high, 1), lift_mm=round(lift, 1), cabinet_kg=held[:mid] + ([k['cradle_kg']] if well else []) + held[mid:],
                                    top_kg=round(topkg, 1), press_n=k['press_n'], push_n=k['push_n'], sway_mm=k['sway_mm'], sag_mm=k['top_sag_mm'], load_factor=k['load_factor'], machines=list(arms), place_mm=k['arm_place_mm'], hz_least=None)
                     a = frame(last)
                     if not a.get('ok'):                                             # an order it cannot read is our fault, not a bench that does not fit
@@ -565,6 +578,8 @@ def built(manager, g, k, memo, arms=(), framed=False, top_built=False):
                 t.update(usd=round(sum(float(h) * x['m2'] for h, x in topped['sheets_used'].items()) * price, 1) if topped else round(tx * ty * t['size_mm'][2] * 1e-6 * MATERIALS['plywood']['usd_m2_mm'], 1), layers=topped['layers'] if topped else None, kg=round(topkg, 1), size_mm=[tx, ty, t['size_mm'][2]], knee_room_mm=0, frame=dict({x: fr.get(x) for x in ('kind', 'kg', 'bar_m', 'top_bar_high_mm', 'sway_mm', 'sheets_used')}, usd=round(f_usd, 1), lift_mm=round(lift), not_checked=a.get('not_checked') or []))
                 t.pop('rails_mm', None)
                 sheets += f_usd
+                if hole:
+                    t['cradle'] = dict(bay=mid + 1, opening=hole, judged=(topped or {}).get('opening') or 'NOT judged: this top builder knows no opening', left_out='the cradle itself, its board and the blocks under it: not in the price')
             D, back = u['inside_mm'][1], (ty - deep) / 2.0
             out = [(d['kg'] + d['own_kg']) for c in u['drawers'] for d in c]
             # how far the cabinets stand behind the top's front edge, on rails as deep as the top: as little as keeps the margin, so that an open drawer lies clear of the top
@@ -577,7 +592,7 @@ def built(manager, g, k, memo, arms=(), framed=False, top_built=False):
             m = over(sb, out)
             ok = m is None or m >= k['tip_margin']
             t.pop('margin_without_rails', None)
-            all_kg = empty + load + t['kg'] + fr_kg + sum(x['kg'] for x in arms)
+            all_kg = empty + load + t['kg'] + fr_kg + sum(x['kg'] for x in arms) + (k['cradle_kg'] if well else 0.0)
             jam = max([x['jam_n'] for x in arms] or [0.0])
             if fr:
                 pull = held_down(all_kg - load, ty, k['bench_height_mm'], k['push_n'], k, jam)['pull_n']
@@ -699,7 +714,7 @@ def _products(manager, parts_list, parts, product, kits, products):
 
 
 @read_only
-def storage_search(manager=None, parts_list='', parts_json='', kits='', form='', product_json='', materials_json='', knobs_json='', arrangement='', products_json='', rank='', arms='', arm='', robot_ready='', trays_made=''):
+def storage_search(manager=None, parts_list='', parts_json='', kits='', form='', product_json='', materials_json='', knobs_json='', arrangement='', products_json='', rank='', arms='', arm='', robot_ready='', trays_made='', cradle=''):
     """analysis kit-storage-search"""
     try:
         parts, product, several = _load(parts_json, None), _load(product_json, None), _load(products_json, None)
@@ -715,6 +730,11 @@ def storage_search(manager=None, parts_list='', parts_json='', kits='', form='',
     k, unknown = _knobs(manager, given)
     if unknown:
         return dict(ok=False, error='no such knob: %s' % unknown)
+    if str(cradle or '').strip().lower() in ('yes', 'true', '1'):
+        k['cradle_bay_mm'] = k['cradle_bay_mm'] or k['cradle_wide_mm']
+        if form == 'kit':
+            return dict(ok=False, error='a cradle stands in a bench, not in a carried kit')
+        form = 'bench'
     n_arms, arm = _num(arms, 0 if arms in (None, '') else None), arm or OWN_ARM
     if n_arms is None or n_arms < 0 or n_arms != int(n_arms):
         return dict(ok=False, error='arms is a whole number from 0')

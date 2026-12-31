@@ -167,10 +167,21 @@ check('only laser-cut bars are taken, though slotted ones were lighter', th['fra
 JB = SimpleNamespace(objectTables=dict(M.objectTables, AnalysisDefinition={i: dict(name=n) for i, n in enumerate(('shelving-cabinet-build', 'shelving-bench-frame', 'shelving-bench-top'))}))
 K.call_analysis = fake2
 tb_ = K.storage_search(JB, parts_list='voron-0.2', kits=5)
+_nf, _nt = len(frames), len(tops)
+cr_ = K.storage_search(JB, parts_list='voron-0.2', kits=5, cradle='yes')
+_cf, _ct = frames[_nf:], tops[_nt:]
+cr_kit = K.storage_search(JB, parts_list='voron-0.2', kits=1, form='kit', cradle='yes')
 K.call_analysis = real_call
 tt = tb_['best']['units'][0]['top'] if tb_.get('best') else {}
-check('the top comes from its own builder: layers, thickness, sheets; the bay it spans is the one of the frame', tt.get('layers') == 5 and tt['size_mm'][2] == 30.0 and abs(tt['usd'] - 4.32 * 12 / 1.3) < .1 and tops and tops[-1]['press_n'] == 1000 and all(isinstance(v, (int, float)) for v in tops[-1].values()), tb_.get('error') or tt)
+check('the top comes from its own builder: layers, thickness, sheets; the bay it spans is the one of the frame', tt.get('layers') == 5 and tt['size_mm'][2] == 30.0 and abs(tt['usd'] - 4.32 * 12 / 1.3) < .1 and tops and tops[_nt - 1]['press_n'] == 1000 and all(isinstance(v, (int, float)) for v in tops[_nt - 1].values()), tb_.get('error') or tt)
 check('higher top bars push the cabinets down: asked again with 80', to['frame']['top_bar_high_mm'] == 80 and to['frame']['lift_mm'] == th['frame']['lift_mm'] - 32, (to['frame'], th['frame']))
+_u = cr_['best']['units'][0] if cr_.get('best') else {}
+_o, _f = (_u.get('top') or {}).get('cradle') or {}, _cf[-1] if _cf else {}
+check('a cradle gets a bay of its own: 330 clear, no cabinet in it, only the cradle and the printer on the rails; bars and bays fill the top', _o and _f['bays_mm'].count(330.0) == 1 and _f['cabinet_kg'][_f['bays_mm'].index(330.0)] == 7.7
+      and len(_f['cabinet_kg']) == _u['cabinets'] + 1 and abs(sum(_f['bays_mm']) + (len(_f['bays_mm']) + 1) * 48 - _u['outer_mm'][0]) < 0.6, cr_.get('refused') or cr_.get('error') or _f)
+check('the top is asked for an opening right over that bay, a strip before and behind; it is not called judged by a builder that knows none', _ct[-1]['opening']['wide_mm'] == 330.0 and abs(_ct[-1]['opening']['x_mm'] - (sum(_f['bays_mm'][:_o['bay'] - 1]) + _o['bay'] * 48)) < 0.6
+      and _ct[-1]['opening']['y_mm'] * 2 + 485 == _u['outer_mm'][1] and str(_o['judged']).startswith('NOT judged') and all('opening' not in o for o in tops[:_nt]), _o)
+check('every drawer stays as it was, every piece in its place; the bench is longer by the bay; no cradle in a carried kit', count(cr_) == asked(V, 5) and _u['outer_mm'][0] > tb_['best']['units'][0]['outer_mm'][0] and not cr_kit['ok'])
 p_ = own['best']['units'][0]['pushed']
 check('with empty drawers a stuck arm of ours tips it, a person alone does not: it says fasten and with what', p_['by_a_person']['margin'] > 1 > p_['with_an_arm_stuck']['margin'] and p_['with_an_arm_stuck']['fasten'] and p_['with_an_arm_stuck']['pull_n'] > 0 and 'fastened to the floor' in own['best']['stands'], p_)
 h0, h4 = (K.held_down(64.0, 665.0, 900.0, 200.0, dict(K.KNOBS, arm_shoulder_mm=x), 380.0) for x in (0.0, 400.0))

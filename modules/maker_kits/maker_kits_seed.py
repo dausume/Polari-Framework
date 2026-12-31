@@ -27,6 +27,7 @@ _STORE_PARAMS = {
         'arrangement': 'auto (default) | part kits: a lift-out tray for each section | by need | mixed',
         'arms': 'robot arms on the bench top (default 0)', 'arm': 'which: openarm-own-a (default, our own drives, four joints) | openarm-own-b7 | openarm-published | so-arm-102 | openmanipulator-x',
         'robot_ready': 'for how many of the products every small part lies in a place of its own with a grip, in trays by shelving-part-trays (default 1 with an arm, else 0); the rest stays poured',
+        'cradle': 'yes: the bench gets a bay without a cabinet, open at the top, for the cradle that turns the half-made product over (KitPartsList.turning_json)',
         'trays_made': 'laser (default): trays for a robot from plywood layers | printed',
         'rank': 'cost (default) | retrieval: fewest drawers opened for a build',
         'product_json': 'JSON {size_mm: [wide, deep, high]} of the finished thing, for a bench', 'materials_json': 'JSON list of plywood, steel (default both)',
