@@ -99,7 +99,8 @@
    "motor_brake_selftest",
    "brakes_selftest",
    "arm_brackets_selftest",
-   "pad_brake_selftest"
+   "pad_brake_selftest",
+   "rope_drum_selftest"
   ],
   "custom": [
    "custom/agent_curriculum",
@@ -135,6 +136,7 @@
    "custom/freecad/printed_solids",
    "custom/freecad/arm_bracket_solids",
    "custom/freecad/pad_brake_solids",
+   "custom/freecad/rope_drum_solids",
    "custom/builders",
    "custom/plywood_cabinet",
    "custom/support_net",
@@ -147,7 +149,8 @@
    "custom/motor_brake",
    "custom/brakes",
    "custom/arm_brackets",
-   "custom/pad_brake"
+   "custom/pad_brake",
+   "custom/rope_drum"
   ],
   "page": [
    "structural_shelving_page"
