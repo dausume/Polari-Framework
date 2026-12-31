@@ -14,7 +14,7 @@ lifts but does not turn. So the machine is held at both sides on one axis near i
       order dict(stages [{name, kg, middle_mm [back, up] (from the frame's middle), stops_deg}], axis_mm or None (find it), swing_mm (radius swept about that axis), across_mm (between the frame's side faces), gap_mm (frame to
       upright), over_mm (air under the swing), drag_over (how many times the pull the drag is, at least 1.2), drag_part (how far the drag may wander: 0.3 = 30 %), lever_mm (from the axis to where the arm pushes), arm_push_n (what
       an arm may push while it turns), jam_n and jam_mm (the hardest push while the machine is locked, and how far from the axis), pin_mm, pin_r_mm, trunnion_mm (journal), board_mm (width of an upright), screws, screw_mm,
-      screw_r_mm (the trunnion's on the frame), slip_n (what one screw's nut holds in the slot against slipping), slip_basis, factor)
+      screw_r_mm (the trunnion's on the frame), slip_n (what one screw's nut holds in the slot against slipping), slip_basis, sunk_axis_mm (let into a bench top, the axis stays at least so far over it, or the work faces are lost in the hole), factor)
 mm, N, N m, kg; pure. Untested.
 """
 import json
@@ -51,7 +51,7 @@ def at(stages, b, u):
 
 def build(o):
     need = {'stages', 'axis_mm', 'swing_mm', 'across_mm', 'gap_mm', 'over_mm', 'drag_over', 'drag_part', 'lever_mm', 'arm_push_n', 'jam_n', 'jam_mm', 'pin_mm', 'pin_r_mm', 'trunnion_mm', 'board_mm', 'screws', 'screw_mm', 'screw_r_mm',
-            'slip_n', 'slip_basis', 'factor'}
+            'slip_n', 'slip_basis', 'sunk_axis_mm', 'factor'}
     if set(o) != need or not o['stages'] or any(set(s) != {'name', 'kg', 'middle_mm', 'stops_deg'} or s['kg'] <= 0 for s in o['stages']) or not o['slip_basis'] or o['drag_over'] < 1.2 or not 0 <= o['drag_part'] < 1 or o['factor'] < 1:
         raise ValueError('turning_cradle: an order states %s; the drag at least 1.2 times the pull' % ', '.join(sorted(need)))
     f, a = o['factor'], at(o['stages'], *o['axis_mm']) if o['axis_mm'] else axis(o['stages'])
@@ -78,9 +78,12 @@ def build(o):
                    ('the lever reaches beyond the swing', o['lever_mm'] > o['swing_mm'])):
         if bad:
             why.append(w)
+    # its own weight: two uprights, a board under them as deep as the swing, 60 for trunnions, pin and screws of steel and aluminium
+    t_ = (board or {}).get('thick_mm', 0.0)
+    own = PC.DENSITY * 1e-9 * (2.0 * o['board_mm'] * t_ * (high + o['board_mm'] / 2.0) + (o['across_mm'] + 2.0 * (o['gap_mm'] + t_)) * 2.0 * o['swing_mm'] * 18.0) + 0.6
     stops = sorted({float(d) % 360.0 for s in o['stages'] for d in s['stops_deg']})
     wide = o['across_mm'] + 2.0 * (o['gap_mm'] + (board or {}).get('thick_mm', 0.0))
-    return dict(ok=not why, why=why, axis=a, drag_nm=drag, hardest_nm=hardest, push_n=push, axis_over_table_mm=high, pin_mpa=pin, screw_n=slot, bearing_mpa=bear, board=board, stops_deg=stops, outer_mm=(wide, 2.0 * o['swing_mm'], high + o['board_mm'] / 2.0),
+    return dict(ok=not why, why=why, own_kg=own, sink_most_mm=max(0.0, high - o['sunk_axis_mm']), axis=a, drag_nm=drag, hardest_nm=hardest, push_n=push, axis_over_table_mm=high, pin_mpa=pin, screw_n=slot, bearing_mpa=bear, board=board, stops_deg=stops, outer_mm=(wide, 2.0 * o['swing_mm'], high + o['board_mm'] / 2.0),
                 room_mm=(wide, 2.0 * o['swing_mm'], high + o['swing_mm']), not_checked=list(NOT_CHECKED))
 
 

@@ -99,6 +99,9 @@ check('A PLYWOOD LEG IS LAPPED ONE WAY ONLY: front to back a sheet over each end
 c_ = w_['corner']
 weak = F.judge(o(push_n=1200.0), 'plywood-8', False, F.STOCK)
 check('ITS CORNERS: %.2f of %.2f MPa in the glue, %.1f of %.1f in the half of the layers that runs on; pushed with 1200 N they are named as too weak' % (c_['mpa'], c_['allow'], c_['wood_mpa'], c_['wood_allow']), c_['ok'] and any('corner' in q for q in weak['why']))
+bay = F.build(o(bays_mm=[460.0, 330.0, 460.0], cabinet_kg=[28.0, 0.0, 28.0]), F.STOCK)
+bw = next(r for r in [bay['best']] + bay['others'] if r['kind'] == 'plywood')
+check('A BAY WITHOUT A CABINET, for a cradle: the frame takes it; eight legs sway %.1f mm, less than six' % bw['sway_mm'], bay['fits'] and bw['sway_mm'] < w_['sway_mm'] and sum(c for w, c, _ in bw['cut'] if w == 'leg') == 8)
 no = F.build(o(press_n=60000.0), F.STOCK)
 check('what no bar holds is refused with the reason; so are a load missing and a lift above the top', not no['fits'] and no['why_not'] and refused(lambda: F.build(o(cabinet_kg=[28.0]), F.STOCK)) and refused(lambda: F.build(o(lift_mm=900.0), F.STOCK)), no)
 import json  # noqa: E402

@@ -25,7 +25,7 @@ def refused(fn):
 STAGES = [dict(name='before the mid panel', kg=3.33, middle_mm=[19.0, 34.0], stops_deg=[0, 90]), dict(name='before power supply and boards', kg=3.47, middle_mm=[21.0, 32.0], stops_deg=[90, 180]),
           dict(name='before side panels', kg=4.51, middle_mm=[12.0, -5.0], stops_deg=[180, 0])]
 o = lambda **c: dict(dict(stages=STAGES, axis_mm=None, swing_mm=235.0, across_mm=230.0, gap_mm=12.0, over_mm=15.0, drag_over=1.3, drag_part=0.3, lever_mm=200.0, arm_push_n=40.0, jam_n=115.0, jam_mm=230.0, pin_mm=6.0, pin_r_mm=60.0, trunnion_mm=40.0,
-                          board_mm=120.0, screws=4, screw_mm=3.0, screw_r_mm=70.0, slip_n=150.0, slip_basis='ASSUMED for an M3 T-nut in a 1515 slot; try it', factor=1.5), **c)
+                          board_mm=120.0, screws=4, screw_mm=3.0, screw_r_mm=70.0, slip_n=150.0, sunk_axis_mm=100.0, slip_basis='ASSUMED for an M3 T-nut in a 1515 slot; try it', factor=1.5), **c)
 e = T.at(STAGES, 15.0, 15.0)
 check('ECON\'S AXIS, 15 back and 15 up, by hand: %s N m, as told 0.63, 0.61, 0.89' % ', '.join('%.2f' % v for v in e['each'].values()), all(abs(a - b) < 0.006 for a, b in zip(e['each'].values(), (0.63, 0.61, 0.89))))
 a = T.axis(STAGES)

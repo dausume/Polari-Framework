@@ -59,6 +59,17 @@ def whole(x, w):
 
 check('NO WIDTH IS LEFT OUT: %d widths from 500 to 2950, also those of just so many tiles, all do with %s layers, every layer whole' % (len(odd), ' or '.join(str(v) for v in sorted(set(thick.values()), key=str))), all(x['fits'] for x in odd.values()) and set(thick.values()) == {4} and all(whole(x, w) for w, x in odd.items()), {w: v for w, v in thick.items() if v != 4})
 check('the extra joint is taken only where it is needed: the usual top keeps its %d tiles' % len(a['pieces']), len(a['pieces']) == 20)
+gap = dict(x_mm=0.0, y_mm=90.0, wide_mm=320.0, deep_mm=485.0, over_mm=42.0, across_n=580.0)
+hl = lambda **c: T.build(o(wide_mm=1350.0, opening=dict(gap, x_mm=500.0, **c)))
+z = hl()
+lay = {}
+for p in z['pieces']:
+    lay.setdefault(p['at'], []).append(p)
+want = 1350.0 * 665.0 - 320.0 * 485.0 - z['holes'] * T.HOLE ** 2
+check('AN OPENING FOR A CRADLE: %d layers, strips of 90 before and behind it bear %.1f MPa and give %.2f mm, its edge %.1f; every layer whole but for it, no piece in two' % (z['layers'], z['opening']['strip_mpa'], z['opening']['strip_gives_mm'], z['opening']['edge_mpa']),
+      z['fits'] and all(abs(sum(p['area_mm2'] for p in q) - want) < 1.0 for q in lay.values()) and all(len([1 for l in p['loops'] if W.area(l) > 0]) == 1 for p in z['pieces']), (z.get('why_not'), [sum(p['area_mm2'] for p in q) - want for q in lay.values()]))
+check('a wide edge left without a bar under it, a strip too thin, an opening right to the front: refused by name', any('edge' in w for w in T.build(o(press_n=4000.0, wide_mm=1350.0, opening=dict(gap, over_mm=200.0)))['why_not']) and refused(lambda: hl(y_mm=0.0))
+      and any('strips' in w for w in hl(y_mm=10.0, deep_mm=645.0, across_n=60000.0)['why_not']))
 # ---- corners
 j = F.corner(48.0, 8, 172000.0)
 check('A CORNER BY HAND: seven faces of 48 x 48 share 172 N m: %.2f MPa in the glue, %.2f allowed' % (j['mpa'], j['allow']), abs(j['mpa'] - 172000.0 * 48 / math.sqrt(2) / (7 * 48 ** 4 / 6.0)) < 1e-9 and abs(j['wood_mpa'] - 172000.0 / (4 * 6 * 48 ** 2 / 6.0)) < 1e-9 and j['ok'] and not F.corner(48.0, 8, 200000.0)['ok'])

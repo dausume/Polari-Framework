@@ -9,6 +9,8 @@ THE TOP OF THE ASSEMBLY BENCH, and a corner of its frame to test (bench_frame.co
       Sheets of 6 mm glued flat. The laser cuts at most 590 x 390, so every layer is laid from tiles; from layer to layer their joints lie elsewhere, and the grain turns a quarter. So at any place at most one
       layer is cut through: the top is reckoned WITHOUT ONE LAYER everywhere, and its stress may be no more than the glue hands over between one joint and the next.
       It is taken as a plate resting on its four bars, free to turn there, the press on a round spot in its middle (Roark, plates, simply supported rectangle, load over a small circle).
+      optional opening dict(x_mm, y_mm (its corner), wide_mm, deep_mm, over_mm (how far the top stands out past the bar that bears it, at the worst edge), across_n (what must pass beside it from one end of the bench to
+      the other: a push, a jam)): a hole for a cradle that swings into an empty bay. The tiles are laid as without it and cut out: no new joint comes to its corners
       optional arms [{arm, bolts_mm, shoulder_mm, nearest_mm}]: arms bolted right through it, see tilts(): their tilting is added, and what their bolts do to the wood
   corner_test(...)                     the pieces of one such corner to cut, glue and load
 
@@ -115,14 +117,33 @@ def _tiles(o, n, room, extra=(0, 0)):
     return out, min(a, b)
 
 
+def _around(tile, hole):
+    """what is left of a tile beside a hole: [(rectangle, cut or None)], pieces that hang together only"""
+    x0, x1, y0, y1 = tile
+    a0, a1, b0, b1 = max(x0, hole[0]), min(x1, hole[1]), max(y0, hole[2]), min(y1, hole[3])
+    if a1 - a0 <= 1e-9 or b1 - b0 <= 1e-9:
+        return [(tile, None)]
+    whole_x, whole_y = a0 - x0 <= 1e-9 and x1 - a1 <= 1e-9, b0 - y0 <= 1e-9 and y1 - b1 <= 1e-9
+    if whole_x:                                                    # it goes right through: what lies before and behind is apart
+        return [((x0, x1, p, q), None) for p, q in ((y0, b0), (b1, y1)) if q - p > 1e-9]
+    if whole_y:
+        return [((p, q, y0, y1), None) for p, q in ((x0, a0), (a1, x1)) if q - p > 1e-9]
+    return [(tile, (a0, a1, b0, b1))]
+
+
 def build(order):
     need = {'wide_mm', 'deep_mm', 'bay_mm', 'span_mm', 'press_n', 'patch_mm', 'top_kg', 'sag_mm', 'load_factor', 'grid_mm'}
     arms = order.get('arms', [])
     if any(set(m) != {'arm', 'bolts_mm', 'shoulder_mm', 'nearest_mm'} or m['arm'] not in F.ARMS for m in arms):
         raise ValueError('bench_top: an arm states arm (%s), bolts_mm, shoulder_mm, nearest_mm' % ', '.join(F.ARMS))
-    if set(order) - {'arms'} != need or min(order[k] for k in need - {'grid_mm', 'press_n', 'top_kg'}) <= 0 or min(order['grid_mm'], order['press_n'], order['top_kg']) < 0 or order['load_factor'] < 1:
+    if set(order) - {'arms', 'opening'} != need or min(order[k] for k in need - {'grid_mm', 'press_n', 'top_kg'}) <= 0 or min(order['grid_mm'], order['press_n'], order['top_kg']) < 0 or order['load_factor'] < 1:
         raise ValueError('bench_top: an order states %s' % ', '.join(sorted(need)))
     o, k = order, PC.KNOBS
+    gap = o.get('opening')
+    if gap is not None and (set(gap) != {'x_mm', 'y_mm', 'wide_mm', 'deep_mm', 'over_mm', 'across_n'} or min(gap['x_mm'], gap['y_mm'], gap['over_mm'], gap['across_n']) < 0 or min(gap['wide_mm'], gap['deep_mm']) <= 0
+                            or gap['x_mm'] + gap['wide_mm'] > o['wide_mm'] + 1e-9 or gap['y_mm'] + gap['deep_mm'] >= o['deep_mm'] or gap['y_mm'] <= 0):
+        raise ValueError('bench_top: an opening states x_mm, y_mm, wide_mm, deep_mm, over_mm, across_n, and leaves a strip of the top before and behind it')
+    hole = (gap['x_mm'], gap['x_mm'] + gap['wide_mm'], gap['y_mm'], gap['y_mm'] + gap['deep_mm']) if gap else None
     t, plies = k['stock']['thick']
     room = (k['bed_mm'][0] - 2 * k['edge_mm'], k['bed_mm'][1] - 2 * k['edge_mm'])
     short_, long_ = sorted((o['bay_mm'], o['span_mm']))
@@ -143,6 +164,17 @@ def build(order):
         allow = min(lap, 22.8 * SHORT, 32.8 * SHORT)                   # pressed and pulled across the grain, the weaker way
         why = [w for w, x in (('bears %.1f MPa, %.1f allowed' % (press + lies + tilt, allow), press + lies + tilt > allow), ('bears %.1f MPa for years, %.1f allowed' % (lies, allow * PC.LASTS / PC.SHORT_LASTS), lies > allow * PC.LASTS / PC.SHORT_LASTS),
                               ('gives %.2f mm, %.2f allowed' % (sag, o['sag_mm']), sag > o['sag_mm'])) if x]
+        beside = None
+        if gap:
+            strips = [gap['y_mm'], o['deep_mm'] - gap['y_mm'] - gap['deep_mm']]
+            # its edge stands out past a bar: a person leans on it there; and the two strips pass a push on across it, bent in their own plane like a frame, one of them reckoned without the other's help if it is thin
+            edge = f * o['press_n'] * gap['over_mm'] / ((o['patch_mm'] + 2.0 * gap['over_mm']) * h ** 2 / 6.0)
+            share = [s ** 3 / sum(v ** 3 for v in strips) for s in strips]
+            pushed = max(f * gap['across_n'] * q_ * gap['wide_mm'] / 2.0 / (h * s ** 2 / 6.0) for q_, s in zip(share, strips))
+            gives = gap['across_n'] * gap['wide_mm'] ** 3 / (12.0 * e * h * sum(v ** 3 for v in strips) / 12.0)
+            beside = dict(edge_mpa=edge, strip_mpa=pushed, strip_gives_mm=gives, strips_mm=strips)
+            why += ['the edge of the opening bears %.1f MPa, %.1f allowed' % (edge, allow)] if edge > allow else []
+            why += ['the strips beside the opening bear %.1f MPa, %.1f allowed' % (pushed, allow)] if pushed > allow else []
         held = []
         for m in arms:
             p = f * tilts(m)['bolt_n']
@@ -157,15 +189,17 @@ def build(order):
         if o['grid_mm']:
             c = [[(s - (m - 1) * o['grid_mm']) / 2.0 + i * o['grid_mm'] for i in range(m)] for s, m in ((v, int((v - 30.0) // o['grid_mm']) + 1) for v in (o['wide_mm'], o['deep_mm']))]
             holes = [(x - HOLE / 2.0, x + HOLE / 2.0, y - HOLE / 2.0, y + HOLE / 2.0) for x in c[0] for y in c[1]]
+            if hole:                                              # none in the opening nor within 12 of its edge
+                holes = [v for v in holes if v[1] < hole[0] - 12 or v[0] > hole[1] + 12 or v[3] < hole[2] - 12 or v[2] > hole[3] + 12]
         pieces = []
         for j, layer in enumerate(tiles):
-            for i, q_ in enumerate(layer):
+            for i, (q_, cut) in enumerate([p_ for t_ in layer for p_ in (_around(t_, hole) if hole else [(t_, None)])]):
                 mine = [v for v in holes if v[1] > q_[0] and v[0] < q_[1] and v[3] > q_[2] and v[2] < q_[3]]
-                pieces.append(W._piece('top, layer %d, tile %d' % (j + 1, i + 1), 'top', 'thick', t, 'xy', j * t, 'x' if j % 2 == 0 else 'y', [q_], mine))
+                pieces.append(W._piece('top, layer %d, tile %d' % (j + 1, i + 1), 'top', 'thick', t, 'xy', j * t, 'x' if j % 2 == 0 else 'y', [q_], mine + ([cut] if cut else [])))
         sheets, bad = PC.blanks(pieces, k)
         bed = k['bed_mm'][0] * k['bed_mm'][1] * 1e-6
         return dict(fits=not bad, why_not=bad, layers=n, thick_mm=n * t, stagger_mm=stagger, pieces=pieces, sheets=sheets, sheets_used={t: dict(count=len(sheets), m2=len(sheets) * bed)}, holes=len(holes),
-                    kg=sum(p['area_mm2'] for p in pieces) * t * PC.DENSITY * 1e-9, arms=held, checks=dict(mpa=press + lies + tilt, tilt_mpa=tilt, allow=allow, sag_mm=sag, sag_allow=o['sag_mm']), thinner=last,
+                    kg=sum(p['area_mm2'] for p in pieces) * t * PC.DENSITY * 1e-9, arms=held, opening=beside, checks=dict(mpa=press + lies + tilt, tilt_mpa=tilt, allow=allow, sag_mm=sag, sag_allow=o['sag_mm']), thinner=last,
                     not_checked=['a blow, a dropped machine', 'a press right at an edge that stands out over the frame', 'how evenly so many layers are pressed: larger than our sheet press, so by weights or clamps', 'what a threaded insert holds: arms are taken as bolted right through', 'an arm near an edge or at a joint between two holes\' rows; whether its foot plate is stiff', 'how far the top tilts under an arm, which moves its hand'])
     return dict(fits=False, why_not=['no top up to %d layers will do; %s' % (MOST_LAYERS, last)])
 
