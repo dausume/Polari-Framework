@@ -5,6 +5,7 @@ First sizes of the sample shelf made of nothing but STEEL WIRE (Dustin 2026-12-3
 that reach out in front. Not drawn yet: this only finds which wire and which spacing can do it.
 
   search(need, wires_mm, pitches_mm, e_mpa, allow_mpa) -> the lightest floor, and the thinnest rail and foot wire, that stay within sag and stress; with every pair that was ruled out and why
+  pair(moment, d, apart)                               two wires one above the other instead of one thick bar: the pull in each, which a joint or an unbroken bend has to carry
   need(foot_mm, feet)                                  the loads, from printed_unit: same room in a drawer, full of steel
 
 Every joint is taken to hold and to give no stiffness. NOT here: what a joint of two wires bears (wrapped, brazed or welded: none is held, and no welder is among our tools), small things falling through
@@ -48,6 +49,18 @@ def foot(k, d, e):
     """every full drawer on the tips of the feet; each a bar fixed at the front posts"""
     f = k['front_n'] / k['feet']
     return dict(sag=f * k['foot'] ** 3 / (3 * e * _i(d)), mpa=f * k['foot'] / _w(d))
+
+
+def pair(moment, d, apart):
+    """thin wire can be bent on a small open bender, thick bar cannot: so a rail or a foot becomes a pair, or a triangle bent from one wire"""
+    if apart <= d:
+        raise ValueError('pair: the two wires lie in one another')
+    n = moment / apart
+    return dict(pull_n=n, mpa=n / (math.pi * d ** 2 / 4.0))
+
+
+def moments(k):
+    return dict(rail=k['hang_n'] * k['rail'] / 4.0, foot=k['front_n'] / k['feet'] * k['foot'])
 
 
 def basket_mm(k, pitch):

@@ -31,6 +31,8 @@ STOCK = {
     'plywood across': dict(ref='birch-plywood', e=1300.0, limit=None, kg_m3=650.0, src='birch plywood, outer grain across the span: cited by econ 2026-12-30'),
     'aluminium': dict(ref='al-5052', e=70000.0, limit=193.0, kg_m3=2680.0, src='5052-H32: 28 ksi yield (onlinemetals.com), 70 GPa (smithmetal.com), 2.68 g/cm3; typical'),
     'steel': dict(ref='steel-dc01', e=210000.0, limit=140.0, kg_m3=7850.0, src='DC01: 140 MPa is the low end ArcelorMittal states; 210 GPa and 7850 kg/m3 usual for steel'),
+    'geopolymer': dict(ref='geopolymer-mortar', e=None, limit=3.1, kg_m3=None, src='mortar, sand to 2 mm, bending strength 3.1 to 6.2 MPa at 28 days, low end taken (Abdelmalek 2025, 10.1590/MOAN1380, read by econ); brittle: means of small bars, their scatter NOT allowed for'),
+    'fired-clay': dict(ref='ceramic', e=None, limit=3.4, kg_m3=None, src='pressed, 950 to 1050 C, bending strength 3.4 to 29.8 MPa, low end taken (Brito 2026, 10.1590/HTQQ9140, read by econ); brittle: means of small bars, their scatter NOT allowed for'),
 }
 SPANS = (50.0, 82.4, 150.0, 300.0)      # the sampling sizes: a floor this wide
 
@@ -48,6 +50,8 @@ def modulus_from(grams, sag, wide, t, span):
 
 def thickness(span, q, e, limit, sag):
     """-> (least thickness, what sets it) of a floor held at two sides under q N/mm2"""
+    if e is None:
+        return math.sqrt(6.0 * q * span ** 2 / 8.0 / (USE * limit)), 'strength; sag open'
     by_sag = (5.0 * q * span ** 4 * 12.0 / (384.0 * e * sag)) ** (1 / 3.0)
     if limit is None:
         return by_sag, 'sag; strength open'
@@ -120,17 +124,18 @@ def case_rows():
                          ['springback', 'K factor', 'strength of a 3.2 mm blind rivet in this sheet'], True, (e['width'], e['depth'] + foot, e['height']), ('sheet metal', 'bending', 'ductile', 'isotropic'), '~/work/metal-shelf'))
     k = S.need(55.0, 4)
     r = S.search(k, (1.6, 2.0, 2.5, 3.0, 4.0, 5.0), (5.0, 8.0, 10.0, 15.0, 20.0), STOCK['steel']['e'], USE * STOCK['steel']['limit'])
-    out.append(_case('case-shelf-steel-wire', 'Shelf of nothing but steel wire', 'steel-low-carbon-wire', 'low-carbon steel wire', ['wire bending', 'wrapped, brazed or welded joints'], 'sized', 'shelving.custom.wire_unit:search',
+    out.append(_case('case-shelf-steel-wire', 'Shelf of nothing but steel wire', 'steel-low-carbon-wire', 'low-carbon steel wire', ['wire bending', 'hooked and wrapped joints'], 'sized', 'shelving.custom.wire_unit:search',
                      'a frame: thin bars where the load is and nothing between them; wire size and spacing are traded against one another', 'the joints, and the feet',
                      [_p('floor wire', r['floor']['d'], 'mm'), _p('floor wire spacing', r['floor']['pitch'], 'mm'), _p('sag of a floor wire', r['floor']['sag'], 'mm', 0.6), _p('stress in a floor wire', r['floor']['mpa'], 'MPa', USE * 140.0),
-                      _p('one basket', r['floor']['kg'], 'kg'), _p('rail wire', r['rail'] and r['rail']['d'], 'mm'), _p('foot wire, four feet of 55 mm', r['foot'] and r['foot']['d'], 'mm')],
-                     ['strength of a joint of two wires', 'how the joints are made: no welder and no wire bender is among our tools', 'yield point of the wire: that of soft DC01 sheet is used, drawn wire is stronger', 'its foot: not solved until it is drawn'],
+                      _p('one basket', r['floor']['kg'], 'kg'), _p('rail wire', r['rail'] and r['rail']['d'], 'mm'), _p('foot wire, four feet of 55 mm', r['foot'] and r['foot']['d'], 'mm'),
+                      _p('or a rail of two 2 mm wires 10 mm apart: pull in each', S.pair(S.moments(k)['rail'], 2.0, 10.0)['pull_n'], 'N'), _p('or a foot bent as a triangle of 2 mm wire, 15 mm high: pull in it', S.pair(S.moments(k)['foot'], 2.0, 15.0)['pull_n'], 'N')],
+                     ['strength of a joint of two wires', 'how the joints are made: hooks and wraps first, no open spot welder is held', 'an open wire bender exists as drawings (desktop-wire-bender, CERN-OHL-S-2.0, not built); it suits 2 to 2.5 mm wire, so thick rails and feet become pairs or triangles of thin wire', 'yield point of the wire: that of soft DC01 sheet is used, drawn wire is stronger', 'its foot: not solved until it is drawn'],
                      False, None, ('frame', 'wire', 'mesh', 'basket')))
     for name, label, ref, stock, tech, teaches, weak, open_ in (
             ('case-shelf-concrete-cast', 'Cast concrete or geopolymer shelf', 'concrete', 'fine-grained concrete, cast', ['cast in a printed mould'], 'strong when pressed, weak when pulled: sizes follow from the pulled side', 'bending of thin slabs',
-             ['bending strength of our mix', 'least thickness that can be cast sound']),
+             ['bending strength of our own mix, and its scatter', 'its stiffness', 'least thickness that can be cast sound']),
             ('case-shelf-ceramic', 'Ceramic shelf', 'ceramic', 'clay body, pressed or slip cast, fired', ['pressed or slip cast', 'fired'], 'brittle, and it shrinks when fired: sizes must be planned ahead', 'a sudden crack from a small flaw',
-             ['shrinkage', 'bending strength', 'no kiln is chosen']),
+             ['shrinkage', 'bending strength of our own clay: published ones differ ninefold', 'no kiln is chosen']),
             ('case-shelf-steel-die-formed', 'Steel shelf with die-formed drawers', 'steel-dc01', 'steel sheet', ['die formed', 'drawn in a press'], 'forming: the sheet thins in the corners and hardens where it is worked, so the part is not the sheet it came from', 'thinned corners',
              ['how deep this sheet can be drawn in one step', 'press force', 'the die itself'])):
         out.append(_case(name, label, ref, stock, tech, 'planned', '', teaches, weak, [], open_, False, None, ('brittle',) if 'steel' not in name else ('press', 'forming', 'ductile')))
@@ -175,6 +180,10 @@ def sample_rows():
         v = next(x['value'] for x in json.loads(c['predicted_json']) if x['what'].startswith('stands, all four'))
         out.append(_sample(name, label, case, c['material_ref'], 'whole shelf', 'to the front', json.loads(c['size_mm_json']), 'all drawers right out, load them evenly, heaped to the front, until the rear lifts; divide by what four drawers full of steel pull', v, 'times',
                            'whether the tipping formula holds', P.STANDS))
+    for key, tech, case in (('geopolymer', 'cast in a printed mould', 'case-shelf-concrete-cast'), ('fired-clay', 'pressed and fired', 'case-shelf-ceramic')):
+        m, b, t, near = STOCK[key], 40.0, 10.0, 100.0
+        out.append(_sample('sample-bar-%s' % key, 'Bar broken in bending, %s; make ten alike' % key.replace('-', ' '), case, m['ref'], tech, 'one direction; for clay also across the pressing', (130.0, b, t),
+                           'on two supports 100 mm apart, add weight in the middle until it breaks; ten bars, because brittle ones scatter', m['limit'] * b * t ** 2 / 6.0 * 4.0 / near / G * 1000.0, 'g', 'bending strength and its scatter', basis=m['src']))
     return out
 
 
@@ -184,6 +193,7 @@ def range_rows():
     load = P.loads(u)
     q, share, out = load['contents_n'] / (u['inside_w'] * u['inside_d']), P.sag_limit(u) / u['inside_w'], []
     top = {'plywood along': (6.0, 'one pass of our laser, about 6 mm of birch (a secondary source)'), 'plywood across': (6.0, 'one pass of our laser, about 6 mm of birch (a secondary source)'),
+           'geopolymer': (None, 'open: the least and most that casts sound is not held'), 'fired-clay': (None, 'open: shrinkage and kiln not chosen'),
            'aluminium': (None, 'open: no milling figure is held for this alloy'), 'steel': (None, 'open: what our ironworker shears and notches cleanly is not held')}
     for key, m in STOCK.items():
         for span in SPANS:
