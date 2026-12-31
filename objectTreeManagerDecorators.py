@@ -610,6 +610,10 @@ class managerObject:
                     print(f'[DB] Skipping {tName}: constructor requires {nonRestorableArgs} (not in DB, re-created at runtime)', flush=True)
                     continue
 
+            # a number kept in a TEXT column (its field's default is None) comes back as text: a number again
+            from polariDataTyping.restored_numbers import numbers_back
+            dataTuples = numbers_back(CreateMethod, columnNames, dataTuples)
+
             # Find column indices for branch path and identifier
             branchPathIdx = columnNames.index('_branch_path') if '_branch_path' in columnNames else None
             idIdx = None

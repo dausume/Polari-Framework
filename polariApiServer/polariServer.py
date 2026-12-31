@@ -2320,8 +2320,9 @@ class polariServer(treeObject):
             rowName = str(getattr(row, 'name', '') or '')
             if rowName:
                 byName.setdefault(rowName, []).append((key, row))
+        from polariDataTyping.restored_numbers import numbers_back
         merged = folded = alreadyThere = 0
-        for row in dataTuples:
+        for row in numbers_back(defClass, columnNames, dataTuples):
             initKwargs = {'manager': self.manager}
             for i, colName in enumerate(columnNames):
                 if colName == '_branch_path':
@@ -3910,16 +3911,19 @@ class polariServer(treeObject):
                 continue
             existing = self.manager.objectTables.get(class_name, {}) or {}
             existing_by_name = {getattr(o, 'name', None): o for o in existing.values()}
+            from polariApiServer.seed_converge import differs as _seed_differs, fields as _converge_fields
             for seed in seed_list:
                 # `_converge`: the seed's list of CODE-OWNED fields — a decided value (D-lod4-1's manufacturability,
                 # a flow's derived reason) follows the code on an instance whose DB already holds the row; every
                 # other field stays as the instance has it (a person may have edited it). Never a constructor arg.
+                # A seed that names none: what is code all the same follows it (seed_converge.fields).
                 seed = dict(seed)
-                converge = seed.pop('_converge', None) or ()
                 name = seed.get('name')
+                converge = _converge_fields(class_name, seed, existing_by_name.get(name)) if name in existing_by_name else ()
+                seed.pop('_converge', None)
                 if name in existing_by_name:
                     row = existing_by_name[name]
-                    changed = [k for k in converge if k in seed and str(getattr(row, k, None)) != str(seed[k])]
+                    changed = [k for k in converge if k in seed and _seed_differs(getattr(row, k, None), seed[k])]
                     if changed:
                         for k in changed:
                             setattr(row, k, seed[k])
