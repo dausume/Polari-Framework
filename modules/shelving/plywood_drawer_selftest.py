@@ -42,6 +42,17 @@ d = D.demands(u, T)
 check('WHAT IT MUST BEAR, full of steel and right out: floor %.1f MPa, sides %.2f MPa, fold %.2f N on each mm, a runner %.0f N; the floor needs a modulus of %.0f MPa across its outer grain to sag no more than %.1f mm'
       % (d['floor_bending_mpa'], d['side_bending_mpa'], d['fold_n_per_mm'], d['runner_glue_n'], d['floor_e_needed_mpa'], P.sag_limit(u)), d['floor_sag_mm'] is None
       and abs(D.demands(u, T, d['floor_e_needed_mpa'])['floor_sag_mm'] - P.sag_limit(u)) < 1e-9 and D.demands(u, 4.0)['floor_bending_mpa'] < d['floor_bending_mpa'], d)
+from shelving.custom import plywood_unit as W  # noqa: E402
+un = W.design(dict(W.FIRST))
+w2, size = un['u'], D.net(un['u'], W.FIRST['drawer_t'])['size_mm']
+g2 = D.folded(w2, W.FIRST['drawer_t'])
+box = [max(q[2 * k + 1] for q in g2.values()) - min(q[2 * k] for q in g2.values()) for k in range(3)]
+check('IT GOES INTO THE PLYWOOD SHELF in place of the finger-jointed one: same outside; its blank, %.0f x %.0f mm, with a 6 mm cutter all round goes on the Milo V2.0 (348 x 210), not on the V1.5 (340 x 160)' % size,
+      all(abs(a - b) < 1e-9 for a, b in zip(box, un['box'])) and size[0] + 12 <= 348 and size[1] + 12 <= 210 and min(size) + 12 > 160, (size, box))
+v = D.v_cuts(u, T)
+on = lambda p: any(min(a[0], b[0]) - 1e-9 <= p[0] <= max(a[0], b[0]) + 1e-9 and min(a[1], b[1]) - 1e-9 <= p[1] <= max(a[1], b[1]) + 1e-9 for a, b in zip(n['outline'], n['outline'][1:] + n['outline'][:1]))
+check('the V bit runs along 4 folds and 4 mitres, the mitres on the outline; all of them are in the drawing', len(v) == 8 and all(on(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) == name.startswith('mitre') for name, a, b in v)
+      and D.dxf(u, T).split('\n').count('LINE') == 8 and D.strip(T, 50, 65).split('\n').count('LINE') == 1, v)
 try:
     D.net(u, 0.0)
     no = False
