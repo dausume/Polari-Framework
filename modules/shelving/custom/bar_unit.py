@@ -8,15 +8,15 @@ difference between their bars.
   FRAME    a foot bar along the ground at each side and middle, posts on them, bars across in front and behind at each level, and two RAILS under every drawer with a slot facing up.
            Ends are screwed: a screw through the one bar into the tapped core of the other. Flat strips with slot nuts tie each level in front and behind.
   DRAWERS  a printed box, the same in all four shelves, sliding on its two rails. Behind the box a tail floor carries two PADS that run in the slots, straight for the T-slot, a wedge for the V-slot,
-           which centres itself; under each pad a slot nut on the same screw. They hold the tail down when the drawer is out, and meet the bar in front when it is RIGHT out. Two screws undone, the
+           which centres itself; under each pad a slot nut M3 on the same screw (M5 would leave the pad no walls). They hold the tail down when the drawer is out, and meet the bar in front when it is RIGHT out. Two screws undone, the
            drawer comes away. (No rib under the box itself: it would run into the front bar.)
 
   design(given)              -> dict(parts [dict(name, kind, boxes, bar, length)], sizes); given: exactly FIRST's keys
-  section(slot, printed)     area, second moment, section modulus of the bar, from mech.custom.families.extrusion_lattice
+  section(slot)              area, second moment, section modulus of the bar, from mech.custom.families.extrusion_lattice
   stands(d, material), solve_foot(...), demands(d, material), cut_list(d), joints(d)
 
 Bars are drawn square with the up-facing slot of a rail cut in as rectangles; the 45 degree flanks are left out (fits are judged on the narrower shape). Frame: x across, y from the front face (0) to the
-back, z up. mm, N, MPa, kg; pure. NOT here: how much a slot nut or an end screw holds before it slips (no measured figure is held: test it), creep of the printed bars, a cover for top and back.
+back, z up. mm, N, MPa, kg; pure. A printed bar stands on its end as it is printed, so its layers lie across it: that weakness is part of the comparison. NOT here: how much a slot nut or an end screw holds before it slips (no measured figure is held: test it), creep of the printed bars, a cover for top and back.
 """
 import math
 
@@ -27,26 +27,32 @@ from shelving.custom import printed_unit as P
 FIRST = dict(columns=2, drawers=2, inside_w=82.4, inside_d=69, inside_h=44, bar=20, opening=6.0, lip=2.0, depth=6.0, undercut=12.0, wall=2.4, floor=4.4, front=4.0, tail=32, tail_floor=6.0, nut=(11.0, 10.5, 3.0),
              play=0.3, clear=1.0, over=2.0, strip=3.0, slot='t-slot', foot=36)
 #: the foot solve_foot finds for each of the four, mm
-FEET = {('t-slot', 'metal'): 36, ('v-slot', 'metal'): 37, ('t-slot', 'printed'): 44, ('v-slot', 'printed'): 44}
+FEET = {('t-slot', 'metal'): 36, ('v-slot', 'metal'): 37, ('t-slot', 'printed'): 45, ('v-slot', 'printed'): 46}
 SLOTS = ('t-slot', 'v-slot')
 #: metal: 6063-T5 as mech.custom.registry.material_properties holds it. printed: PLA, printed_unit's density; its stiffness after long load is not held
 MATERIALS = {'metal': dict(ref='aluminium-6063', kg_m3=2700.0, e=68900.0, yield_mpa=145.0), 'printed': dict(ref='pla', kg_m3=P.PLA_KG_M3, e=None, yield_mpa=None)}
 _SEC = {}
 
 
-def section(slot, printed):
-    """printed: the flat-printable form, slots on two sides only, their inner lips sloped"""
+def profile(slot):
+    """the bar's outline as mech.custom.families.extrusion_lattice builds it; printed and metal bars have the same one. Printed ones stand on their end: lying, the slots' lips would hang in the air,
+    and the flat-printable form with sloped lips takes no ordinary slot nut."""
+    from mech.custom.families import extrusion_lattice as X
+    spec = X.presets()['20x20-4']['spec']
+    return dict(spec, sides={k: slot if v == 't-slot' else v for k, v in spec['sides'].items()})
+
+
+def section(slot):
     from mech.custom.families import extrusion_lattice as X
     if slot not in SLOTS:
         raise ValueError('bar_unit: slot is one of %s' % ', '.join(SLOTS))
-    if (slot, printed) not in _SEC:
-        spec = X.presets()['20x20-2-flat' if printed else '20x20-4']['spec']
-        spec = dict(spec, sides={k: slot if v == 't-slot' else v for k, v in spec['sides'].items()})
+    if slot not in _SEC:
+        spec = profile(slot)
         bad = X.check(spec)
         if bad:
             raise ValueError('bar_unit: %s' % (bad,))
-        _SEC[slot, printed] = {k: float(v) for k, v in X.build(X.FAMILY, spec, emit_equations=False)['section'].items() if isinstance(v, (int, float, X.np.floating))}
-    return _SEC[slot, printed]
+        _SEC[slot] = {k: float(v) for k, v in X.build(X.FAMILY, spec, emit_equations=False)['section'].items() if isinstance(v, (int, float, X.np.floating))}
+    return _SEC[slot]
 
 
 def _u(g):
@@ -122,7 +128,7 @@ def _kg(d, p, m):
     """a bar by its section; a printed drawer and its plates by volume, boxes that overlap counted once"""
     g = d['given']
     if p['bar']:
-        return section(g['slot'], m is MATERIALS['printed'])['area_mm2'] * p['length'] * m['kg_m3'] * 1e-9
+        return section(g['slot'])['area_mm2'] * p['length'] * m['kg_m3'] * 1e-9
     vol = lambda q: math.prod(b - a for a, b in q)
     if p['kind'] == 'drawer':
         bw, _, h = d['box']
@@ -153,7 +159,7 @@ def solve_foot(given, want, material, longest_mm):
 def demands(d, material):
     """one full drawer right out on the front bar; every full drawer on the tips of the foot bars. slip_n: what the joint of a front bar to its post has to hold, on each end"""
     g, m, load = d['given'], MATERIALS[material], P.loads(d['u'])
-    s = section(g['slot'], material == 'printed')
+    s = section(g['slot'])
     z, i = min(s['wx_mm3'], s['wy_mm3']), min(s['ixx_mm4'], s['iyy_mm4'])
     arm = g['bar'] + g['nut'][0] / 2.0                        # from the front bar's edge back to the nuts
     c = d['box_l'] - g['front'] - g['inside_d'] / 2.0          # the middle of the contents, before the front bar's edge

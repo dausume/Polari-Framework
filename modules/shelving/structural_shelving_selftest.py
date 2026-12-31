@@ -54,6 +54,15 @@ pl = [x for x in samples if x['name'].startswith('sample-plate-')]
 q6 = C.P.loads(C.P.unit(**C.P.FIRST))['contents_n'] / (82.4 * 69) * 6 * 82.4 ** 2 / 8 / 36
 check('CAST PLATES ARE TESTED AT THEIR REAL SIZE, not as small bars; a 6 mm floor bears %.2f MPa of the 5.77 a plate of such a mix bore' % q6, len(pl) == 4 and all(json.loads(x['size_mm_json'])[1] == 69.0 for x in pl) and abs(q6 - 0.48) < 0.01
       and not [x for x in samples if 'sample-bar' in x['name']])
+a = C.after_crack(q6 / 6 * 8 * 36 / 82.4 ** 2, 82.4, 6.0, allow=105.0, **C.MESH)
+thin = C.after_crack(q6 / 6 * 8 * 36 / 82.4 ** 2, 82.4, 6.0, allow=105.0, cover=2.0, wire=0.8, spacing=20.0)
+try:
+    C.after_crack(0.003, 82.4, 6.0, 2.0, 2.0, 10.0, 105.0)
+    no = False
+except ValueError:
+    no = True
+check('FERROCEMENT: once cracked, wires of 0.8 every 10 mm bear %.0f MPa, %.0f %% of what they may; half the wires, twice the stress; a mesh too thick for the plate is refused' % (a['mpa'], 100 * a['used']), a['used'] < 0.5 and abs(thin['mpa'] / a['mpa'] - 2) < 1e-9
+      and a['room_mm'] >= 2.0 and no and 'case-floor-ferrocement' in f('wire mesh'), a)
 m = S.moments(k)
 rl, ft = S.pair(m['rail'], 2.0, 10.0), S.pair(m['foot'], 2.0, 15.0)
 check('THIN WIRE ONLY: a rail of two 2 mm wires pulls %.0f N in each, a foot bent as a triangle %.0f N, both far below yield; by hand moment / height' % (rl['pull_n'], ft['pull_n']), rl['mpa'] < 105 and ft['mpa'] < 105

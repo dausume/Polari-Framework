@@ -81,6 +81,22 @@ def thickness(span, q, e, limit, sag):
     return (by_sag, 'sag') if by_sag >= by_stress else (by_stress, 'strength')
 
 
+def after_crack(q, span, thick, cover, wire, spacing, allow):
+    """a cast plate with one wire mesh near its pulled face, once it has cracked: the mesh alone holds the pull. -> dict(mpa in the wires, used: share of `allow`, room_mm: cover left over the crossing wires on
+    the other side). The pressed zone is taken as the upper fifth of the depth to the wire: a usual first guess, checked by the test."""
+    depth = thick - cover - wire / 2.0
+    room = thick - cover - 2 * wire
+    if room <= 0 or spacing <= wire:
+        raise ValueError('after_crack: the mesh does not go into the plate')
+    pull = q * span ** 2 / 8.0 / (0.9 * depth)
+    mpa = pull / (math.pi * wire ** 2 / 4.0 / spacing)
+    return dict(mpa=mpa, used=mpa / allow, room_mm=room)
+
+
+#: a mesh to try first: wire and spacing are this plan's, cover one grain of 2 mm sand; the sand must pass the openings (econ: 2.7 mm or more)
+MESH = dict(cover=2.0, wire=0.8, spacing=10.0)
+
+
 def compare(row):
     """-> dict(ratio, off_percent, passed) of a sample with a measurement, or None while there is none. passed: at least what was asked, for a sample with a pass value"""
     g = row.get if isinstance(row, dict) else lambda k, d=None: getattr(row, k, d)
@@ -132,7 +148,7 @@ def _bars():
             out.append(_case('case-shelf-%s-%s' % (slot, m), 'Shelf of %s bars, %s' % (word, stuff), q['ref'], stock, tech, 'drawn', 'shelving.custom.bar_unit:FIRST', teaches, 'slip of a slot nut or an end screw, not the bars',
                              [_p('weight', st['kg'], 'kg'), _p('stands, all four full and out', st['margin'], 'times', P.STANDS), _p('stress in the foot bar', w['foot_mpa'], 'MPa', limit), _p('what the joint of a front bar must hold', w['slip_n'], 'N'),
                               _p('slot nuts', j['slot_nuts'], 'pieces'), _p('end screws', j['end_screws'], 'pieces')],
-                             ['at what force a slot nut slips'] + (['no saw for metal bar is held as a tool'] if m == 'metal' else ['stiffness of printed PLA after months under load', 'the 173 mm foot bar goes on the CORE One, not on the Voron 0.2']), m == 'printed',
+                             ['at what force a slot nut slips'] + (['no saw for metal bar is held as a tool'] if m == 'metal' else ['stiffness of printed PLA after months under load', 'bars up to 176 mm, printed standing: the CORE One, not the Voron 0.2']), m == 'printed',
                              (d['width'], d['depth'] + d['given']['foot'], d['height']), ('frame', 'standard bars', 'bolted', 'pair'), '', 'case-shelf-%s-%s' % (slot, 'printed' if m == 'metal' else 'metal'), 'same drawing, other material'))
     for m, stuff, stock, tech in (('metal', 'steel', 'steel angle 25 x 25 x 1.5 with punched holes', ['bought or folded angle', 'punched', 'sawn', 'bolted']), ('printed', 'printed', 'PLA filament, the same angle with a 4 mm wall', ['3D printed', 'bolted'])):
         q = A.MATERIALS[m]
@@ -198,6 +214,15 @@ def case_rows():
                      ['strength of a joint of two wires', 'how the joints are made: hooks and wraps first, no open spot welder is held', 'an open wire bender exists as drawings (desktop-wire-bender, CERN-OHL-S-2.0, not built); it suits 2 to 2.5 mm wire, so thick rails and feet become pairs or triangles of thin wire', 'yield point of the wire: that of soft DC01 sheet is used, drawn wire is stronger', 'its foot: not solved until it is drawn'],
                      False, None, ('frame', 'wire', 'mesh', 'basket')))
     out += _bars()
+    load = P.loads(P.unit(**P.FIRST))
+    q, t = load['contents_n'] / (P.FIRST['inside_w'] * P.FIRST['inside_d']), T.least_thickness(STOCK['geopolymer']['grain'])
+    m = after_crack(q, P.FIRST['inside_w'], t, allow=USE * STOCK['steel']['limit'], **MESH)
+    out.append(_case('case-floor-ferrocement', 'Cast drawer floor with steel wire mesh (ferrocement)', 'geopolymer-mortar', 'geopolymer mortar with sand to 2 mm, steel wire mesh', ['cast by hand in two layers', 'wire mesh laid in'], 'sized',
+                     'shelving.custom.case_studies:after_crack', 'a brittle plate that holds together after it cracks: the mortar gives stiffness, the wire keeps the pieces', 'knocks, and cracks from drying; not the load',
+                     [_p('stress in the uncracked plate', 6 * q * P.FIRST['inside_w'] ** 2 / 8 / t ** 2, 'MPa', USE * STOCK['geopolymer']['limit']), _p('thickness', t, 'mm'),
+                      _p('stress in the wires once it has cracked', m['mpa'], 'MPa', USE * STOCK['steel']['limit']), _p('mortar over the mesh', m['room_mm'], 'mm')],
+                     ['whether the mesh bonds to the mortar', 'rust and the alkaline mix over years', 'how much a knock it takes', 'its flat position while casting: the mould has no spacers'], False, None,
+                     ('brittle', 'reinforced', 'mesh', 'wire', 'ferrocement'), '', '', 'no printed copy: the printed part here is the mould'))
     for name, label, ref, stock, tech, teaches, weak, open_ in (
             ('case-shelf-concrete-cast', 'Cast concrete or geopolymer shelf', 'concrete', 'fine-grained concrete, cast', ['cast in a printed mould'], 'strong when pressed, weak when pulled: sizes follow from the pulled side', 'bending of thin slabs',
              ['bending strength of our own mix, and its scatter', 'its stiffness', 'whether 6 mm, three grains of 2 mm sand, can be cast sound', 'if aluminium is ever cast in: alkaline mixes attack bare aluminium and give off hydrogen, so test and coat first']),
@@ -260,6 +285,11 @@ def sample_rows():
         t = T.least_thickness(m['grain']) if m.get('grain') else 3.0      # as thick as the floor it stands for
         out.append(_sample('sample-plate-%s' % key, 'Plate of a drawer floor\'s size broken in bending, %s; make ten alike' % key.replace('-', ' '), case, m['ref'], tech, 'one direction; for clay also across the pressing', (near + 30.0, b, t),
                            'on two supports 82.4 mm apart, add weight along the middle until it breaks; ten plates, because brittle ones scatter; made just like the part: a small bar would look too strong', m['limit'] * b * t ** 2 / 6.0 * 4.0 / near / G * 1000.0, 'g', 'the strength to plan with, by strength_from(ten strengths, 0.95 or 0.99)', basis=m['src']))
+    for w, word in (('plain', 'without mesh'), ('mesh', 'with steel wire mesh')):
+        size = (P.FIRST['inside_w'] + 30.0, float(P.FIRST['inside_d']), 6.0)
+        out.append(_sample('sample-knock-%s' % w, 'Knock on a cast plate %s; make five' % word, 'case-floor-ferrocement', 'geopolymer-mortar', 'cast' if w == 'plain' else 'cast, wire mesh', 'onto the middle, from above', size,
+                           'on two supports 82.4 mm apart, drop a 100 g steel weight down a tube onto the middle, 10 mm higher each time; write down the height of the first crack and that at which it falls apart', None, 'mm',
+                           'what the mesh is for: how far the two heights lie apart'))
     m = STOCK['geopolymer']
     for t in (12.0, 24.0):
         out.append(_sample('sample-plate-geopolymer-%g' % t, 'The same plate, %g mm thick; make ten alike' % t, 'case-shelf-concrete-cast', m['ref'], 'cast in a printed mould', 'one direction', (t * P.FIRST['inside_w'] / 6.0 + 30.0, float(P.FIRST['inside_d']), t),

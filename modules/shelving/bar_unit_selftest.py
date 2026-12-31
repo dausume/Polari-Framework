@@ -56,12 +56,12 @@ bad['parts'] = [p for p in bad['parts'] if p['kind'] not in ('nut', 'pad')]
 check('without nuts and pads no drawer is stopped or held down, and that is noticed', sum('not stopped' in x or 'not held down' in x for x in faults(bad)) == 8, faults(bad))
 one = B.design(dict(B.FIRST, columns=1, drawers=1, slot='v-slot'))
 check('one column with one drawer fits too', not faults(one), faults(one))
-t, v = (B.section(k, False) for k in B.SLOTS)
+t, v = (B.section(k) for k in B.SLOTS)
 check('OUR BAR AGAINST SOLD ONES: V-slot second moment %.0f mm4 (sellers state 6988 and 7200), %.2f kg/m (0.44 to 0.5)' % (v['ixx_mm4'], v['mass_kg_per_m']), abs(v['ixx_mm4'] / 7094 - 1) < 0.1 and 0.42 < v['mass_kg_per_m'] < 0.5 and t['ixx_mm4'] > v['ixx_mm4'])
 c, j = B.cut_list(d), B.joints(d)
 check('THE SAW LIST: %s; %d end screws, %d slot nuts' % (', '.join('%d of %.1f' % (n, l) for l, n, _ in c), j['end_screws'], j['slot_nuts']), sum(n for _, n, _ in c) == sum(p['bar'] for p in d['parts']) == 29)
 fit = lambda foot, room: max(max(q[1][1] for p in d['parts'] if p['bar'] for q in p['boxes']) + foot, d['levels'][-1]) <= room
-check('PRINTED: the longest bar, %.1f mm, goes on the CORE One (220 deep) and not on the Voron 0.2 (116): there it must be spliced' % (d['depth'] + 44), fit(44, 220) and not fit(44, 116))
+check('PRINTED: the longest bar, %.1f mm, stands in the CORE One (270 high) and not on the Voron 0.2 (116): there it must be spliced' % (d['depth'] + 46), fit(46, 270) and not fit(46, 116))
 try:
     B.design(dict(B.FIRST, nut=(11.0, 6.0, 3.0)))
     no = False

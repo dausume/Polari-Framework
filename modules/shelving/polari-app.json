@@ -86,7 +86,8 @@
    "structural_shelving_selftest",
    "angle_unit_selftest",
    "bar_unit_selftest",
-   "scale_transfer_selftest"
+   "scale_transfer_selftest",
+   "bar_parts_selftest"
   ],
   "custom": [
    "custom/agent_curriculum",
@@ -117,7 +118,9 @@
    "custom/wire_unit",
    "custom/angle_unit",
    "custom/bar_unit",
-   "custom/scale_transfer"
+   "custom/scale_transfer",
+   "custom/bar_parts",
+   "custom/freecad/printed_solids"
   ],
   "page": [
    "structural_shelving_page"
