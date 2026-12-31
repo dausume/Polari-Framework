@@ -39,7 +39,11 @@ _MNT, _MNT_DOC = 'shelving-arm-mounts', 'Where the arms of a bench are mounted: 
 _MNT_PARAMS = {'order_json': 'JSON {work_mm [wide, deep], levels_mm [..], air_mm or null, arm, shoulders_mm [..], allow {place y-|y+|x-|x+: [post|wall|hanging|standing], top: [plate|turning plate]}, mounts_most, on_rail_most, jigs [{name, on bottom|side, box_mm, works_mm}], side_mm, plate {arms_apart_mm, lift_kg} or null, off_mm, offset_mm, carriage_mm, gap_mm, span_mm, nearest_mm, hold_mm, across_mm, shift_mm, load_factor, bench_mm, door_mm [wide, high]}'}
 SEED_STRUCTURAL_SHELVING_ANALYSES.append(dict(name=_MNT, domain='shelving', callable_ref='shelving.custom.arm_mounts:mounts_build', description=_MNT_DOC, params_json=json.dumps(_MNT_PARAMS), enabled=True,
                                               is_prior=False, provenance_id='structural-shelving', notes=''))
-SEED_STRUCTURAL_SHELVING_SOLUTIONS = [_solution(_NAME, _PARAMS, _DOC), _solution(_CAB, _CAB_PARAMS, _CAB_DOC), _solution(_FRAME, _FRAME_PARAMS, _FRAME_DOC), _solution(_TRAY, _TRAY_PARAMS, _TRAY_DOC), _solution(_TOP, _TOP_PARAMS, _TOP_DOC), _solution(_POST, _POST_PARAMS, _POST_DOC), _solution(_MNT, _MNT_PARAMS, _MNT_DOC)]
+_HVY, _HVY_DOC = 'shelving-heavy-lift', 'Pieces too heavy for an arm: pulley hoists from the plate above and lifts in the jigs below carry them until they are bolted; the fewest falls of rope, and the steps with what must be true before each.'
+_HVY_PARAMS = {'order_json': 'JSON {arm {name, holds_kg}, hoists [{name, pull_n, falls_most, sheave, sheave_basis, rope_breaks_n, block_kg, hand_kg, hook_mm [low, high], holds}], lifts {jig: {capacity_n, low_mm, high_mm, holds, hand_kg}}, pieces [{name, kg, jig, bolt_mm, lug_mm, arrives_mm, over_mm, on_lift, jig_bears_n, lugs_mm, clamps_mm, bolts_mm}]}'}
+SEED_STRUCTURAL_SHELVING_ANALYSES.append(dict(name=_HVY, domain='shelving', callable_ref='shelving.custom.heavy_lift:lift_build', description=_HVY_DOC, params_json=json.dumps(_HVY_PARAMS), enabled=True,
+                                              is_prior=False, provenance_id='structural-shelving', notes=''))
+SEED_STRUCTURAL_SHELVING_SOLUTIONS = [_solution(_NAME, _PARAMS, _DOC), _solution(_CAB, _CAB_PARAMS, _CAB_DOC), _solution(_FRAME, _FRAME_PARAMS, _FRAME_DOC), _solution(_TRAY, _TRAY_PARAMS, _TRAY_DOC), _solution(_TOP, _TOP_PARAMS, _TOP_DOC), _solution(_POST, _POST_PARAMS, _POST_DOC), _solution(_MNT, _MNT_PARAMS, _MNT_DOC), _solution(_HVY, _HVY_PARAMS, _HVY_DOC)]
 
 
 #: what people enter: the boot must not write over it

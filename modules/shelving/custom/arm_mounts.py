@@ -26,8 +26,8 @@ there, is a PLATE ON AN XY GANTRY, which may or may not turn; arms may hang from
 
 A RAIL here is two plywood bars one above the other, `gap` apart, that take the arm's tilting as a pair of forces; each is bent by it between its supports. Over the top it needs posts, judged as arm_post judges them, one
 of them taking everything when the carriage stands beside it; below the top the frame's legs hold it. Which guide runs on those bars, and what it bears, is mech_rails' matter.
-REACH: the OpenArm's links (upper 220, fore 216, hand 98 mm; wrist 45 degrees each way: econ 2026-12-31 from the maker's v2.urdf), hand straight down, turning freely about the upright through its shoulder. Known
-for the OpenArms only. Doorway: assembly_orchestrator.ao_gantries. mm, N, MPa, kg; pure.
+REACH: the OpenArm's links (upper 220, fore 216, hand 98 mm; wrist 45 degrees each way: econ 2026-12-31 from the maker's v2.urdf), hand straight down. The maker's arm and plan B7 are taken to turn freely
+about the upright through their shoulder (of B7 a sampling showed at least 52 % of the circle within 5 degrees of straight down, 81 within 10); plan A works in a plane only, see PLANE. Known for the OpenArms only. Doorway: assembly_orchestrator.ao_gantries. mm, N, MPa, kg; pure.
 """
 import itertools
 import json
@@ -46,9 +46,12 @@ RAILED = ('hanging', 'standing') + PLATES
 PLACES = D.SIDES + ('top',)
 TRIES_MOST = 300000
 LINKS = {n: dict(upper=220.0, fore=216.0, hand=98.0, wrist=45.0) for n in ('openarm-v2', 'openarm-own-a', 'openarm-own-b7')}
+#: arms that, the hand pointing straight down, work in ONE upright plane only, square to their first joint's axis (joints 1, 4 and 6 of plan A turn about parallel axes: econ 2026-12-31). On a rail that axis lies along
+#: the rail, which then gives the missing direction; under a plate it lies along the bench, unless the plate turns
+PLANE = ('openarm-own-a',)
 STEP = 25.0
 RAILS = tuple('plywood-%d' % n for n in range(4, 21, 2))
-NOT_CHECKED = ('whether an arm mounted this way round can turn its shoulder to every side: its first joints are not looked at', 'an arm striking its own post or rail, the other arm, or the work', 'the guide on the rail, its '
+NOT_CHECKED = ('whether B7 or the maker\'s arm gets at all of its circle, mounted this way round', 'plan A cannot turn its jaws about the upright on a rail: every piece must lie the same way round to it', 'an arm striking its own post or rail, the other arm, or the work', 'the guide on the rail, its '
                'carriage and the lock', 'the stand that raises an arm from its rail to its shoulder height: its weight and stiffness', 'drawers of the cabinets below, which a low rail in front bars', 'cables', 'how a rail is fastened to its posts or the frame', 'how far a rail itself lets the hand move', 'several arms on one rail count once in two_arms', 'a hand that must come at a jig from the side, or reach round one', 'what bolts a jig (ao_surfaces.layout and bolt_loads say it)', 'how the plate turns, its lock and its drive', 'lifts_kg: the hoist of a plate, or two arms sharing a piece evenly where both get at it; the grip on it is not looked at')
 
 
@@ -68,6 +71,22 @@ def hand_down(arm, drop):
     return near, max(abs(v) for v in out)
 
 
+def gets(o, kind, run, x, y, r):
+    """does an arm on this mount get its hand over x, y? run: where its shoulder can be, r: nearest and farthest sideways"""
+    near = [x - min(max(x, run[0]), run[2]), y - min(max(y, run[1]), run[3])]
+    if o['arm'] in PLANE and kind != 'turning plate':
+        if kind in ('post', 'wall'):
+            return False                                            # a line, no area
+        along = 1 if run[0] == run[2] else 0                        # the rail's way; under a plate along the bench
+        if abs(near[along]) > 1e-6:
+            return False
+        near = [near[1 - along], 0.0]
+        far = max(abs((y if along == 0 else x) - v) for v in ((run[1], run[3]) if along == 0 else (run[0], run[2])))
+    else:
+        far = math.hypot(max(abs(x - run[0]), abs(x - run[2])), max(abs(y - run[1]), abs(y - run[3])))
+    return math.hypot(*near) <= r[1] and far >= r[0]              # along the run the distance takes every value between the two
+
+
 def _shoulders(o, kind, side):
     """the places the shoulder can take, (x0, y0, x1, y1): a point, or a run along a rail"""
     w, d, off, half = o['work_mm'][0], o['work_mm'][1], o['off_mm'], o['carriage_mm'] / 2.0
@@ -81,27 +100,24 @@ def _shoulders(o, kind, side):
     return (x, d / 2.0, x, d / 2.0) if fixed else (x, half, x, d - half)
 
 
-def cover(o, run, shoulder):
+def cover(o, kind, run, shoulder):
     """run: a point, a line along a side, or the whole field of a plate. The points of the work area this mount's arm gets at, for each level, as the bits of a number; and how many points there are"""
     w, d = o['work_mm']
     nx, ny = max(1, round(w / STEP)), max(1, round(d / STEP))
     pts = [((i + 0.5) * w / nx, (j + 0.5) * d / ny) for i in range(nx) for j in range(ny)]
-    x0, y0, x1, y1 = run
     out = []
     for z in o['levels_mm']:
         r, bits = hand_down(o['arm'], shoulder - z), 0
         for n, (x, y) in enumerate(pts) if r else ():
-            near = math.hypot(x - min(max(x, x0), x1), y - min(max(y, y0), y1))
-            far = math.hypot(max(abs(x - x0), abs(x - x1)), max(abs(y - y0), abs(y - y1)))
-            if near <= r[1] and far >= r[0]:                        # along the run the distance takes every value between the two
+            if gets(o, kind, run, x, y, r):
                 bits |= 1 << n
         out.append(bits)
     return out, len(pts)
 
 
 def on_plate(o, run, shoulder, turns):
-    """the points that TWO arms on one plate get at together: they hang arms_apart from one another, along the bench, or any way round when the plate turns; the plate stands as near over the point as it can (another
-    place may do better: never too many points)"""
+    """the points that TWO arms on one plate get at together: they hang arms_apart from one another; the plate stands as near over the point as it can (another place may do better: never too many points). An arm that
+    turns freely: apart along the bench, or any way round when the plate turns. One that works in a plane: apart in that plane, for side by side their planes never meet"""
     w, d = o['work_mm']
     nx, ny, s = max(1, round(w / STEP)), max(1, round(d / STEP)), o['plate']['arms_apart_mm'] / 2.0
     out = []
@@ -111,7 +127,12 @@ def on_plate(o, run, shoulder, turns):
             x, y = (n // ny + 0.5) * w / nx, (n % ny + 0.5) * d / ny
             ex, ey = x - min(max(x, run[0]), run[2]), y - min(max(y, run[1]), run[3])
             e = math.hypot(ex, ey)
-            both = (math.hypot(e, s),) * 2 if turns else (math.hypot(ex - s, ey), math.hypot(ex + s, ey))
+            if o['arm'] in PLANE:
+                if not turns and abs(ex) > 1e-6:
+                    continue
+                both = abs(e - s), e + s
+            else:
+                both = (math.hypot(e, s),) * 2 if turns else (math.hypot(ex - s, ey), math.hypot(ex + s, ey))
             if r[0] <= min(both) and max(both) <= r[1]:
                 bits |= 1 << n
         out.append(bits)
@@ -249,14 +270,14 @@ def _panels(o, on=('bottom',) + D.SIDES):
     return out
 
 
-def served(o, run, shoulder):
+def served(o, kind, run, shoulder):
     """for every jig which of its working points this mount's arm gets at -> {name: {index}}"""
     out = {}
     for g in o['jigs']:
         got = set()
         for i, (x, y, z) in enumerate(g['works_mm']):
             r = hand_down(o['arm'], shoulder - z)
-            if r and math.hypot(x - min(max(x, run[0]), run[2]), y - min(max(y, run[1]), run[3])) <= r[1] and math.hypot(max(abs(x - run[0]), abs(x - run[2])), max(abs(y - run[1]), abs(y - run[3]))) >= r[0]:
+            if r and gets(o, kind, run, x, y, r):
                 got.add(i)
         out[g['name']] = got
     return out
@@ -277,10 +298,10 @@ def mount(o, place, kind, shoulder, arms):
     run = _shoulders(o, kind, place)
     if rail and arms * o['carriage_mm'] > max(run[2] - run[0], run[3] - run[1]) + o['carriage_mm'] + 1e-6:
         why.append('%d arms do not find room on the rail' % arms)
-    bits, n = cover(o, run, shoulder)
+    bits, n = cover(o, kind, run, shoulder)
     two = on_plate(o, run, shoulder, kind == 'turning plate') if place == 'top' and arms > 1 else [0] * len(bits)
     if not any(bits):
-        why.append('gets at nothing at any of the levels')
+        why.append('fixed there this arm works along one line only: it needs a rail or a plate that turns' if o['arm'] in PLANE and not rail else 'gets at nothing at any of the levels')
     # the room its arm's base takes: round the shoulder, along a rail all the way between its ends, down or up to the rail. Under a plate the arms are kept apart by the plan
     half, rail_z = o['carriage_mm'] / 2.0, p['told'].get('rail_z_mm', shoulder)
     along = 0 if place in ('y-', 'y+') else 1
@@ -290,7 +311,7 @@ def mount(o, place, kind, shoulder, arms):
     hits = sorted({n_ for n_, b in _panels(o) if any(_hit(b, q) for q in solid)})
     if hits:
         why.append('meets %s' % ', '.join(hits))
-    return dict(place=place, kind=kind, shoulder_mm=shoulder, arms=arms, kg=p['kg'], sheets=p['sheets'], told=p['told'], boxes=p['boxes'], why=why, _bits=bits, _two=two, _n=n, _solid=solid, _jigs=served(o, run, shoulder))
+    return dict(place=place, kind=kind, shoulder_mm=shoulder, arms=arms, kg=p['kg'], sheets=p['sheets'], told=p['told'], boxes=p['boxes'], why=why, _bits=bits, _two=two, _n=n, _solid=solid, _jigs=served(o, kind, run, shoulder))
 
 
 def _hit(a, b):

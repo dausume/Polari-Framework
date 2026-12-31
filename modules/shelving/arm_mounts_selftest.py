@@ -22,7 +22,7 @@ def refused(fn):
 
 
 ALL = {'y-': ['standing', 'hanging', 'wall', 'post'], 'y+': ['standing', 'hanging', 'wall', 'post'], 'x-': ['standing', 'wall'], 'x+': ['standing', 'wall']}
-o = lambda **c: dict(dict(work_mm=[900.0, 600.0], levels_mm=[0.0, 60.0, 175.0], air_mm=None, arm='openarm-own-a', shoulders_mm=[300.0, 350.0], allow=ALL, mounts_most=2, on_rail_most=1, jigs=[], side_mm=24.0, plate=None, off_mm=60.0, offset_mm=450.0, carriage_mm=150.0,
+o = lambda **c: dict(dict(work_mm=[900.0, 600.0], levels_mm=[0.0, 60.0, 175.0], air_mm=None, arm='openarm-own-b7', shoulders_mm=[300.0, 350.0], allow=ALL, mounts_most=2, on_rail_most=1, jigs=[], side_mm=24.0, plate=None, off_mm=60.0, offset_mm=450.0, carriage_mm=150.0,
                           gap_mm=150.0, span_mm=460.0, nearest_mm=330.0, hold_mm=552.0, across_mm=617.0, shift_mm=0.6, load_factor=2.0, bench_mm=900.0, door_mm=[600.0, 400.0]), **c)
 say = lambda q: '%s: %.0f %% (two arms %.0f %%), lifts %.0f kg, weighs %.1f kg, %d sheets%s' % (' + '.join('%s %s %.0f%s' % (m['place'], m['kind'], m['shoulder_mm'], ' x%d' % m['arms'] if m['arms'] > 1 else '') for m in q['mounts']), 100 * q['cover_least'], 100 * q['two_arms_least'], q['lifts_kg'], q['kg'], q['sheets'], ', a wall at %s' % ' '.join(q['walls']) if q['walls'] else '')
 econ = {250: (373, 364, 285, 0), 300: (367, 373, 333, 0), 350: (349, 369, 359, 0), 400: (314, 354, 371, 241), 450: (257, 323, 371, 312), 500: (169, 271, 360, 348)}
@@ -77,6 +77,17 @@ check('two mounts at one place are not put into each other', bad['clash'] == 1 a
 beaten = lambda p, q: p['cover_least'] >= q['cover_least'] and p['two_arms_least'] >= q['two_arms_least'] and p['lifts_kg'] >= q['lifts_kg'] and p['kg'] <= q['kg'] and p['arms'] <= q['arms'] and set(p['walls']) <= set(q['walls'])
 check('no answer beats another', not any(beaten(p, q) for p in a['front'] for q in a['front'] if p is not q))
 check('a wrong order is refused: a post at the top, an unknown place, too many combinations, an arm whose links we do not hold', all(refused(lambda c=c: M.build(o(**c))) for c in (dict(allow={'top': ['post']}), dict(allow={'roof': ['wall']}), dict(allow={}), dict(arm='so-arm-102'), dict(mounts_most=9, shoulders_mm=[300.0 + i for i in range(20)]))))
+pa = M.build(o(arm='openarm-own-a'))
+print('  PLAN A, which works in one plane:')
+for q in pa['front'][:6]:
+    print('    ' + say(q))
+r1, wall = M.mount(o(arm='openarm-own-a'), 'y+', 'standing', 300.0, 1), M.mount(o(arm='openarm-own-a'), 'y+', 'wall', 300.0, 1)
+n1 = sum(1 for i in range(36) for k in range(24) if 75 <= (i + .5) * 25 <= 825 and 660 - (k + .5) * 25 <= M.hand_down('openarm-own-a', 300.0)[1])
+check('PLAN A NEEDS A RAIL OR A TURNING PLATE: on the rear rail it gets at %d of 864 points, as counted by hand; fixed on a wall it is refused, with the reason' % n1, bin(r1['_bits'][0]).count('1') == n1 and any('one line' in w for w in wall['why'])
+      and all(m['kind'] in M.RAILED for q in pa['front'] for m in q['mounts']))
+one = [bin(M.mount(tall(arm='openarm-own-a'), 'top', k, 400.0, 1)['_bits'][0]).count('1') / 864 for k in M.PLATES]
+pair = [bin(M.mount(tall(arm='openarm-own-a'), 'top', k, 400.0, 2)['_two'][0]).count('1') / 864 for k in M.PLATES]
+check('under a plate it gets at %.0f %%, under one that turns at %.0f; two of them together %.0f and %.0f' % tuple(100 * v for v in one + pair), one[0] < one[1] == 1.0 and 0 < pair[0] < pair[1])
 j = M.mounts_build(order_json=json.dumps(o()))
 check('by name, as JSON', j['ok'] and len(j['front']) == len(a['front']) and json.dumps(j) and not M.mounts_build(order_json='{}')['ok'])
 print('%d/%d checks passed' % (sum(ok), len(ok)))
