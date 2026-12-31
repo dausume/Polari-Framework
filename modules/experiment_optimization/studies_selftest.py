@@ -66,7 +66,7 @@ put('Study', name='edge', **dict(common, approach_ref='edge', axes_json=[dict(pa
 r = S.study_run(M, 'edge', most='50')
 t = S.study_summary(M, 'edge')
 check('an edge is found by halving: passes up to 13, fails from 14, in 2 ends and 5 halvings, not in 33 runs', r['done'] and t['edge'] == dict(param='load', passes_up_to=13, fails_from=14, open_above=False, found=True) and len(calls) == 7, (t['edge'], calls))
-check('failed tries are kept with their reasons and measures', t['counts']['fails'] == len([c for c in calls if c > 13]) and t['reasons'] == {'too heavy': t['counts']['fails']} and all(x['measures']['size'] for x in t['tries']), t)
+check('failed tries are kept with their reasons and measures', t['counts']['fails'] == len([c for c in calls if c > 13]) and t['reasons'] == {'too heavy': dict(tries=t['counts']['fails'], most=3)} and all(x['measures']['size'] for x in t['tries']), t)
 n = len(calls)
 check('a study that is done runs nothing again', S.study_run(M, 'edge')['tried'] == [] and len(calls) == n and M.objectTables['Study']['edge'].state == 'done')
 check('a try is not set aside without a reason, nor one that is not there', not S.study_void(M, 'edge', 'load 13')['ok'] and not S.study_void(M, 'edge', 'nothing', 'x')['ok'])

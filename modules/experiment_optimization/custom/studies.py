@@ -174,9 +174,11 @@ def study_summary(manager=None, study=''):
         if _g(t, 'status') == 'fails':
             r = _j(t, 'reasons_json', {})
             for x in (r if isinstance(r, (dict, list)) else [r]):
-                why[str(x)] = why.get(str(x), 0) + 1
+                n = r[x] if isinstance(r, dict) and isinstance(r[x], (int, float)) else 1
+                why.setdefault(str(x), []).append(n)
     return dict(ok=True, version=VERSION, study=study, question=_g(st, 'question'), state=_g(st, 'state'), counts=dict(passes=len(good), fails=sum(_g(t, 'status') == 'fails' for t in live), errors=sum(_g(t, 'status') == 'error' for t in live), void=len(T) - len(live)),
-                ranked_by=rank, best=_g(best, 'label') if best is not None else None, edge=edge, reasons=why,
+                ranked_by=rank, best=_g(best, 'label') if best is not None else None, edge=edge, reasons={x: dict(tries=len(n), most=max(n)) for x, n in sorted(why.items(), key=lambda q: (-len(q[1]), -max(q[1])))},
+                note='reasons are what ruled out options on the way in failed tries, not always what decided',
                 tries=[dict(label=_g(t, 'label'), status=_g(t, 'status'), measures=_j(t, 'measures_json', {}), void=_g(t, 'void_reason') if _g(t, 'void') else None) for t in T],
                 findings=[_g(f, 'statement') for f in _rows(manager, 'StudyFinding') if _g(f, 'study_ref') == study and not _g(f, 'replaced_by_ref')])
 
