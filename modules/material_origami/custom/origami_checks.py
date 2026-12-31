@@ -153,7 +153,7 @@ def fold_check(manager=None, material_key='', temper='', thickness_mm=None, insi
         checks['slots_allowed'] = dict(verdict='unknown' if allowed is None else 'fails' if allowed == 0 else 'passes', source=src,
                                        reason='nothing held says this material and temper can be slotted or lanced and folded' if allowed is None else
                                        'this temper may not be slotted or lanced' if allowed == 0 else
-                                       'published practice for light bends; no test of strength or fatigue is held: not for a fold that carries load')
+                                       'published practice for light bends, not for a fold that carries load: flat slotted 6061-O with 36 % of its section left lost 65 to 69 % of its strength (Nuryar 2020, UC Merced thesis, Table 6.2, read by econ); no folded or fatigue test is held')
     rmin_t, src = _cap(manager, material_key, temper, 'min_radius_t', t, pattern=line_pattern)
     r = _num(inside_radius_mm)
     if rmin_t is None:

@@ -59,6 +59,7 @@
   "custom": [
    "custom/origami_checks",
    "custom/assembly_checks",
+   "custom/bend_allowance",
    "custom/folded_panel"
   ]
  },

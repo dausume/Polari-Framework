@@ -189,6 +189,17 @@ u = unit_check(M(), 'unit:damper')
 check('3 mm birch kerf unit: radii 60 and 50 mm >= 50/3 t x 3 = 50 mm (Grasos 2026) -> passes',
       u['verdict'] == 'passes' and len(u['folds']) == 2, u)
 check('40 mm kerf fold -> fails the measured minimum', unit_check(M(), 'unit:tight')['verdict'] == 'fails')
+from material_origami.custom import bend_allowance as BA  # noqa: E402
+flat = BA.flat_length([50.0, 80.0, 50.0], 1.0, 1.0, 0.4)
+check('bend allowance: a channel 50 / 80 / 50 of 1.0 sheet, radius 1.0, k 0.4 is cut %.2f long (by hand 172 + 2 x 2.199)' % flat, abs(flat - (180 - 8 + 2 * 1.5707963 * 1.4)) < 1e-5, flat)
+check('... a test bend gives its k back, and without one (k 0.3 to 0.5) that blank is uncertain by %.2f mm' % BA.spread(2, 1.0, 0.3, 0.5), abs(BA.k_from_test(flat, [50.0, 80.0, 50.0], 1.0, 1.0) - 0.4) < 1e-9
+      and abs(BA.spread(2, 1.0, 0.3, 0.5) - (BA.flat_length([50, 80, 50], 1, 1, 0.5) - BA.flat_length([50, 80, 50], 1, 1, 0.3))) < 1e-9)
+try:
+    BA.k_from_test(170.0, [50.0, 80.0, 50.0], 1.0, 1.0)
+    refused = False
+except ValueError:
+    refused = True
+check('... a measurement that cannot be is refused, not turned into a k', refused)
 for lp in ('line-kerf-mated', 'line-slit-back-slide', 'line-kerf-filled'):
     c = fold_check(None, 'plywood-birch', 'pf-bonded', 3.0, 60.0, line_pattern=lp, route='machine')
     check('%s: basis is an expired patent, its radius stays unknown' % lp, c['checks']['basis']['basis_kind'] == 'expired-patent' and c['checks']['min_radius']['verdict'] == 'unknown' and c['verdict'] != 'passes', c)
