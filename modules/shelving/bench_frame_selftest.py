@@ -67,7 +67,7 @@ real = F.build(o(press_n=1000.0, machines=[F.arm('openarm-v2', True)] * 2), F.ST
 rp = next(r for r in [real['best']] + real['others'] if r['kind'] == 'plywood')
 print('  two OpenArms and a person: %s%s, %.0f kg, top bars %.0f high, %d sheets; machines push %.0f N, move it %.1f mm, it rings %.1f times a second; a person sways it %.1f mm' % (
     rp['bar'], ' braced' if rp['braced'] else '', rp['kg'], rp['top_bar_high_mm'], rp['sheets_used']['6']['count'], rp['machines_push_n'], rp['machines_sway_mm'], rp['hz'], rp['sway_mm']))
-check('REAL ARMS: two OpenArms push with 290 N at once, more than the person\'s 200; on one top with their work the plywood frame still does; every arm names its source', rp['machines_push_n'] == 290.0 and all(x['source'] for x in F.ARMS.values()) and not rp['why'], rp['why'])
+check('REAL ARMS: two OpenArms push with 210 N at once, about as hard as a person; on one top with their work the plywood frame still does; every arm names its source, the OpenArm its speed too', abs(rp['machines_push_n'] - 2 * (89 ** 2 + 56 ** 2) ** 0.5) < 0.1 and '5 rad/s' in F.ARMS['openarm-v2']['source'] and all(x['source'] for x in F.ARMS.values()) and not rp['why'], rp['why'])
 calm, shaken = F.judge(o(), 'plywood-8', False, F.STOCK), F.judge(o(machines=[arm(jolt_n=400.0, kg=0.0, moving_kg=0.0, held_kg=0.0)]), 'plywood-8', False, F.STOCK)
 sec_ = F.bar('plywood-8')
 check('THE LEGS ARE JUDGED BY WHOEVER PUSHES HARDER: 400 N of jolt, taken twice, against 200 of a person adds %.1f MPa to a leg; by hand' % (shaken['leg_mpa'] - calm['leg_mpa']), abs((shaken['leg_mpa'] - calm['leg_mpa']) - 2.0 * (800.0 - 200.0) / 6.0 * (880.0 - 96.0) / sec_['z']) < 1e-9)

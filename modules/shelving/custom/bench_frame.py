@@ -40,9 +40,10 @@ G = 9.80665
 STOCK = dict(bars=('20x20-4', '30-4', '40x40-4-s10', 'plywood-6', 'plywood-8', 'plywood-10'), use=0.75, tall=(80.0, 100.0), wire=2.0, wire_mpa=105.0, wire_e=210000.0, turn=1.0)
 _SEC = {}
 _HOW = 'computed by econ 2026-12-31 from the maker\'s model file: arm stretched out, first joint at the full torque in its file; an upper figure for that pose, not a measured stop'
-#: arms as makers ship them, to put into an order with shares_top added. jolt_n of the OpenArm: 89 N speeding up and 56 N outward at 5 rad/s, taken together. NOT here: PAROL6 (5.5 kg, its moving weight is not
+#: arms as makers ship them, to put into an order with shares_top added. jolt_n of the OpenArm: 89 N along its swing while speeding
+#: up and 56 N outward along the arm AT 5 RAD/S, at right angles: 105 N; the 56 grows with the square of the speed. NOT here: PAROL6 (5.5 kg, its moving weight is not
 #: held), any gantry (no weighed one is held), arms with our own heavier drives
-ARMS = {'openarm-v2': dict(name='OpenArm v2, one arm, 2 kg held', kg=6.1, moving_kg=5.0, reach_mm=534.0, held_kg=2.0, jolt_n=145.0, source=_HOW + ' (openarm_description v2.urdf); sellers say 5.5 kg an arm'),
+ARMS = {'openarm-v2': dict(name='OpenArm v2, one arm, 2 kg held', kg=6.1, moving_kg=5.0, reach_mm=534.0, held_kg=2.0, jolt_n=round(math.hypot(89.0, 56.0), 1), source=_HOW + ', and swinging at no more than 5 rad/s (openarm_description v2.urdf); sellers say 5.5 kg an arm'),
         'so-arm-102': dict(name='SO-ARM-102, 0.3 kg held', kg=0.89, moving_kg=0.71, reach_mm=414.0, held_kg=0.3, jolt_n=15.0, source=_HOW + ' (so_arm_102.urdf); its second joint gives the larger push'),
         'openmanipulator-x': dict(name='OpenMANIPULATOR-X, 0.5 kg held', kg=0.70, moving_kg=0.52, reach_mm=380.0, held_kg=0.5, jolt_n=12.0, source='weight by the maker; push with 4.1 N m, a figure still to be checked')}
 
