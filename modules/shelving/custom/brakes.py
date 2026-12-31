@@ -15,8 +15,8 @@ SEVERAL KINDS OF BRAKES FOR ONE JOB (Dustin 2026-12-31: more kinds if possible, 
             back on (US 3488535, Baermann, filed 1968-09-05, EXPIRED 1987-01-06). dict(metal, thick_mm, magnet_mm2 (all poles), gap_t (flux density in the gap), r_mm, edge (share of the ideal torque, for the currents must
             turn back outside the poles: 0 to 1), edge_basis, disc_mm, warm_k_most)
   'regen'   the motor itself as a generator: a switched reluctance motor brakes when its phases are fed after the poles have lined up, and its usual half bridges pass the energy back to the supply. Nothing is added but the
-            timing and somewhere to put the energy. No hold with the power off, and little torque near standstill. dict(torque_nm (its braking torque at this shaft), least_rad_s, returns (share of the shaft's energy that
-            reaches the store), returns_basis, store_f, store_v [now, most])
+            timing and somewhere to put the energy. Below some speed it brakes on, but TAKES energy for it: hand over to another brake there. NO FENCE EVER: it has no magnets and needs current to begin with, so in a power cut
+            it does nothing at all. dict(map [[rad/s, N m, W to the supply (below 0: taken)], ...] of ONE motor, motors (on the shaft), map_basis, store_f, store_v [now, most]); SRX6 below is econ's
 
 A hoist needs two fences that hold with the power off (heavy_lift.held): only 'spring' and a sprung 'pads' can be one. 'eddy' and 'regen' spare those from heat and wear. SI at the shaft; mm, T, K. Pure. Nothing built.
 """
@@ -32,7 +32,11 @@ MU0 = 4e-7 * math.pi
 METALS = {'steel': dict(rho=7850.0, c=490.0, s=None), 'aluminium-5052': dict(rho=2680.0, c=880.0, s=2.0e7), 'copper': dict(rho=8960.0, c=385.0, s=5.8e7)}
 NEED = {'pads': {'disc_mm', 'thick_mm', 'metal', 'r_mm', 'pad_mm2', 'mu_low', 'mu_high', 'mu_basis', 'lever_mm', 'pull_n', 'sprung', 'pad_mpa_most', 'warm_k_most'},
         'eddy': {'metal', 'thick_mm', 'magnet_mm2', 'gap_t', 'r_mm', 'edge', 'edge_basis', 'disc_mm', 'warm_k_most'},
-        'regen': {'torque_nm', 'least_rad_s', 'returns', 'returns_basis', 'store_f', 'store_v'}}
+        'regen': {'map', 'motors', 'map_basis', 'store_f', 'store_v'}}
+#: one motor of plan A's joint units, simulated by econ 2026-12-31: 36 V, asymmetric half bridge, fed from 2 to 28 degrees after alignment, a simplified flux map, copper loss as its cooling carries. WITHOUT iron, switch and
+#: bearing losses: the true figures are a little worse. rpm, N m, W to the supply
+SRX6 = [[n * math.pi / 30.0, m, w] for n, m, w in ((60, 0.23, -19.0), (250, 0.22, -14.0), (500, 0.24, -8.0), (800, 0.29, 0.0), (1000, 0.23, 4.0), (2000, 0.22, 25.0), (3500, 0.16, 39.0))]
+SRX6_BASIS = 'econ 2026-12-31, srx6-srm-axial-torque-s1, simulated; no iron, switch or bearing loss in it'
 OPEN = ('US 6527089 (Avid, bicycle caliper, marked expired) and US 5473209 and 5712520 (magnet brakes for shafts, marked expired) were found but not read; no open-hardware caliper with drawings was found on 2026-12-31',)
 
 
@@ -81,20 +85,49 @@ def eddy(job, d):
                 needs='nothing while it brakes; a small push to shift the second ring of magnets when it is to run free. Another brake to stop and hold')
 
 
+def at_speed(table, w):
+    """N m and W to the supply at w, straight lines between the figures held; None above the fastest"""
+    if w > table[-1][0] * (1 + 1e-9):
+        return None
+    if w <= table[0][0]:
+        return table[0][1], table[0][2]
+    a, b = next((a, b) for a, b in zip(table, table[1:]) if w <= b[0] * (1 + 1e-9))
+    f = (w - a[0]) / (b[0] - a[0])
+    return a[1] + f * (b[1] - a[1]), a[2] + f * (b[2] - a[2])
+
+
+def even(table):
+    """rad/s above which it gives energy back at every speed held; None = nowhere"""
+    if table[-1][2] <= 0:
+        return None
+    for a, b in reversed(list(zip(table, table[1:]))):
+        if a[2] <= 0:
+            return a[0] + (b[0] - a[0]) * -a[2] / (b[2] - a[2])
+    return table[0][0]
+
+
 def regen(job, d):
-    end = d['least_rad_s']
-    if end >= job['speed_rad_s']:
-        return dict(stops=False, stop_s=None, holds_off=False, back_j=0.0, heat_j=None, why=['the shaft is never above the %.2f rad/s from which it generates' % end], needs='a faster shaft, or gears')
-    net = d['torque_nm'] - job['hang_nm']
-    if net <= 0:
-        return dict(stops=False, stop_s=None, holds_off=False, back_j=0.0, heat_j=None, why=['brakes with %.2f N m, the hung load pulls with %.2f' % (d['torque_nm'], job['hang_nm'])], needs='more torque, or another brake')
-    t = job['inertia_kgm2'] * (job['speed_rad_s'] - end) / net
-    shaft = d['torque_nm'] * (job['speed_rad_s'] + end) / 2.0 * t
-    back = d['returns'] * shaft
+    """from its speed down to where it stops giving energy back, step by step"""
+    end, n, none = even(d['map']), d['motors'], dict(stops=False, stop_s=None, holds_off=False, back_j=0.0, heat_j=None, least_rad_s=even(d['map']))
+    w = job['speed_rad_s']
+    if at_speed(d['map'], w) is None:
+        return dict(none, why=['no figure is held above %.0f rad/s' % d['map'][-1][0]], needs='figures of the motor at this speed')
+    if end is None or w <= end:
+        return dict(none, why=['at this speed it takes energy to brake' if end is None else 'below %.0f rad/s it takes energy to brake, and the shaft turns with %.0f' % (end, w)], needs='a faster shaft, or gears')
+    t = back = shaft = 0.0
+    dw = (w - end) / 2000.0
+    for k in range(2000):
+        x = w - (k + 0.5) * dw
+        m, p = (n * v for v in at_speed(d['map'], x))
+        if m <= job['hang_nm']:
+            return dict(none, why=['brakes with %.2f N m at %.0f rad/s, the hung load pulls with %.2f' % (m, x, job['hang_nm'])], needs='more torque, or another brake')
+        dt = job['inertia_kgm2'] * dw / (m - job['hang_nm'])
+        t, back, shaft = t + dt, back + p * dt, shaft + m * x * dt
     v0, v1 = d['store_v']
     room = d['store_f'] * (v1 ** 2 - v0 ** 2) / 2.0
-    return dict(torque_low_nm=d['torque_nm'], torque_high_nm=d['torque_nm'], stops=False, stop_s=None, to_least_s=t, heat_j=shaft - back, back_j=back, store_j=room, store_v=math.sqrt(v0 ** 2 + 2.0 * min(back, room) / d['store_f']), holds_off=False,
-                why=['wins back %.0f J, the store takes %.0f: the rest must go into a resistor' % (back, room)] if back > room else [], needs='power for the motor\'s timing, a store, and another brake to stop and hold')
+    top = n * at_speed(d['map'], w)[0]
+    return dict(torque_low_nm=top, torque_high_nm=top, stops=False, stop_s=None, to_least_s=t, least_rad_s=end, heat_j=shaft - back, back_j=back, store_j=room, store_v=math.sqrt(v0 ** 2 + 2.0 * min(back, room) / d['store_f']), holds_off=False,
+                why=['wins back %.0f J, the store takes %.0f: the rest must go into a resistor' % (back, room)] if back > room else [], needs='POWER TO BEGIN WITH, for it has no magnets; a store; and from %.0f rad/s down another brake' % end)
 
 
 def on_drum(rope_n, drum_mm, d, rotor_kgm2, speed_rad_s, peak_nm):
@@ -109,9 +142,17 @@ def on_drum(rope_n, drum_mm, d, rotor_kgm2, speed_rad_s, peak_nm):
     return dict(ok=not why, why=why, late=early > peak_nm, teeth_early_nm=early, pads=got, fence=dict(what='pad brake on the drum', side='load', rope_n=got['torque_low_nm'] / r) if not why else None)
 
 
-def lowering(kg, high_mm, returns):
-    """J won back when a load goes down by itself, turning its motor"""
-    return kg * 9.80665 * high_mm * 1e-3 * returns
+def lowering(kg, high_mm, rope_mm_s, drum_mm, ratio, gears, table, motors=1):
+    """a load let down steadily, turning its motor -> dict(motor_rad_s, back_j (below 0: it costs energy), work_j). gears: what they leave of the power. The motor brakes less than its figures' torque here; the share given
+    back is taken as the same (econ: the border hardly moves with the current)"""
+    w = rope_mm_s / drum_mm * ratio
+    work, got = kg * 9.80665 * high_mm * 1e-3, at_speed(table, w)
+    if got is None:
+        raise ValueError('brakes: no figure of the motor is held above %.0f rad/s' % table[-1][0])
+    need = kg * 9.80665 * drum_mm * 1e-3 / ratio * gears
+    if need > motors * got[0]:
+        raise ValueError('brakes: the load pulls with %.2f N m, the motor brakes with %.2f' % (need, motors * got[0]))
+    return dict(motor_rad_s=w, work_j=work, back_j=work * gears * got[1] / (got[0] * w))
 
 
 def compare(order):
@@ -137,7 +178,9 @@ def compare(order):
                 raise ValueError('brakes: %s states %s' % (n, ', '.join(sorted(NEED[n]))))
             if any(isinstance(v, (int, float)) and not isinstance(v, bool) and v < 0 for v in d.values()) or any(k.endswith('_basis') and not v for k, v in d.items()) or ('metal' in d and d['metal'] not in METALS):
                 raise ValueError('brakes: %s: nothing below 0, every basis stated, metals %s' % (n, ', '.join(METALS)))
-            if not all(0 < d[k] <= 1 for k in ('edge', 'returns') if k in d) or ('mu_low' in d and not 0 < d['mu_low'] <= d['mu_high']):
+            if n == 'regen' and (len(d['map']) < 2 or any(len(q) != 3 or q[1] <= 0 for q in d['map']) or any(a[0] >= b[0] for a, b in zip(d['map'], d['map'][1:])) or d['motors'] < 1):
+                raise ValueError('brakes: regen: map holds two speeds or more, rising, each with N m above 0 and W')
+            if not all(0 < d[k] <= 1 for k in ('edge',) if k in d) or ('mu_low' in d and not 0 < d['mu_low'] <= d['mu_high']):
                 raise ValueError('brakes: %s: shares lie between 0 and 1, the lower friction below the higher' % n)
             out[n] = dict(pads=pads, eddy=eddy, regen=regen)[n](job, d)
         r = out[n]
@@ -146,7 +189,7 @@ def compare(order):
         r['ok'] = not r['why']
     hold = [n for n, r in out.items() if r['ok'] and r['holds_off']]
     return dict(kinds=out, hold_with_power_off=hold, spare_them=[n for n, r in out.items() if r['ok'] and n in ('eddy', 'regen')], fits=bool(hold), open_points=list(OPEN),
-                not_checked=['friction, edge and returns as really found: samples first', 'how fast each comes on', 'many stops one after another: only one stop\'s warmth is told, none of it lost', 'the ball ramps\' and lever\'s own strength', 'the magnets\' '
+                not_checked=['friction, edge and the map of the generator as really found: samples first', 'how fast each comes on', 'many stops one after another: only one stop\'s warmth is told, none of it lost', 'the ball ramps\' and lever\'s own strength', 'the magnets\' '
                              'pull on the disc and its bearing', 'noise and shudder'])
 
 

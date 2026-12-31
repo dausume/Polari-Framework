@@ -22,13 +22,13 @@ def refused(fn):
     return False
 
 
-# at the motor shaft of the joint1 unit of plan A as a hoist: 23.9 kg m2 at its output, 282 to 1, 2 rad/s there, 100 kg on a drum of 20 mm (econ, simulated). Friction, edge and returns ASSUMED for the test
+# at the motor shaft of the joint1 unit of plan A as a hoist: 23.9 kg m2 at its output, 282 to 1, 100 kg on a drum of 20 mm (econ, simulated). Friction and edge ASSUMED for the test; 1.29 rad/s, the fastest the motor map holds
 R = 282.0
-JOB = dict(inertia_kgm2=23.94 / R ** 2, speed_rad_s=2.0 * R, hang_nm=100 * 9.80665 * 0.020 / R, least_stop_s=5.0, hold_nm=1.25 * 100 * 9.80665 * 0.020 / R)
+JOB = dict(inertia_kgm2=23.94 / R ** 2, speed_rad_s=1.29 * R, hang_nm=100 * 9.80665 * 0.020 / R, least_stop_s=5.0, hold_nm=1.25 * 100 * 9.80665 * 0.020 / R)
 KINDS = dict(spring=dict(torque_nm=0.3, mu_low=0.10, mu_basis='assumed', gap_mm=0.3, wear_mm=0.2, across_mm=100.0, deep_mm=20.0, shaft_mm=8.0, supply_v=24.0, plate_mm=117.0, mu_high=0.3, ratio=R),
              pads=dict(disc_mm=80.0, thick_mm=2.0, metal='steel', r_mm=30.0, pad_mm2=200.0, mu_low=0.15, mu_high=0.45, mu_basis='assumed', lever_mm=30.0, pull_n=10.0, sprung=True, pad_mpa_most=2.0, warm_k_most=100.0),
              eddy=dict(metal='aluminium-5052', thick_mm=1.2, magnet_mm2=3000.0, gap_t=0.2, r_mm=30.0, edge=0.3, edge_basis='assumed', disc_mm=90.0, warm_k_most=60.0),
-             regen=dict(torque_nm=0.15, least_rad_s=60.0, returns=0.5, returns_basis='assumed', store_f=0.1, store_v=[24.0, 48.0]))
+             regen=dict(map=B.SRX6, motors=2, map_basis=B.SRX6_BASIS, store_f=0.1, store_v=[24.0, 48.0]))
 o = lambda job=None, **k: dict(job=dict(JOB, **(job or {})), kinds={n: dict(copy.deepcopy(KINDS[n]), **v) for n, v in (k or {n: {} for n in KINDS}).items()})
 a = B.compare(o())
 for n, r in a['kinds'].items():
@@ -57,12 +57,24 @@ _, _, w = run(lambda w: still['nm_per_rad_s'] * w, dict(JOB, hang_nm=0.0), still
 _, _, w2 = run(lambda w: q['nm_per_rad_s'] * w, JOB, 40 * JOB['inertia_kgm2'] / q['nm_per_rad_s'])
 check('MAGNETS SLOW IT AND NEVER STOP IT: a tenth of its speed after %.1f s; with 100 kg hung it sinks on at %.1f rad/s, %.1f mm/s at the rope' % (still['to_a_tenth_s'], w2, w2 / R * 20), abs(w - 0.1 * JOB['speed_rad_s']) < 0.05 and abs(w2 - q['creeps_rad_s']) < 0.01 and not q['stops'] and not q['holds_off'], (w, w2, q))
 g = a['kinds']['regen']
-check('ENERGY IS NOT LOST ON THE WAY: what comes back and what turns to heat are the shaft\'s; %.0f J back lift the store from 24 to %.1f V' % (g['back_j'], g['store_v']), abs(g['back_j'] - g['heat_j']) < 1e-9 and abs(0.1 * (g['store_v'] ** 2 - 24 ** 2) / 2 - g['back_j']) < 1e-9)
-print('  won back when 100 kg go down 500 mm, half of it: %.0f J = %.3f Wh' % (B.lowering(100, 500, 0.5), B.lowering(100, 500, 0.5) / 3600))
-check('a small store cannot take it, and that is said; a slow shaft wins nothing back', 'resistor' in B.compare(o(regen=dict(store_f=0.001)))['kinds']['regen']['why'][0] and 'never above' in B.compare(o(regen=dict(least_rad_s=600.0)))['kinds']['regen']['why'][0])
+w, got, turned, dt = JOB['speed_rad_s'], 0.0, 0.0, 1e-5
+while w > g['least_rad_s']:
+    m, p_ = (2 * v for v in B.at_speed(B.SRX6, w))
+    got, turned = got + p_ * dt, turned + w * dt
+    w -= (m - JOB['hang_nm']) / JOB['inertia_kgm2'] * dt
+gone = JOB['inertia_kgm2'] * (JOB['speed_rad_s'] ** 2 - g['least_rad_s'] ** 2) / 2 + JOB['hang_nm'] * turned
+check('ENERGY IS NOT LOST ON THE WAY: the turning parts and the sinking load give %.1f J, %.1f come back and %.1f turn to heat; the store goes from 24 to %.1f V' % (gone, g['back_j'], g['heat_j'], g['store_v']),
+      abs(g['back_j'] + g['heat_j'] - gone) < 0.02 and abs(got - g['back_j']) < 0.02 and abs(0.1 * (g['store_v'] ** 2 - 24 ** 2) / 2 - g['back_j']) < 1e-9, (gone, got))
+e_ = B.even(B.SRX6)
+check('BELOW %.0f rad/s (%.0f rpm) IT TAKES ENERGY to brake; above, up to 66 %% come back' % (e_, e_ * 30 / math.pi), abs(e_ - 800 * math.pi / 30) < 1e-6 and abs(39 / (0.16 * B.SRX6[-1][0]) - 0.665) < 1e-3 and abs(B.at_speed(B.SRX6, 1500 * math.pi / 30)[1] - 14.5) < 1e-9)
+low = {v: B.lowering(100.0, 500.0, v, 20.0, R, 0.93, B.SRX6, 2) for v in (3.0, 10.0, 25.0)}
+print('  100 kg let down 500 mm, %.0f J: ' % low[3.0]['work_j'] + '; '.join('at %.0f mm/s %+.0f J' % (v, q['back_j']) for v, q in low.items()))
+check('SLOWLY LET DOWN IT COSTS, fast it gives back', low[3.0]['back_j'] < 0 < low[10.0]['back_j'] < low[25.0]['back_j'] < low[25.0]['work_j'] and refused(lambda: B.lowering(100.0, 500.0, 40.0, 20.0, R, 0.93, B.SRX6)))
+check('WITHOUT POWER IT IS NOTHING: never a fence, and said', not g['holds_off'] and 'POWER' in g['needs'])
+check('a small store cannot take it, and that is said; a slow shaft wins nothing back', 'resistor' in B.compare(o(regen=dict(store_f=0.001)))['kinds']['regen']['why'][0] and 'takes energy' in B.compare(o(job=dict(speed_rad_s=60.0), regen={}))['kinds']['regen']['why'][0])
 loose = B.compare(o(pads=dict(sprung=False)))
 check('PADS WITHOUT SPRINGS are no fence: a cut cable lets go', loose['kinds']['pads']['ok'] and not loose['kinds']['pads']['holds_off'] and not loose['fits'])
-check('too weak, too hot, too hard on the pads, too fast: each by its reason', all(any(x in w_ for w_ in B.compare(o(**k))['kinds'][n]['why']) for n, k, x in (('pads', dict(pads=dict(pull_n=0.5)), 'worst day'), ('pads', dict(pads=dict(warm_k_most=1.0)), 'warms'),
+check('too weak, too hot, too hard on the pads, too fast: each by its reason', all(any(x in w_ for w_ in B.compare(o(**k))['kinds'][n]['why']) for n, k, x in (('pads', dict(pads=dict(pull_n=0.5)), 'worst day'), ('pads', dict(pads=dict(warm_k_most=0.3)), 'warms'),
       ('pads', dict(pads=dict(pad_mm2=10.0)), 'bear'), ('eddy', dict(eddy=dict(thick_mm=10.0)), 'too fast'), ('eddy', dict(eddy=dict(gap_t=0.02)), 'does not slow'))))
 from shelving.custom import heavy_lift as H  # noqa: E402
 DRUM = dict(disc_mm=140.0, thick_mm=4.0, metal='steel', r_mm=55.0, pad_mm2=1000.0, mu_low=0.15, mu_high=0.45, mu_basis='assumed', lever_mm=80.0, pull_n=120.0, sprung=True, pad_mpa_most=2.0, warm_k_most=100.0)
