@@ -7,6 +7,7 @@ Shelving section ... Case Studies for structures basically").
   case studies      one row per shelf; the search box looks through its words (material, technique, what it teaches, what is open); click one = scope `case`
   samples           the test pieces, all of them, or those of the case picked
   measured a strip  weight, sag and sizes in, stiffness out
+  published tests   what research on buildings and bridges teaches, and what of it does not carry over
   search ranges     where a search for a material has to look, per span
 
 Every table reads a row class through the generic CRUDE door. No custom door.
@@ -43,7 +44,11 @@ SEED_STRUCTURAL_SHELVING_PAGE_DISPLAYS = [_page(
      _row(3, [_table('structural-ranges', 0, 12, 'Where to search', 'StructuralParameterRange', columns='display_name,material_ref,direction,span_mm,low,high,unit,set_by,reachable,basis', searchable=True,
                      search_placeholder='aluminium, 150, strength ...',
                      description='One row = one parameter of one material at one size: low = the least that will do and what sets it, high = the most our tools can work (empty = not held). Measured pieces move both ends.')],
-          min_height=420)],
+          min_height=420),
+     _row(4, [_table('structural-sources', 0, 12, 'Published tests', 'StructuralSourceStudy', columns='display_name,material,reinforcement,size_mm_json,loading,first_crack_mpa,most_mpa,scatter,teaches,differs_json,strength_usable,read,cite',
+                     searchable=True, search_placeholder='geopolymer, basalt, carbon, size ...',
+                     description='One row = one test from the literature. What it teaches holds at our size too; its strength figure only when strength_usable says so: differs_json names what is not alike. size: span, '
+                                 'width, thickness.')], min_height=360)],
     title='Structural Shelving', scope_query=['case'])]
 
 for _display in SEED_STRUCTURAL_SHELVING_PAGE_DISPLAYS:

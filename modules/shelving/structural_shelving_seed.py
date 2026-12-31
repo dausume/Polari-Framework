@@ -18,7 +18,7 @@ SEED_STRUCTURAL_SHELVING_SOLUTIONS = [_solution(_NAME, _PARAMS, _DOC)]
 
 
 #: what people enter: the boot must not write over it
-_ENTERED = {'StructuralCaseStudy': ('state', 'measured_json', 'notes'), 'StructuralSample': ('state', 'measured_value', 'notes'), 'StructuralParameterRange': ('notes',)}
+_ENTERED = {'StructuralCaseStudy': ('state', 'measured_json', 'notes'), 'StructuralSample': ('state', 'measured_value', 'notes'), 'StructuralParameterRange': ('notes',), 'StructuralSourceStudy': ('notes',)}
 
 
 def _follow(cname, rows):
@@ -34,7 +34,9 @@ def structural_shelving_seed_pairs():
     from shelving.objects.shelving.StructuralCaseStudy import StructuralCaseStudy
     from shelving.objects.shelving.StructuralParameterRange import StructuralParameterRange
     from shelving.objects.shelving.StructuralSample import StructuralSample
+    from shelving.objects.shelving.StructuralSourceStudy import StructuralSourceStudy
     from shelving.structural_shelving_page import SEED_STRUCTURAL_SHELVING_PAGE_DISPLAYS
     return [('AnalysisDefinition', AnalysisDefinition, SEED_STRUCTURAL_SHELVING_ANALYSES), ('SolutionDefinition', SolutionDefinition, SEED_STRUCTURAL_SHELVING_SOLUTIONS),
             ('StructuralCaseStudy', StructuralCaseStudy, _follow('StructuralCaseStudy', c.case_rows())), ('StructuralSample', StructuralSample, _follow('StructuralSample', c.sample_rows())), ('StructuralParameterRange', StructuralParameterRange, _follow('StructuralParameterRange', c.range_rows())),
+            ('StructuralSourceStudy', StructuralSourceStudy, _follow('StructuralSourceStudy', c.source_rows())),
             ('DisplayDefinition', DisplayDefinition, SEED_STRUCTURAL_SHELVING_PAGE_DISPLAYS)]

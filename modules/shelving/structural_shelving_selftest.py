@@ -39,7 +39,7 @@ check('comparing: nothing before it is measured; then how far off, and passed or
       and C.compare(dict(next(s for s in samples if s['name'] == 'sample-corner-finger'), measured_value=9.0)) == dict(ratio=None, off_percent=None, passed=True))
 low = {(x['material_ref'], x['direction'], x['span_mm']): x for x in ranges}
 check('RANGES: each needs more thickness for a wider floor; across the grain plywood needs %.1f times as much; at 300 mm across the grain one laser pass is not enough' % (14750 / 1300.0) ** (1 / 3.0),
-      all(a['low'] < b['low'] for a, b in zip(ranges, ranges[1:]) if a['name'].rsplit('-', 1)[0] == b['name'].rsplit('-', 1)[0]) and low['birch-plywood', 'across the outer grain', 300.0]['reachable'] == 'no'
+      all(a['low'] < b['low'] or (a['low'] == b['low'] and 'grains' in a['set_by'] and 'grains' in b['set_by']) for a, b in zip(ranges, ranges[1:]) if a['name'].rsplit('-', 1)[0] == b['name'].rsplit('-', 1)[0]) and low['birch-plywood', 'across the outer grain', 300.0]['reachable'] == 'no'
       and abs(low['birch-plywood', 'across the outer grain', 82.4]['low'] / low['birch-plywood', 'along the outer grain', 82.4]['low'] - (14750 / 1300.0) ** (1 / 3.0)) < 2e-3)
 k = S.need(55.0, 4)
 w = S.search(k, (1.6, 2.0, 2.5, 3.0, 4.0, 5.0), (5.0, 8.0, 10.0, 15.0, 20.0), 210000.0, 105.0)
@@ -54,8 +54,8 @@ m = S.moments(k)
 rl, ft = S.pair(m['rail'], 2.0, 10.0), S.pair(m['foot'], 2.0, 15.0)
 check('THIN WIRE ONLY: a rail of two 2 mm wires pulls %.0f N in each, a foot bent as a triangle %.0f N, both far below yield; by hand moment / height' % (rl['pull_n'], ft['pull_n']), rl['mpa'] < 105 and ft['mpa'] < 105
       and abs(ft['pull_n'] - k['front_n'] / 4 * 55 / 15) < 1e-9)
-br = [x for x in ranges if x['set_by'] == 'strength; sag open']
-check('BRITTLE ONES by strength alone, sag said to be open: geopolymer %.1f mm and fired clay %.1f mm for the drawer floor; their stated scatter is not allowed for and the row says so' % tuple(x['low'] for x in br if x['span_mm'] == 82.4), len(br) == 8
+br = [x for x in ranges if x['material_ref'] in ('geopolymer-mortar', 'ceramic')]
+check('BRITTLE ONES: geopolymer %.1f mm, set by its sand and not its strength, and fired clay %.1f mm by strength alone, for the drawer floor; their stated scatter is not allowed for and the row says so' % tuple(x['low'] for x in br if x['span_mm'] == 82.4), len(br) == 8 and next(x['low'] for x in br if x['material_ref'] == 'geopolymer-mortar' and x['span_mm'] == 82.4) == 6.0
       and all('NOT allowed for' in x['basis'] and x['high'] is None for x in br))
 ten = [10 + 1.5 * z for z in (-1.5, -1.0, -0.7, -0.3, 0.0, 0.0, 0.3, 0.7, 1.0, 1.5)]
 q = C.strength_from(ten, 0.95)
@@ -69,15 +69,15 @@ check('TEN BARS TO A STRENGTH TO PLAN WITH: mean %.1f, spread %.2f gives %.1f MP
 from shelving import shelving_seed  # noqa: E402
 from shelving import structural_shelving_seed as SS  # noqa: E402
 pairs = {p[0]: p for p in shelving_seed.shelving_seed_pairs()}
-made = {n: [pairs[n][1](**{a: b for a, b in row.items() if a != '_converge'}) for row in pairs[n][2]] for n in ('StructuralCaseStudy', 'StructuralSample', 'StructuralParameterRange')}
-check('seeded with the module, every class takes every field, and a boot never writes over what people entered', [len(v) for v in made.values()] == [len(cases), len(samples), len(ranges)] and not [
+made = {n: [pairs[n][1](**{a: b for a, b in row.items() if a != '_converge'}) for row in pairs[n][2]] for n in ('StructuralCaseStudy', 'StructuralSample', 'StructuralParameterRange', 'StructuralSourceStudy')}
+check('seeded with the module, every class takes every field, and a boot never writes over what people entered', [len(v) for v in made.values()] == [len(cases), len(samples), len(ranges), len(C.source_rows())] and not [
     1 for n in ('StructuralCaseStudy', 'StructuralSample') for row in pairs[n][2] if {'measured_json', 'measured_value', 'state', 'notes'} & set(row['_converge'])] and made['StructuralSample'][0].how)
 page = json.loads(pairs['DisplayDefinition'][2][-1]['definition'])
 items = [i['componentProps'] for r_ in page['rows'] for i in r_['items']]
 tables, forms = ([i['inputs'] for i in items if i['componentName'] == n] for n in ('class-rows-table', 'door-form'))
 cols = lambda t: set((t.get('columns') or '').split(','))
-check('THE PAGE: every table reads one of the three classes and only columns they have; cases, pieces and ranges have a search box; the form runs a seeded solution', len(tables) == 4 and all(
-    cols(t) <= set(vars(made[t['className']][0])) for t in tables) and sum(bool(t.get('searchable')) for t in tables) == 3 and forms[0]['action']['body_template']['solutionName'] in {s['name'] for s in SS.SEED_STRUCTURAL_SHELVING_SOLUTIONS}
+check('THE PAGE: every table reads one of the four classes and only columns they have; cases, pieces, ranges and sources have a search box; the form runs a seeded solution', len(tables) == 5 and all(
+    cols(t) <= set(vars(made[t['className']][0])) for t in tables) and sum(bool(t.get('searchable')) for t in tables) == 4 and forms[0]['action']['body_template']['solutionName'] in {s['name'] for s in SS.SEED_STRUCTURAL_SHELVING_SOLUTIONS}
     and set(forms[0]['action']['body_template']['inputParams']) == set(json.loads(SS.SEED_STRUCTURAL_SHELVING_ANALYSES[0]['params_json'])), (len(tables), [t.get('className') for t in tables], [t.get('columns') for t in tables], forms))
 shown = next(t for t in tables if t.get('selectScope') == 'case' or 'techniques_json' in t['columns'])['columns'].split(',')
 box = lambda text: {c['name'] for c in cases if all(any(w in str(c[k]).lower() for k in shown) for w in text.split())}      # what the page's search box does: words in the columns shown

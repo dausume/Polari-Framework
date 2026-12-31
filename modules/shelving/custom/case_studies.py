@@ -7,6 +7,7 @@ different sampling sizes ... proofing for how different techniques like die-form
   case_rows()        StructuralCaseStudy   one shelf in one material and way, with what is predicted, what limits it and what is measured
   sample_rows()      StructuralSample      one test piece: its size, its direction, what we expect to read, what was read
   range_rows()       StructuralParameterRange   where a search for that material has to look: from what is needed at a span up to what our tools can work
+  source_rows()      StructuralSourceStudy     published tests, what they teach, and what does NOT carry over to our drawer floor
   strip_load(...), modulus_from(...)       a strip on two supports: the weight for a wanted sag; the stiffness a measured sag shows
   strength_from(bars, share)               ten broken bars -> the strength to plan with (then USE on top)
   thickness(...)     the least floor thickness for a span; compare(sample) how far a measurement lies from its prediction
@@ -23,6 +24,7 @@ from shelving.custom import metal_unit as M
 from shelving.custom import plywood_drawer as D
 from shelving.custom import plywood_unit as W
 from shelving.custom import printed_unit as P
+from shelving.custom import scale_transfer as T
 from shelving.custom import wire_unit as S
 
 G = 9.80665
@@ -34,7 +36,7 @@ STOCK = {
     'plywood across': dict(ref='birch-plywood', e=1300.0, limit=None, kg_m3=650.0, src='birch plywood, outer grain across the span: cited by econ 2026-12-30'),
     'aluminium': dict(ref='al-5052', e=70000.0, limit=193.0, kg_m3=2680.0, src='5052-H32: 28 ksi yield (onlinemetals.com), 70 GPa (smithmetal.com), 2.68 g/cm3; typical'),
     'steel': dict(ref='steel-dc01', e=210000.0, limit=140.0, kg_m3=7850.0, src='DC01: 140 MPa is the low end ArcelorMittal states; 210 GPa and 7850 kg/m3 usual for steel'),
-    'geopolymer': dict(ref='geopolymer-mortar', e=None, limit=3.1, kg_m3=None, src='mortar, sand to 2 mm, bending strength 3.1 to 6.2 MPa at 28 days, low end taken (Abdelmalek 2025, 10.1590/MOAN1380, read by econ); brittle: means of small bars, their scatter NOT allowed for'),
+    'geopolymer': dict(ref='geopolymer-mortar', e=None, limit=3.1, kg_m3=None, grain=2.0, src='mortar, sand to 2 mm, bending strength 3.1 to 6.2 MPa at 28 days, low end taken (Abdelmalek 2025, 10.1590/MOAN1380, read by econ); brittle: means of small bars, their scatter NOT allowed for'),
     'fired-clay': dict(ref='ceramic', e=None, limit=3.4, kg_m3=None, src='pressed, 950 to 1050 C, bending strength 3.4 to 29.8 MPa, low end taken (Brito 2026, 10.1590/HTQQ9140, read by econ); brittle: means of small bars, their scatter NOT allowed for'),
 }
 SPANS = (50.0, 82.4, 150.0, 300.0)      # the sampling sizes: a floor this wide
@@ -197,7 +199,7 @@ def case_rows():
     out += _bars()
     for name, label, ref, stock, tech, teaches, weak, open_ in (
             ('case-shelf-concrete-cast', 'Cast concrete or geopolymer shelf', 'concrete', 'fine-grained concrete, cast', ['cast in a printed mould'], 'strong when pressed, weak when pulled: sizes follow from the pulled side', 'bending of thin slabs',
-             ['bending strength of our own mix, and its scatter', 'its stiffness', 'least thickness that can be cast sound']),
+             ['bending strength of our own mix, and its scatter', 'its stiffness', 'whether 6 mm, three grains of 2 mm sand, can be cast sound', 'if aluminium is ever cast in: alkaline mixes attack bare aluminium and give off hydrogen, so test and coat first']),
             ('case-shelf-ceramic', 'Ceramic shelf', 'ceramic', 'clay body, pressed or slip cast, fired', ['pressed or slip cast', 'fired'], 'brittle, and it shrinks when fired: sizes must be planned ahead', 'a sudden crack from a small flaw',
              ['shrinkage', 'bending strength of our own clay: published ones differ ninefold', 'no kiln is chosen']),
             ('case-shelf-steel-die-formed', 'Steel shelf with die-formed drawers', 'steel-dc01', 'steel sheet', ['die formed', 'drawn in a press'], 'forming: the sheet thins in the corners and hardens where it is worked, so the part is not the sheet it came from', 'thinned corners',
@@ -253,9 +255,28 @@ def sample_rows():
     out.append(_sample('sample-angle-lip-printed', 'Lip of a printed rail under a load that stays', 'case-shelf-angle-printed', 'pla', '3D printed', 'across the leg', (50.0, 25.0, 25.0, 4.0), 'bolt 50 mm of printed angle down by one leg, hang 28 N (2.9 kg) from the free edge of the other, measure the sag every day for a month',
                        None, 'mm', 'whether the printed lip creeps or breaks; the steel one is loaded alike'))
     for key, tech, case in (('geopolymer', 'cast in a printed mould', 'case-shelf-concrete-cast'), ('fired-clay', 'pressed and fired', 'case-shelf-ceramic')):
-        m, b, t, near = STOCK[key], 40.0, 3.0, 100.0         # as thick as the floor it stands for
+        m, b, near = STOCK[key], 40.0, 100.0
+        t = T.least_thickness(m['grain']) if m.get('grain') else 3.0      # as thick as the floor it stands for
         out.append(_sample('sample-bar-%s' % key, 'Bar broken in bending, %s; make ten alike' % key.replace('-', ' '), case, m['ref'], tech, 'one direction; for clay also across the pressing', (130.0, b, t),
                            'on two supports 100 mm apart, add weight in the middle until it breaks; ten bars, because brittle ones scatter; made just like the part', m['limit'] * b * t ** 2 / 6.0 * 4.0 / near / G * 1000.0, 'g', 'the strength to plan with, by strength_from(ten strengths, 0.95 or 0.99)', basis=m['src']))
+    m = STOCK['geopolymer']
+    for t in (12.0, 24.0):
+        out.append(_sample('sample-bar-geopolymer-%g' % t, 'The same bar, %g mm thick; make ten alike' % t, 'case-shelf-concrete-cast', m['ref'], 'cast in a printed mould', 'one direction', (t * 100.0 / 6.0 + 30.0, 40.0, t),
+                           'as the 6 mm bar, on supports %.0f mm apart, so that all are of one shape seen from the side' % (t * 100.0 / 6.0), None, 'g', 'how strength changes with thickness, by scale_transfer.size_fit of all three', basis='no published figure is taken over: see the sources'))
+    return out
+
+
+def source_rows():
+    """compared with a cast drawer floor of ours: three grains thick, as wide and as far between its supports as the drawer"""
+    grain = STOCK['geopolymer']['grain']
+    ours = dict(thick=T.least_thickness(grain), wide=P.FIRST['inside_d'], span=P.FIRST['inside_w'], grain=grain, reinforcement='', notched=False)
+    out = []
+    for x in T.SOURCES:
+        t = T.transfer(x, ours)
+        size = [x['span'], x['wide'], x['thick']]
+        out.append(dict(name=x['name'], display_name=x['label'], material=x['material'], reinforcement=x['reinforcement'] or 'none', size_mm_json=json.dumps(size if any(size) else None), loading=x['loading'], first_crack_mpa=x['first_crack'], most_mpa=x['most'],
+                        scatter=x['scatter'], teaches=x['teaches'], differs_json=json.dumps(t['differs']), strength_usable=t['strength_usable'], cite=x['cite'], read=x['read'],
+                        search_text=' '.join(str(x[k]) for k in ('label', 'material', 'reinforcement', 'loading', 'teaches', 'cite')).lower(), is_prior=True, provenance_id='structural-shelving', notes=''))
     return out
 
 
@@ -270,6 +291,8 @@ def range_rows():
     for key, m in STOCK.items():
         for span in SPANS:
             t, by = thickness(span, q, m['e'], m['limit'], share * span)
+            if m.get('grain') and T.least_thickness(m['grain']) > t:
+                t, by = T.least_thickness(m['grain']), 'three grains of sand (ACI 318-19, 26.4.2.1)'
             high, why = top[key]
             words = ('floor thickness', key, m['ref'], by, '%g mm span' % span)
             out.append(dict(name='range-floor-%s-%g' % (key.replace(' ', '-'), span), display_name='Floor thickness, %s, %g mm span' % (key, span), material_ref=m['ref'], direction=key.split()[1] + ' the outer grain' if ' ' in key else 'any',

@@ -50,7 +50,8 @@
    "objects/shelving/ShelvingDrawerContents",
    "objects/shelving/StructuralCaseStudy",
    "objects/shelving/StructuralSample",
-   "objects/shelving/StructuralParameterRange"
+   "objects/shelving/StructuralParameterRange",
+   "objects/shelving/StructuralSourceStudy"
   ],
   "basis": [
    "shelving_basis"
@@ -84,7 +85,8 @@
    "metal_unit_selftest",
    "structural_shelving_selftest",
    "angle_unit_selftest",
-   "bar_unit_selftest"
+   "bar_unit_selftest",
+   "scale_transfer_selftest"
   ],
   "custom": [
    "custom/agent_curriculum",
@@ -114,7 +116,8 @@
    "custom/metal_unit",
    "custom/wire_unit",
    "custom/angle_unit",
-   "custom/bar_unit"
+   "custom/bar_unit",
+   "custom/scale_transfer"
   ],
   "page": [
    "structural_shelving_page"
@@ -135,7 +138,8 @@
   "ShelvingDrawerContents",
   "StructuralCaseStudy",
   "StructuralSample",
-  "StructuralParameterRange"
+  "StructuralParameterRange",
+  "StructuralSourceStudy"
  ],
  "imports": [
   [
@@ -224,6 +228,12 @@
    "shelving.objects.shelving.StructuralParameterRange",
    [
     "StructuralParameterRange"
+   ]
+  ],
+  [
+   "shelving.objects.shelving.StructuralSourceStudy",
+   [
+    "StructuralSourceStudy"
    ]
   ]
  ],
