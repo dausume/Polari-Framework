@@ -100,7 +100,8 @@
    "brakes_selftest",
    "arm_brackets_selftest",
    "pad_brake_selftest",
-   "rope_drum_selftest"
+   "rope_drum_selftest",
+   "turning_cradle_selftest"
   ],
   "custom": [
    "custom/agent_curriculum",
@@ -153,7 +154,8 @@
    "custom/brakes",
    "custom/arm_brackets",
    "custom/pad_brake",
-   "custom/rope_drum"
+   "custom/rope_drum",
+   "custom/turning_cradle"
   ],
   "page": [
    "structural_shelving_page"

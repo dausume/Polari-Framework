@@ -40,7 +40,7 @@ ROPE = MR.FACTORS[MR.GOVERNING]['rope'][0]
 G = MR.G_N
 #: a rule for ordinary rigging blocks; the same figure stands in the US Navy's Steelworker manual. Read by econ 2026-12-31, confirmed here by a search only, the page itself refuses to be fetched
 FM_55_501 = dict(loss=0.10, loss_basis='US Army FM 55-501, chapter 20: 10 percent of the load for each sheave in the tackle')
-NOT_CHECKED = ('TURNING a piece or a half-made machine over: a hoist lifts, it does not turn; that wants a cradle or a jig that turns, not designed yet', 'whether an arm can close the hook or clamp: grip, angle, the force the rope drags with', 'swing while the plate moves, and a jerk', 'the plate, its beams and posts under the load: arm_mounts takes plate_lift_kg for that', 'slings, lugs and the hook', 'rope wear, its bending over small sheaves, creep', 'the fences themselves: none of our drive units has one yet (econ 2026-12-31), so no hoist of ours may bear a piece until they are designed',
+NOT_CHECKED = ('TURNING a piece or a half-made machine over: a hoist lifts, it does not turn; that is turning_cradle', 'whether an arm can close the hook or clamp: grip, angle, the force the rope drags with', 'swing while the plate moves, and a jerk', 'the plate, its beams and posts under the load: arm_mounts takes plate_lift_kg for that', 'slings, lugs and the hook', 'rope wear, its bending over small sheaves, creep', 'the fences themselves: none of our drive units has one yet (econ 2026-12-31), so no hoist of ours may bear a piece until they are designed',
                'whether several hoists share evenly', 'leaking of a hydraulic lift over time (no cited rate): bolt soon, or have a stop under it', 'the piece tipping on a lift')
 
 
