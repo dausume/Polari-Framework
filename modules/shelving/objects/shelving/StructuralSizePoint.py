@@ -8,7 +8,7 @@ from objectTreeDecorators import treeObject, treeObjectInit
 
 class StructuralSizePoint(treeObject):
     """ONE SHELF AT ONE SIZE on the way up from the small case shelves. One size is changed at a time (wider, deeper drawers, more levels), each drawer filled solid with steel, the feet found anew so that it stands 2.5 times
-    over. `stretched`: the small shelf's own thickness kept, to see which limit takes over; `fitted`: the thinnest of our stocks that holds, or why none does. Computed by custom.size_ladder, none built."""
+    over. `stretched`: the small shelf's own thickness kept, to see which limit takes over; `fitted`: the lightest of our stocks that holds, with ribs under the drawers if need be, or why none does. Computed by custom.size_ladder, none built."""
 
     @treeObjectInit
     def __init__(self, name='', display_name='', family='', way='', size='', wide_mm=0.0, deep_mm=0.0, levels=0, drawers=0, planned_each_kg=0.0, planned_all_kg=0.0, inside_l=0.0, stretched_holds=False, governs='', stretched_text='',
