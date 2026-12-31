@@ -25,10 +25,10 @@ from shelving.custom import printed_unit as P
 from shelving.custom import sway as Y
 from shelving.custom import wire_unit as S
 
-SAG, STANDS, FEET_MOST = 0.6, P.STANDS, 260
-WIDE = (82.4, 100.0, 125.0, 150.0, 200.0, 250.0, 300.0)
-DEEP = (69.0, 85.0, 100.0, 125.0, 150.0, 200.0, 250.0)
-LEVELS = (2, 3, 4, 6, 8)
+SAG, STANDS, FEET_MOST = 0.6, P.STANDS, 450
+WIDE = (82.4, 100.0, 125.0, 150.0, 200.0, 250.0, 300.0, 400.0, 500.0, 600.0)          # small, mid (to 300), large
+DEEP = (69.0, 85.0, 100.0, 125.0, 150.0, 200.0, 250.0, 300.0, 400.0, 500.0)
+LEVELS = (2, 3, 4, 6, 8, 12, 16)
 BASE = dict(wide=82.4, deep=69.0, levels=2)
 WAYS = dict(wider=('wide', WIDE), deeper=('deep', DEEP), higher=('levels', LEVELS))
 #: thicknesses of our stock, the small shelf's own first
@@ -63,6 +63,11 @@ def _sways(frames):
     """what sway.judge says, as a limit and as what is asked of every corner; for the frames without a back"""
     j = Y.judge(frames)
     return {'leaning over, %s' % ('sideways' if j['way'] == 'sideways' else 'front to back'): j['times']}, {'stiffness of every corner against leaning over, N m a radian': j['corner_nm_rad'] if j['corner_nm_rad'] else 'no corner is stiff enough'}
+
+
+def _printed_floor(u):
+    """a printed drawer floor at its very best, as stiff as the filament as sold: below 1 it surely sags too far, above 1 nothing is shown yet"""
+    return {'sag of the printed floor of %g mm, fresh PLA at its best' % u['drawer_floor']: P.PLA_FRESH_E / D.demands(u, u['drawer_floor'])['floor_e_needed_mpa']}
 
 
 def _each_n(g, kg):
@@ -110,7 +115,7 @@ def _slot(slot):
         d = make(foot)
         q, st, may = B.demands(d, 'metal'), B.stands(d, 'metal'), C.USE * B.MATERIALS['metal']['yield_mpa']
         lean, ask = _sways(Y.bars(d, _each_n(g, st['kg']), B.section(slot), B.MATERIALS['metal']['e']))
-        return dict(foot=foot, kg=st['kg'], stands=st['margin'], size=(d['width'], d['depth'] + foot, d['height']), times=dict({'the front bar': may / q['cross_mpa'], 'the rail': may / q['rail_mpa'], 'bending of the foot': may / q['foot_mpa']}, **lean),
+        return dict(foot=foot, kg=st['kg'], stands=st['margin'], size=(d['width'], d['depth'] + foot, d['height']), times=dict({'the front bar': may / q['cross_mpa'], 'the rail': may / q['rail_mpa'], 'bending of the foot': may / q['foot_mpa']}, **lean, **_printed_floor(d['u'])),
                     unknown={**ask, 'slip of a front joint, N': q['slip_n'], 'sag of the printed drawer floors: stiffness of PLA after months': None})
     return run
 
@@ -123,7 +128,7 @@ def _angle(g, t):
     d = make(foot)
     q, st, may = A.demands(d, 'metal'), A.stands(d, 'metal'), C.USE * A.MATERIALS['metal']['yield_mpa']
     lean, ask = _sways(Y.angles(d, _each_n(g, st['kg']), A.section(d['given']), A.MATERIALS['metal']['e']))
-    return dict(foot=foot, kg=st['kg'], stands=st['margin'], size=(d['width'], d['depth'] + foot, d['height']), times=dict({'the lip a drawer slides on': may / q['lip_mpa'], 'the rail': may / q['rail_mpa'], 'bending of the foot': may / q['foot_mpa']}, **lean),
+    return dict(foot=foot, kg=st['kg'], stands=st['margin'], size=(d['width'], d['depth'] + foot, d['height']), times=dict({'the lip a drawer slides on': may / q['lip_mpa'], 'the rail': may / q['rail_mpa'], 'bending of the foot': may / q['foot_mpa']}, **lean, **_printed_floor(d['u'])),
                 unknown={**ask, 'a front bolt pulled up, N': q['bolt_up_n'], 'sag of the printed drawer floors: stiffness of PLA after months': None})
 
 
@@ -138,7 +143,7 @@ def _printed(g, _):
     kg = sum(k * (u['columns'] if n != 'drawer' else u['columns'] * lev) for n, k in P.masses(u).items())
     q = D.demands(u, u['drawer_floor'])
     return dict(foot=foot, kg=kg, stands=P.tipping(u, lev)['margin'], size=(s['width'] + s['box_w'] + 2 * u['play_side'], s['depth'] + foot, s['height']),
-                times={'bending of the foot': C.USE * P.BREAKS_MPA / _tip(g, kg, foot, s['width'] + s['box_w'] + 2 * u['play_side'], u['sole_t'])},
+                times={'bending of the foot': C.USE * P.BREAKS_MPA / _tip(g, kg, foot, s['width'] + s['box_w'] + 2 * u['play_side'], u['sole_t']), **_printed_floor(u)},
                 unknown={'stiffness the floor needs after months, MPa': q['floor_e_needed_mpa'], 'bending of the floor, MPa': q['floor_bending_mpa']})
 
 

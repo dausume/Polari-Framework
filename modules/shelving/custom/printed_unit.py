@@ -48,6 +48,7 @@ import math
 G = 9.80665
 STEEL_KG_M3 = 7850.0      # solid carbon steel; the upper bound for a drawer of steel parts
 PLA_KG_M3 = 1240.0        # Fiberlogy Easy PLA, supplier figure in Kukla et al. 2022 (10.3390/ma15248740) Table 1
+PLA_FRESH_E = 3800.0      # flexural, ISO 178: supplier figure for the same filament, same Table 1. As sold, not as printed: a print is softer and goes on yielding, so it can only show that a floor will NOT do
 BREAKS_MPA = 15.0         # Waseem et al. 2020 (10.3390/polym12122962) Table 3: 25 C, MakerBot PLA, 39 of 39 broke, 1.18-2.25 h
 KEYS = ('columns', 'inside_w', 'inside_d', 'inside_h', 'drawers', 'drawer_wall', 'drawer_floor', 'drawer_front', 'tail', 'flange_out',
         'flange_t', 'bearing', 'play_side', 'play_up', 'side_t', 'land_t', 'top_t', 'step', 'mouth',
