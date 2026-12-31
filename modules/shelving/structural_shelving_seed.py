@@ -15,7 +15,7 @@ _PARAMS = {'grams': 'weight hung in the middle, g', 'sag_mm': 'how far it sagged
 SEED_STRUCTURAL_SHELVING_ANALYSES = [dict(name=_NAME, domain='shelving', callable_ref='shelving.custom.case_studies:strip_result', description=_DOC, params_json=json.dumps(_PARAMS), enabled=True, is_prior=False,
                                           provenance_id='structural-shelving', notes='')]
 _CAB, _CAB_DOC = 'shelving-cabinet-build', 'A cabinet to order: a height and a load for each drawer in, whether it fits, its pieces, whole sheets, weight, foot and margins out, or why it cannot be built.'
-_CAB_PARAMS = {'order_json': 'JSON {inside_mm [wide, deep], columns [[{high_mm, kg, heaviest {kg, size_mm} or null}, ...from the bottom up]], load_factor, tip_margin, open_rule one|all, form kit|bench}',
+_CAB_PARAMS = {'order_json': 'one order, or a list of them to be cut as one lot: JSON {inside_mm [wide, deep], columns [[{high_mm, kg, heaviest {kg, size_mm} or null}, ...from the bottom up]], load_factor, tip_margin, open_rule one|all, form kit|bench}',
                'builder': 'name of a builder (plywood-cabinet)'}
 SEED_STRUCTURAL_SHELVING_ANALYSES.append(dict(name=_CAB, domain='shelving', callable_ref='shelving.custom.plywood_cabinet:cabinet_build', description=_CAB_DOC, params_json=json.dumps(_CAB_PARAMS), enabled=True,
                                               is_prior=False, provenance_id='structural-shelving', notes=''))

@@ -13,6 +13,9 @@ source tools").
   knobs   KNOBS, all stated; laser(name) reads the bed from maker_projects.custom.open_tools
   design(order, knobs, picks)   the pieces for floors, runners, tail and foot already chosen
 
+RIBBED FLOORS (Dustin 2026-12-31: supports "at the bottom or top or elsewhere if needed"): where one thin sheet is not enough, strips of the thick sheet are glued flat under it, their grain along the shorter
+way, the floor itself lying as much higher in its walls: as high as a floor glued from both sheets, for a fraction of the wood. The lighter of the two is taken.
+
 HOW IT CHOOSES. For each drawer the thinnest floor, then walls and runners of 3 or 6; for the cabinet the shortest tail and the shortest foot, so that no stress goes over the strength that is left after
 years under load (STRENGTH), the load taken `load_factor` times, and no floor sags into the drawer below. When nothing in stock will do, it says so and why.
 
@@ -36,9 +39,9 @@ DENSITY = 680.0
 #: stock: {name: (measured thickness, plies)}. bearing: length over which a runner presses on the end of its groove; spread: how much longer the glue behind it works, in runner heights; air: over each drawer;
 #: tails and feet are tried in steps
 KNOBS = dict(stock={'thin': (3.0, 3), 'thick': (6.0, 5)}, bed_mm=(600.0, 400.0), edge_mm=5.0, gap_mm=3.0, play_side=0.5, play_up=0.3, air=2.0, mouth=6.0, step=5.0, runner_h=(17.0, 10.0), bearing=12.0, spread=1.0,
-             land=16.0, least_land=8.0, end_gap=1.0, back_play=0.4, back_over=5.0, rim=10.0, proud=10.0, tab=22.0, fit=0.1, finger=9.0, notch=(30.0, 12.0), sag_share=140.0, tails=(30.0, 120.0, 5.0),
+             land=16.0, least_land=8.0, end_gap=1.0, back_play=0.4, back_over=5.0, rim=10.0, proud=10.0, tab=22.0, fit=0.1, finger=9.0, notch=(30.0, 12.0), sag_share=140.0, rib_wide=15.0, rib_counts=(2, 3, 4, 5, 6, 8, 10), tails=(30.0, 120.0, 5.0),
              feet=(0.0, 150.0, 5.0))
-NOT_CHECKED = ('the strength of a glued finger joint: only its load is given', 'glue between runner and wall, but for its mean stress', 'wear of the runners', 'a person leaning on an open drawer', 'parts heaped to the front of a drawer',
+NOT_CHECKED = ('slip in the glue of a ribbed floor: any slip adds sag', 'the strength of a glued finger joint: only its load is given', 'glue between runner and wall, but for its mean stress', 'wear of the runners', 'a person leaning on an open drawer', 'parts heaped to the front of a drawer',
                'a drawer let fall onto its stop', 'damp: plywood swells, play is all there is against it')
 
 
@@ -95,6 +98,41 @@ def floor_bears(d, wide, deep, layers, k, factor):
     return dict(t=t, mpa=factor * 6.0 * (m + worst[0]) / t ** 2, allow=bend, sag=(1 + SAGS_ON) * (sag + worst[1]), span=span)
 
 
+def ribs_bear(d, wide, deep, n, k, factor):
+    """a thin floor on n strips of the thick sheet over its shorter way, evenly spread. All together bear what is spread; one strip with its share of the floor bears the heaviest part alone; the thin sheet spans
+    from strip to strip, across its outer grain; the glue passes the sliding between them"""
+    span, long_ = min(wide, deep), max(wide, deep)
+    (t, p1), (h, p2) = k['stock']['thin'], k['stock']['thick']
+    a, b = allowed(p1), allowed(p2)
+    e, bend, w = min(a['e'], b['e']), min(a['bend'], b['bend']), k['rib_wide']
+    pitch = long_ / n
+    if pitch <= w:
+        return None
+
+    def t_beam(skin):
+        area = skin * t + w * h
+        c = (skin * t * t / 2.0 + w * h * (t + h / 2.0)) / area
+        i = skin * t ** 3 / 12.0 + skin * t * (c - t / 2.0) ** 2 + w * h ** 3 / 12.0 + w * h * (t + h / 2.0 - c) ** 2
+        return i, max(c, t + h - c), w * h * (t + h / 2.0 - c)
+
+    i, far, first = t_beam(pitch)
+    spot = d['heaviest'] or dict(kg=0.0, size_mm=(1.0, 1.0))
+    q = (d['kg'] - spot['kg']) * G / (span * long_)
+    m, v = q * pitch * span ** 2 / 8.0, q * pitch * span / 2.0
+    sag = 5.0 * q * pitch * span ** 4 / (384.0 * e * i)
+    f, worst, skin = spot['kg'] * G, (0.0, 0.0), (0.0, 0.0)
+    for x, y in (spot['size_mm'], spot['size_mm'][::-1]):       # x along the strips, y across them
+        x, y = min(x, span), min(y, long_)
+        worst = max(worst, (f * (2.0 * span - x) / 8.0, f * (8.0 * span ** 3 - 4.0 * span * x ** 2 + x ** 3) / (384.0 * e * i)))
+        gap = pitch - w
+        y = min(y, gap)
+        skin = max(skin, (f / x * (2.0 * gap - y) / 8.0, f / x * (8.0 * gap ** 3 - 4.0 * gap * y ** 2 + y ** 3) / (384.0 * a['e_across'] * t ** 3 / 12.0)))
+    gap = pitch - w
+    local = 6.0 * (q * gap ** 2 / 8.0 + skin[0]) / t ** 2
+    sag += worst[1] + skin[1] + 5.0 * q * gap ** 4 / (384.0 * a['e_across'] * t ** 3 / 12.0)
+    return dict(mpa=factor * (m + worst[0]) * far / i, allow=bend, skin_mpa=factor * local, skin_allow=a['bend_across'], glue_mpa=factor * (v + f) * first / i / w, glue_allow=min(a['between'], b['between']), sag=(1 + SAGS_ON) * sag, span=span)
+
+
 def wall_bears(d, wide, deep, h, t, plies, factor):
     """a long wall as a beam between the corners, half of everything on it, its own middle if there is one heavy part"""
     long_, a = max(wide, deep), allowed(plies)
@@ -124,18 +162,24 @@ def runner_bears(d, deep, front, h, tw, tail, runner, k, factor):
 def pick_drawer(d, wide, deep, k, factor):
     """floor and walls -> dict(ok, layers, wall, floor_mm, reason) or the reason why nothing will do"""
     limit = min(min(wide, deep) / k['sag_share'], k['air'])
-    last = ''
+    last, area = '', wide * deep * 1e-6 * DENSITY * 1e-3
     for wall in ('thin', 'thick'):
-        tw = k['stock'][wall]
-        for t, layers in floor_options(k):
-            fl = floor_bears(d, wide, deep, layers, k, factor)
+        tw, good = k['stock'][wall], []
+        both = k['stock']['thin'][0] + k['stock']['thick'][0]
+        ways = [(t * area, t, layers, 0) for t, layers in floor_options(k)] + [(area * (k['stock']['thin'][0] + n * k['rib_wide'] * k['stock']['thick'][0] / max(wide, deep)), both, ['thin'], n) for n in k['rib_counts']]
+        for kg, t, layers, ribs in sorted(ways, key=lambda w: (w[0], w[1])):
+            fl = ribs_bear(d, wide, deep, ribs, k, factor) if ribs else floor_bears(d, wide, deep, layers, k, factor)
+            if fl is None:
+                continue
             wl = wall_bears(d, wide, deep, d['high_mm'] + t, *tw, factor)
             sag = fl['sag'] + (wl['sag'] if max(wide, deep) == wide else 0.0)      # the side walls rest on their runners, front and rear hang free
             bad = [w for w, x in (('the floor would sag %.2f mm, %.2f allowed' % (sag, limit), sag > limit), ('the floor would bear %.1f MPa, %.1f allowed' % (fl['mpa'], fl['allow']), fl['mpa'] > fl['allow']),
+                                  ('the floor between its ribs would bear %.1f MPa, %.1f allowed' % (fl.get('skin_mpa', 0.0), fl.get('skin_allow', 0.0)), fl.get('skin_mpa', 0.0) > fl.get('skin_allow', 0.0)),
+                                  ('the glue of its ribs would bear %.2f MPa, %.2f allowed' % (fl.get('glue_mpa', 0.0), fl.get('glue_allow', 0.0)), fl.get('glue_mpa', 0.0) > fl.get('glue_allow', 0.0)),
                                   ('its long walls would bear %.1f MPa, %.1f allowed' % (wl['mpa'], wl['allow']), wl['mpa'] > wl['allow'])) if x]
             if not bad:
-                return dict(ok=True, layers=layers, wall=wall, floor_mm=t, sag_mm=sag, sag_limit=limit, floor_mpa=fl['mpa'], floor_allow=fl['allow'], joint_n_mm=wl['joint_n_mm'], span=fl['span'],
-                            reason=('thinnest sheet we cut' if not last else 'thinner: ' + last))
+                return dict(ok=True, layers=layers, ribs=ribs, wall=wall, floor_mm=t, floor_kg=kg, sag_mm=sag, sag_limit=limit, floor_mpa=fl['mpa'], floor_allow=fl['allow'], joint_n_mm=wl['joint_n_mm'], span=fl['span'],
+                            reason=('thinnest sheet we cut' if not last else 'lighter: ' + last))
             last = bad[0]
     return dict(ok=False, reason=last)
 
@@ -208,16 +252,25 @@ def design(order, k, picks, tail, foot):
             _, fr = W._fingers(z + tf, z + h, k['finger'])
             _, rr = W._fingers(z + tf, z + h, (h - tf) / 5.0)
             short = 'x' if wide <= deep else 'y'
-            zz = z
+            zz = z + (tf - sum(thick(s) for s in p['layers']) if p['ribs'] else 0.0)      # on ribs the floor lies as much higher
+            rib = k['rib_wide']
+            for j in range(p['ribs']):
+                if short == 'y':
+                    m = x + t + (bw - 2 * t) * (j + 0.5) / p['ribs']
+                    piece('%s, rib %d' % (who, j + 1), 'drawer', 'thick', 'xy', z, 'y', [(m - rib / 2.0, m + rib / 2.0, t, l - t)])
+                else:
+                    m = t + (l - 2 * t) * (j + 0.5) / p['ribs']
+                    piece('%s, rib %d' % (who, j + 1), 'drawer', 'thick', 'xy', z, 'x', [(x + t, X - t, m - rib / 2.0, m + rib / 2.0)])
             for j, s in enumerate(p['layers']):
                 piece('%s, floor%s' % (who, '' if len(p['layers']) == 1 else ' layer %d' % (j + 1)), 'drawer', s, 'xy', zz, short,
                       [(x + t, X - t, t, l - t)] + [r for a, b in ff for r in ((x, x + t, a, b), (X - t, X, a, b))] + [r for a, b in fw for r in ((a, b, 0.0, t), (a, b, l - t, l))])
                 zz += thick(s)
-            up = lambda f: [(x + t, X - t, z + tf, z + h)] + [(a, b, z, z + tf) for a, b in wf] + [r for a, b in f for r in ((x, x + t, a, b), (X - t, X, a, b))]
+            zf = zz - sum(thick(s) for s in p['layers'])               # where the floor's fingers meet the walls; below it, on ribs, a wall is whole
+            up = lambda f: [(x + t, X - t, z + tf, z + h)] + [(a, b, zf, z + tf) for a, b in wf] + ([(x + t, X - t, z, zf)] if p['ribs'] else []) + [r for a, b in f for r in ((x, x + t, a, b), (X - t, X, a, b))]
             nw, nh = min(k['notch'][0], wide / 3.0), min(k['notch'][1], d['high_mm'] / 3.0)
             piece('%s, front' % who, 'drawer', p['wall'], 'xz', 0.0, 'x', up(fr), [((x + X - nw) / 2.0, (x + X + nw) / 2.0, z + h - nh, z + h + 1)] if nw and nh else [])
             piece('%s, rear wall' % who, 'drawer', p['wall'], 'xz', l - t, 'x', up(rr))
-            holes = [(a, b, z - 1, z + tf) for a, b in ff] + [(-1.0, t, a, b) for a, b in fr] + [(l - t, l, a, b) for a, b in rr]
+            holes = [(a, b, zf if p['ribs'] else z - 1, z + tf) for a, b in ff] + [(-1.0, t, a, b) for a, b in fr] + [(l - t, l, a, b) for a, b in rr]
             r = thick(p['runner'])
             for side, wx, rx in (('left', x, x - r), ('right', X - t, X)):
                 piece('%s, side %s' % (who, side), 'drawer', p['wall'], 'yz', wx, 'y', [(0.0, whole, z, z + h)], holes)
@@ -392,15 +445,36 @@ def build(order, knobs):
     return answer
 
 
+def together(answers, k):
+    """the sheets when several cabinets are cut as one lot, e.g. the two of a bench: their pieces share sheets, so it is never more than one by one. -> dict {thickness: dict(count, m2)}"""
+    pieces = [dict(p, name='cabinet %d: %s' % (n + 1, p['name'])) for n, a in enumerate(answers) for p in a['design']['pieces']]
+    sheets, bad = blanks(pieces, k)
+    if bad:
+        raise ValueError('plywood_cabinet: %s' % '; '.join(bad))
+    bed = k['bed_mm'][0] * k['bed_mm'][1] * 1e-6
+    lot = {t: sum(x['t'] == t for x in sheets) for t in sorted({x['t'] for x in sheets})}
+    each = {}
+    for a in answers:
+        for t, v in a['sheets_used'].items():
+            each[t] = each.get(t, 0) + v['count']
+    return {t: dict(count=min(n, each[t]), m2=bed * min(n, each[t])) for t, n in lot.items()}
+
+
 @read_only
 def cabinet_build(manager=None, order_json='', builder='plywood-cabinet'):
-    """the analysis shelving-cabinet-build: one order to one builder of shelving.custom.builders, called by name from other modules. The answer without the pieces' solids; thicknesses as words, so that it
+    """the analysis shelving-cabinet-build: one order to one builder of shelving.custom.builders, called by name from other modules. A list of orders gives the answers of all and the sheets when they are
+    cut as one lot. The answer without the pieces' solids; thicknesses as words, so that it
     can be sent as JSON. Drawers keep the order given, from the bottom up."""
     from shelving.custom import builders as B
     if builder not in B.BUILDERS:
         return dict(ok=False, error='builder is one of %s; waiting: %s' % (', '.join(B.names()), ', '.join(sorted(B.WAITING))))
     try:
         order = json.loads(order_json) if isinstance(order_json, str) else order_json
+        if isinstance(order, list):                              # several cabinets: each answer by itself, and the sheets of all cut as one lot
+            many = [B.BUILDERS[builder](o) for o in order]
+            fits = bool(many) and all(m['fits'] for m in many)
+            lot = together(many, dict(KNOBS, bed_mm=laser('fabulaser-mini-laser'))) if fits else {}
+            return dict(ok=True, builder=builder, fits=fits, cabinets=[cabinet_build(order_json=o, builder=builder) for o in order], sheets_used={'%g' % t: v for t, v in lot.items()})
         a = B.BUILDERS[builder](order)
     except (TypeError, KeyError, ValueError) as exc:
         return dict(ok=False, error='the order is not right: %s' % exc)
