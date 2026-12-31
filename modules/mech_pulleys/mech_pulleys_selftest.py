@@ -648,6 +648,20 @@ check('every arm build names an arm, drives that exist for its own joints (or no
          {j_['name'] for a_ in S.SEED_ARMS if a_['name'] == b_['arm_ref'] for j_ in json.loads(a_['joints_json'])},
          SU.drives_of(None, b_)) for b_ in S.SEED_ARM_BUILDS))
 
+# --- oaf-1: the output end of our drives on a maker's joint
+from mech_pulleys.custom import joint_seat as JS  # noqa: E402
+_js = {j_: JS.joint_seat(None, drive='majd-openarm-a-general-' + j_, hung_kg=kg_, hung_at_mm=at_) for j_, kg_, at_ in (('joint1', 7.5, 110), ('joint2', 4.2, 50), ('joint4', 3.2, 30), ('joint6', 2.9, 30))}
+check('plan A: every joint gets a seat on the maker\'s own circle, with pins, for friction alone would ask more than strength 8.8', all(r_['verdict'] == 'found' and r_['grip'] == 'pins and screws' and r_['flange']['needs_yield_mpa'] > 640 for r_ in _js.values()),
+      {j_: (r_.get('verdict'), r_.get('grip'), r_.get('error')) for j_, r_ in _js.items()})
+check('the bearing housing at joint 1 is no longer than the bought drive it stands in for', _js['joint1']['seat']['long_mm'] <= 61.7, _js['joint1']['seat'])
+_l = _js['joint1']['loads']
+check('the tilt is what joint 2 can press at the finger tips, over the same reach, and the weight: 74.4 + 7.5 g x 0.11', abs(_l['side_n'] * .534 - 74.356) < .1 and abs(_l['tilt_nm'] - 74.356 - 7.5 * 9.80665 * .11) < .1, _l)
+check('by hand: 6 M5 on 32 mm against 74.4 N m, friction 0.15, margin 1.3: clamp 6713 N each', abs(_js['joint1']['flange']['clamp_n'] - 74.36434 * 1.3 / (.15 * 6 * .016)) < 1 and abs(JS.screw_area(5.0) - 14.18) < .01)
+check('Stribeck: a 6808 comes out near 4 kN', 3000 < JS.ring_c0(40, 52, JS.RULE)[0] < 5000, JS.ring_c0(40, 52, JS.RULE))
+_b7 = JS.joint_seat(None, drive='majd-openarm-b7-dock-joint1', hung_kg=7.5, hung_at_mm=110)
+check('B7 at joint 1: the maker\'s circle does not hold it, and a wider one is named', _b7['verdict'] == 'none' and _b7['seat'] and 32 < _b7['friction_circle_mm'] < 100, (_b7['verdict'], _b7['friction_circle_mm']))
+check('refused: unknown drive, nothing said of the weight, unknown knob', not any(JS.joint_seat(None, **a_)['ok'] for a_ in (dict(drive='x'), dict(drive='majd-openarm-a-general-joint1'), dict(drive='majd-openarm-a-general-joint1', hung_kg=1, hung_at_mm=1, knobs='{"x": 1}'))))
+
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))
 sys.exit(0 if n_ok == len(CHECKS) else 1)

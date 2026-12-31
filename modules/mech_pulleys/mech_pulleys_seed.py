@@ -932,6 +932,11 @@ _A = [
       'clearance_mm': 'least gap asked between two pulleys (default 1)'},
      'Whether cord drives of one arm fit beside each other: every pair of pulleys, drums and eyelets fixed to the '
      'same link is checked for overlap. Pulleys on different links and cords crossing are not checked.'),
+    ('mech-joint-seat', 'mech_pulleys.custom.joint_seat:joint_seat',
+     {'drive': 'MechArmJointDrive: the unit', 'brake': 'yes when a spring-closed brake sits behind the motors', 'side_n': 'push on the finger tips along the joint\'s axis (default: what the joint square to it can press)',
+      'hung_kg': 'what hangs beyond the joint', 'hung_at_mm': 'how far along the axis its middle lies from the front bearing', 'knobs': 'JSON of knobs to change'},
+     'The output end of one of our drive units at a joint of a maker\'s arm: a flange on the maker\'s own screw circle, the spindle, two bearings, the screws on both sides and the length it adds. '
+     'Bearing loads ESTIMATED from ring sizes. MODEL, nothing made.'),
 ]
 
 
@@ -950,6 +955,22 @@ def _solution(name, params, desc):
                                           'executionRights': 'invoker'}))
 
 
+def _face(joint, bought, turn, body, size, reach, side, room, notes=''):
+    return dict(name='majf-openarm-v2-%s' % joint, arm_ref='mecharm-openarm-v2', joint_ref=joint, bought=bought, turn_circle_mm=turn[0], turn_screws=turn[1], turn_thread_mm=turn[2], body_circle_mm=body[0], body_screws=body[1],
+                body_thread_mm=body[2], bought_long_mm=size[0], bought_across_mm=size[1], reach_beyond_mm=reach, side_joint_ref=side, room_json=json.dumps(room),
+                source='measured in OpenArm_2.0.STEP of enactic/openarm_hardware 2.0.0 (sha256 0f97a5fb308d5b09...) with FreeCAD, 2026-12-31; reach from openarm_description v2.urdf', licence='CERN-OHL-S-2.0', is_prior=True,
+                provenance_id='oaf-1', notes=notes)
+
+
+#: how the OpenArm 2.0 takes hold of its drives at the joints plan A drives
+SEED_JOINT_FACES = [
+    _face('joint1', 'DM-J8009P-2EC', (32.0, 6, 5.0), (90.0, 5, 4.0), (61.7, 98.0), 534.0, 'joint2', {'free behind the mounting plate': None, 'from the plate to the bracket it turns (the bought drive\'s length)': 61.7}, 'its body is screwed to a 12 mm plate; behind that plate the arm has nothing: the drive may stand there'),
+    _face('joint2', 'DM-J8009P-2EC', (32.0, 6, 5.0), (90.0, 5, 4.0), (61.7, 98.0), 534.0, 'joint1', {'axis to the nearest part of the next link that lies beside the drive': 42.2, 'axis to the middle of the next motor': 94.5},
+          'the drive hangs on the shoulder and swings with joint 1'),
+    _face('joint4', 'DM-J4340-2EC', (27.0, 6, 3.0), (50.0, 6, 3.0), (53.2, 57.0), 314.0, 'joint2', {}, 'held on both sides: a second bearing FL6803ZZ opposite'),
+    _face('joint6', 'DM-J4310-2EC V1.1', (27.0, 6, 3.0), (38.0, 4, 3.0), (46.0, 57.0), 98.0, 'joint2', {}, 'held on both sides')]
+
+
 SEED_ANALYSES = [dict(name=n, domain='mech_pulleys', callable_ref=fn, description=d, params_json=json.dumps(p),
                       enabled=True, is_prior=True, provenance_id=PROV, notes='arc mpl',
                       _converge=('callable_ref', 'description', 'params_json')) for n, fn, p, d in _A]
@@ -960,7 +981,7 @@ SEEDS = {'MechArmDefinition': SEED_ARMS, 'MechArmSampling': SEED_SAMPLINGS, 'Mec
          'MechDriveBayLayout': SEED_BAY_LAYOUTS, 'MechArmVariationAxis': SEED_VARIATION_AXES,
          'MechArmSupplyRule': SEED_SUPPLY_RULES, 'MechWireKind': SEED_WIRE_KINDS,
          'MechWireStation': SEED_WIRE_STATIONS, 'MechArmTask': SEED_ARM_TASKS, 'MechArmDrivePlanRule': SEED_DRIVE_PLAN_RULES,
-         'MechArmJointDrive': SEED_JOINT_DRIVES, 'MechArmBuild': SEED_ARM_BUILDS}
+         'MechArmJointDrive': SEED_JOINT_DRIVES, 'MechArmBuild': SEED_ARM_BUILDS, 'MechArmJointFace': SEED_JOINT_FACES}
 
 
 def _all(rows):
@@ -981,6 +1002,7 @@ def _pairs():
             ('MechArmDrivePlanRule', b.MechArmDrivePlanRule, _all(SEED_DRIVE_PLAN_RULES)),
             ('MechArmJointDrive', b.MechArmJointDrive, _all(SEED_JOINT_DRIVES)),
             ('MechArmBuild', b.MechArmBuild, _all(SEED_ARM_BUILDS)),
+            ('MechArmJointFace', b.MechArmJointFace, _all(SEED_JOINT_FACES)),
             ('MechWireKind', b.MechWireKind, _all(SEED_WIRE_KINDS)),
             ('MechWireStation', b.MechWireStation, _all(SEED_WIRE_STATIONS)),
             ('AnalysisDefinition', AnalysisDefinition, SEED_ANALYSES),

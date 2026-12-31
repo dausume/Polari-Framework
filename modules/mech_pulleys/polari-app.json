@@ -49,7 +49,8 @@
    "objects/variation/MechArmBuild",
    "objects/wire/MechWireKind",
    "objects/wire/MechWireFeed",
-   "objects/wire/MechWireStation"
+   "objects/wire/MechWireStation",
+   "objects/variation/MechArmJointFace"
   ],
   "basis": [
    "mech_pulleys_basis"
@@ -71,7 +72,8 @@
    "custom/wire_feed",
    "custom/arm_task",
    "custom/arm_drive_plan",
-   "custom/arm_suite"
+   "custom/arm_suite",
+   "custom/joint_seat"
   ]
  },
  "classes": [
@@ -91,7 +93,8 @@
   "MechArmBuild",
   "MechWireKind",
   "MechWireFeed",
-  "MechWireStation"
+  "MechWireStation",
+  "MechArmJointFace"
  ],
  "imports": [
   [
