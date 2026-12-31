@@ -11,9 +11,10 @@ high on our laser, a bench is 900). Dustin the same day: above a certain size "d
 
   MACHINES (Dustin 2026-12-31: the bench "will likely need to account for both ... and also dealing with the load of robotic arms and gantries if it is being used as the assembly or [orc]hestrator bench").
   Each: dict(name, kg (all of it, on the top), moving_kg, reach_mm, held_kg, jolt_n (the hardest it pushes on its mount, speeding up or
-  stopping; NOT moving weight times the tip's acceleration: links near the base hardly move), shares_top (True: what it works on stands on the
+  stopping; NOT moving weight times the tip's acceleration: links near the base hardly move), jam_n (its lasting push at
+  full torque against something that does NOT stand on the bench), shares_top (True: what it works on stands on the
   SAME top)). Two cases, for people and moving machines do not work at the same time (the doorway is locked while arms move):
-    a person   leans and pushes while every machine stands there with its weight and its arm stretched out
+    a person   leans and pushes while every machine stands there with its weight and its arm stretched out, and the strongest of them is jammed against something beside the bench and still presses
     machines   all of them speed up at once, the same way; a sudden push moves the frame twice as far as a slow one, then it rings
   A PERSON ASKS WHETHER IT IS STRONG, A MACHINE WHETHER IT STAYS PUT: machines_sway_mm must stay within place_mm when a machine works on something that does NOT stand on the same top. When arm, jig and
   parts share one top they sway together, so it is only told, not judged. hz: how fast the loaded frame rings; well above the machine's own pace is good, hz_least states how much is wanted.
@@ -40,12 +41,18 @@ G = 9.80665
 STOCK = dict(bars=('20x20-4', '30-4', '40x40-4-s10', 'plywood-6', 'plywood-8', 'plywood-10'), use=0.75, tall=(80.0, 100.0), wire=2.0, wire_mpa=105.0, wire_e=210000.0, turn=1.0)
 _SEC = {}
 _HOW = 'computed by econ 2026-12-31 from the maker\'s model file: arm stretched out, first joint at the full torque in its file; an upper figure for that pose, not a measured stop'
+_OWN = ('econ 2026-12-31, from the MechArmJointDrive rows (arm-openarm-a-general, arm-openarm-b7-dock) and the maker\'s links less its bought motors; motors and gears SIMULATED, none built. A LOW weight: motor '
+        'electronics, brakes, cords and the stronger links such drives may need are not in it')
 #: arms as makers ship them, to put into an order with shares_top added. jolt_n of the OpenArm: 89 N along its swing while speeding
 #: up and 56 N outward along the arm AT 5 RAD/S, at right angles: 105 N; the 56 grows with the square of the speed. NOT here: PAROL6 (5.5 kg, its moving weight is not
-#: held), any gantry (no weighed one is held), arms with our own heavier drives
-ARMS = {'openarm-v2': dict(name='OpenArm v2, one arm, 2 kg held', kg=6.1, moving_kg=5.0, reach_mm=534.0, held_kg=2.0, jolt_n=round(math.hypot(89.0, 56.0), 1), source=_HOW + ', and swinging at no more than 5 rad/s (openarm_description v2.urdf); sellers say 5.5 kg an arm'),
-        'so-arm-102': dict(name='SO-ARM-102, 0.3 kg held', kg=0.89, moving_kg=0.71, reach_mm=414.0, held_kg=0.3, jolt_n=15.0, source=_HOW + ' (so_arm_102.urdf); its second joint gives the larger push'),
-        'openmanipulator-x': dict(name='OpenMANIPULATOR-X, 0.5 kg held', kg=0.70, moving_kg=0.52, reach_mm=380.0, held_kg=0.5, jolt_n=12.0, source='weight by the maker; push with 4.1 N m, a figure still to be checked')}
+#: held), any gantry (no weighed one is held), a blow at top speed (some 49 J with our
+#: drives), which no figure here covers. jam_n of the two small arms: their jolt, for want of a figure of its own
+ARMS = {'openarm-v2': dict(name='OpenArm v2 with the maker\'s bought drives, one arm, 2 kg held', kg=6.1, moving_kg=5.0, reach_mm=534.0, held_kg=2.0, jolt_n=round(math.hypot(89.0, 56.0), 1), jam_n=75.0, source=_HOW + ', and swinging at no more than 5 rad/s (openarm_description v2.urdf); sellers say 5.5 kg an arm'),
+        'so-arm-102': dict(name='SO-ARM-102, 0.3 kg held', kg=0.89, moving_kg=0.71, reach_mm=414.0, held_kg=0.3, jolt_n=15.0, jam_n=15.0, source=_HOW + ' (so_arm_102.urdf); its second joint gives the larger push'),
+        'openmanipulator-x': dict(name='OpenMANIPULATOR-X, 0.5 kg held', kg=0.70, moving_kg=0.52, reach_mm=380.0, held_kg=0.5, jolt_n=12.0, jam_n=12.0, source='weight by the maker; push with 4.1 N m, a figure still to be checked'),
+        # OUR bench uses these: open source drives of our own (Dustin 2026-12-31: an OpenArm with actual open source drives weighs more)
+        'openarm-own-a': dict(name='OpenArm with our own drives, plan A (4 joints), 2 kg held', kg=11.3, moving_kg=6.0, reach_mm=534.0, held_kg=2.0, jolt_n=5.0, jam_n=139.0, source=_OWN),
+        'openarm-own-b7': dict(name='OpenArm with our own drives, plan B7 (all 7 joints), 2 kg held', kg=19.7, moving_kg=13.0, reach_mm=534.0, held_kg=2.0, jolt_n=7.0, jam_n=235.0, source=_OWN)}
 
 
 def arm(name, shares_top):
@@ -112,9 +119,9 @@ def lengths(o, b):
 def machines_ask(o):
     """-> dict(push_n: all speeding up at once, press_n: the heaviest pressing on one bar with its arm stretched out over it, kg)"""
     ms = o['machines']
-    push = sum(m['jolt_n'] for m in ms)
+    push, jam = sum(m['jolt_n'] for m in ms), max((m['jam_n'] for m in ms), default=0.0)
     press = max((m['kg'] * G + (m['moving_kg'] * G * m['reach_mm'] / 2.0 + m['held_kg'] * G * m['reach_mm']) / o['deep_mm'] for m in ms), default=0.0)
-    return dict(push_n=push, press_n=press, kg=sum(m['kg'] for m in ms))
+    return dict(push_n=push, jam_n=jam, press_n=press, kg=sum(m['kg'] for m in ms))
 
 
 def judge(o, name, braced, st):
@@ -153,7 +160,7 @@ def judge(o, name, braced, st):
         count = 1 if way == 'sideways' else 2                       # wires pulled at a time: one bay's back, both outer sides
         k_wire = count * st['wire_e'] * math.pi * st['wire'] ** 2 / 4.0 / diag * cos ** 2 if braced else 0.0
         k = legs * each + k_wire
-        x, hard = o['push_n'] / k, max(o['push_n'], 2.0 * ask['push_n']) / k      # sway for a person; strength for whichever pushes harder, a sudden one twice
+        x, hard = o['push_n'] / k, max(o['push_n'] + ask['jam_n'], 2.0 * ask['push_n']) / k      # sway for a person; strength for the harder of the two cases, a sudden push twice
         ring = math.sqrt(k * 1e3 / (o['top_kg'] + ask['kg'] + kg / 2.0)) / (2.0 * math.pi)       # half the frame moves with the top; the cabinets below are left out
         out[way] = dict(sway=x, machines=2.0 * ask['push_n'] / k, hz=ring, leg_mpa=f * each * hard * leg / s['z'], wire_mpa=f * k_wire * hard / count / cos / (math.pi * st['wire'] ** 2 / 4.0) if braced else 0.0)
     sway = max(v['sway'] for v in out.values())
@@ -176,16 +183,16 @@ def judge(o, name, braced, st):
             count, sheets = count + x[0], sheets + x[1]
     bed = PC.KNOBS['bed_mm'][0] * PC.KNOBS['bed_mm'][1] * 1e-6
     return dict(bar=name, kind=s['kind'], strips=count, sheets_used={'%g' % PC.KNOBS['stock']['thick'][0]: dict(count=sheets, m2=sheets * bed)} if sheets else {}, bar_m=sum(c * l for _, c, l in cut) * 1e-3,
-                size_mm=b, top_bar_high_mm=high, braced=braced, kg=kg, parts=sum(c for _, c, _ in cut) + (6 if braced else 0), cut=cut, why=why, sway_mm=sway, machines_push_n=ask['push_n'], machines_sway_mm=shift, hz=hz, sag_mm=top_sag, top_mpa=top_mpa, leg_mpa=crush, leg_n=down, wire_mpa=wire,
+                size_mm=b, top_bar_high_mm=high, braced=braced, kg=kg, parts=sum(c for _, c, _ in cut) + (6 if braced else 0), cut=cut, why=why, sway_mm=sway, machines_push_n=ask['push_n'], machines_jam_n=ask['jam_n'], machines_sway_mm=shift, hz=hz, sag_mm=top_sag, top_mpa=top_mpa, leg_mpa=crush, leg_n=down, wire_mpa=wire,
                 cabinet_joint_n=f * most * G / 4.0, press_joint_n=f * (o['press_n'] + q * wide) / 2.0)
 
 
 def build(order, st):
     need = {'bays_mm', 'deep_mm', 'high_mm', 'lift_mm', 'cabinet_kg', 'top_kg', 'press_n', 'push_n', 'sway_mm', 'sag_mm', 'load_factor', 'machines', 'place_mm', 'hz_least'}
-    parts = {'name', 'kg', 'moving_kg', 'reach_mm', 'held_kg', 'jolt_n', 'shares_top'}
+    parts = {'name', 'kg', 'moving_kg', 'reach_mm', 'held_kg', 'jolt_n', 'jam_n', 'shares_top'}
     if set(order) != need or not order['bays_mm'] or len(order['bays_mm']) != len(order['cabinet_kg']) or order['load_factor'] < 1 or min(order['bays_mm'] + [order['deep_mm'], order['high_mm'], order['sway_mm'], order['sag_mm']]) <= 0:
         raise ValueError('bench_frame: an order states %s; a load for each bay; sizes above 0; a factor of 1 or more' % ', '.join(sorted(need)))
-    if any(set(m) != parts or m['moving_kg'] > m['kg'] or min(m['kg'], m['moving_kg'], m['reach_mm'], m['held_kg'], m['jolt_n']) < 0 for m in order['machines']) or order['place_mm'] <= 0:
+    if any(set(m) != parts or m['moving_kg'] > m['kg'] or min(m['kg'], m['moving_kg'], m['reach_mm'], m['held_kg'], m['jolt_n'], m['jam_n']) < 0 for m in order['machines']) or order['place_mm'] <= 0:
         raise ValueError('bench_frame: a machine states %s, none below 0, and moves no more than it weighs' % ', '.join(sorted(parts)))
     if not 0 < order['lift_mm'] < order['high_mm']:
         raise ValueError('bench_frame: the cabinets stand somewhere between the ground and the top')
@@ -199,7 +206,7 @@ def build(order, st):
     return dict(fits=bool(front), best=b, others=front[1:], ruled_out=[r for r in rows if r['why']], why_not='' if front else '; '.join(rows[-1]['why']),
                 not_checked=['corners: a cabinet asks %.0f N of each of its four, a press %.0f N; at what force a slotted joint slips or a lapped plywood corner gives is not held' % ((b['cabinet_joint_n'], b['press_joint_n']) if b else (0, 0)),
                              'whether corners are as stiff as taken here: legs fixed to the top bars', 'whether the bench tips with drawers out: the search does that with all its weights', 'the top itself', 'how cabinets are fastened to their bars',
-                             'a machine that shakes at the pace the frame rings at; an arm that strikes the bench', 'how a machine is bolted down: the top must carry its tilting', 'slotted bars: no metal saw is among our tools yet', 'plywood bars: damp, and how well eight layers are pressed'])
+                             'a machine that shakes at the pace the frame rings at; an arm that strikes the bench', 'a blow of a moving arm', 'how a machine is bolted down: the top must carry its tilting', 'slotted bars: no metal saw is among our tools yet', 'plywood bars: damp, and how well eight layers are pressed'])
 
 
 @read_only

@@ -50,7 +50,7 @@ z = 42 * p['top_bar_high_mm'] ** 2 / 6.0
 q_ = 40.0 * F.G / 920.0 / 2.0
 check('MORE ONLY WHERE THE LOAD IS: pressed with 1000 N the plywood frame keeps its 48 mm bars and gets %.0f mm high ones under the top, %.1f kg on %d sheets; by hand %.1f MPa' % (p['top_bar_high_mm'], p['kg'], p['sheets_used']['6']['count'], 2 * (q_ * 460 ** 2 / 8 + 1000 * 460 / 4.0) / z),
       p['bar'] == 'plywood-8' and p['top_bar_high_mm'] == 80.0 and abs(p['top_mpa'] - 2 * (q_ * 460 ** 2 / 8 + 1000 * 460 / 4.0) / z) < 1e-9 and next(r for r in a['others'] if r['bar'] == 'plywood-8')['top_bar_high_mm'] == 48.0, p)
-arm = lambda **c: dict(dict(name='arm', kg=20.0, moving_kg=10.0, reach_mm=600.0, held_kg=1.0, jolt_n=33.0, shares_top=True), **c)      # MADE UP: no arm's weight is held by us
+arm = lambda **c: dict(dict(name='arm', kg=20.0, moving_kg=10.0, reach_mm=600.0, held_kg=1.0, jolt_n=33.0, jam_n=0.0, shares_top=True), **c)      # MADE UP: no arm's weight is held by us
 ask = F.machines_ask(o(machines=[arm(), arm()]))
 check('MACHINES BY HAND: two arms that jolt with 33 N each push with 66 N at once; one weighs %.0f N on a bar with its arm stretched out' % ask['press_n'], abs(ask['push_n'] - 66.0) < 1e-9 and ask['kg'] == 40.0
       and abs(ask['press_n'] - F.G * (20 + (10 * 300 + 1 * 600) / 665.0)) < 1e-9)
@@ -71,6 +71,13 @@ check('REAL ARMS: two OpenArms push with 210 N at once, about as hard as a perso
 calm, shaken = F.judge(o(), 'plywood-8', False, F.STOCK), F.judge(o(machines=[arm(jolt_n=400.0, kg=0.0, moving_kg=0.0, held_kg=0.0)]), 'plywood-8', False, F.STOCK)
 sec_ = F.bar('plywood-8')
 check('THE LEGS ARE JUDGED BY WHOEVER PUSHES HARDER: 400 N of jolt, taken twice, against 200 of a person adds %.1f MPa to a leg; by hand' % (shaken['leg_mpa'] - calm['leg_mpa']), abs((shaken['leg_mpa'] - calm['leg_mpa']) - 2.0 * (800.0 - 200.0) / 6.0 * (880.0 - 96.0) / sec_['z']) < 1e-9)
+own = {n: F.build(o(press_n=1000.0, machines=[F.arm('openarm-own-b7', True)] * n), F.STOCK) for n in (1, 2, 3)}
+wood = {n: next((r for r in ([x['best']] + x['others'] if x['fits'] else []) if r['kind'] == 'plywood'), None) for n, x in own.items()}
+for n, w_ in wood.items():
+    print('  %d OpenArm with our own 7 drives: %s' % (n, w_ and '%s%s, %.0f kg, %d sheets, top bars %.0f high, moves %.2f mm' % (w_['bar'], ' braced' if w_['braced'] else '', w_['kg'], w_['sheets_used']['6']['count'], w_['top_bar_high_mm'], w_['machines_sway_mm'])))
+jam = F.judge(o(machines=[arm(jam_n=300.0, jolt_n=0.0, kg=0.0, moving_kg=0.0, held_kg=0.0)] * 2), 'plywood-8', False, F.STOCK)
+check('OUR OWN DRIVES: heavier, gentler in motion, stronger when they press. A jammed arm presses together with a person, one arm at a time: by hand %.1f MPa more in a leg' % (jam['leg_mpa'] - calm['leg_mpa']),
+      abs((jam['leg_mpa'] - calm['leg_mpa']) - 2.0 * 300.0 / 6.0 * (880.0 - 96.0) / sec_['z']) < 1e-9 and wood[1] is not None and F.ARMS['openarm-own-b7']['jolt_n'] < F.ARMS['openarm-v2']['jolt_n'] < F.ARMS['openarm-own-b7']['jam_n'], own[1])
 light = F.build(o(press_n=50.0, push_n=20.0, cabinet_kg=[5.0, 5.0], top_kg=5.0), F.STOCK)['best']
 check('a light bench gets less: %.1f kg against %.1f' % (light['kg'], b['kg']), light['kg'] < b['kg'])
 n = sum(c * l for _, c, l in b['cut'])
