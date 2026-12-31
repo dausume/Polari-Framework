@@ -1,0 +1,96 @@
+"""
+@module maker_kits.kit_storage_selftest
+
+    PYTHONPATH=.:modules python3 -m maker_kits.kit_storage_selftest
+"""
+import json
+import sys
+from types import SimpleNamespace
+
+from maker_kits import maker_kits_seed as S
+from maker_kits.custom import kit_storage as K
+
+_r = []
+
+
+def check(what, ok, got=''):
+    _r.append(bool(ok))
+    print('  [%s] %s%s' % ('PASS' if ok else 'FAIL', what, '' if ok else ' :: %s' % (got,)))
+
+
+M = SimpleNamespace(objectTables={'KitPartsList': {r['name']: r for r in S.SEED_KIT_PARTS_LISTS}, 'KitStorageKnobs': {r['name']: r for r in S.SEED_KIT_STORAGE_KNOBS}})
+V = json.loads(S.SEED_KIT_PARTS_LISTS[0]['parts_json'])
+ORDER = json.loads(S.SEED_KIT_PARTS_LISTS[0]['order_json'])
+
+
+def apart(cells):
+    """no two cells of one floor overlap"""
+    b = [(c['at_mm'][0], c['at_mm'][1], c['at_mm'][0] + c['size_mm'][0], c['at_mm'][1] + c['size_mm'][1]) for c in cells]
+    return all(p[2] <= q[0] + .11 or q[2] <= p[0] + .11 or p[3] <= q[1] + .11 or q[3] <= p[1] + .11 for i, p in enumerate(b) for q in b[i + 1:])
+
+
+def inside(cells, L, W):
+    return all(min(c['at_mm']) >= 0 and c['at_mm'][0] + c['size_mm'][0] <= L + .11 and c['at_mm'][1] + c['size_mm'][1] <= W + .11 for c in cells)
+
+
+def drawers(r):
+    return [(d, max(u['inside_mm']), min(u['inside_mm'])) for u in r['best']['units'] for c in u['drawers'] for d in c]
+
+
+def count(r):
+    """every piece that has a place, by name: loose in drawers and inside the trays that lie in them"""
+    n, tr = {}, {t['name']: t for t in r['part_kits']}
+    for d, _, _ in drawers(r):
+        for c in d['cells']:
+            for h in c['holds']:
+                t = tr.get(h['part'].rsplit(' #', 1)[0])
+                for a, m in ([(x['part'], x['pieces']) for q in t['cells'] for x in q['holds']] if t else [(h['part'], h['pieces'])]):
+                    n[a] = n.get(a, 0) + m
+    return n
+
+
+def asked(parts, kits):
+    n = {}
+    for p in parts:
+        n[p['name']] = n.get(p['name'], 0) + p['count'] * kits
+    return n
+
+
+print('\n== 1. the Voron 0.2 list ==')
+check('every part states size, weight, its basis and its section, and the sections add up', all(len(p['size_mm']) == 3 and p['g'] >= 0 and p['mass_basis'] and sum(p['sections'].values()) == p['count'] for p in V))
+check('every section stands in the build order', {s for p in V for s in p['sections']} == set(ORDER), ORDER)
+
+print('\n== 2. one, two and five printers ==')
+R = {n: K.storage_search(M, parts_list='voron-0.2', kits=n) for n in (1, 2, 5)}
+check('one and two are carried, five become a bench', [R[n]['form'] for n in (1, 2, 5)] == ['kit', 'kit', 'bench'], {n: R[n]['form'] for n in R})
+for n, r in R.items():
+    check('%d: every piece asked for has a place, none twice' % n, count(r) == asked(V, n), {a: (b, count(r).get(a)) for a, b in asked(V, n).items() if count(r).get(a) != b})
+    check('%d: nothing overlaps or sticks out, in drawers and in trays' % n, all(apart(d['cells']) and inside(d['cells'], L, W) for d, L, W in drawers(r)) and all(apart(t['cells']) and inside(t['cells'], t['size_mm'][0], t['size_mm'][1]) for t in r['part_kits']))
+check('each carried box stays under the lifting limit; the limit itself: 23 kg only at 25 cm, falling with depth', all(u['total_kg'] <= u['lift_limit_kg'] + .05 for n in (1, 2) for u in R[n]['best']['units'])
+      and K.lift_limit(100, K.KNOBS) > K.lift_limit(300, K.KNOBS) and abs(K.lift_limit(100, dict(K.KNOBS, lift_from_mm=750, lift_by_mm=250, coupling=1)) - 23) < 1e-9)
+check('five: the drawers fit under the top, the top is larger than the printer, and why no kit is said', R[5]['best']['units'][0]['top']['size_mm'][0] > 243 and R[5]['nearest_kit']['heaviest_box_kg'] > 13, R[5]['nearest_kit'])
+check('trays are printed in one piece and there is one for every section and printer', all(t['size_mm'][0] <= 240 and t['size_mm'][1] <= 200 and t['how_many'] == 5 for t in R[5]['part_kits']) and {t['section'] for t in R[5]['part_kits']} == set(ORDER))
+check('no floor passes its planning stress or sags more than 1/150', all(d['floor_sag_mm'] <= W / 150 + .01 for r in R.values() for d, L, W in drawers(r)))
+
+print('\n== 3. arrangement, retrieval, several products ==')
+mixed = K.storage_search(M, parts_list='voron-0.2', kits=5, arrangement='mixed')
+easy = K.storage_search(M, parts_list='voron-0.2', kits=2, rank='retrieval')
+check('mixed drawers cost less than part kits and hold the same pieces', mixed['best']['sheet_usd'] < R[5]['best']['sheet_usd'] and count(mixed) == asked(V, 5))
+check('ranked by retrieval no more drawers are opened than ranked by cost', easy['best']['handling']['Voron 0.2']['drawers_opened'] <= R[2]['best']['handling']['Voron 0.2']['drawers_opened'])
+bolt = dict(name='M6 x 18', size_mm=[24, 10, 10], g=6, count=20, sections={'a': 12, 'b': 8})
+bar = dict(name='bar', size_mm=[180, 20, 20], g=190, count=4, sections={'a': 4})
+two = K.storage_search(None, products_json=[dict(name='cart', kits=3, parts=[bolt, bar], product=dict(size_mm=[300, 300, 300])), dict(name='box', kits=2, parts=[dict(bar, count=2, sections={'x': 2})], product=dict(size_mm=[200, 200, 200]))])
+check('two products: the bar they share is one stock, 3 x 4 + 2 x 2', two['ok'] and two['shared_stock'] == ['bar'] and count(two) == {'M6 x 18': 60, 'bar': 16}, (two.get('error'), two.get('best') and count(two)))
+common = K.storage_search(None, parts_json=[bolt, bar], knobs_json=dict(stock_if_sections=2), form='kit')
+check('a small part used in two sections goes to common stock when asked', common['arrangement'] == 'by need' and not common['part_kits'] and count(common)['M6 x 18'] == 20, common.get('error'))
+
+print('\n== 4. refused, not guessed ==')
+check('a missing weight, size or count is named', 'g (weight of one)' in K.storage_search(None, parts_json=[dict(name='x', size_mm=[1, 2, 3], count=1)])['error'] and 'size_mm' in K.storage_search(None, parts_json=[dict(name='x', g=1, count=1)])['error'] and 'count' in K.storage_search(None, parts_json=[dict(name='x', g=1, size_mm=[1, 2, 3], count=1.5)])['error'])
+big = K.storage_search(None, parts_json=[dict(name='Voron 2.4 panel', size_mm=[503, 483, 3], g=870, count=1)], form='kit')
+check('a panel too large for our laser gives no answer and says why', big['verdict'] == 'none' and any('blank' in w or 'does not go' in w for w in big['refused']), big['refused'])
+check('unknown list, knob, form, material, product count', not any(K.storage_search(M, **a)['ok'] for a in (dict(parts_list='no'), dict(parts_list='voron-0.2', knobs_json={'x': 1}), dict(parts_list='voron-0.2', form='x'), dict(parts_list='voron-0.2', materials_json=['gold']), dict(parts_list='voron-0.2', kits=0))))
+check('part kits without sections are refused', not K.storage_search(None, parts_json=[dict(name='b', size_mm=[9, 9, 9], g=1, count=3)], arrangement='part kits')['ok'])
+check('a knob row is what the search uses', K.storage_search(SimpleNamespace(objectTables={'KitStorageKnobs': {'a': dict(name='knobs:' + K.VERSION, knobs_json='{"drawer_kg_most": 7}')}}), parts_json=[bar])['knobs']['drawer_kg_most'] == 7)
+
+print('\n%d/%d checks passed' % (sum(_r), len(_r)))
+sys.exit(0 if all(_r) else 1)

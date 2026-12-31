@@ -41,6 +41,8 @@
    "objects/kit/MakerKitContainerPart",
    "objects/kit/KitHandler",
    "objects/kit/KitGripOption",
+   "objects/kit/KitPartsList",
+   "objects/kit/KitStorageKnobs",
    "objects/kit/_shared"
   ],
   "basis": [
@@ -50,11 +52,13 @@
    "maker_kits_seed"
   ],
   "selftests": [
-   "maker_kits_selftest"
+   "maker_kits_selftest",
+   "kit_storage_selftest"
   ],
   "custom": [
    "custom/kit_derive",
-   "custom/kit_handlers"
+   "custom/kit_handlers",
+   "custom/kit_storage"
   ],
   "page": [
    "maker_kits_page"
@@ -65,7 +69,9 @@
   "MakerKitLine",
   "MakerKitContainerPart",
   "KitHandler",
-  "KitGripOption"
+  "KitGripOption",
+  "KitPartsList",
+  "KitStorageKnobs"
  ],
  "imports": [
   [
@@ -91,7 +97,8 @@
  "derivedSeeds": false,
  "initialData": false,
  "selftests": [
-  "maker_kits_selftest"
+  "maker_kits_selftest",
+  "kit_storage_selftest"
  ],
  "security": {
   "profile": "web-app",

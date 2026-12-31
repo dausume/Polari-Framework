@@ -45,3 +45,19 @@ The boxes, grids and bins are shelving's own rows (`ShelvingDesign`, `ShelvingGr
 ## Selftest
 
     PYTHONPATH=.:modules python3 -m maker_kits.maker_kits_selftest
+
+## Storage from any parts list (`custom/kit_storage.py`, kst-1)
+
+Dustin 2026-12-30: "make arbitrary kits or part storage drawers to very specific specs something we can parameter search". `kit-storage-search` takes a `KitPartsList` (or parts as JSON), how
+many products, and any `KitStorageKnobs` to change, and gives drawers in which every part has a place.
+
+- **Form.** A kit is boxes a person carries (NIOSH 94-110 lifting limit); when none passes it becomes a bench: drawers below, the top is where the thing is put together.
+- **Part kits.** The small parts of one section for one product lie in a printed tray that is lifted out whole. Panels and bars lie in drawers of their own. Parts used in many sections may go to common
+  stock instead (`stock_if_sections`).
+- **Several products.** `products_json` names several lists; equal parts become one stock. Tried on made-up lists only.
+- **Retrieval.** Drawers opened and trays lifted for one build are counted, not timed. `rank='retrieval'` puts the fewest openings first.
+- **Limits.** Joints, sliding, grips and making time are not checked; every answer says so in `not_checked`. Nothing is built yet.
+
+`custom/parts_lists/voron_0_2_parts.json`: read from the VoronDesign/Voron-0 CAD (GPL-3.0). Board, motor and supply weights are assumed.
+
+    PYTHONPATH=.:modules python3 -m maker_kits.kit_storage_selftest

@@ -1,0 +1,585 @@
+"""
+@module maker_kits.custom.kit_storage
+
+From ANY parts list and a spec to the drawers that hold it (Dustin, 2026-12-30: "make arbitrary kits or part storage drawers to very specific specs something we can parameter
+search"; "over a certain size when kits no longer make sense we should instead switch to dedicated shelving where the top of the shelving is the assembly space for it").
+
+  storage_search(...)   analysis kit-storage-search
+
+Every kind of part gets a cell of its own, sized from the parts' outer boxes, and every cell gets a place on a drawer's floor: nothing overlaps, nothing is a fill guess, except that
+small parts are poured into their cell (knob loose_fill). Then a unit is worked out for each inside size, number of columns, sharing and material; what breaks a hard limit is
+refused with its reason, the rest is ranked by sheet cost.
+
+PART KITS (Dustin, 2026-12-30: "for sub-sections of parts we still put some of them in kits and those small part kits stay in one of the shelves so we can more easily access
+things"): where the list says to which section a part belongs, the small parts, bodies and boards of one section for ONE product lie in a tray that is lifted out whole; panels and bars
+stay in drawers of their own. arrangement: 'part kits' | 'by need' (one kind of place a drawer) | 'mixed' (tightest); 'auto' = part kits where sections are stated.
+
+A STORE FOR SEVERAL PRODUCTS (Dustin, 2026-12-30: "nesting of maker kits basically, but ... more dynamic ways like having part-stocks for different products with optimized storage but
+also optimally organized so it is easily retrieved for robotic or human assembly"): products_json names several lists, each with its number. Parts of the same name and size are one
+stock, whatever product they go to; part kits belong to their product. What a build costs in handling is COUNTED, not timed: drawers opened and trays lifted for one product, section by
+section in the order the list states. rank: 'cost' or 'retrieval' (fewest drawers opened, then cost). Each tray's weight is held against the hands and arms in kit_handlers.
+
+Two forms: a KIT is carried, so its whole weight must stay under the NIOSH lifting limit for its own depth and its longest side under a knob; a BENCH stands, its top is where the thing
+is put together. 'auto' takes the kit when one passes, else the bench, and says why.
+
+MODEL, nothing built or loaded yet. Panels are strips and beams by hand formulas; joints are not checked (not_checked says so in every answer).
+"""
+import json
+import math
+from collections import Counter
+
+from polariNoCode.analysis_calls import read_only
+
+VERSION = 'kst-1'
+NEEDS = ('flat', 'long', 'body', 'board', 'small')
+KNOBS = dict(
+    gap_mm=1.0, cell_wall_mm=2.0, loose_fill=0.35, small_cell_least_mm=20.0, heights_mm=[25, 35, 50, 70, 100, 140], drawer_kg_most=12.0,
+    inside_from_mm=200, inside_to_mm=560, inside_step_mm=40, columns=[1, 2, 3], drawer_pitch_extra_mm=12.0, column_wall_mm=18.0, side_wall_mm=12.0, back_mm=6.0, slab_mm=12.0,
+    load_factor=2.0, boxes=[1, 2, 3], stock_if_sections=0, tray_most_mm=[240.0, 200.0], tray_wall_mm=1.6, tray_floor_mm=1.6, tray_step_mm=20.0, tray_usd_kg=20.0, sag_share=1 / 150.0, tip_margin=2.5, foot_most_mm=60.0,
+    kit_longest_mm=600.0, lift_from_mm=400.0, lift_by_mm=600.0, coupling=0.95,
+    bench_height_mm=900.0, bench_plinth_mm=60.0, bench_round_mm=[300.0, 200.0], bench_work_kg=100.0, bench_work_spot_mm=100.0, bench_sag_mm=2.0, bench_top_layer_mm=6.0, bench_leg_mm=36.0)
+#: the reason or source of every knob that is not plain geometry
+KNOB_BASIS = dict(
+    boxes='a kit may be carried in so many equal boxes', stock_if_sections='small parts used in at least so many sections of a product lie in common stock, not in the part kits; 0 = never',
+    tray_most_mm='outside size printed in one piece on a 250 x 220 bed', tray_usd_kg='assumed filament price, as in print planning',
+    loose_fill='ASSUMED: share of a cell filled by the outer boxes of parts poured in; count and pour one kind to replace it', load_factor='chosen: floors carry twice the listed weight',
+    sag_share='chosen: 1/150 of the span, wood counted at half its stiffness for years', tip_margin='Dustin 2026-12-30: "Margin of 2.5 should be plenty", every drawer full and right out',
+    drawer_kg_most='chosen: what one hand pulls with ease', kit_longest_mm='chosen', lift_from_mm='chosen: hands at 400 mm when lifting starts', lift_by_mm='chosen: up onto a table',
+    coupling='NIOSH 94-110 coupling multiplier, fair grip', bench_height_mm='chosen: standing work; set it to the person or robot', bench_round_mm='ASSUMED room beside and before / behind the product for hands and tools',
+    bench_work_kg='ASSUMED: a person leaning on the top, on one spot', heights_mm='chosen: few heights, so that drawers are alike')
+#: sheet materials: thicknesses held, USD a m2 with waste, kg/m3, planning stress MPa, E MPa along the grain, share of E left after years, largest blank
+MATERIALS = dict(
+    plywood=dict(floors_mm=[3.0, 6.0, 9.0, 12.0], wall_mm=6.0, usd_m2_mm=2.0, rho=650.0, plan_mpa=7.5, e_mpa=9000.0, years=0.5, blank_mm=[600, 400], grain='outer grain of a floor along its SHORT side',
+                 basis='price: 8.8 to 15.4 USD a m2 of 6 mm with 30 % waste (drive plan, 2026-12-30), 12 taken; stress and stiffness ASSUMED low for thin birch plywood; blank: our laser, fabulaser-mini'),
+    steel=dict(floors_mm=[1.0], wall_mm=1.0, usd_m2_mm=68.0, rho=7850.0, plan_mpa=105.0, e_mpa=205000.0, years=1.0, blank_mm=[1000, 1000], grain='',
+               basis='price: 19 USD for 0.31 m2 of 0.9 mm (dealer, one sheet); stress 0.75 of DC01 least yield 140; blank ASSUMED for shear and notcher'))
+
+
+def _num(x, d=None):
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return d
+    return v if math.isfinite(v) else d
+
+
+def _load(x, d):
+    if x in (None, ''):
+        return d
+    return json.loads(x) if isinstance(x, str) else x
+
+
+def _rows(manager, cls):
+    return list(((getattr(manager, 'objectTables', None) or {}).get(cls) or {}).values()) if manager else []
+
+
+def _g(r, k):
+    return r.get(k) if isinstance(r, dict) else getattr(r, k, None)
+
+
+def need_of(p):
+    """What a part asks of its place. A list may say it itself."""
+    if p.get('need') in NEEDS:
+        return p['need']
+    a, b, c = sorted(p['size_mm'], reverse=True)
+    return 'flat' if c <= 6.5 and b >= 60 and a >= 100 else 'long' if a >= 75 and b <= 43 and a >= 2.2 * b else 'small' if a <= 45 and a * b * c < 8000 else 'body'
+
+
+def clean(parts, kits):
+    """[{name, size, g, n, need}] or the list of what is missing. A size or weight not stated is refused, never guessed."""
+    out, bad = [], []
+    for i, p in enumerate(parts):
+        s = p.get('size_mm') or []
+        n, g = _num(p.get('count'), 0), _num(p.get('g'))
+        if len(s) != 3 or any(not _num(x) or _num(x) <= 0 for x in s):
+            bad.append('%s: size_mm' % (p.get('name') or i))
+        elif g is None or g < 0:
+            bad.append('%s: g (weight of one)' % (p.get('name') or i))
+        elif n != int(n) or n < 1:
+            bad.append('%s: count' % (p.get('name') or i))
+        else:
+            out.append(dict(name=p.get('name') or 'part %d' % (i + 1), size=sorted((float(x) for x in s), reverse=True), g=g, n=int(n) * kits, need=need_of(p), sections=p.get('sections') or {}))
+    return out, bad
+
+
+def cells(p, H, long_, short, k):
+    """The cells one kind needs in a drawer H high inside: [(length, width, pieces)], or None when it cannot go in at all."""
+    a, b, c = (x + k['gap_mm'] for x in p['size'])
+    w = k['cell_wall_mm']
+    if p['need'] == 'small':
+        if c > H or a + w > long_ or b + w > short:
+            return None
+        most = long_ * short
+        area = max(p['n'] * a * b * c / k['loose_fill'] / H, a * b)
+        m = math.ceil(area / most)
+        length = max(a, k['small_cell_least_mm'], math.sqrt(area / m))
+        width = max(b, k['small_cell_least_mm'], area / m / length)
+        if length + w > long_ or width + w > short:
+            return None
+        share = [p['n'] // m + (i < p['n'] % m) for i in range(m)]
+        return [(length + w, width + w, s) for s in share]
+    best = None
+    for up, q, r in ((c, a, b), (b, a, c), (a, b, c)):                                # lying, on edge, upright
+        nz = int(H // up)
+        if nz < 1:
+            continue
+        cols = math.ceil(p['n'] / nz)
+        for nx in range(1, cols + 1):
+            for x, y in ((q, r), (r, q)):
+                if nx * x + w > long_:
+                    continue
+                ny_room = int((short - w) // y)
+                if ny_room < 1:
+                    continue
+                ny = min(math.ceil(cols / nx), ny_room)
+                m = math.ceil(cols / (nx * ny))
+                L, W = nx * x + w, ny * y + w
+                left, got = p['n'], []
+                for _ in range(m):
+                    t = min(left, nx * ny * nz)
+                    got.append((L, W, t))
+                    left -= t
+                key = (m * L * W, abs(L - W))
+                if best is None or key < best[0]:
+                    best = (key, got)
+            if nx * min(q, r) > long_:
+                break
+    return best[1] if best else None
+
+
+def piles(flats, H, long_, short, k):
+    """Flat parts lie on each other, largest below: [(l, w, kg, [(name, pieces), ...])], or None."""
+    out = []
+    for p in sorted(flats, key=lambda p: -p['size'][0] * p['size'][1]):
+        a, b, c = (x + k['gap_mm'] for x in p['size'])
+        w = k['cell_wall_mm']
+        if a + w > long_ or b + w > short or c > H:
+            return None
+        left = p['n']
+        for u in out:
+            if left and u['l'] >= a and u['w'] >= b and u['room'] >= c:
+                t = min(left, int(u['room'] // c))
+                u['room'] -= t * c
+                u['kg'] += t * p['g'] / 1000.0
+                u['in'].append((p['name'], t))
+                left -= t
+        while left:
+            t = min(left, int(H // c))
+            out.append(dict(l=a, w=b, room=H - t * c, kg=t * p['g'] / 1000.0, **{'in': [(p['name'], t)]}))
+            left -= t
+    return [(u['l'] + k['cell_wall_mm'], u['w'] + k['cell_wall_mm'], u['kg'], u['in']) for u in out]
+
+
+def rects_of(parts, H, long_, short, k):
+    """Every cell a set of parts needs at one height, or None."""
+    out = piles([p for p in parts if p['need'] == 'flat'], H, long_, short, k)
+    if out is None:
+        return None
+    for p in parts:
+        if p['need'] != 'flat':
+            c = cells(p, H, long_, short, k)
+            if c is None:
+                return None
+            out += [(l, w, n * p['g'] / 1000.0, [(p['name'], n)]) for l, w, n in c]
+    return out
+
+
+def trays(parts, kits, H, k, product=''):
+    """The lift-out trays for one drawer height: per section and product, the smallest printable tray that takes its parts, or several. [(l, w, kg, tag, tray)] or None."""
+    out, inner = [], H - k['tray_floor_mm']
+    w2, st = 2 * k['tray_wall_mm'], k['tray_step_mm']
+    ML, MW = (x - w2 for x in k['tray_most_mm'])
+    for sec in sorted({s for p in parts for s in p['sections']}):
+        mine = [dict(p, n=p['sections'][sec]) for p in parts if p['sections'].get(sec)]
+        most = rects_of(mine, inner, ML, MW, k) if inner > 5 else None
+        if most is None:
+            return None
+        fl = place(most, ML, MW, k['drawer_kg_most'])
+        best = [(ML, MW, f) for f in fl]
+        if len(fl) == 1:
+            sizes = sorted(((l * st - w2, w * st - w2) for l in range(3, int((ML + w2) // st) + 1) for w in range(2, int((MW + w2) // st) + 1) if l >= w), key=lambda x: x[0] * x[1])
+            need = sum(q[0] * q[1] for q in most)
+            for l, w in sizes:
+                if l * w >= need:
+                    c = rects_of(mine, inner, l, w, k)
+                    f = place(c, l, w, k['drawer_kg_most']) if c else None
+                    if f and len(f) == 1:
+                        best = [(l, w, f[0])]
+                        break
+        for i, (l, w, f) in enumerate(best):
+            L, W = l + w2, w + w2
+            own = (L * W * k['tray_floor_mm'] + 2 * (L + W) * k['tray_wall_mm'] * inner * 0.6 + sum(2 * (c[2] + c[3]) for c in f['put']) / 2.0 * k['cell_wall_mm'] / 2.0 * inner * 0.6) * 1.24e-6
+            name = '%s: %s%s' % (product or 'part kit', sec, ' %d of %d' % (i + 1, len(best)) if len(best) > 1 else '')
+            t = dict(name=name, product=product, section=sec, how_many=kits, size_mm=[round(L, 1), round(W, 1), H], parts_kg=round(f['kg'], 3), tray_kg=round(own, 3), pieces=sum(n for c in f['put'] for _, n in c[4]),
+                     cells=[dict(holds=[dict(part=a, pieces=n) for a, n in c[4]], at_mm=[round(c[0], 1), round(c[1], 1)], size_mm=[round(c[2], 1), round(c[3], 1)]) for c in f['put']])
+            out += [(L + k['gap_mm'], W + k['gap_mm'], f['kg'] + own, [('%s #%d' % (name, j + 1), 1)], t, j) for j in range(kits)]
+    return out
+
+
+def place(rects, long_, short, kg_most, in_order=False):
+    """Put [(l, w, kg, tag)] on as few floors as it takes: largest first, best short side, maximal free rectangles. Each put is (x, y, l, w, tag, kg)."""
+    floors = []
+    for l, w, kg, tag in (rects if in_order else sorted(rects, key=lambda r: -r[0] * r[1])):
+        spot = None
+        for f in floors:
+            if f['kg'] + kg > kg_most and f['put']:
+                continue
+            for x, y, fl, fw in f['free']:
+                for a, b in ((l, w), (w, l)):
+                    if a <= fl + 1e-9 and b <= fw + 1e-9:
+                        s = (min(fl - a, fw - b), max(fl - a, fw - b))
+                        if spot is None or s < spot[0]:
+                            spot = (s, f, x, y, a, b)
+            if spot:
+                break
+        if spot is None:
+            f = dict(free=[(0.0, 0.0, long_, short)], put=[], kg=0.0)
+            floors.append(f)
+            a, b = (l, w) if l <= long_ and w <= short else (w, l)
+            if a > long_ + 1e-9 or b > short + 1e-9:
+                return None
+            spot = (None, f, 0.0, 0.0, a, b)
+        _, f, x, y, a, b = spot
+        f['put'].append((x, y, a, b, tag, kg))
+        f['kg'] += kg
+        free = []
+        for fx, fy, fl, fw in f['free']:
+            if x >= fx + fl or x + a <= fx or y >= fy + fw or y + b <= fy:
+                free.append((fx, fy, fl, fw))
+                continue
+            if x > fx:
+                free.append((fx, fy, x - fx, fw))
+            if x + a < fx + fl:
+                free.append((x + a, fy, fx + fl - x - a, fw))
+            if y > fy:
+                free.append((fx, fy, fl, y - fy))
+            if y + b < fy + fw:
+                free.append((fx, y + b, fl, fy + fw - y - b))
+        free = [r for r in set(free) if r[2] > 5 and r[3] > 5]
+        f['free'] = [r for r in free if not any(o != r and o[0] <= r[0] and o[1] <= r[1] and o[0] + o[2] >= r[0] + r[2] and o[1] + o[3] >= r[1] + r[3] for o in free)]
+    return floors
+
+
+def fill(parts, long_, short, k, tray=None, together=False):
+    """The drawers that hold these parts (or trays, by height) at one inside size: the height that stacks lowest. (drawers, why not)"""
+    best = None
+    for H in sorted(k['heights_mm']):
+        if tray is not None:                                                            # together: the trays of one product next to each other
+            rects = [q[:4] for q in sorted(tray[H] or [], key=lambda q: ((q[4]['product'], q[5]) if together else (), -q[0] * q[1]))]
+        else:
+            rects = rects_of(parts, H, long_, short, k)
+        f = place(rects, long_, short, k['drawer_kg_most'], tray is not None) if rects else None
+        if f is not None:
+            t = len(f) * (H + k['drawer_pitch_extra_mm'])
+            if best is None or t < best[0]:
+                best = (t, H, f)
+    if best is None:
+        return None, 'a part does not go into %g x %g mm at any height allowed' % (long_, short)
+    need = {p['name']: p['need'] for p in parts}
+    return [dict(high=best[1], kg=f['kg'], cells=f['put'], heaviest=max(f['put'], key=lambda c: c[5]), needs=['part kits'] if tray is not None else sorted({need[a] for c in f['put'] for a, _ in c[4]})) for f in best[2]], ''
+
+
+def floor_of(d, W, D, m, k):
+    """The thinnest floor held that carries the drawer: spread load over the short side, the heaviest cell in the middle, front and back walls as beams."""
+    S, L = min(W, D), max(W, D)
+    E = m['e_mpa'] * m['years']
+    q = d['kg'] * k['load_factor'] * 9.81 / (W * D)
+    # the heaviest cell in the middle; the width of floor that helps it: IS 456:2000 cl. 24.3.2.1 (load on a slab held on two sides), used for sheet here
+    P = d['heaviest'][5] * k['load_factor'] * 9.81
+    strip = min(min(d['heaviest'][2:4]) + 0.6 * S, L)
+    tw, hw = m['wall_mm'], d['high']
+    wall_s = q * W * D / 2.0 * W / 8.0 * 6.0 / (tw * hw ** 2)
+    why = ''
+    for t in m['floors_mm']:
+        s = max(q * S * S / 8.0 * 6.0 / t ** 2, P * S / 4.0 * 6.0 / (strip * t * t))
+        sag = max(5 * q * S ** 4 / (384 * E * t ** 3 / 12.0), P * S ** 3 / (48 * E * strip * t ** 3 / 12.0))
+        if s <= m['plan_mpa'] and sag <= S * k['sag_share'] and wall_s <= m['plan_mpa']:
+            return dict(t=t, stress_share=round(max(s, wall_s) / m['plan_mpa'], 3), sag_mm=round(sag, 2))
+        why = 'floor %g mm: %.0f %% of the planning stress, sags %.1f mm of %.1f allowed' % (t, 100 * max(s, wall_s) / m['plan_mpa'], sag, S * k['sag_share'])
+    return dict(t=None, why=why)
+
+
+def lift_limit(depth_mm, k):
+    """What one person may lift now and then, kg: revised NIOSH lifting equation, Applications Manual 94-110 (US Government), no twist, seldom."""
+    H = max(20.0 + depth_mm / 20.0, 25.0)
+    V, D = k['lift_from_mm'] / 10.0, max(k['lift_by_mm'] / 10.0, 25.0)
+    return 0.0 if H > 63 else 23.0 * (25.0 / H) * (1 - 0.003 * abs(V - 75.0)) * (0.82 + 4.5 / D) * k['coupling']
+
+
+def unit(drawers, W, D, cols, name, m, k, form, product):
+    """One unit from drawers: every figure, and why it is refused."""
+    why, usd, own = [], 0.0, 0.0
+    for d in drawers:
+        f = floor_of(d, W, D, m, k)
+        if f['t'] is None:
+            return dict(ok=False, why=[f['why']])
+        d['floor'] = f
+        if max(W, D) > max(m['blank_mm']) or min(W, D) > min(m['blank_mm']):
+            return dict(ok=False, why=['a floor of %g x %g is larger than the blank our tool takes (%s)' % (W, D, m['blank_mm'])])
+        fl, wl = W * D * 1e-6, 2 * (W + D) * d['high'] * 1e-6
+        usd += (fl * f['t'] + wl * m['wall_mm']) * m['usd_m2_mm']
+        d['own_kg'] = (fl * f['t'] + wl * m['wall_mm']) * 1e-3 * m['rho']
+    if len(drawers) < cols:
+        return dict(ok=False, why=['fewer drawers than columns'])
+    col = [[] for _ in range(cols)]
+    for d in sorted(drawers, key=lambda d: -d['kg']):                                  # heaviest first: they come to lie lowest
+        min(col, key=lambda c: sum(x['high'] + k['drawer_pitch_extra_mm'] for x in c)).append(d)
+    high = max(sum(d['high'] + k['drawer_pitch_extra_mm'] for d in c) for c in col)
+    tw = {'plywood': 1.0}.get(name, None)
+    side, mid, slab, back = ((k['side_wall_mm'], k['column_wall_mm'], k['slab_mm'], k['back_mm']) if tw else (m['wall_mm'],) * 4)
+    wide, deep, tall = cols * W + 2 * side + (cols - 1) * mid + 4 * cols, D + back + 6, high + 2 * slab
+    vol = (2 * side + (cols - 1) * mid) * high * deep + 2 * slab * wide * deep + back * wide * tall
+    usd += vol * 1e-6 * m['usd_m2_mm']
+    body = vol * 1e-9 * m['rho']
+    load, own = sum(d['kg'] for d in drawers), sum(d['own_kg'] for d in drawers)
+    top = None
+    if form == 'bench':
+        sx, sy = k['bench_round_mm']
+        tx, ty = max(product['size_mm'][0] + 2 * sx, wide + 2 * k['bench_leg_mm']), max(product['size_mm'][1] + 2 * sy, deep + 20)
+        room = k['bench_height_mm'] - k['bench_plinth_mm'] - tall
+        span = max(tx - wide - k['bench_leg_mm'], wide / cols)                          # beside the drawers to a leg panel, or over one column
+        P = (k['bench_work_kg'] + (product.get('kg') or 0.0)) * 9.81
+        wm = MATERIALS['plywood']
+        t = 0.0
+        while t < 60:
+            t += k['bench_top_layer_mm']
+            strip = min(k['bench_work_spot_mm'] + 2 * t, ty)
+            s, sag = P * span / 4 * 6 / (strip * t * t), P * span ** 3 / (48 * wm['e_mpa'] * strip * t ** 3 / 12)
+            if s <= wm['plan_mpa'] and sag <= k['bench_sag_mm']:
+                break
+        else:
+            why.append('no top up to 60 mm carries the work over %d mm' % span)
+        if room < t:
+            why.append('the drawers are %d mm too tall to lie under a top at %g mm' % (t - room, k['bench_height_mm']))
+        leg = k['bench_leg_mm'] * ty * (k['bench_height_mm'] - t)
+        add = tx * ty * t + leg
+        usd += add * 1e-6 * wm['usd_m2_mm']
+        topkg = add * 1e-9 * wm['rho']
+        top = dict(size_mm=[round(tx), round(ty), t], work_height_mm=k['bench_height_mm'], span_mm=round(span), knee_room_mm=round(max(tx - wide - k['bench_leg_mm'], 0)), kg=round(topkg, 1), knob_work_kg=k['bench_work_kg'])
+        half, still, wide, deep, tall = ty / 2.0, body + topkg, tx, ty, k['bench_height_mm']
+    else:
+        half, still = deep / 2.0, body
+    # every drawer full and right out: its middle stands half its depth before the front
+    front, foot = (deep - (D + back + 6)) / 2.0 if form == 'bench' else 0.0, 0.0
+    while foot <= 1000 and still * (half + foot) < k['tip_margin'] * (load + own) * max(D / 2.0 - front - foot, 0.0):
+        foot += 2
+    total = body + own + load
+    limit = lift_limit(deep, k)
+    if form == 'kit':
+        if total > limit:
+            why.append('%.1f kg in one piece, a person may lift %.1f at this depth' % (total, limit))
+        if max(wide, deep, tall) > k['kit_longest_mm']:
+            why.append('%d mm long, a kit is held to %g' % (max(wide, deep, tall), k['kit_longest_mm']))
+    fixed = foot > k['foot_most_mm']
+    return dict(ok=not why, why=why, form=form, material=name, inside_mm=[W, D], columns=cols, outer_mm=[round(wide), round(deep), round(tall)], drawers=[[dict(d) for d in c] for c in col], n_drawers=len(drawers),
+                sheet_usd=round(usd, 1), empty_kg=round(body + own + (top or {}).get('kg', 0.0), 1), load_kg=round(load, 2), total_kg=round(total + (top or {}).get('kg', 0.0), 1), lift_limit_kg=round(limit, 1) if form == 'kit' else None,
+                foot_mm=foot, stands=('opened one drawer at a time' if form == 'kit' else 'fixed to a wall or one drawer at a time') + ': a foot of %d mm would be needed' % foot if fixed else 'by itself with feet %d mm out' % foot if foot else 'by itself', top=top,
+                room_litre=round(wide * deep * tall * 1e-6, 1))
+
+
+def _short(u):
+    v = {a: b for a, b in u.items() if a != 'drawers'}
+    v['drawers'] = [[dict(high_mm=d['high'], kg=round(d['kg'], 2), holds=d['needs'], kinds=len({a for c in d['cells'] for a, _ in c[4]}), pieces=sum(n for c in d['cells'] for _, n in c[4]), floor_mm=d['floor']['t'], floor_sag_mm=d['floor']['sag_mm'],
+                          cells=[dict(holds=[dict(part=a, pieces=n) for a, n in c[4]], at_mm=[round(c[0], 1), round(c[1], 1)], size_mm=[round(c[2], 1), round(c[3], 1)]) for c in d['cells']]) for d in c_] for c_ in u['drawers']]
+    return v
+
+
+def _knobs(manager, given):
+    k = dict(KNOBS)
+    for r in _rows(manager, 'KitStorageKnobs'):
+        if _g(r, 'name') == 'knobs:' + VERSION:
+            k.update(_load(_g(r, 'knobs_json'), {}))
+    unknown = sorted(set(given) - set(k))
+    k.update(given)
+    return k, unknown
+
+
+def in_boxes(drawers, n):
+    """The drawers shared out to n boxes, heaviest first to the lightest box."""
+    out = [[] for _ in range(n)]
+    for d in sorted(drawers, key=lambda d: -d['kg']):
+        min(out, key=lambda b: sum(x['kg'] for x in b)).append(d)
+    return out
+
+
+def handling(drawers, products):
+    """For ONE piece of each product, section by section: drawers opened (one left open while the next section needs it too) and trays lifted. Mean and worst over the pieces."""
+    where = {}
+    for i, d in enumerate(drawers):
+        for c in d['cells']:
+            for a, _ in c[4]:
+                where.setdefault(a, []).append(i)
+    out = {}
+    for pr in products:
+        opens, lifts = [], 0
+        for j in range(pr['kits']):
+            seen, now, lifts = 0, set(), 0
+            for sec in pr['order']:
+                want, tr = set(), [a for a in where if a.startswith('%s: %s' % (pr['name'], sec)) and a.endswith('#%d' % (j + 1)) and a[len(pr['name']) + 2 + len(sec)] == ' ']
+                for a in tr:
+                    want.add(where[a][0])
+                lifts += len(tr)
+                for p in pr['rows']:
+                    if p['name'] in where and (p['sections'].get(sec) or not p['sections'] and sec == pr['order'][0]):
+                        want.add(next((i for i in where[p['name']] if i in now | want), where[p['name']][0]))
+                seen += len(want - now)
+                now = want
+            opens.append(seen)
+        out[pr['name']] = dict(drawers_opened=round(sum(opens) / len(opens), 1), worst=max(opens), trays_lifted=lifts)
+    return out
+
+
+def who_lifts(kg):
+    """Hands and arms held in kit_handlers whose stated payload is enough. Weight only: grip and reach are not checked."""
+    from maker_kits.custom.kit_handlers import HANDLERS
+    return [h['label'] for h in HANDLERS if _num(h.get('payload_g'), -1) >= kg * 1000.0]
+
+
+def _products(manager, parts_list, parts, product, kits, products):
+    """[{name, kits, parts, product, order}] or the error."""
+    held = {_g(r, 'name'): r for r in _rows(manager, 'KitPartsList')}
+    asked = products if products is not None else [dict(parts_list=parts_list, parts=parts, product=product, kits=kits)]
+    out = []
+    for i, a in enumerate(asked):
+        row, got = held.get(a.get('parts_list')), a.get('parts')
+        if got is None and row is None:
+            return None, 'product %d: state parts, or parts_list: one of %s' % (i + 1, sorted(held))
+        n = _num(a.get('kits'), 1 if a.get('kits') in (None, '') else None)
+        if n is None or n < 1 or n != int(n):
+            return None, 'kits is a whole number from 1'
+        prod = a.get('product') or (json.loads(_g(row, 'product_json') or '{}') if row is not None else {})
+        got = got if got is not None else json.loads(_g(row, 'parts_json'))
+        order = a.get('order') or (json.loads(_g(row, 'order_json') or '[]') if row is not None else [])
+        rows, bad = clean(got, int(n))
+        if bad or not rows:
+            return None, 'parts not usable: %s' % (bad or 'none given')
+        secs = sorted({s for p in rows for s in p['sections']})
+        out.append(dict(name=a.get('name') or (prod or {}).get('name') or a.get('parts_list') or 'product %d' % (i + 1), kits=int(n), rows=rows, product=prod, order=[s for s in order if s in secs] + [s for s in secs if s not in order] or ['all']))
+    if len({p['name'] for p in out}) < len(out):
+        return None, 'two products bear one name'
+    return out, ''
+
+
+@read_only
+def storage_search(manager=None, parts_list='', parts_json='', kits='', form='', product_json='', materials_json='', knobs_json='', arrangement='', products_json='', rank=''):
+    """analysis kit-storage-search"""
+    try:
+        parts, product, several = _load(parts_json, None), _load(product_json, None), _load(products_json, None)
+        mats, given = _load(materials_json, list(MATERIALS)), _load(knobs_json, {})
+    except ValueError as e:
+        return dict(ok=False, error='not JSON: %s' % e)
+    form, rank, arrangement = form or 'auto', rank or 'cost', arrangement or 'auto'
+    for v, may, what in ((form, ('auto', 'kit', 'bench'), 'form'), (rank, ('cost', 'retrieval'), 'rank'), (arrangement, ('auto', 'part kits', 'by need', 'mixed'), 'arrangement')):
+        if v not in may:
+            return dict(ok=False, error='%s is one of %s' % (what, ', '.join(may)))
+    if [x for x in mats if x not in MATERIALS]:
+        return dict(ok=False, error='materials held: %s' % sorted(MATERIALS))
+    k, unknown = _knobs(manager, given)
+    if unknown:
+        return dict(ok=False, error='no such knob: %s' % unknown)
+    prods, err = _products(manager, parts_list, parts, product, kits, several)
+    if err:
+        return dict(ok=False, error=err)
+    boxes_ = [p['product']['size_mm'] for p in prods if len((p['product'] or {}).get('size_mm') or []) == 3]
+    if form != 'kit' and not boxes_:
+        if form == 'bench':
+            return dict(ok=False, error='a bench needs product_json: {"size_mm": [wide, deep, high]} of what is put together on it')
+        form = 'kit'
+    largest = dict(size_mm=[max(b[i] for b in boxes_) for i in range(3)] if boxes_ else [0, 0, 0], kg=max(sum(p['g'] * p['n'] for p in pr['rows']) / pr['kits'] / 1000.0 for pr in prods))
+    # what lies in part kits, what in common stock
+    def kitted(p):
+        return p['need'] not in ('flat', 'long') and not (p['need'] == 'small' and k['stock_if_sections'] and len(p['sections']) >= k['stock_if_sections'])
+    short_of = [p['name'] for pr in prods for p in pr['rows'] if kitted(p) and sum(p['sections'].values()) * pr['kits'] != p['n']]
+    some = any(kitted(p) for pr in prods for p in pr['rows'])
+    if arrangement == 'part kits' and (short_of or not some):
+        return dict(ok=False, error='part kits need the section of every small part; not stated or not adding up for %s' % (short_of[:8] or 'any'))
+    if arrangement == 'auto':
+        arrangement = 'by need' if short_of or not some else 'part kits'
+    tray = None
+    if arrangement == 'part kits':
+        tray = {}
+        for H in k['heights_mm']:
+            t = [trays([p for p in pr['rows'] if kitted(p)], pr['kits'], H, k, pr['name']) for pr in prods]
+            tray[H] = None if any(x is None for x in t) else [q for x in t for q in x]
+        if not any(tray.values()):
+            return dict(ok=False, error='no tray up to %s mm takes the parts of a section' % k['tray_most_mm'])
+    # one stock for parts of the same name and size
+    stock = {}
+    for pr in prods:
+        for p in pr['rows']:
+            key = (p['name'],) + tuple(round(x) for x in p['size'])
+            if tray is not None and kitted(p):
+                continue
+            if key in stock:
+                stock[key]['n'] += p['n']
+                stock[key]['for'].append(pr['name'])
+            else:
+                stock[key] = dict(p, **{'for': [pr['name']]})
+    rows = list(stock.values())
+    sizes = list(range(int(k['inside_from_mm']), int(k['inside_to_mm']) + 1, int(k['inside_step_mm'])))
+    groups = {x: [p for p in rows if p['need'] == x] for x in NEEDS}
+    held, forms, refused, tried, nearest = {}, {}, Counter(), 0, None
+    for f in (['kit', 'bench'] if form == 'auto' else [form]):
+        got = []
+        for W in sizes:
+            for D in sizes:
+                for together in ((False, True) if tray is not None else (False,)):
+                    key = (max(W, D), min(W, D), together)
+                    if key not in held:
+                        ds, no = [], ''
+                        lots = [(rows, None)] if arrangement == 'mixed' else [(groups[x], None) for x in NEEDS if groups[x]] + ([([], tray)] if tray is not None else [])
+                        for lot, t in lots:
+                            d, no = fill(lot, float(key[0]), float(key[1]), k, t, together)
+                            if d is None:
+                                break
+                            ds += d
+                        held[key] = (None, no, None) if no else (ds, '', handling(ds, prods))
+                    ds, no, hand = held[key]
+                    if ds is None:
+                        tried += 1
+                        refused[no.split(' into ')[0]] += 1
+                        continue
+                    for name in mats:
+                        for c in k['columns']:
+                            for b in (k['boxes'] if f == 'kit' else [1]):
+                                if len(ds) < b * c:
+                                    continue
+                                tried += 1
+                                us = [unit([dict(d) for d in x], float(W), float(D), int(c), name, MATERIALS[name], k, f, largest) for x in in_boxes(ds, int(b))]
+                                bad = next((u for u in us if not u['ok']), None)
+                                if bad is None:
+                                    got.append(dict(material=name, boxes=us, sheet_usd=round(sum(u['sheet_usd'] for u in us), 1), room_litre=round(sum(u['room_litre'] for u in us), 1), foot_mm=max(u['foot_mm'] for u in us), handling=hand,
+                                                    opened=sum(h['drawers_opened'] * pr['kits'] for h, pr in zip(hand.values(), prods))))
+                                else:
+                                    refused[''.join(ch for ch in bad['why'][0] if not ch.isdigit() and ch != '.')[:70]] += 1
+                                    if f == 'kit' and bad.get('total_kg') and (nearest is None or max(u.get('total_kg', 1e9) for u in us) < nearest['heaviest_box_kg']):
+                                        nearest = dict(boxes=int(b), heaviest_box_kg=max(u.get('total_kg', 1e9) for u in us), why=bad['why'])
+        got.sort(key=lambda u: (u['foot_mm'] > k['foot_most_mm'],) + ((u['opened'], u['sheet_usd']) if rank == 'retrieval' else (u['sheet_usd'], u['opened'])) + (u['room_litre'],))
+        forms[f] = got
+        if form == 'auto' and got:
+            break
+    chosen = next((f for f in forms if forms[f]), None)
+    best = forms[chosen][0] if chosen else None
+    used = []
+    if best and tray is not None:
+        H = next(d['high'] for u in best['boxes'] for c in u['drawers'] for d in c if d['needs'] == ['part kits'])
+        for q in tray[H]:
+            if q[5] == 0:
+                used.append(dict(q[4], lifted_by=who_lifts(q[4]['parts_kg'] + q[4]['tray_kg'])))
+    w = Counter()
+    for pr in prods:
+        for p in pr['rows']:
+            w[p['need']] += p['g'] * p['n'] / 1000.0
+    def brief(g):
+        return dict(sheet_usd=g['sheet_usd'], boxes=len(g['boxes']), outer_mm=g['boxes'][0]['outer_mm'], inside_mm=g['boxes'][0]['inside_mm'], columns=g['boxes'][0]['columns'], total_kg=round(sum(u['total_kg'] for u in g['boxes']), 1), stands=g['boxes'][0]['stands'], handling=g['handling'])
+    kg = round(sum(t['tray_kg'] * t['how_many'] for t in used), 2)
+    return dict(ok=True, version=VERSION, verdict='found' if best else 'none', products=[dict(name=p['name'], kits=p['kits'], sections=p['order']) for p in prods], pieces=sum(p['n'] for pr in prods for p in pr['rows']), parts_kg=round(sum(w.values()), 2),
+                kg_by_need={a: round(b, 2) for a, b in w.items()}, shared_stock=sorted(p['name'] for p in rows if len(p['for']) > 1), form=chosen, arrangement=arrangement, rank=rank,
+                why_this_form=('a person can carry each box' if chosen == 'kit' else 'no kit passes, so it becomes a bench with the drawers under its top' if form == 'auto' and chosen else ''), nearest_kit=nearest if chosen != 'kit' else None,
+                best=dict(brief(best), material=best['material'], units=[_short(u) for u in best['boxes']]) if best else None,
+                best_by_material={m: brief(next(u for u in forms[chosen] if u['material'] == m)) for m in mats if chosen and any(u['material'] == m for u in forms[chosen])},
+                easiest=brief(min(forms[chosen], key=lambda u: (u['foot_mm'] > k['foot_most_mm'], u['opened'], u['sheet_usd']))) if chosen else None,
+                part_kits=used, tray_print_kg=kg, tray_usd=round(kg * k['tray_usd_kg'], 1), tried=tried, passed=sum(len(v) for v in forms.values()), refused=dict(refused.most_common(8)), knobs=k, knob_basis=KNOB_BASIS,
+                material_basis={m: MATERIALS[m]['basis'] for m in mats},
+                not_checked=['the strength of any joint', 'how a drawer slides and stops', 'pieces of the body longer than the blank: laid in layers with staggered joints', 'weights and sizes marked assumed in the parts list', 'cables, tools and packaging not in the list',
+                             'how a hand or gripper gets hold of a tray, and its reach', 'time to fetch: openings are counted, not timed', 'making time', 'nothing built or loaded yet'])

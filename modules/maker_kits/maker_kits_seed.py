@@ -5,10 +5,12 @@ Seed rows of maker_kits (arc kit-1): the analyses with one-node solutions and th
 by the user (maker-kit-derive); none are seeded.
 """
 import json
+import os
 
 from polariNoCode import graph_builder as gb
 
 from maker_kits.custom.kit_handlers import GRIP_OPTIONS, HANDLERS, NOTES, fits
+from maker_kits.custom.kit_storage import KNOB_BASIS, KNOBS as STORAGE_KNOBS, VERSION as KST
 from maker_kits.objects.kit._shared import PROV
 
 
@@ -33,6 +35,17 @@ _A = [
     ('maker-kit-set-status', 'kit_derive:set_status', {
         'kit': 'kit name (kit:...)', 'status': 'planned | kitted | shipped | ingested | assembled'},
      'Move a kit along its life: planned, kitted, shipped, ingested (by an assembly microfactory), assembled.'),
+    ('kit-storage-search', 'kit_storage:storage_search', {
+        'parts_list': 'a KitPartsList by name, e.g. voron-0.2', 'parts_json': 'or the parts themselves, JSON as in KitPartsList.parts_json',
+        'kits': 'how many products the store holds parts for (default 1)',
+        'products_json': 'several products in one store, JSON [{name, parts_list | parts, kits, product, order}]; equal parts become one stock',
+        'form': 'auto (default) | kit: boxes a person carries | bench: drawers under the top the thing is put together on',
+        'arrangement': 'auto (default) | part kits: a lift-out tray for each section | by need | mixed',
+        'rank': 'cost (default) | retrieval: fewest drawers opened for a build',
+        'product_json': 'JSON {size_mm: [wide, deep, high]} of the finished thing, for a bench', 'materials_json': 'JSON list of plywood, steel (default both)',
+        'knobs_json': 'JSON of any knob of KitStorageKnobs to use other than the row says'},
+     'From any parts list and a spec to the drawers that hold it: every part gets a place, every drawer a floor thick enough, the whole a form (carried kit or bench), material, cost of sheet and '
+     'the drawers opened for one build. Hard limits refuse, with reasons; the rest is ranked. A model: nothing built yet.'),
 ]
 
 SEED_KIT_ANALYSES = [dict(name=n, domain='maker_kits', callable_ref='maker_kits.custom.' + fn, description=d,
@@ -41,7 +54,7 @@ SEED_KIT_ANALYSES = [dict(name=n, domain='maker_kits', callable_ref='maker_kits.
 
 
 def _solution(analysis_name, params, description):
-    name = analysis_name.replace('maker-kit-', 'maker-kit-run-', 1)
+    name = analysis_name.replace('maker-kit-', 'maker-kit-run-', 1) if analysis_name.startswith('maker-kit-') else analysis_name.replace('kit-', 'kit-run-', 1)
     graph = gb.solution(
         name,
         gb.node('Start', 'DirectInvocation', {}, outs=[['Call']]),
@@ -70,6 +83,19 @@ SEED_KIT_GRIP_OPTIONS = [dict(name=o['name'], label=o['label'], access_mode=o['a
                                          'basis', 'status', 'notes'))
                          for o in GRIP_OPTIONS]
 
+
+
+def _parts_list(name, licence):
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'custom', 'parts_lists', name.replace('-', '_').replace('.', '_') + '_parts.json')) as f:
+        d = json.load(f)
+    return dict(name=d['name'], display_name=d['product']['name'], parts_json=_j(d['parts']), product_json=_j(d['product']), order_json=json.dumps(d['order']), order_basis=d['order_basis'],
+                left_out_json=json.dumps(d['left_out']), source=d['source'], licence=licence, is_prior=True, provenance_id='kst-1', notes='sizes measured in the CAD; weights from volume or assumed, see mass_basis',
+                _converge=('display_name', 'parts_json', 'product_json', 'order_json', 'order_basis', 'left_out_json', 'source', 'licence', 'notes'))
+
+
+#: kst-1: what kit-storage-search reads
+SEED_KIT_PARTS_LISTS = [_parts_list('voron-0.2', 'GPL-3.0')]
+SEED_KIT_STORAGE_KNOBS = [dict(name='knobs:' + KST, knobs_json=_j(STORAGE_KNOBS), basis_json=_j(KNOB_BASIS), is_prior=True, provenance_id='kst-1', notes='')]
 SEED_KIT_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
 
 
@@ -77,11 +103,12 @@ def _pairs():
     from polariApiServer.displayDefinition import DisplayDefinition
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
-    from maker_kits.maker_kits_basis import KitGripOption, KitHandler, MakerKit, MakerKitContainerPart, MakerKitLine
+    from maker_kits.maker_kits_basis import KitGripOption, KitHandler, KitPartsList, KitStorageKnobs, MakerKit, MakerKitContainerPart, MakerKitLine
     from maker_kits.maker_kits_page import SEED_KITS_PAGE_DISPLAYS
     return [('MakerKit', MakerKit, []), ('MakerKitLine', MakerKitLine, []),
             ('MakerKitContainerPart', MakerKitContainerPart, []),
             ('KitHandler', KitHandler, SEED_KIT_HANDLERS), ('KitGripOption', KitGripOption, SEED_KIT_GRIP_OPTIONS),
+            ('KitPartsList', KitPartsList, SEED_KIT_PARTS_LISTS), ('KitStorageKnobs', KitStorageKnobs, SEED_KIT_STORAGE_KNOBS),
             ('AnalysisDefinition', AnalysisDefinition, SEED_KIT_ANALYSES),
             ('SolutionDefinition', SolutionDefinition, SEED_KIT_SOLUTIONS),
             ('DisplayDefinition', DisplayDefinition, SEED_KITS_PAGE_DISPLAYS)]
