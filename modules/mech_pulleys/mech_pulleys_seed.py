@@ -142,6 +142,9 @@ SEED_ARM_BUILDS = [
     _arm_build('arm-openarm-a-general', 'OpenArm, own drives, four joints, general moves', 'every driven joint to 1.3 rad/s in '
                '1.5 s with 1 kg', _OA, 'openarm-a-general', 'own', _own_parts(), 'mech-arm-drive-plan, task mat-assembly-move',
                'Joints 3, 5 and 7 are rigid: a step that turns them needs another build.', ('joint3', 'joint5', 'joint7')),
+    _arm_build('arm-openarm-a-rods', 'OpenArm, own drives, four joints, no long cords', 'every driven joint to 1.3 rad/s in 1.5 s with 1 kg', _OA, 'openarm-a-rods', 'own', _own_parts(), 'mech-arm-drive-plan, task '
+               'mat-assembly-move; joint seats by mech-joint-seat, wrist by mech-rod-pair', 'The build being designed for making (2026-12-31): joint 1 behind its plate, joint 2 on the shoulder, joint 4 at the elbow, joint 6 on the '
+               'back of the forearm. Joints 3, 5 and 7 are rigid, so its hand points straight down only in one plane: it wants a rail along joint 1\'s axis.', ('joint3', 'joint5', 'joint7')),
     _arm_build('arm-openarm-b-dock', 'OpenArm, own drives, four joints, docked screwdriving', 'the screwdriver task at the dock, '
                '1.5 s moves', _OA, 'openarm-b-dock', 'own', _own_parts(), 'mech-arm-drive-plan, task '
                'mat-openarm-driver-dock-1p5s-smooth', 'The lightest own-drive build; joints 3, 5 and 7 are rigid.',

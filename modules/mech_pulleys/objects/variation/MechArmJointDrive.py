@@ -30,7 +30,7 @@ class MechArmJointDrive(treeObject):
         self.plan_ref = plan_ref
         self.arm_ref = arm_ref
         self.joint_ref = joint_ref
-        #: 'on-base' | 'on-joint' | 'by-cord' (mva-joint-mounting).
+        #: 'on-base' | 'on-joint' | 'by-cord' (mva-joint-mounting) | 'on-link-by-rods': the unit rides further up the same link and turns the joint by two rods, one to one.
         self.mounting = mounting
         #: equal units on the joint; torques below are of ALL of them together at the joint.
         self.units = units
