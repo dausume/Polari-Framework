@@ -40,8 +40,23 @@ ROPE = MR.FACTORS[MR.GOVERNING]['rope'][0]
 G = MR.G_N
 #: a rule for ordinary rigging blocks; the same figure stands in the US Navy's Steelworker manual. Read by econ 2026-12-31, confirmed here by a search only, the page itself refuses to be fetched
 FM_55_501 = dict(loss=0.10, loss_basis='US Army FM 55-501, chapter 20: 10 percent of the load for each sheave in the tackle')
-NOT_CHECKED = ('whether an arm can close the hook or clamp: grip, angle, the force the rope drags with', 'swing while the plate moves, and a jerk', 'the plate, its beams and posts under the load: arm_mounts takes plate_lift_kg for that', 'slings, lugs and the hook', 'rope wear, its bending over small sheaves, creep', 'the fences themselves: none of our drive units has one yet (econ 2026-12-31), so no hoist of ours may bear a piece until they are designed',
+NOT_CHECKED = ('TURNING a piece or a half-made machine over: a hoist lifts, it does not turn; that wants a cradle or a jig that turns, not designed yet', 'whether an arm can close the hook or clamp: grip, angle, the force the rope drags with', 'swing while the plate moves, and a jerk', 'the plate, its beams and posts under the load: arm_mounts takes plate_lift_kg for that', 'slings, lugs and the hook', 'rope wear, its bending over small sheaves, creep', 'the fences themselves: none of our drive units has one yet (econ 2026-12-31), so no hoist of ours may bear a piece until they are designed',
                'whether several hoists share evenly', 'leaking of a hydraulic lift over time (no cited rate): bolt soon, or have a stop under it', 'the piece tipping on a lift')
+
+
+def who_lifts(steps, arm_holds_kg, arms):
+    """for the steps of an assembly, in order, who bears what is moved. steps [{name, piece_kg, moves (piece: only it is set in; whole: all built so far is lifted or TURNED OVER, the piece with it)}]; arm_holds_kg in its
+    worst pose; arms: how many may share it. An assembly outgrows the arms long before any part does: a Voron 0.2's heaviest part weighs 0.5 kg, its bare frame 1.2, the whole 6.4 (econ 2026-12-31).
+    -> [{name, kg (moved), built_kg (after it), by: 'one arm' | 'N arms' | 'hoist'}]"""
+    if arm_holds_kg <= 0 or arms < 1 or any(set(s) != {'name', 'piece_kg', 'moves'} or s['moves'] not in ('piece', 'whole') or s['piece_kg'] < 0 for s in steps):
+        raise ValueError('heavy_lift: a step states name, piece_kg, moves (piece or whole); an arm holds something')
+    out, built = [], 0.0
+    for s in steps:
+        built += s['piece_kg']
+        kg = s['piece_kg'] if s['moves'] == 'piece' else built
+        n = next((i for i in range(1, arms + 1) if kg <= i * arm_holds_kg), None)
+        out.append(dict(name=s['name'], kg=kg, built_kg=built, by='hoist' if n is None else 'one arm' if n == 1 else '%d arms' % n))
+    return out
 
 
 def tackle(pull_n, falls, loss):

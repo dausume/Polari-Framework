@@ -68,6 +68,12 @@ hands = dict(space, jigs=[dict(name='floor', on='bottom', box_mm=[[350, 550], [2
 check('THE ARM GETS TO THE HOOKS: the same places as working points of the jig, reached from the turning plate, and not from a rail at one end', M.build(hands)['fits'] and not M.build(dict(hands, allow={'x-': ['standing']}))['fits'])
 light, m = M.build(dict(space, plate=dict(arms_apart_mm=300.0, lift_kg=0.0))), M.build(space)
 check('THE GANTRY IS BUILT FOR IT: %.0f kg on the plate; %.1f kg of wood instead of %.1f' % (a['plate_lift_kg'], m['front'][0]['kg'], light['front'][0]['kg']), a['plate_lift_kg'] == 61.0 and m['front'][0]['lifts_kg'] == 61.0 and m['front'][0]['kg'] > light['front'][0]['kg'])
+# a Voron 0.2 as it grows, econ 2026-12-31: frame 1.2, with bed 2.1, drives 2.7, electronics 3.9, whole 6.4 kg
+GROWS = [dict(name=n_, piece_kg=k_, moves=m_) for n_, k_, m_ in (('frame', 1.2, 'whole'), ('bed', 0.9, 'piece'), ('turned for the drives', 0.0, 'whole'), ('drives', 0.6, 'piece'), ('power supply', 0.5, 'piece'), ('turned with electronics', 0.7, 'whole'), ('turned at the end', 2.5, 'whole'))]
+w1, w2 = H.who_lifts(GROWS, 1.1, 1), H.who_lifts(GROWS, 1.1, 2)
+print('  a Voron 0.2, plan A: ' + '; '.join('%s %.1f kg %s' % (q['name'], q['kg'], q['by']) for q in w2))
+check('IT IS THE HALF-MADE MACHINE THAT GROWS TOO HEAVY, not its parts', all(q['by'] == 'one arm' for q, g_ in zip(w1, GROWS) if g_['moves'] == 'piece') and all(q['by'] == 'hoist' for q, g_ in zip(w1, GROWS) if g_['moves'] == 'whole')
+      and [q['by'] for q in w2 if q['name'] == 'turned for the drives'] == ['2 arms'] and w2[-1]['by'] == 'hoist' and abs(w2[-1]['built_kg'] - 6.4) < 1e-9, w2)
 check('what is not stated is asked for: a sheave without its source, a wrong order', refused(lambda: H.build(o(hoists=[hoist(loss_basis='')]))) and refused(lambda: H.build({})) and refused(lambda: H.build(o(pieces=[]))))
 arm = dict(name='plan A', holds_kg=1.1, hand_bears_n=2000.0)
 check('ONE ROPE STRAIGHT TO THE HAND leaves the arm nothing to bear, two falls 10 % of the load, five 40: up and down by hand', H.felt(1, 0.1) == 0.0 and all(abs((n_ / (1 - .1 * (n_ - 1)) - n_ / (1 + .1 * (n_ - 1))) / (n_ / (1 - .1 * (n_ - 1)) + n_ / (1 + .1 * (n_ - 1))) - H.felt(n_, 0.1)) < 1e-12 for n_ in (2, 5)))
