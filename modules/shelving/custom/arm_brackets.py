@@ -44,9 +44,9 @@ the same circle between screws, which take the turning; the screws bear the tilt
       plate under them rides on four carriages. The base plate is wider here, for its screws must stand outside the drive, in the cheeks' edges
       order dict(kg (arm and piece), push_n, tilt_nm, torque_nm, body_mm (radius of the drive), air_mm, cheek_mm (thick), high_mm (of the cheeks at the base plate, and the base plate's), long_mm (from the base plate back),
       saddle_mm (thick), rails_mm (apart), carriages_mm (apart along the rail), rods_mm, rod_mm, hole_mm, screw_mm, edge_mm (first screw from the plate's edge), carriage_n (what a carriage bears), carriage_basis, metal, factor)
-  base_plate(order)  joint 1's new mounting plate: the unit's body behind it, its bearing housing through a hole in the middle, four rods on their circle, its own bolts at the corners -> dict(ok, why, holes, kg, pull on the
+  base_plate(order)  joint 1's new mounting plate: the unit's body behind it, its bearing housing through a hole in the middle, four rods on their circle, on the middles of the sides (rods_deg 0) or toward the corners (45), its own bolts at the corners -> dict(ok, why, holes, kg, pull on the
       bolts, bending)
-      order dict(size_mm, thick_mm or None, hole_mm, rods_mm (circle), rod_mm (hole), bolts_mm (square, apart), bolt_mm (hole), tilt_nm, torque_nm, metal, factor)
+      order dict(size_mm, thick_mm or None, hole_mm, rods_mm (circle), rods_deg (0 | 45), rod_mm (hole), bolts_mm (square, apart), bolt_mm (hole), tilt_nm, torque_nm, metal, factor)
 
 NOT here: the plate bent by the tilt (its shape decides that), and whether several pins share evenly: only in holes reamed together. Stress held against `use` of the yield point; shear 0.577 of it (von Mises). The web between a pin and the screw beside it is taken as torn out alone along both sides of the pin, the screw in its hole not helping: on the
 safe side. mm, N, N m, MPa, kg; pure. Nothing made.
@@ -463,15 +463,16 @@ def rail_cradle(o):
 
 
 def base_plate(o):
-    if set(o) != {'size_mm', 'thick_mm', 'hole_mm', 'rods_mm', 'rod_mm', 'bolts_mm', 'bolt_mm', 'tilt_nm', 'torque_nm', 'metal', 'factor'} or o['factor'] < 1:
-        raise ValueError('arm_brackets: a base plate states size_mm, thick_mm or None, hole_mm, rods_mm, rod_mm, bolts_mm, bolt_mm, tilt_nm, torque_nm, metal, factor')
+    if set(o) != {'size_mm', 'thick_mm', 'hole_mm', 'rods_mm', 'rods_deg', 'rod_mm', 'bolts_mm', 'bolt_mm', 'tilt_nm', 'torque_nm', 'metal', 'factor'} or o['factor'] < 1 or o['rods_deg'] not in (0, 45):
+        raise ValueError('arm_brackets: a base plate states size_mm, thick_mm or None, hole_mm, rods_mm, rods_deg (0 or 45), rod_mm, bolts_mm, bolt_mm, tilt_nm, torque_nm, metal, factor')
     y, rho, _ = _metal(o['metal'])
     s, a = o['size_mm'], o['rods_mm'] / 2.0
-    # rods on the middles of the sides, bolts in the corners: the farthest apart they can be
-    rods = [(a, 0.0), (0.0, a), (-a, 0.0), (0.0, -a)]
+    # bolts in the corners; rods on the middles of the sides, the farthest from them, or beside them on the diagonals
+    d = a / math.sqrt(2.0)
+    rods = [(d, d), (-d, d), (-d, -d), (d, -d)] if o['rods_deg'] else [(a, 0.0), (0.0, a), (-a, 0.0), (0.0, -a)]
     bolts = [(i * o['bolts_mm'] / 2.0, j * o['bolts_mm'] / 2.0) for i in (-1, 1) for j in (-1, 1)]
     why = []
-    if a + o['rod_mm'] / 2.0 + 2.0 > s / 2.0 or o['bolts_mm'] / 2.0 + o['bolt_mm'] / 2.0 + 2.0 > s / 2.0:
+    if max(p[0] for p in rods) + o['rod_mm'] / 2.0 + 2.0 > s / 2.0 or o['bolts_mm'] / 2.0 + o['bolt_mm'] / 2.0 + 2.0 > s / 2.0:
         why.append('a hole comes nearer than 2 mm to the edge')
     if a - o['rod_mm'] / 2.0 - 2.0 < o['hole_mm'] / 2.0:
         why.append('a rod comes nearer than 2 mm to the middle hole')
@@ -485,6 +486,9 @@ def base_plate(o):
     rod = m / o['rods_mm']
     wide = (s - o['hole_mm']) / 2.0 - o['rod_mm']
     bend = rod * o['bolts_mm'] / 4.0
+    if o['rods_deg']:
+        # the worst tilt is about a diagonal: one rod gives all of it to the bolt outside it, taken as a cantilever as wide as the load spreads at 45 degrees (safe side: the neighbours help)
+        wide, bend = 2.0 * near - o['rod_mm'], rod * near
     rows = []
     for t in ([o['thick_mm']] if o['thick_mm'] else PLATES):
         mpa = bend / (wide * t * t / 6.0)

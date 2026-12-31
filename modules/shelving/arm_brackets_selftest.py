@@ -38,7 +38,7 @@ for n in FACES:
 check('MORE AND THINNER PINS make thinner brackets, never thicker ones', all(best[n]['thick_mm'] <= B.flange(f(n))['thick_mm'] for n in FACES) and best['joint1']['thick_mm'] < B.flange(f('joint1'))['thick_mm'])
 soft = B.pins({k: v for k, v in f('joint1').items() if k not in ('pins', 'pin_mm')}, pin_yield=140.0)
 check('pins of soft steel (DC01, 140 MPa) would have to be thick or many', all(r['pin_yield_least'] <= 140.0 for r in soft) and (not soft or soft[0]['thick_mm'] >= best['joint1']['thick_mm']))
-b = lambda **c: dict(dict(size_mm=130.0, thick_mm=None, hole_mm=80.0, rods_mm=107.0, rod_mm=6.6, bolts_mm=112.0, bolt_mm=6.6, tilt_nm=82.0, torque_nm=74.0, metal='aluminium', factor=1.5), **c)
+b = lambda **c: dict(dict(size_mm=130.0, thick_mm=None, hole_mm=80.0, rods_mm=107.0, rods_deg=0, rod_mm=6.6, bolts_mm=112.0, bolt_mm=6.6, tilt_nm=82.0, torque_nm=74.0, metal='aluminium', factor=1.5), **c)
 p = B.base_plate(b())
 check('THE PLATE OF JOINT 1, 130 x 130 with a hole of 80: %.0f mm of 5052 do, %.2f kg, %.0f MPa beside a rod, %.0f N on a bolt' % (p['thick_mm'], p['kg'], p['mpa'], p['bolt_pull_n']), p['ok'] and p['thick_mm'] == 10.0
       and abs(p['mpa'] - (1.5 * 82000 / 107 * 112 / 4) / ((25 - 6.6) * 100 / 6)) < 1e-9 and abs(p['bolt_pull_n'] - 1.5 * 82000 / 224) < 1e-9)
@@ -104,6 +104,10 @@ check('SIX M4 AT THE ROOT, as econ asks for a margin of 2: M3 would bear %.0f of
 check('no room for its screws, a drive too near the hand, more tilt: named or thicker', 'M5' in B.forearm(fa(body_mm=80.0))['why'][0] and any('bridge' in w for w in B.forearm(fa(wrist_mm=[-400.0, 60.0]))['why']) and B.forearm(fa(loads=[[h, 1.6 * u, v] for h, u, v in ALONG]))['plate_mm'] > t2)
 wide_ = B.base_plate(b(hole_mm=86.0))
 check('JOINT 1 WITH LARGER BEARINGS (housing 82, econ 2026-12-31): a hole of 86 in the same plate, %.0f mm thick, %.0f MPa' % (wide_['thick_mm'], wide_['mpa']), wide_['ok'] and wide_['thick_mm'] == 10.0)
+turned = B.base_plate(b(hole_mm=86.0, rods_deg=45, thick_mm=10.0))
+gap_ = 56.0 * math.sqrt(2.0) - 53.5
+check('ITS RODS TOWARD THE CORNERS, as on the rail cradle and on the drive unit: beside the bolts, %.1f mm off, the same plate bends with %.0f MPa instead of %.0f, by hand; another angle is refused' % (gap_, turned['mpa'], wide_['mpa']), turned['ok'] and turned['mpa'] < wide_['mpa'] / 2
+      and abs(turned['mpa'] - 1.5 * 82000 / 107 * gap_ / ((2 * gap_ - 6.6) * 100 / 6)) < 1e-9 and all(abs(abs(x) - abs(y)) < 1e-9 and abs(math.hypot(x, y) - 53.5) < 1e-9 for x, y in turned['rods']) and refused(lambda: B.base_plate(b(rods_deg=30))))
 wr = lambda **c: dict(dict(torque_nm=18.5, crank_mm=36.0, rod_mm=5.0, rod_long_mm=135.5, most_deg=50.0, pivot_mm=6.0, offset_mm=8.0, crank_t_mm=8.0, crank_wide_mm=16.0, hub_mm=14.0, shaft_mm=16.0, pin_mm=5.0, stop_mm=6.0, stop_r_mm=16.0,
                        metal='aluminium', factor=1.5), **c)
 z_ = B.wrist(wr())
