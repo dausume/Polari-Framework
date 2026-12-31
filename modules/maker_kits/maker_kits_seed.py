@@ -104,8 +104,8 @@ def _parts_list(name, licence):
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'custom', 'parts_lists', name.replace('-', '_').replace('.', '_') + '_shapes.json')) as f:
         shapes = json.load(f)
     return dict(shapes_json=json.dumps(shapes, separators=(',', ':')), name=d['name'], display_name=d['product']['name'], parts_json=_j(d['parts']), product_json=_j(d['product']), order_json=json.dumps(d['order']), order_basis=d['order_basis'],
-                left_out_json=json.dumps(d['left_out']), source=d['source'], licence=licence, is_prior=True, provenance_id='kst-1', notes='sizes measured in the CAD; weights from volume or assumed, see mass_basis',
-                _converge=('display_name', 'parts_json', 'product_json', 'order_json', 'order_basis', 'left_out_json', 'shapes_json', 'source', 'licence', 'notes'))
+                left_out_json=json.dumps(d['left_out']), turning_json=json.dumps(d.get('turning') or {}), source=d['source'], licence=licence, is_prior=True, provenance_id='kst-1', notes='sizes measured in the CAD; weights from volume or assumed, see mass_basis',
+                _converge=('display_name', 'parts_json', 'product_json', 'order_json', 'order_basis', 'left_out_json', 'shapes_json', 'turning_json', 'source', 'licence', 'notes'))
 
 
 #: kst-1: what kit-storage-search reads
