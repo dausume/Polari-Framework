@@ -5,7 +5,7 @@ A CRADLE THAT TURNS A HALF-MADE MACHINE OVER. In a Voron 0.2 no part is too heav
 lifts but does not turn. So the machine is held at both sides on one axis near its middles of weight and an arm turns it with a push:
 
   uprights   two, of plywood, bolted to the jig table, one on each side of the machine
-  trunnions  a round plate on each, screwed into the frame's slots on its two free sides, turning in a plain bearing
+  trunnions  a plate on each of the machine's free sides, screwed into the slots of its uprights, with a hub that turns in a plain bearing; the bearing is open above, a cap closes it, so that the machine is let in from above
   drag       a spring presses a felt or wooden ring on one trunnion, harder than the machine can ever pull round by itself: so it stays wherever it is let go, with no power and nobody holding it
   index pin  drops into a hole at each place where work is done; it takes what the arm pushes while it works, the drag does not have to
 
@@ -13,8 +13,8 @@ lifts but does not turn. So the machine is held at both sides on one axis near i
   build(order)   -> dict(ok, why, axis, drag_nm, push_n, ...)
       order dict(stages [{name, kg, middle_mm [back, up] (from the frame's middle), stops_deg}], axis_mm or None (find it), swing_mm (radius swept about that axis), across_mm (between the frame's side faces), gap_mm (frame to
       upright), over_mm (air under the swing), drag_over (how many times the pull the drag is, at least 1.2), drag_part (how far the drag may wander: 0.3 = 30 %), lever_mm (from the axis to where the arm pushes), arm_push_n (what
-      an arm may push while it turns), jam_n and jam_mm (the hardest push while the machine is locked, and how far from the axis), pin_mm, pin_r_mm, trunnion_mm (journal), board_mm (width of an upright), screws, screw_mm,
-      screw_r_mm (the trunnion's on the frame), slip_n (what one screw's nut holds in the slot against slipping), slip_basis, sunk_axis_mm (let into a bench top, the axis stays at least so far over it, or the work faces are lost in the hole), factor)
+      an arm may push while it turns), jam_n and jam_mm (the hardest push while the machine is locked, and how far from the axis), pin_mm, pin_r_mm, trunnion_mm (journal), board_mm (width of an upright), screws_mm
+      [[back, up], ...] (the screws of ONE side, from the axis: they must lie on the frame's bars, so a plate reaches out to them), slip_n (what one screw's nut holds in the slot against slipping), slip_basis, sunk_axis_mm (let into a bench top, the axis stays at least so far over it, or the work faces are lost in the hole), factor)
 mm, N, N m, kg; pure. Untested.
 """
 import json
@@ -50,9 +50,9 @@ def at(stages, b, u):
 
 
 def build(o):
-    need = {'stages', 'axis_mm', 'swing_mm', 'across_mm', 'gap_mm', 'over_mm', 'drag_over', 'drag_part', 'lever_mm', 'arm_push_n', 'jam_n', 'jam_mm', 'pin_mm', 'pin_r_mm', 'trunnion_mm', 'board_mm', 'screws', 'screw_mm', 'screw_r_mm',
+    need = {'stages', 'axis_mm', 'swing_mm', 'across_mm', 'gap_mm', 'over_mm', 'drag_over', 'drag_part', 'lever_mm', 'arm_push_n', 'jam_n', 'jam_mm', 'pin_mm', 'pin_r_mm', 'trunnion_mm', 'board_mm', 'screws_mm',
             'slip_n', 'slip_basis', 'sunk_axis_mm', 'factor'}
-    if set(o) != need or not o['stages'] or any(set(s) != {'name', 'kg', 'middle_mm', 'stops_deg'} or s['kg'] <= 0 for s in o['stages']) or not o['slip_basis'] or o['drag_over'] < 1.2 or not 0 <= o['drag_part'] < 1 or o['factor'] < 1:
+    if set(o) != need or not o['stages'] or any(set(s) != {'name', 'kg', 'middle_mm', 'stops_deg'} or s['kg'] <= 0 for s in o['stages']) or not o['slip_basis'] or len(o['screws_mm']) < 2 or o['drag_over'] < 1.2 or not 0 <= o['drag_part'] < 1 or o['factor'] < 1:
         raise ValueError('turning_cradle: an order states %s; the drag at least 1.2 times the pull' % ', '.join(sorted(need)))
     f, a = o['factor'], at(o['stages'], *o['axis_mm']) if o['axis_mm'] else axis(o['stages'])
     kg = max(s['kg'] for s in o['stages'])
@@ -62,7 +62,8 @@ def build(o):
     high = o['swing_mm'] + o['over_mm']
     locked = f * o['jam_n'] * o['jam_mm']                           # N mm on the pin, the drag's help left out
     pin = locked / o['pin_r_mm'] / (math.pi / 4.0 * o['pin_mm'] ** 2)
-    slot = locked / o['screw_r_mm'] / o['screws'] / 2.0 + f * kg * G / 2.0 / o['screws']      # turning and weight on the screws, both sides sharing
+    radii = [math.hypot(*q) for q in o['screws_mm']]
+    slot = locked * max(radii) / (2.0 * sum(r * r for r in radii)) + f * kg * G / 2.0 / len(radii)      # turning and weight on the farthest screw, both sides sharing
     bear = f * (kg * G / 2.0 + o['jam_n']) / (o['trunnion_mm'] * 12.0)
     # an upright: a board on edge, pushed at the axis along the axis (the weak way, all of the jam) and across
     why, board = [], None
