@@ -20,6 +20,8 @@ do). Same requirements as the printed one: same room in a drawer, a full drawer 
 Frame: x across from the left, y from the front face (0) to the back, z up from the table. mm, kg; pure. Nothing has a default. NOT here: how fast our laser cuts, its kerf (measure it), what a glued
 finger joint bears (test it), wear of wood on wood, swelling with damp (play is all there is against it).
 """
+import bisect
+
 from shelving.custom import printed_unit as P
 
 #: proposed, nothing cut yet. play_side/play_up: wood on wood, waxed; fit: air each side between a tab and its slot; finger: about how wide a finger is; notch: (wide, deep) in a front's upper edge to pull by
@@ -31,9 +33,15 @@ def region(adds, cuts=()):
     xs = sorted({v for r in list(adds) + list(cuts) for v in r[:2]})
     ys = sorted({v for r in list(adds) + list(cuts) for v in r[2:]})
     xs, ys = ([v for i, v in enumerate(q) if i == 0 or v - q[i - 1] > 1e-6] for q in (xs, ys))
-    inside = lambda x, y, rs: any(a < x < b and c < y < d for a, b, c, d in rs)
-    full = {(i, j) for i in range(len(xs) - 1) for j in range(len(ys) - 1)
-            if inside((xs[i] + xs[i + 1]) / 2.0, (ys[j] + ys[j + 1]) / 2.0, adds) and not inside((xs[i] + xs[i + 1]) / 2.0, (ys[j] + ys[j + 1]) / 2.0, cuts)}
+    mx, my = ([(a + b) / 2.0 for a, b in zip(q, q[1:])] for q in (xs, ys))      # the middles of the grid's cells, rising: each rectangle marks its own cells only
+    grid = [bytearray(len(my)) for _ in mx]
+    for rs, v in ((adds, 1), (cuts, 0)):
+        for a, b, c, d in rs:
+            j0, j1 = bisect.bisect_right(my, c), bisect.bisect_left(my, d)
+            if j1 > j0:
+                for i in range(bisect.bisect_right(mx, a), bisect.bisect_left(mx, b)):
+                    grid[i][j0:j1] = bytes([v]) * (j1 - j0)
+    full = {(i, j) for i, row in enumerate(grid) for j, v in enumerate(row) if v}
     cells = []
     for j in range(len(ys) - 1):                              # runs along x as one rectangle
         i = 0

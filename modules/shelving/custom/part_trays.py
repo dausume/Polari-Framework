@@ -19,9 +19,13 @@ hand or a gripper; in a drawer too low for it the tray has none and is taken by 
 
 SHAPES. A part may bring shape dict(high_mm, outline_mm [(x, y), ...] as it rests, seen from above, 0, 0 under its middle of weight, grips [dict(opens_mm, along_deg, touch_mm)] narrowest first): econ's
 export from a machine's CAD. Then it lies as it rests, turned so that the jaws of its best grip close straight across the tray; its place says by how much (turn_deg) and how much of the jaw bears. With a shape
-small parts are posed one by one too. WHAT IS FLAT (under `flat` high: nuts, washers) stands on a low pad narrower than its grip, so that the jaws reach below it and bear on all of it.
+small parts are posed one by one too. CUT BY LASER INSTEAD (econ 2026-12-31: a printed set for one Voron 0.2 weighs 5.1 kg): build_laser() lays the same places out in plywood layers glued on a thin floor: a thin upper layer, and under it as
+many thick ones as the tallest part asks for, the pockets cut right through; no print, minutes instead of days. Two boards with a slot stand up at its ends to lift it by.
+
+WHAT IS FLAT (under `flat` high: nuts, washers) stands on a low pad narrower than its grip, so that the jaws reach below it and bear on all of it.
 Without a shape a part is its box: a real one may lie less steadily, or be gripped on a softer or curved place. mm, g and kg as named; pure; nothing has a default.
 """
+import bisect
 import json
 import math
 
@@ -199,7 +203,7 @@ def _tray(t, k, most_high):
     held = max(top, low + k['handle'][1] + k['bridge'])
     handles = held <= most_high
     top = held if handles else max(top, zb)
-    pads = []
+    pads, flat_ = [], []
     cuts, rings, places, cells, holes, used = [], [], [], [], [], {}
     jaw_wide = t['jaw']['wide_mm']
     for i in t['laid']:
@@ -208,11 +212,13 @@ def _tray(t, k, most_high):
         p, first, zi = i['part'], len(cuts), zf + tall(i)
         if i['kind'] == 'poured':
             cuts.append((x, x + w, y, y + d))
+            flat_.append(dict(rects=cuts[first:], pad=None, high=i['high'], place=None))
             cells.append(dict(part=p['name'], at_mm=(x + w / 2.0, y + d / 2.0, zf), size_mm=(w, d, i['high']), count=i['n']))
         elif i['kind'] == 'screws':
             for n in range(i['n']):
                 a, b = (n % i['cols'] + 0.5) * i['pitch'], (n // i['cols'] + 0.5) * i['pitch']
                 a, b = (a, b) if not i['turn'] else (b, a)
+                flat_.append(dict(hole=(x + a, y + b, p['screw']['shank_mm'] + k['hole_play']), long=p['screw']['long_mm'], head=p['screw']['head_mm'], place=len(places)))
                 holes.append((x + a, y + b, p['screw']['shank_mm'] + k['hole_play'], zi - i['floor'], zi))
                 used[p['name']] = used.get(p['name'], 0) + 1
                 places.append(dict(part=p['name'], no=used[p['name']], at_mm=(x + a, y + b, zi - p['screw']['long_mm']), turned=0, size_mm=(p['screw']['head_mm'], p['screw']['head_mm'], i['high']),
@@ -236,6 +242,7 @@ def _tray(t, k, most_high):
                                size_mm=(max(u for u, _ in outline) - min(u for u, _ in outline), max(v for _, v in outline) - min(v for _, v in outline), i['high'] - up), outline_mm=outline, grip=grip))
             m = k['wall']
             rings.append((zi, [(a - m, b + m, c - m, e + m) for a, b, c, e in cuts[first:]]))
+            flat_.append(dict(rects=cuts[first:], pad=pads[-1] if fr['pad'] else None, high=i['high'] - up, place=len(places) - 1))
         else:
             a, b, c = _lie(p)
             q = (a, b) if not i['turn'] else (b, a)
@@ -251,6 +258,7 @@ def _tray(t, k, most_high):
             else:
                 cuts.append((x, x + w, y, y + d))
                 grip = None
+            flat_.append(dict(rects=cuts[first:], pad=None, high=c, place=len(places)))
             used[p['name']] = used.get(p['name'], 0) + 1
             places.append(dict(part=p['name'], no=used[p['name']], at_mm=(x + w / 2.0, y + d / 2.0, zf), turned=i['turn'], size_mm=(q[0], q[1], c), grip=grip))
         m = k['wall']
@@ -277,7 +285,7 @@ def _tray(t, k, most_high):
     vol = sum(math.prod(v[1] - v[0] for v in b) for b in boxes) - sum(math.pi * d ** 2 / 4.0 * (z - a) for _, _, d, a, z in holes)
     kg = vol * P.PLA_KG_M3 * 1e-9
     return dict(outer_mm=(W, D, top), kg=kg, full_kg=kg + t['load'], stacks_mm=top - k['foot'], handles=[] if not handles else [dict(at_mm=(x, D / 2.0, top - k['bridge'] / 2.0), long_mm=hl, thick_mm=k['wall']) for x in (k['wall'] / 2.0, W - k['wall'] / 2.0)],
-                places=places, cells=cells, solid=dict(boxes=boxes, holes=[('cyl', (x, y, 0.0), 2, d, a, z + 1.0) for x, y, d, a, z in holes]), block_mm=zb)
+                places=places, cells=cells, solid=dict(boxes=boxes, holes=[('cyl', (x, y, 0.0), 2, d, a, z + 1.0) for x, y, d, a, z in holes]), block_mm=zb, load=t['load'], cutting=flat_)
 
 
 def _cells(adds, cuts, W, D):
@@ -285,18 +293,115 @@ def _cells(adds, cuts, W, D):
     clip = lambda q: (max(q[0], 0.0), min(q[1], W), max(q[2], 0.0), min(q[3], D))
     adds = [clip(q) for q in adds]
     xs, ys = (sorted({round(v, 6) for q in adds + list(cuts) for v in q[a:a + 2]}) for a in (0, 2))
+    mx, my = ([(a + b) / 2.0 for a, b in zip(q, q[1:])] for q in (xs, ys))
+    rows = [bytearray(len(mx)) for _ in my]
+    for rs, v in ((adds, 1), (cuts, 0)):
+        for a, b, c, d in rs:
+            i0, i1 = bisect.bisect_right(mx, a), bisect.bisect_left(mx, b)
+            if i1 > i0:
+                for j in range(bisect.bisect_right(my, c), bisect.bisect_left(my, d)):
+                    rows[j][i0:i1] = bytes([v]) * (i1 - i0)
     out = []
-    for c, d in zip(ys, ys[1:]):
-        run = None
-        for a, b in list(zip(xs, xs[1:])) + [(None, None)]:
-            x, y = (a + b) / 2.0 if a is not None else 0.0, (c + d) / 2.0
-            on = a is not None and any(q[0] < x < q[1] and q[2] < y < q[3] for q in adds) and not any(q[0] < x < q[1] and q[2] < y < q[3] for q in cuts)
-            if on:
-                run = (run[0], b) if run else (a, b)
-            elif run:
-                out.append((run[0], run[1], c, d))
-                run = None
+    for j, row in enumerate(rows):                              # runs along x as one rectangle
+        i = 0
+        while i < len(row):
+            if not row[i]:
+                i += 1
+                continue
+            e = i
+            while e < len(row) and row[e]:
+                e += 1
+            out.append((xs[i], xs[e], ys[j], ys[j + 1]))
+            i = e
     return out
+
+
+#: a tray cut by laser: walls between pockets no thinner than `wall`, the largest tray, so that two with their boards go on one sheet; hold: how much of a part's height its pocket takes, at most `layers` thick layers; board: (from
+#: the tray's end inwards, how high over the parts)
+LASER = dict(KNOBS, most=(281.0, 385.0), wall=4.0, hold=0.3, layers=3, board=6.0)
+
+
+def build_laser(order, k):
+    """as build(), cut from plywood: the same order, the same places, jaws, reasons; at_mm and lift_mm for this tray. Also blanks and sheets, all trays cut as one lot"""
+    from shelving.custom import plywood_unit as W
+    own = {n: v for n, v in k.items() if n in KNOBS}
+    bk = PC.KNOBS
+    thin, thick = bk['stock']['thin'][0], bk['stock']['thick'][0]
+    high = order['drawer_mm'][2]
+    a = build(dict(order, drawer_mm=[*order['drawer_mm'][:2], 1e4]), own)                       # heights are judged here
+    why, pieces, out = [w for w in a['why_not']], [], []
+    for n, t in enumerate(a['trays']):
+        w, d = t['outer_mm'][:2]
+        tall = max(q['high'] for q in t['cutting'] if 'hole' not in q) if any('hole' not in q for q in t['cutting']) else 0.0
+        bolts = max((q['long'] for q in t['cutting'] if 'hole' in q), default=0.0)
+        want = max(k['hold'] * tall, min(0.6 * bolts, thin + 2 * thick), thin + 1.0)
+        m = min(k['layers'], max(1, math.ceil((want - thin) / thick)))
+        deep = thin + m * thick
+        end = k['board']                                          # room for the two boards, beside the pockets
+        W_ = w + 2 * end
+        name = 'tray %d' % (n + 1)
+        move = lambda q: (q[0] + end, q[1] + end, q[2], q[3])
+        all_, top_only, below = [], [], []
+        for q in t['cutting']:
+            if 'hole' in q:
+                x, y, dia = q['hole']
+                all_.append((x + end - dia / 2.0, x + end + dia / 2.0, y - dia / 2.0, y + dia / 2.0))
+            elif q['pad']:
+                # a flat part lies in the thin upper layer, on what is left standing of the next one between the two slots for the jaws
+                top_only += [move(r_) for r_ in q['rects']]
+                sx0, sx1, sy0, sy1 = q['rects'][-1]
+                px0, px1, py0, py1 = q['pad']
+                below += [move(r_) for r_ in ([(sx0, sx1, sy0, py0), (sx0, sx1, py1, sy1)] if (sy1 - sy0) - (py1 - py0) > (sx1 - sx0) - (px1 - px0) + 1e-6 else [(sx0, px0, sy0, sy1), (px1, sx1, sy0, sy1)])]
+            else:
+                all_ += [move(r_) for r_ in q['rects']]
+        rise = max(max((c['size_mm'][2] for c in t['places']), default=0.0), deep)
+        over = thin + rise + k['over']                             # to over everything that stands in it
+        top = max(over, thin + deep + k['handle'][1] + k['bridge'] + 4.0)
+        boards = top <= high
+        if over > high:
+            why.append('%s is %.0f mm high, its drawer %.0f' % (name, over, high))
+        slot = [(x0, x0 + thick, d * f - 10.0, d * f + 10.0) for x0 in (0.0, W_ - thick) for f in (0.2, 0.8)] if boards else []
+        slot = [(min(q[0], -1.0) if q[0] == 0.0 else q[0], q[1] if q[0] == 0.0 else W_ + 1.0, q[2], q[3]) for q in slot]
+        mine = [W._piece(name + ', floor', 'tray', 'thin', thin, 'xy', 0.0, 'x', [(0.0, W_, 0.0, d)])]
+        mine += [W._piece('%s, layer %d' % (name, j + 1), 'tray', 'thick', thick, 'xy', thin + j * thick, 'x', [(0.0, W_, 0.0, d)], all_ + below + slot) for j in range(m)]
+        mine.append(W._piece(name + ', upper layer', 'tray', 'thin', thin, 'xy', thin + m * thick, 'x', [(0.0, W_, 0.0, d)], all_ + top_only + slot))
+        if boards:
+            hl, hh = min(k['handle'][0], d - 30.0), k['handle'][1]
+            for x0, side in ((0.0, 'left'), (W_ - thick, 'right')):
+                legs = [(d * f - 10.0 + 0.1, d * f + 10.0 - 0.1, thin, thin + deep) for f in (0.2, 0.8)]
+                mine.append(W._piece('%s, %s handle' % (name, side), 'tray', 'thick', thick, 'yz', x0, 'y', [(0.0, d, thin + deep, top)] + legs, [((d - hl) / 2.0, (d + hl) / 2.0, top - k['bridge'] - hh, top - k['bridge'])]))
+        kg = sum(p['area_mm2'] * p['t'] * PC.DENSITY * 1e-9 for p in mine)
+        places = []
+        for c, q in _pairs(t):
+            c = dict(c)
+            z = thin + deep - (q['long'] if 'hole' in q else 0.0) if 'hole' in q else thin + m * thick if q['pad'] else thin
+            c['at_mm'] = (c['at_mm'][0] + end, c['at_mm'][1], max(z, thin))
+            if c.get('outline_mm'):
+                c['outline_mm'] = [(x + end, y) for x, y in c['outline_mm']]
+            if c['grip']:
+                g = dict(c['grip'], lift_mm=(top if boards else over) - c['at_mm'][2] + 5.0)
+                if 'at_mm' in g:
+                    g['at_mm'] = (g['at_mm'][0] + end, g['at_mm'][1])
+                c['grip'] = g
+            places.append(c)
+        full = kg + t['load']
+        if full > order['carry_kg']:
+            why.append('%s weighs %.1f kg full, %.1f may be carried' % (name, full, order['carry_kg']))
+        out.append(dict(outer_mm=(W_, d, top if boards else over), kg=kg, full_kg=full, deep_mm=deep, handles=[dict(at_mm=(x, d / 2.0, top - k['bridge'] / 2.0), long_mm=hl, thick_mm=thick) for x in (thick / 2.0, W_ - thick / 2.0)] if boards else [],
+                        places=places, cells=[dict(c, at_mm=(c['at_mm'][0] + end, c['at_mm'][1], thin)) for c in t['cells']], pieces=mine))
+        pieces += mine
+    sheets, bad = PC.blanks(pieces, bk)
+    why += bad
+    bed = bk['bed_mm'][0] * bk['bed_mm'][1] * 1e-6
+    count = {x: sum(q['t'] == x for q in sheets) for x in sorted({q['t'] for q in sheets})}
+    return dict(fits=not why, why_not=why, trays=out, only_by_hand=a['only_by_hand'], sheets=sheets, sheets_used={x: dict(count=c, m2=c * bed) for x, c in count.items()},
+                not_checked=list(NOT_CHECKED[:-1]) + ['trays cut by laser do not stack', 'burnt edges marking a part'])
+
+
+def _pairs(t):
+    """each posed part with what is cut for it"""
+    by = {q['place']: q for q in t['cutting'] if q['place'] is not None}
+    return [(c, by[n]) for n, c in enumerate(t['places'])]
 
 
 def solids(trays, room_mm):
@@ -305,12 +410,18 @@ def solids(trays, room_mm):
 
 
 @read_only
-def trays_build(manager=None, order_json='', printer_name='voron-2.4-350-fdm'):
-    """the analysis shelving-part-trays: an order as build() takes it, as JSON, and the printer the trays are for (the Voron 2.4 of 350 unless said); the answer without the solids"""
+def trays_build(manager=None, order_json='', printer_name='voron-2.4-350-fdm', made='printed'):
+    """the analysis shelving-part-trays: an order as build() takes it, as JSON, and the printer the trays are for (the Voron 2.4 of 350 unless said), or made='laser' for plywood layers; the answer without the solids"""
     try:
+        if made not in ('printed', 'laser'):
+            raise ValueError("made is 'printed' or 'laser'")
+        if made == 'laser':
+            a = build_laser(json.loads(order_json) if isinstance(order_json, str) else order_json, LASER)
+            words = {'%g' % t: v for t, v in a['sheets_used'].items()}
+            return dict(a, ok=True, sheets_used=words, trays=[{n: v for n, v in t.items() if n != 'pieces'} for t in a['trays']])
         most, high = printer(printer_name or 'voron-2.4-350-fdm')
         o = json.loads(order_json) if isinstance(order_json, str) else order_json
         a = build(dict(o, drawer_mm=[*o['drawer_mm'][:2], min(o['drawer_mm'][2], high)]), dict(KNOBS, most=most))
     except (TypeError, KeyError, ValueError) as exc:
         return dict(ok=False, error='the order is not right: %s' % exc)
-    return dict(a, ok=True, trays=[{n: v for n, v in t.items() if n != 'solid'} for t in a['trays']])
+    return dict(a, ok=True, trays=[{n: v for n, v in t.items() if n not in ('solid', 'cutting', 'load')} for t in a['trays']])

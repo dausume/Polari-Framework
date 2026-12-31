@@ -134,6 +134,57 @@ check('the bar is turned until the jaws close straight across it (%.0f degrees):
 check('the bracket is gripped along its arm, %.0f mm, where the outline under its middle of weight is; what no jaw spans is left to a hand' % pl['bracket']['grip']['width_mm'], abs(pl['bracket']['grip']['width_mm'] - 40.0) < 0.6 and pl['supply']['grip'] is None and S_['only_by_hand'] == ['supply'], pl['bracket']['grip'])
 j = T.trays_build(order_json=json.dumps(order(parts)))
 check('by name and as JSON it gives the same, and words for a wrong order', j['ok'] and len(json.loads(json.dumps(j))['trays']) <= len(a['trays']) and 'solid' not in j['trays'][0] and max(t['outer_mm'][0] for t in j['trays']) <= 340 and not T.trays_build(order_json='{}')['ok'])
+# ---- cut by laser
+from shelving.custom import plywood_unit as W  # noqa: E402
+
+
+def cut_faults(x, o):
+    out = []
+    for t in x['trays']:
+        bx = [(p['name'], b) for p in t['pieces'] for b in W.boxes(p)]
+        for (n, a_), (m, b_) in itertools.combinations(bx, 2):
+            out += ['%s in %s' % (n, m)] if n != m and hit(a_, b_) else []
+        wall = [b for n, b in bx if 'handle' not in n]
+        for p in t['places']:
+            z0, z1 = p['at_mm'][2], p['at_mm'][2] + p['size_mm'][2]
+            screw = next(q['screw'] for q in o['parts'] if q['name'] == p['part'])
+            ring = [tuple(q) for q in p['outline_mm']] if p.get('outline_mm') else None
+            if screw:
+                r_ = screw['shank_mm'] / 2.0
+                body = ((p['at_mm'][0] - r_, p['at_mm'][0] + r_), (p['at_mm'][1] - r_, p['at_mm'][1] + r_), (z0, z0 + screw['long_mm']))
+                out += ['%s sticks' % p['part'] for b in wall if hit(b, body)][:1]
+            elif ring:
+                out += ['%s: outline in the wood' % p['part'] for u, v in T._along(ring, 1.0) for b in wall if b[0][0] + 1e-6 < u < b[0][1] - 1e-6 and b[1][0] + 1e-6 < v < b[1][1] - 1e-6 and min(z1, b[2][1]) - max(z0, b[2][0]) > 1e-6][:1]
+            else:
+                out += ['%s sits in the wood' % p['part'] for b in wall if hit(b, solid_of(p))][:1]
+            if p['grip'] and not screw:
+                v = 0 if p['grip']['along'] == 'x' else 1
+                mid = p['grip'].get('at_mm', p['at_mm'])
+                for side in (-1, 1):
+                    m = mid[v] + side * (p['grip']['width_mm'] / 2.0 + JAW['thick_mm'] / 2.0 + K['play'])
+                    j_ = [None, None, (z1 - min(p['grip']['reach_mm'], p['size_mm'][2] + (2.0 if p['size_mm'][2] < K['flat'] else 0.0)), 300.0)]
+                    j_[v] = (m - JAW['thick_mm'] / 2.0, m + JAW['thick_mm'] / 2.0)
+                    j_[1 - v] = (p['at_mm'][1 - v] - JAW['wide_mm'] / 2.0, p['at_mm'][1 - v] + JAW['wide_mm'] / 2.0)
+                    out += ['a jaw at %s meets the wood' % p['part'] for b in wall if hit(b, j_)][:1]
+    return out
+
+
+lo = order(parts + [nut, ell, bar], drawer_mm=(460.0, 330.0, 70.0))
+lz = T.build_laser(lo, T.LASER)
+lf = cut_faults(lz, lo)
+print('  by laser: %s; sheets %s' % ('; '.join('%.0f x %.0f x %.0f, %.2f kg' % (*t['outer_mm'], t['kg']) for t in lz['trays']), {k_: v['count'] for k_, v in lz['sheets_used'].items()}))
+check('CUT BY LASER: the same parts in plywood layers, every one free in its place, every jaw free down to its reach, a nut on the wood left standing between its slots', lz['fits'] and not lf and sum(len(t['places']) for t in lz['trays']) == sum(p['count'] for p in lo['parts'] if p['name'] != 'insert'), (lz['why_not'], lf[:5]))
+check('each layer is one piece and every tray has its handles', all(len([1 for q in p['loops'] if W.area(q) > 0]) == 1 for t in lz['trays'] for p in t['pieces']) and all(len(t['handles']) == 2 for t in lz['trays']))
+bad2, fit2 = [], 0
+for n in range(30):
+    ps = [dict(rnd.choice((nut, ell, bar)), name='x%d' % m, count=rnd.randint(1, 6)) if rnd.random() < 0.5 else part('p%d' % m, tuple(round(rnd.uniform(8, 90), 1) for _ in range(3)), 20.0, rnd.randint(1, 4)) for m in range(rnd.randint(1, 8))] + [part('s', (5.5, 5.5, 11.0), 0.7, rnd.randint(1, 80), 'small', M3)]
+    o2 = order(ps, drawer_mm=(460.0, 330.0, float(rnd.randint(50, 120))))
+    x = T.build_laser(o2, T.LASER)
+    fit2 += x['fits']
+    bad2 += [(n, f_) for f_ in cut_faults(x, o2)][:2] if x['fits'] else []
+check('THIRTY LISTS AT RANDOM BY LASER: %d fit, all of them right' % fit2, not bad2 and fit2 > 10, bad2[:5])
+jl = T.trays_build(order_json=json.dumps(lo), made='laser')
+check('by name, made by laser, as JSON', jl['ok'] and jl['fits'] and set(jl['sheets_used']) == {'3', '6'} and json.dumps(jl) and not T.trays_build(order_json=json.dumps(lo), made='cast')['ok'])
 many = order(parts + [part('panel', (110.0, 100.0, 8.0), 90.0, 6)])
 got = {n: T.build(many, dict(K, most=T.printer(n)[0])) for n in ('voron-0.2-fdm', 'voron-2.4-250-fdm', 'voron-2.4-300-fdm', 'voron-2.4-350-fdm')}
 check('EVERY VORON SIZE BY NAME: trays needed %s; the 0.2 cannot hold the panels and says so; a printer we do not have is refused' % ', '.join('%s %s' % (n[6:-4], len(x['trays']) if x['fits'] else 'no') for n, x in got.items()),
