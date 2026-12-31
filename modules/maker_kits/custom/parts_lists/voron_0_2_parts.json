@@ -2712,7 +2712,7 @@
 231,
 310
 ],
-"torque_nm": 0.63,
+"torque_nm": 0.76,
 "manual_page": 191,
 "from": "upright"
 },
@@ -2733,7 +2733,7 @@
 231,
 310
 ],
-"torque_nm": 0.61,
+"torque_nm": 0.73,
 "manual_page": 198,
 "from": "on its front"
 },
@@ -2754,14 +2754,14 @@
 265,
 328
 ],
-"torque_nm": 0.89,
+"torque_nm": 0.73,
 "manual_page": 229,
 "from": "on its head"
 }
 ],
 "axis_from_frame_middle_mm": {
-"back": 15.0,
-"up": 15.0
+"back": 16.0,
+"up": 11.0
 },
 "frame_mm": [
 230,
@@ -2769,6 +2769,6 @@
 248
 ],
 "grip": "both side faces of the frame: 1515 extrusions, open slots, free until the side panels go on after the last turn",
-"basis": "turns: VORON V0.2r1 Assembly Manual (VoronDesign/Voron-0, GPL-3.0), text on page 191, the others read from its pictures; weights as in this list, middles from the CAD: middle of every part's box; before the last turn the deck panel is counted, wires are not"
+"basis": "turns: VORON V0.2r1 Assembly Manual (VoronDesign/Voron-0, GPL-3.0), text on page 191, the others read from its pictures; weights as in this list, middles from the CAD: middle of every part's box; before the last turn the deck panel is counted, wires are not; axis: isle, shelving-turning-cradle 2026-12-31"
 }
 }
