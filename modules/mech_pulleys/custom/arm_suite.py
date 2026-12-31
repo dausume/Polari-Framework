@@ -15,6 +15,7 @@ import json
 
 import numpy as np
 
+from polariNoCode.analysis_calls import read_only
 from mech_pulleys.custom import arm_arrangement as AR, arm_drive_plan as DP, arm_samples as A
 
 
@@ -102,6 +103,7 @@ def holds(manager, arm, drives, margin, sampling='', fixed=None):
     return out, None
 
 
+@read_only
 def arm_suite(manager=None, builds='', least_margin='', sampling='', **_):
     """analysis mech-arm-suite"""
     B = A.rows(manager, 'MechArmBuild')
