@@ -1,9 +1,11 @@
 """Selftest of shelving.custom.size_ladder (some 25 s).  From modules/: PYTHONPATH=.:.. python3 -m shelving.size_ladder_selftest"""
 import json
+import math
 import sys
 
 from shelving.custom import case_studies as C
 from shelving.custom import size_ladder as L
+from shelving.custom import sway as Y
 from shelving.custom.structural_size_points import SIZE_POINTS
 
 ok = []
@@ -32,5 +34,18 @@ check('WHERE THE LIMIT CHANGES: bent aluminium grown wider goes from the ledge t
 check('every shelf that is said to hold stands 2.5 times over and allows its planned load; one that does not says by what', all(q['stands'] >= 2.5 - 1e-9 and (q['least'] is None or q['least'] >= 1.0) if q['ok'] else q['why']
       for v in al.values() for r in v for q in (r['stretched'], r['fitted']) if q))
 check('what nobody has measured is told with what is asked of it, never taken as good', all(r['unknown_text'] or r['family'] == 'steel wire' for r in rows))
+col = lambda beams, corner=None: dict(e=200000.0, h=[1000.0 * j / 6 for j in range(7)], lines=[dict(x=100.0 * k, i=100.0, n=[0.0] * 6 + [1.0]) for k in range(2)], beams=beams, corner=corner)
+beam = lambda j: dict(level=j, i=1e9, joints=1)
+euler = math.pi ** 2 * 200000.0 * 100.0 / 1e6
+held, foot_free = Y.buckles(col([beam(0), beam(6)])) / euler, Y.buckles(col([beam(6)])) / euler
+check('LEANING OVER, BY HAND: a post held stiff at both ends that may shift bears Euler\'s load, %.4f of it, one that turns freely below a quarter, %.4f' % (held, foot_free), abs(held - 1) < 1e-3 and abs(foot_free - 0.25) < 1e-3)
+loose = Y.buckles(col([beam(0), beam(6)], corner=1e-6))
+need_ = Y.corner_needed(dict(col([beam(0), beam(6)]), lines=[dict(x=100.0 * k, i=100.0, n=[0.0] * 6 + [euler / 20.0]) for k in range(2)]))
+check('corners that turn freely hold nothing: %.1e; for ten times a twentieth of Euler\'s load each needs %.0f N m a radian, and with that it bears ten' % (loose / euler, need_),
+      loose / euler < 1e-3 and abs(Y.buckles(dict(col([beam(0), beam(6)], corner=need_), lines=[dict(x=100.0 * k, i=100.0, n=[0.0] * 6 + [euler / 20.0]) for k in range(2)])) - 10.0) < 0.05)
+lean_ = {(f, v): next(x for k, x in L.point(f, 82.4, 69.0, v, L.STOCKS[f][0])['times'].items() if k.startswith('leaning')) for f in ('steel wire', 'steel angle', 'T-slot aluminium') for v in (2, 4, 8)}
+check('TALL FRAMES WITHOUT A BACK: wire of 3 mm falls short of the tenfold margin from 4 levels, angles at 8; bars do not, if their corners hold', lean_['steel wire', 8] < 0.2 and lean_['steel wire', 4] < 1 < lean_['steel wire', 2]
+      and lean_['steel angle', 8] < 1 < lean_['steel angle', 4] and lean_['T-slot aluminium', 8] > 100, lean_)
+check('a push at the top tips it: half its width over its height times its weight', abs(Y.topples(2.0, 200.0, 500.0) - 2.0 * 9.80665 * 0.2) < 1e-9)
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

@@ -12,7 +12,7 @@ class StructuralSizePoint(treeObject):
 
     @treeObjectInit
     def __init__(self, name='', display_name='', family='', way='', size='', wide_mm=0.0, deep_mm=0.0, levels=0, drawers=0, planned_each_kg=0.0, planned_all_kg=0.0, inside_l=0.0, stretched_holds=False, governs='', stretched_text='',
-                 fitted_text='', fitted_governs='', weight_text='', carries_text='', space_text='', unknown_text='', search_text='', is_prior=True, provenance_id='', notes='', manager=None):
+                 fitted_text='', fitted_governs='', weight_text='', carries_text='', space_text='', push_text='', unknown_text='', search_text='', is_prior=True, provenance_id='', notes='', manager=None):
         self.name = name
         self.display_name = display_name
         #: material and way of building
@@ -42,6 +42,8 @@ class StructuralSizePoint(treeObject):
         self.carries_text = carries_text
         #: share of the room it takes up that is storage
         self.space_text = space_text
+        #: a push sideways at the top edge that tips it over, all drawers in
+        self.push_text = push_text
         #: what is asked of parts nobody has measured
         self.unknown_text = unknown_text
         self.search_text = search_text
