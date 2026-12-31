@@ -662,6 +662,13 @@ _b7 = JS.joint_seat(None, drive='majd-openarm-b7-dock-joint1', hung_kg=7.5, hung
 check('B7 at joint 1: the maker\'s circle does not hold it, and a wider one is named', _b7['verdict'] == 'none' and _b7['seat'] and 32 < _b7['friction_circle_mm'] < 100, (_b7['verdict'], _b7['friction_circle_mm']))
 check('refused: unknown drive, nothing said of the weight, unknown knob', not any(JS.joint_seat(None, **a_)['ok'] for a_ in (dict(drive='x'), dict(drive='majd-openarm-a-general-joint1'), dict(drive='majd-openarm-a-general-joint1', hung_kg=1, hung_at_mm=1, knobs='{"x": 1}'))))
 
+from mech_pulleys.custom import rod_pair as RP  # noqa: E402
+_rp = RP.rod_pair(None, torque_nm=18.5, apart_mm=121, angle_deg=45, hub_mm=36, room_mm=45, reach_mm=98)
+check('two rods for the wrist bend of plan A: found, inside 45 mm, by hand T / (2 r cos 45)', _rp['verdict'] == 'found' and _rp['best']['out_to_mm'] <= 45
+      and abs(_rp['best']['rod_n'] - 18.5e3 / (2 * _rp['best']['crank_mm'] * math.cos(math.radians(45)))) < 1, _rp.get('best') or _rp.get('refused'))
+check('a joint that turns 80 degrees each way is refused, and a hub too thick leaves no room', not RP.rod_pair(None, torque_nm=1, apart_mm=100, angle_deg=80, hub_mm=10, room_mm=40, reach_mm=100)['ok']
+      and RP.rod_pair(None, torque_nm=18.5, apart_mm=121, angle_deg=45, hub_mm=70, room_mm=45, reach_mm=98)['verdict'] == 'none')
+
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))
 sys.exit(0 if n_ok == len(CHECKS) else 1)

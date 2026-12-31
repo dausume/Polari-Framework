@@ -937,6 +937,10 @@ _A = [
       'hung_kg': 'what hangs beyond the joint', 'hung_at_mm': 'how far along the axis its middle lies from the front bearing', 'knobs': 'JSON of knobs to change'},
      'The output end of one of our drive units at a joint of a maker\'s arm: a flange on the maker\'s own screw circle, the spindle, two bearings, the screws on both sides and the length it adds. '
      'Bearing loads ESTIMATED from ring sizes. MODEL, nothing made.'),
+    ('mech-rod-pair', 'mech_pulleys.custom.rod_pair:rod_pair',
+     {'torque_nm': 'the most the joint asks', 'apart_mm': 'between the two parallel axes', 'angle_deg': 'how far it turns to each side of the middle, at most 75', 'hub_mm': 'across the hub the rods must pass',
+      'room_mm': 'how far from the axis anything may reach', 'reach_mm': 'axis to finger tips', 'knobs': 'JSON of knobs to change'},
+     'A joint driven from further up its link by two parallel rods, one pulling while the other pushes: crank, rods, pins, play and give at the finger tips. For joints that turn less than 60 or so each way. MODEL.'),
 ]
 
 
