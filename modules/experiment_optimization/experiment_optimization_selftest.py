@@ -32,8 +32,8 @@ def mgr(extra=None):
 print('== seed rows ==')
 check('names unique per class', all(len(r) == len({x['name'] for x in r}) for _, _, r in EXPERIMENT_OPTIMIZATION_SEED_PAIRS))
 check('one solution per analysis', [a['name'] for a in SEED_EXO_ANALYSES] == ['exo-campaign-check', 'exo-recommend',
-      'exo-design-campaign', 'exo-characterization']
-      and [s['name'] for s in SEED_EXO_SOLUTIONS] == [a['name'].replace('exo-', 'exo-run-', 1) for a in SEED_EXO_ANALYSES])
+      'exo-design-campaign', 'exo-characterization', 'study-run', 'study-summary', 'study-void']
+      and [s['name'] for s in SEED_EXO_SOLUTIONS] == [a['name'].replace('exo-', 'exo-run-', 1).replace('study-', 'study-do-', 1) for a in SEED_EXO_ANALYSES])
 import plant_composites.plant_composites_seed as pcs  # noqa: E402
 bench = [b for b in pcs.SEED_BENCHMARKS if b['bond_route'] == 'binderless']
 lim = [x for x in pcs.SEED_PROCESS_LIMITS if x['name'] == 'limit:platen_setpoint_max_C:straw-grass'][0]
