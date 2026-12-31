@@ -98,7 +98,8 @@
    "heavy_lift_selftest",
    "motor_brake_selftest",
    "brakes_selftest",
-   "arm_brackets_selftest"
+   "arm_brackets_selftest",
+   "pad_brake_selftest"
   ],
   "custom": [
    "custom/agent_curriculum",
@@ -133,6 +134,7 @@
    "custom/bar_parts",
    "custom/freecad/printed_solids",
    "custom/freecad/arm_bracket_solids",
+   "custom/freecad/pad_brake_solids",
    "custom/builders",
    "custom/plywood_cabinet",
    "custom/support_net",
@@ -144,7 +146,8 @@
    "custom/heavy_lift",
    "custom/motor_brake",
    "custom/brakes",
-   "custom/arm_brackets"
+   "custom/arm_brackets",
+   "custom/pad_brake"
   ],
   "page": [
    "structural_shelving_page"
