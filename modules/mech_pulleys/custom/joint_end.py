@@ -98,7 +98,7 @@ def joint_end(manager=None, end='', drive='', stage='', hung_kg='', hung_at_mm='
     k = dict(k, **given)
     drive = drive or get('drive_ref')
     # the bearings must pass over the flange
-    seat = joint_seat(manager, drive=drive, hung_kg=hung_kg if hung_kg not in ('', None) else get('hung_kg'), hung_at_mm=hung_at_mm if hung_at_mm not in ('', None) else get('hung_at_mm'), knobs=dict(over_flange=True))
+    seat = joint_seat(manager, drive=drive, hung_kg=hung_kg if hung_kg not in ('', None) else get('hung_kg'), hung_at_mm=hung_at_mm if hung_at_mm not in ('', None) else get('hung_at_mm'), knobs=dict(over_flange=True, turn_thread_mm=get('turn_thread_mm')))
     if not seat.get('ok') or not seat.get('seat'):
         return dict(ok=False, error=seat.get('error') or 'no bearing holds that passes over the flange')
     s, f, sk, pins = seat['seat'], seat['flange'], seat['rule'], seat['pins']

@@ -11,7 +11,7 @@ class MechArmJointEnd(treeObject):
     the weight of the whole unit."""
 
     @treeObjectInit
-    def __init__(self, name='', drive_ref='', stage_json='{}', stage_basis='', hung_kg=None, hung_at_mm=None, hung_basis='', is_prior=True, provenance_id='', notes='', manager=None):
+    def __init__(self, name='', drive_ref='', stage_json='{}', stage_basis='', hung_kg=None, hung_at_mm=None, hung_basis='', turn_thread_mm=None, is_prior=True, provenance_id='', notes='', manager=None):
         self.name = name
         #: MechArmJointDrive
         self.drive_ref = drive_ref
@@ -22,6 +22,8 @@ class MechArmJointEnd(treeObject):
         self.hung_kg = hung_kg
         self.hung_at_mm = hung_at_mm
         self.hung_basis = hung_basis
+        #: screws in the flange where the bracket is ours and not the maker's; None = the maker's thread (MechArmJointFace)
+        self.turn_thread_mm = turn_thread_mm
         self.is_prior = is_prior
         self.provenance_id = provenance_id
         self.notes = notes

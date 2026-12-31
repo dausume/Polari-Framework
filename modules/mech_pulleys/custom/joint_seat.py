@@ -104,6 +104,7 @@ def joint_seat(manager=None, drive='', brake='', side_n='', hung_kg='', hung_at_
     if set(given) - set(k):
         return dict(ok=False, error='no such knob: %s' % sorted(set(given) - set(k)))
     k = dict(k, **given)
+    thread = _num(k['turn_thread_mm']) or _num(_g(face, 'turn_thread_mm'))                       # our own bracket may take a thicker screw than the maker's
     T, reach = _num(_g(row, 'peak_torque_nm')), _num(_g(face, 'reach_beyond_mm'))
     kg, at = _num(hung_kg), _num(hung_at_mm)
     if not T or not reach or kg is None or at is None:
@@ -117,14 +118,14 @@ def joint_seat(manager=None, drive='', brake='', side_n='', hung_kg='', hung_at_
         F, whence = _num(_g(other, 'peak_torque_nm')) / (far * 1e-3), 'peak of %s at the finger tips' % _g(face, 'side_joint_ref')
     tilt = F * reach * 1e-3 + kg * G * at * 1e-3
     weight = kg * G
-    turn = screws(T, tilt, 0.0, int(_g(face, 'turn_screws')), _num(_g(face, 'turn_circle_mm')), _num(_g(face, 'turn_thread_mm')), k)
+    turn = screws(T, tilt, 0.0, int(_g(face, 'turn_screws')), _num(_g(face, 'turn_circle_mm')), thread, k)
     pins = None
     if turn['needs_yield_mpa'] > k['screw_yield_most_mpa']:
         pins = pinned(T, tilt, turn['count'], turn['circle_mm'], turn['thread_mm'], k)
     # spindle: twist and bending together, hollow; the flange needs room for its screws round the circle
     need_d = (32.0 * math.sqrt((tilt * k['margin']) ** 2 + 0.75 * (T * k['margin']) ** 2) * 1e3 / (math.pi * k['spindle_mpa'])) ** (1 / 3.0)
     # flange and spindle in one piece: the bearings go on over the flange, so their bore is no smaller than it
-    disc_least = _num(_g(face, 'turn_circle_mm')) + 3.0 * _num(_g(face, 'turn_thread_mm')) - k['disc_may_lose_mm']
+    disc_least = _num(_g(face, 'turn_circle_mm')) + 3.0 * thread - k['disc_may_lose_mm']
     tried, seat = [], None
     for code, bore, out, wide in k['rings']:
         c0, ball, z = ring_c0(bore, out, k)
@@ -150,7 +151,7 @@ def joint_seat(manager=None, drive='', brake='', side_n='', hung_kg='', hung_at_
     if seat:
         def tube(d_out, d_in, long_mm, rho):
             return math.pi / 4.0 * (d_out ** 2 - d_in ** 2) * long_mm * 1e-6 * rho
-        disc = _num(_g(face, 'turn_circle_mm')) + 3.0 * _num(_g(face, 'turn_thread_mm'))
+        disc = _num(_g(face, 'turn_circle_mm')) + 3.0 * thread
         kg_ = dict(bearings=2 * tube(seat['outside_mm'], seat['bore_mm'], seat['wide_mm'], 7.85) * k['ring_full'], housing=tube(seat['outside_mm'] + 2 * k['housing_wall_mm'], seat['outside_mm'], seat['spread_mm'] + seat['wide_mm'] + k['web_mm'], k['ends_rho']),
                    spindle=tube(seat['spindle_out_mm'], seat['spindle_hole_mm'], seat['long_mm'] - k['flange_mm'], k['ends_rho']), flange=tube(disc, 0.0, k['flange_mm'], k['ends_rho']))
         # what a screw pulls on the thread in the flange: the tilt alone where pins take the turning, else the whole clamping
@@ -162,7 +163,7 @@ def joint_seat(manager=None, drive='', brake='', side_n='', hung_kg='', hung_at_
     # a circle of our own on which the same screws would hold by friction alone
     own = next((c for c in range(int(turn['circle_mm']), 201, 2) if screws(T, tilt, 0.0, turn['count'], float(c), turn['thread_mm'], k)['needs_yield_mpa'] <= k['screw_yield_most_mpa']), None)
     return dict(ok=True, version=VERSION, verdict='found' if seat and holds else 'none', grip='friction' if not pins else 'pins and screws' if holds else 'neither friction nor pins hold on this circle', pins=pins, friction_circle_mm=own, joint=_g(row, 'joint_ref'), loads=dict(torque_nm=round(T, 1), side_n=round(F, 1), side_from=whence, tilt_nm=round(tilt, 1), hung_n=round(weight, 1)),
-                flange=dict(turn, thick_mm=k['flange_mm'], outside_mm=round(_num(_g(face, 'turn_circle_mm')) + 3.0 * _num(_g(face, 'turn_thread_mm')), 1), copies='the maker\'s turning circle: %s' % _g(face, 'bought')),
+                flange=dict(turn, thick_mm=k['flange_mm'], outside_mm=round(_num(_g(face, 'turn_circle_mm')) + 3.0 * thread, 1), copies='the maker\'s turning circle: %s' % _g(face, 'bought')),
                 spindle_least_solid_mm=round(need_d, 1), seat=seat, ends=ends, body=body, whole=whole, tried=len(tried), closest=None if seat else max(tried, key=lambda t: t['static_n'] / t['front_n']), rule=k, rule_basis=basis,
                 source=_g(face, 'source'), licence=_g(face, 'licence'),
                 not_checked=['whether the unit has room at the joint through its whole turn', 'life of the bearings', 'housing and plates', 'the spindle\'s stiffness and its step to the flange', 'cables through the hollow spindle', 'mass of flange, spindle, housing and bearings (ends): not in the unit\'s weight'])

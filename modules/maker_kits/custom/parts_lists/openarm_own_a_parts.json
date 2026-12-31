@@ -2,7 +2,7 @@
  "name": "openarm-own-a",
  "source": "isle's solids of plan A, base plate to wrist (2026-12-31, message; release 112); drives: MechArmJointDrive rows openarm-a-rods with mech-joint-seat; hand: enactic/openarm_hardware 2.0.0, OpenArm_2.0.STEP (sha256 0f97a5fb308d5b09...), CERN-OHL-S-2.0, one arm; sizes and volumes read with FreeCAD 1.1.4",
  "left_out": [
-  "the four screws that hold the base plate, the screws along the upper arm box's edges, the four pivot screws of the rods: length not settled",
+  "the four screws that hold the base plate, the four pivot screws of the rods: length not settled",
   "the hand's six M3 on the wrist block",
   "electronics, brakes, cables: not designed",
   "what our drives are made of: each is a unit here",
@@ -11,12 +11,12 @@
  "product": {
   "name": "OpenArm with our drives, four joints",
   "size_mm": [
-   700,
+   810,
    330,
    250
   ],
-  "kg": 13.6,
-  "basis": "ASSUMED from the layout: 436 to the wrist, 170 of hand, drives out to 230 at the rear and 190 at the elbow's side"
+  "kg": 16.8,
+  "basis": "ASSUMED from the layout: 436 to the wrist, 212 of hand with narrow tips, drives out to 230 at the rear and 190 at the elbow's side"
  },
  "order": [
   "Base",
@@ -36,12 +36,12 @@
     117.0,
     117.0
    ],
-   "g": 3457.0,
+   "g": 4266.0,
    "count": 1,
    "sections": {
     "Shoulder": 1
    },
-   "mass_basis": "row majd-openarm-a-rods-joint2 with its flange, spindle, housing and bearings (mech-joint-seat, aluminium): motors and gears SIMULATED, none built; without electronics, brake and cables",
+   "mass_basis": "row maje-openarm-a-rods-joint2 (mech-joint-end): the whole unit; joint end drawn, plates, rods, shaft and boards estimated, motors and gears SIMULATED, none built; no brake, no cable",
    "need": "heavy"
   },
   {
@@ -51,12 +51,12 @@
     117.0,
     117.0
    ],
-   "g": 3407.0,
+   "g": 4246.0,
    "count": 1,
    "sections": {
     "Base": 1
    },
-   "mass_basis": "row majd-openarm-a-rods-joint1 with its flange, spindle, housing and bearings (mech-joint-seat, aluminium): motors and gears SIMULATED, none built; without electronics, brake and cables",
+   "mass_basis": "row maje-openarm-a-rods-joint1 (mech-joint-end): the whole unit; joint end drawn, plates, rods, shaft and boards estimated, motors and gears SIMULATED, none built; no brake, no cable",
    "need": "heavy"
   },
   {
@@ -66,12 +66,12 @@
     117.0,
     117.0
    ],
-   "g": 1709.0,
+   "g": 2415.0,
    "count": 1,
    "sections": {
     "Elbow": 1
    },
-   "mass_basis": "row majd-openarm-a-rods-joint4 with its flange, spindle, housing and bearings (mech-joint-seat, aluminium): motors and gears SIMULATED, none built; without electronics, brake and cables",
+   "mass_basis": "row maje-openarm-a-rods-joint4 (mech-joint-end): the whole unit; joint end drawn, plates, rods, shaft and boards estimated, motors and gears SIMULATED, none built; no brake, no cable",
    "need": "heavy"
   },
   {
@@ -81,13 +81,28 @@
     117.0,
     117.0
    ],
-   "g": 1430.0,
+   "g": 2163.0,
    "count": 1,
    "sections": {
     "Forearm": 1
    },
-   "mass_basis": "row majd-openarm-a-rods-joint6 with its flange, spindle, housing and bearings (mech-joint-seat, aluminium): motors and gears SIMULATED, none built; without electronics, brake and cables",
+   "mass_basis": "row maje-openarm-a-rods-joint6 (mech-joint-end): the whole unit; joint end drawn, plates, rods, shaft and boards estimated, motors and gears SIMULATED, none built; no brake, no cable",
    "need": "heavy"
+  },
+  {
+   "name": "Forearm plate",
+   "size_mm": [
+    235.7,
+    142.7,
+    12.0
+   ],
+   "g": 302,
+   "count": 1,
+   "sections": {
+    "Forearm": 1
+   },
+   "mass_basis": "volume of isle's solid x 5052 (2.68)",
+   "need": "flat"
   },
   {
    "name": "Hand motor DM4310",
@@ -120,21 +135,6 @@
    "need": "body"
   },
   {
-   "name": "Forearm plate",
-   "size_mm": [
-    235.7,
-    142.7,
-    12.0
-   ],
-   "g": 290,
-   "count": 1,
-   "sections": {
-    "Forearm": 1
-   },
-   "mass_basis": "volume of isle's solid x 5052 (2.68)",
-   "need": "flat"
-  },
-  {
    "name": "Upper arm back",
    "size_mm": [
     210.0,
@@ -150,21 +150,6 @@
    "need": "flat"
   },
   {
-   "name": "Forearm root",
-   "size_mm": [
-    84.3,
-    44.5,
-    38.5
-   ],
-   "g": 196,
-   "count": 1,
-   "sections": {
-    "Elbow": 1
-   },
-   "mass_basis": "volume of isle's solid x 5052 (2.68)",
-   "need": "body"
-  },
-  {
    "name": "Shoulder ring",
    "size_mm": [
     120.0,
@@ -175,6 +160,21 @@
    "count": 1,
    "sections": {
     "Shoulder": 1
+   },
+   "mass_basis": "volume of isle's solid x 5052 (2.68)",
+   "need": "body"
+  },
+  {
+   "name": "Forearm root",
+   "size_mm": [
+    84.3,
+    44.5,
+    38.5
+   ],
+   "g": 187,
+   "count": 1,
+   "sections": {
+    "Elbow": 1
    },
    "mass_basis": "volume of isle's solid x 5052 (2.68)",
    "need": "body"
@@ -223,21 +223,6 @@
    },
    "mass_basis": "volume of isle's solid x 5052 (2.68)",
    "need": "flat"
-  },
-  {
-   "name": "Elbow journal 20x48",
-   "size_mm": [
-    48.0,
-    20.0,
-    20.0
-   ],
-   "g": 118.38,
-   "count": 1,
-   "sections": {
-    "Elbow": 1
-   },
-   "mass_basis": "worked out from its measures x steel",
-   "need": "small"
   },
   {
    "name": "Upper arm right side",
@@ -291,13 +276,28 @@
     55.0,
     20.0
    ],
-   "g": 98,
+   "g": 102,
    "count": 1,
    "sections": {
     "Upper arm": 1
    },
    "mass_basis": "volume of isle's solid x 5052 (2.68)",
    "need": "body"
+  },
+  {
+   "name": "Elbow journal 18x48",
+   "size_mm": [
+    48.0,
+    18.0,
+    18.0
+   ],
+   "g": 95.88,
+   "count": 1,
+   "sections": {
+    "Elbow": 1
+   },
+   "mass_basis": "worked out from its measures x steel",
+   "need": "small"
   },
   {
    "name": "Wrist block",
@@ -420,21 +420,6 @@
    "need": "body"
   },
   {
-   "name": "Tilting bush 26x20x20",
-   "size_mm": [
-    26.0,
-    26.0,
-    20.0
-   ],
-   "g": 38.15,
-   "count": 1,
-   "sections": {
-    "Upper arm": 1
-   },
-   "mass_basis": "worked out from its measures x bronze: assumed",
-   "need": "small"
-  },
-  {
    "name": "Joint 6 crank",
    "size_mm": [
     84.7,
@@ -463,6 +448,21 @@
    },
    "mass_basis": "volume from CAD x steel",
    "need": "body"
+  },
+  {
+   "name": "Tilting bush 24x18x20",
+   "size_mm": [
+    24.0,
+    24.0,
+    20.0
+   ],
+   "g": 34.83,
+   "count": 1,
+   "sections": {
+    "Upper arm": 1
+   },
+   "mass_basis": "worked out from its measures x bronze: assumed",
+   "need": "small"
   },
   {
    "name": "Wrist crank",
@@ -832,6 +832,26 @@
    "need": "small"
   },
   {
+   "name": "M4x16 cap screw",
+   "size_mm": [
+    20.0,
+    7.0,
+    7.0
+   ],
+   "g": 2.39,
+   "count": 6,
+   "sections": {
+    "Elbow": 6
+   },
+   "mass_basis": "worked out from its measures x steel",
+   "need": "small",
+   "screw": {
+    "shank_mm": 4.0,
+    "head_mm": 7.0,
+    "long_mm": 16.0
+   }
+  },
+  {
    "name": "M6 nut",
    "size_mm": [
     11.1,
@@ -857,9 +877,9 @@
     7.0
    ],
    "g": 2.03,
-   "count": 10,
+   "count": 24,
    "sections": {
-    "Upper arm": 10
+    "Upper arm": 24
    },
    "mass_basis": "worked out from its measures x steel",
    "need": "small",
@@ -867,6 +887,26 @@
     "shank_mm": 4.0,
     "head_mm": 7.0,
     "long_mm": 12.0
+   }
+  },
+  {
+   "name": "M4x10 cap screw",
+   "size_mm": [
+    14.0,
+    7.0,
+    7.0
+   ],
+   "g": 1.85,
+   "count": 14,
+   "sections": {
+    "Upper arm": 14
+   },
+   "mass_basis": "worked out from its measures x steel",
+   "need": "small",
+   "screw": {
+    "shank_mm": 4.0,
+    "head_mm": 7.0,
+    "long_mm": 10.0
    }
   },
   {
@@ -890,6 +930,21 @@
    "need": "small"
   },
   {
+   "name": "Rivet nut M4 for 2 mm sheet",
+   "size_mm": [
+    12.0,
+    9.0,
+    9.0
+   ],
+   "g": 1.5,
+   "count": 14,
+   "sections": {
+    "Upper arm": 14
+   },
+   "mass_basis": "ESTIMATE",
+   "need": "small"
+  },
+  {
    "name": "M3x16 cap screw",
    "size_mm": [
     19.0,
@@ -897,9 +952,8 @@
     5.5
    ],
    "g": 1.25,
-   "count": 12,
+   "count": 6,
    "sections": {
-    "Elbow": 6,
     "Wrist": 6
    },
    "mass_basis": "worked out from its measures x steel",

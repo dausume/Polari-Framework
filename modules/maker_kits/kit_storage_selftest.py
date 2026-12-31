@@ -162,7 +162,7 @@ check('every field of a frame order holds a number, but for hz_least', all(isins
 th, to = (r['best']['units'][0]['top'] for r in (hand, own))
 check('with arms and no name it is our own arm with our own drives; the bought one only when named', own['arm']['name'] == 'openarm-own-b7' and own['arm']['motors'] == 'our own' and sold['arm']['motors'].startswith('bought') and hand['arm'] is None)
 check('an arm asks for a bench even for one printer', small['form'] == 'bench' and small['best']['units'][0]['arms'])
-check('the frame is asked for person and arm; the stuck arm at the nearest contact: 235 x 534 / 330', all(o['press_n'] == 1000 and o['push_n'] == 200 for o in frames) and {m['jam_n'] for o in frames for m in o['machines'] if m['name'].startswith('openarm-own-b7')} == {380.3})
+check('the frame is asked for person and arm; the stuck arm at the nearest contact: 194 x 648 / 330', all(o['press_n'] == 1000 and o['push_n'] == 200 for o in frames) and {m['jam_n'] for o in frames for m in o['machines'] if m['name'].startswith('openarm-own-b7')} == {380.9})
 check('only laser-cut bars are taken, though slotted ones were lighter', th['frame']['kind'] == 'plywood bar' and abs(th['frame']['usd'] - 8.16 * 12 / 1.3) < .1 and th['riser_mm'] == 0)
 JB = SimpleNamespace(objectTables=dict(M.objectTables, AnalysisDefinition={i: dict(name=n) for i, n in enumerate(('shelving-cabinet-build', 'shelving-bench-frame', 'shelving-bench-top'))}))
 K.call_analysis = fake2
@@ -213,7 +213,7 @@ check('laser trays are priced by whole sheets: 1.92 m2 of 3 and of 6 mm at 12 / 
 print('\n== 8. a second real product: the OpenArm with our own drives ==')
 OA = json.loads(S.SEED_KIT_PARTS_LISTS[1]['parts_json'])
 heavy = [p for p in OA if p['need'] == 'heavy']
-check('seven drives of ours, no joint motor of the maker\'s; about 19 kg an arm', len(heavy) == 7 and all('MechArmJointDrive' in p['mass_basis'] or 'majd-openarm-b7' in p['mass_basis'] for p in heavy) and not any(p['name'].startswith('DM') for p in OA) and 18 < sum(p['g'] * p['count'] for p in OA) / 1000 < 20)
+check('seven drives of ours, no joint motor of the maker\'s; about 26 kg an arm, the units weighed whole', len(heavy) == 7 and all('MechArmJointDrive' in p['mass_basis'] or 'majd-openarm-b7' in p['mass_basis'] for p in heavy) and not any(p['name'].startswith('DM') for p in OA) and 25 < sum(p['g'] * p['count'] for p in OA) / 1000 < 28)
 both = K.storage_search(M, products_json=[dict(parts_list='voron-0.2', kits=2), dict(parts_list='openarm-own-b7', kits=1)], form='bench')
 held_ = [d for d, _, _ in drawers(both)] if both.get('best') else []
 both_n = asked(V, 2)

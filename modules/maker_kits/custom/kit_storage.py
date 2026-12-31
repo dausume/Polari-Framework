@@ -74,11 +74,11 @@ MATERIALS = dict(
 
 
 #: arms for a bench: whole weight, weight that moves, reach, held, hardest jolt and lasting push at full reach (N), torque of the first joint is jam x reach. OWN first; the others by name only
-_OWN = 'rows MechArmJointDrive (mech_pulleys), maker\'s links less the seven bought motors; motors SIMULATED, none built; electronics, brakes, cords and stronger links NOT weighed: a low figure'
+_OWN = 'rows MechArmJointDrive (mech_pulleys), maker\'s links less the seven bought motors; motors SIMULATED, none built; whole units since 2026-12-31 (plates, rods, shafts, bearings, joint ends: mech-joint-end); brakes, cables and stronger links of the seven-joint arm NOT weighed'
 ARMS = {
-    'openarm-own-b7': dict(kg=19.7, moving_kg=13.0, reach_mm=534.0, held_kg=2.0, jolt_n=7.0, jam_n=235.0, motors='our own', basis='OpenArm links, our drives in all seven joints: ' + _OWN),
-    'openarm-own-a': dict(kg=13.6, moving_kg=9.9, reach_mm=534.0, held_kg=2.0, jolt_n=5.0, jam_n=139.0, motors='our own', basis='build arm-openarm-a-rods, no long cords: weight from the parts list openarm-own-a (2026-12-31), without electronics, brakes and rail; the rest: ' + _OWN),
-    'openarm-published': dict(kg=6.1, moving_kg=5.0, reach_mm=534.0, held_kg=2.0, jolt_n=105.0, jam_n=75.0, motors='bought (Damiao), closed', basis='openarm_description v2.urdf, at most 5 rad/s'),
+    'openarm-own-b7': dict(kg=26.5, moving_kg=19.2, reach_mm=648.0, held_kg=2.0, jolt_n=7.0, jam_n=194.0, motors='our own', basis='OpenArm links, our drives in all seven joints: ' + _OWN),
+    'openarm-own-a': dict(kg=16.8, moving_kg=12.3, reach_mm=648.0, held_kg=2.0, jolt_n=5.0, jam_n=115.0, motors='our own', basis='build arm-openarm-a-rods, no long cords: weight from the parts list openarm-own-a (2026-12-31), without brakes, cables and rail; the rest: ' + _OWN),
+    'openarm-published': dict(kg=6.1, moving_kg=5.0, reach_mm=606.0, held_kg=2.0, jolt_n=105.0, jam_n=66.0, motors='bought (Damiao), closed', basis='openarm_description v2.urdf, at most 5 rad/s'),
     'so-arm-102': dict(kg=0.89, moving_kg=0.71, reach_mm=414.0, held_kg=0.3, jolt_n=15.0, jam_n=13.0, motors='bought (Feetech), closed', basis='so_arm_102.urdf'),
     'openmanipulator-x': dict(kg=0.7, moving_kg=0.52, reach_mm=380.0, held_kg=0.5, jolt_n=12.0, jam_n=11.0, motors='bought (Dynamixel), closed', basis='maker\'s weight; 4.1 N m of its motor from memory, to be checked')}
 OWN_ARM = 'openarm-own-b7'

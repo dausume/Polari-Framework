@@ -1475,14 +1475,13 @@ PLAN_DRIVES += [{'name': 'majd-openarm-a-rods-joint1',
                     "would have to hold for the task's torque at rest, with no help counted from the gears' loss; no "
                     'brake is designed", "heat_holding_at_the_limit_w": 23.179, "heat_meaning": "copper loss of all '
                     'the unit\'s motors holding the most they can at rest, without end"}',
-  'asked_json': '{"duty": [{"point": "hold", "output_torque_nm": 23.47765, "output_speed_rad_s": 0.0, "seconds": '
+  'asked_json': '{"duty": [{"point": "hold", "output_torque_nm": 26.50935, "output_speed_rad_s": 0.0, "seconds": '
                 'null, "basis": "TASK: the most weight puts on the joint at any sampled pose, held still without '
-                'end"}, {"point": "rated", "output_torque_nm": 23.47765, "output_speed_rad_s": 1.3, "seconds": null, '
+                'end"}, {"point": "rated", "output_torque_nm": 26.50935, "output_speed_rad_s": 1.3, "seconds": null, '
                 '"basis": "TASK: the most weight puts on the joint at any sampled pose, at the task\'s joint speed '
-                '1.3 rad/s"}, {"point": "peak", "output_torque_nm": 24.21445, "output_speed_rad_s": null, "seconds": '
-                '4.0, "basis": "TASK: the rated torque + 0.964 kg m2 (point masses, worst pose) brought to that '
-                'speed in 1.7 s"}], "least_margin": 1.347216, "wanted": 1.3, "cords_passing": [], '
-                '"peak_asked_seconds": 4.0}',
+                '1.3 rad/s"}, {"point": "peak", "output_torque_nm": 27.19639, "output_speed_rad_s": null, "seconds": '
+                '4.0, "basis": "TASK: the rated torque + 1.06 kg m2 (point masses, worst pose) brought to that speed '
+                'in 2 s"}], "least_margin": 1.339486, "wanted": 1.3, "cords_passing": [], "peak_asked_seconds": 4.0}',
   'not_stated_json': '{"direction": "which way the motor turns against the joint is set when the unit is laid out at '
                      'the joint: not done", "viscous_nm_s_per_rad": "no friction model of the unit beyond tooth '
                      'sliding loss; needs a measured unit", "coulomb_nm": "no friction model of the unit beyond '
@@ -1498,10 +1497,10 @@ PLAN_DRIVES += [{'name': 'majd-openarm-a-rods-joint1',
                      'on the arm (on-base): it sits at the base, placed by a drive bay"}',
   'status': 'met',
   'basis': 'MODEL, SIMULATED motors: mech-arm-drive-plan; torques at the joint of 1 unit(s) together, the gear loss '
-           'of turning charged also at rest; layout without long cords, task mat-assembly-move-gentle, every '
-           'bracket, joint end and screw weighed (2026-12-31): margins 1.59 at rest, 1.97 moving, 1.35 speeding up '
-           'its own rotors too, a loop factor of 1.3 included; the unit the brackets are drawn for, a plan run chose '
-           'one of 324:1 with a harder peak',
+           'of turning charged also at rest; layout without long cords, task mat-assembly-move-gentle, brackets, '
+           'joint ends and WHOLE drive units weighed (mech-joint-end; 2026-12-31): margins 1.41 at rest, 1.74 '
+           'moving, 1.34 speeding up its own rotors too, a loop factor of 1.3 included; the unit the brackets are '
+           'drawn for',
   'is_prior': False,
   'provenance_id': 'mpl-10'},
  {'name': 'majd-openarm-a-rods-joint2',
@@ -1552,14 +1551,13 @@ PLAN_DRIVES += [{'name': 'majd-openarm-a-rods-joint1',
                     "would have to hold for the task's torque at rest, with no help counted from the gears' loss; no "
                     'brake is designed", "heat_holding_at_the_limit_w": 23.179, "heat_meaning": "copper loss of all '
                     'the unit\'s motors holding the most they can at rest, without end"}',
-  'asked_json': '{"duty": [{"point": "hold", "output_torque_nm": 23.86181, "output_speed_rad_s": 0.0, "seconds": '
+  'asked_json': '{"duty": [{"point": "hold", "output_torque_nm": 27.18951, "output_speed_rad_s": 0.0, "seconds": '
                 'null, "basis": "TASK: the most weight puts on the joint at any sampled pose, held still without '
-                'end"}, {"point": "rated", "output_torque_nm": 23.86181, "output_speed_rad_s": 1.3, "seconds": null, '
+                'end"}, {"point": "rated", "output_torque_nm": 27.18951, "output_speed_rad_s": 1.3, "seconds": null, '
                 '"basis": "TASK: the most weight puts on the joint at any sampled pose, at the task\'s joint speed '
-                '1.3 rad/s"}, {"point": "peak", "output_torque_nm": 24.57788, "output_speed_rad_s": null, "seconds": '
-                '4.0, "basis": "TASK: the rated torque + 0.936 kg m2 (point masses, worst pose) brought to that '
-                'speed in 1.7 s"}], "least_margin": 1.335637, "wanted": 1.3, "cords_passing": [], '
-                '"peak_asked_seconds": 4.0}',
+                '1.3 rad/s"}, {"point": "peak", "output_torque_nm": 27.85961, "output_speed_rad_s": null, "seconds": '
+                '4.0, "basis": "TASK: the rated torque + 1.03 kg m2 (point masses, worst pose) brought to that speed '
+                'in 2 s"}], "least_margin": 1.318858, "wanted": 1.3, "cords_passing": [], "peak_asked_seconds": 4.0}',
   'not_stated_json': '{"direction": "which way the motor turns against the joint is set when the unit is laid out at '
                      'the joint: not done", "viscous_nm_s_per_rad": "no friction model of the unit beyond tooth '
                      'sliding loss; needs a measured unit", "coulomb_nm": "no friction model of the unit beyond '
@@ -1574,10 +1572,10 @@ PLAN_DRIVES += [{'name': 'majd-openarm-a-rods-joint1',
                      'so nothing makes the unit rest; a short-time rating would"}',
   'status': 'met',
   'basis': 'MODEL, SIMULATED motors: mech-arm-drive-plan; torques at the joint of 1 unit(s) together, the gear loss '
-           'of turning charged also at rest; layout without long cords, task mat-assembly-move-gentle, every '
-           'bracket, joint end and screw weighed (2026-12-31): margins 1.57 at rest, 1.94 moving, 1.34 speeding up '
-           'its own rotors too, a loop factor of 1.3 included; the unit the brackets are drawn for, a plan run chose '
-           'one of 324:1 with a harder peak',
+           'of turning charged also at rest; layout without long cords, task mat-assembly-move-gentle, brackets, '
+           'joint ends and WHOLE drive units weighed (mech-joint-end; 2026-12-31): margins 1.37 at rest, 1.70 '
+           'moving, 1.32 speeding up its own rotors too, a loop factor of 1.3 included; the unit the brackets are '
+           'drawn for',
   'is_prior': False,
   'provenance_id': 'mpl-10'},
  {'name': 'majd-openarm-a-rods-joint4',
@@ -1628,13 +1626,13 @@ PLAN_DRIVES += [{'name': 'majd-openarm-a-rods-joint1',
                     "would have to hold for the task's torque at rest, with no help counted from the gears' loss; no "
                     'brake is designed", "heat_holding_at_the_limit_w": 12.5538, "heat_meaning": "copper loss of all '
                     'the unit\'s motors holding the most they can at rest, without end"}',
-  'asked_json': '{"duty": [{"point": "hold", "output_torque_nm": 8.286699, "output_speed_rad_s": 0.0, "seconds": '
+  'asked_json': '{"duty": [{"point": "hold", "output_torque_nm": 8.839443, "output_speed_rad_s": 0.0, "seconds": '
                 'null, "basis": "TASK: the most weight puts on the joint at any sampled pose, held still without '
-                'end"}, {"point": "rated", "output_torque_nm": 8.286699, "output_speed_rad_s": 1.3, "seconds": null, '
+                'end"}, {"point": "rated", "output_torque_nm": 8.839443, "output_speed_rad_s": 1.3, "seconds": null, '
                 '"basis": "TASK: the most weight puts on the joint at any sampled pose, at the task\'s joint speed '
-                '1.3 rad/s"}, {"point": "peak", "output_torque_nm": 8.449895, "output_speed_rad_s": null, "seconds": '
-                '4.0, "basis": "TASK: the rated torque + 0.213 kg m2 (point masses, worst pose) brought to that '
-                'speed in 1.7 s"}], "least_margin": 1.724398, "wanted": 1.3, "cords_passing": [], '
+                '1.3 rad/s"}, {"point": "peak", "output_torque_nm": 8.981035, "output_speed_rad_s": null, "seconds": '
+                '4.0, "basis": "TASK: the rated torque + 0.218 kg m2 (point masses, worst pose) brought to that '
+                'speed in 2 s"}], "least_margin": 1.781249, "wanted": 1.3, "cords_passing": [], '
                 '"peak_asked_seconds": 4.0}',
   'not_stated_json': '{"direction": "which way the motor turns against the joint is set when the unit is laid out at '
                      'the joint: not done", "viscous_nm_s_per_rad": "no friction model of the unit beyond tooth '
@@ -1650,10 +1648,10 @@ PLAN_DRIVES += [{'name': 'majd-openarm-a-rods-joint1',
                      'so nothing makes the unit rest; a short-time rating would"}',
   'status': 'met',
   'basis': 'MODEL, SIMULATED motors: mech-arm-drive-plan; torques at the joint of 1 unit(s) together, the gear loss '
-           'of turning charged also at rest; layout without long cords, task mat-assembly-move-gentle, every '
-           'bracket, joint end and screw weighed (2026-12-31): margins 2.08 at rest, 2.92 moving, 1.72 speeding up '
-           'its own rotors too, a loop factor of 1.3 included; the unit the brackets are drawn for, a plan run chose '
-           'one of 324:1 with a harder peak',
+           'of turning charged also at rest; layout without long cords, task mat-assembly-move-gentle, brackets, '
+           'joint ends and WHOLE drive units weighed (mech-joint-end; 2026-12-31): margins 1.95 at rest, 2.74 '
+           'moving, 1.78 speeding up its own rotors too, a loop factor of 1.3 included; the unit the brackets are '
+           'drawn for',
   'is_prior': False,
   'provenance_id': 'mpl-10'},
  {'name': 'majd-openarm-a-rods-joint6',
@@ -1708,9 +1706,9 @@ PLAN_DRIVES += [{'name': 'majd-openarm-a-rods-joint1',
                 'null, "basis": "TASK: the most weight puts on the joint at any sampled pose, held still without '
                 'end"}, {"point": "rated", "output_torque_nm": 1.705392, "output_speed_rad_s": 1.3, "seconds": null, '
                 '"basis": "TASK: the most weight puts on the joint at any sampled pose, at the task\'s joint speed '
-                '1.3 rad/s"}, {"point": "peak", "output_torque_nm": 1.719989, "output_speed_rad_s": null, "seconds": '
+                '1.3 rad/s"}, {"point": "peak", "output_torque_nm": 1.717799, "output_speed_rad_s": null, "seconds": '
                 '4.0, "basis": "TASK: the rated torque + 0.0191 kg m2 (point masses, worst pose) brought to that '
-                'speed in 1.7 s"}], "least_margin": 3.935804, "wanted": 1.3, "cords_passing": [], '
+                'speed in 2 s"}], "least_margin": 4.253362, "wanted": 1.3, "cords_passing": [], '
                 '"peak_asked_seconds": 4.0}',
   'not_stated_json': '{"direction": "which way the motor turns against the joint is set when the unit is laid out at '
                      'the joint: not done", "viscous_nm_s_per_rad": "no friction model of the unit beyond tooth '
@@ -1727,10 +1725,9 @@ PLAN_DRIVES += [{'name': 'majd-openarm-a-rods-joint1',
                      'on the arm (by-cord): it sits at the base, placed by a drive bay"}',
   'status': 'met',
   'basis': 'MODEL, SIMULATED motors: mech-arm-drive-plan; torques at the joint of 1 unit(s) together, the gear loss '
-           'of turning charged also at rest; layout without long cords, task mat-assembly-move-gentle, every '
-           'bracket, joint end and screw weighed (2026-12-31): margins 5.15 at rest, 9.52 moving, 3.94 speeding up '
-           'its own rotors too, a loop factor of 1.3 included; the unit the brackets are drawn for, a plan run chose '
-           'one of 324:1 with a harder peak; rides on the forearm and turns the wrist by two rods, one to one '
-           '(mech-rod-pair)',
+           'of turning charged also at rest; layout without long cords, task mat-assembly-move-gentle, brackets, '
+           'joint ends and WHOLE drive units weighed (mech-joint-end; 2026-12-31): margins 5.15 at rest, 9.52 '
+           'moving, 4.25 speeding up its own rotors too, a loop factor of 1.3 included; the unit the brackets are '
+           'drawn for; rides on the forearm and turns the wrist by two rods, one to one (mech-rod-pair)',
   'is_prior': False,
   'provenance_id': 'mpl-10'}]
