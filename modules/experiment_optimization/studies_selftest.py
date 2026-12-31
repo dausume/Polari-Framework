@@ -88,6 +88,11 @@ put('Study', name='edge-broken', **dict(common, approach_ref='edge', fixed_json=
 check('an edge is not found through errors', not S.study_run(M, 'edge-broken', most='9')['ok'])
 put('Study', name='other', **dict(common, approach_ref='baybe'))
 check('an approach another engine carries out is said to be so; no study, no approach: refused', 'another engine' in S.study_run(M, 'other')['error'] and not S.study_run(M, 'nothing')['ok'] and not S.study_summary(M, 'nothing')['ok'])
+D = dict(reasons={'too tall': 4}, proven=False, nearest=dict(too_tall_mm=62))
+put('Study', name='decided', **dict(common, approach_ref='cases'))
+put('StudyTry', name='try:decided:1', study_ref='decided', label='seven', status='fails', void=False, reasons_json=D, measures_json={}, params_json={}, inputs_key='x')
+d_ = S.study_summary(M, 'decided')
+check('where the analysis says what decided, that is the reason, and a failure met at a limit of the search itself is not called proven', d_['reasons'] == {'too tall': dict(tries=1, most=4)} and d_['not_proven'] == ['seven'], d_)
 check('paths of an answer', [S.at(dict(a=[dict(b=3)]), p) for p in ('a.0.b', 'a.1.b', 'a.b', 'x')] == [3, None, None, None])
 
 R = seed.ROWS

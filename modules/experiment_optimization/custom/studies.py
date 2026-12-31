@@ -169,16 +169,20 @@ def study_summary(manager=None, study=''):
         ok, no = at_('passes'), at_('fails')
         if ok:
             edge = dict(param=axis['param'], passes_up_to=max(ok), fails_from=min(no) if no else None, open_above=not no, found=bool(no) and min(no) - max(ok) <= axis['step'] * 1.001)
-    why = {}
+    why, open_ = {}, []
     for t in live:
         if _g(t, 'status') == 'fails':
             r = _j(t, 'reasons_json', {})
+            if isinstance(r, dict) and isinstance(r.get('reasons'), dict):                  # an analysis that says what decided: {reasons, proven, ...}
+                if r.get('proven') is False:
+                    open_.append(_g(t, 'label'))
+                r = r['reasons']
             for x in (r if isinstance(r, (dict, list)) else [r]):
                 n = r[x] if isinstance(r, dict) and isinstance(r[x], (int, float)) else 1
                 why.setdefault(str(x), []).append(n)
     return dict(ok=True, version=VERSION, study=study, question=_g(st, 'question'), state=_g(st, 'state'), counts=dict(passes=len(good), fails=sum(_g(t, 'status') == 'fails' for t in live), errors=sum(_g(t, 'status') == 'error' for t in live), void=len(T) - len(live)),
                 ranked_by=rank, best=_g(best, 'label') if best is not None else None, edge=edge, reasons={x: dict(tries=len(n), most=max(n)) for x, n in sorted(why.items(), key=lambda q: (-len(q[1]), -max(q[1])))},
-                note='reasons are what ruled out options on the way in failed tries, not always what decided',
+                not_proven=open_, note='reasons are what the analysis gives for a failed try: what decided where it says so, else all that ruled out options on the way. not_proven: failed tries where options were left untried or a limit of the search itself was met',
                 tries=[dict(label=_g(t, 'label'), status=_g(t, 'status'), measures=_j(t, 'measures_json', {}), void=_g(t, 'void_reason') if _g(t, 'void') else None) for t in T],
                 findings=[_g(f, 'statement') for f in _rows(manager, 'StudyFinding') if _g(f, 'study_ref') == study and not _g(f, 'replaced_by_ref')])
 
