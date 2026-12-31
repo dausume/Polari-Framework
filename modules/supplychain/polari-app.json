@@ -54,11 +54,13 @@
       "chain_seed",
       "magnetic_sourcing_seed",
       "sourcing_seed",
-      "mech_parts_sourcing_seed"
+      "mech_parts_sourcing_seed",
+      "loop_seed"
     ],
     "selftests": [
       "chain_selftest",
       "formulas_selftest",
+      "loop_selftest",
       "magnetic_sourcing_selftest",
       "molds_selftest",
       "reclaim_selftest",
@@ -67,6 +69,7 @@
     "custom": [
       "custom/chain_analysis",
       "custom/formula_analysis",
+      "custom/loop_analysis",
       "custom/mold_analysis",
       "custom/reclaim_analysis",
       "custom/sourcing_analysis"
@@ -130,6 +133,7 @@
   "selftests": [
     "chain_selftest",
     "formulas_selftest",
+    "loop_selftest",
     "magnetic_sourcing_selftest",
     "molds_selftest",
     "reclaim_selftest",
