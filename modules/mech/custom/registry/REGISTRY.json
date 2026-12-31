@@ -3,19 +3,20 @@
  "authored": "econ-core (Claude) for Dustin Etts, 2026-11-03",
  "from_": "the materials work carried in MECH_FREECAD_INTERCHANGE_PLAN.md section 7 (collab/mech-parts/data/build_materials.py)",
  "basis": "IARC monograph group per feedstock row as the data states it; status by the rule in meta.rule; basis of each judgement is iarc (monograph class), regulation (EU/US rule) or assessment (engineering judgement)",
- "not_yet_checked": "iarc rows not yet checked against the monographs; AEM methyl acrylate marked check; the two wood rows (mech-mxc-1 additions) marked check",
+ "not_yet_checked": "iarc rows not yet checked against the monographs; AEM methyl acrylate marked check; the two wood rows (mech-mxc-1 additions) marked check; tic_fecrmn marked check",
  "counts": {
-  "materials": 53,
+  "materials": 55,
   "by_source": {
    "collab-mech-parts": 51,
-   "mech-mxc-1": 2
+   "mech-mxc-1": 2,
+   "mech-isle-2026-12-31": 2
   },
   "by_status": {
    "polari_preferred": 24,
-   "polari_acceptable": 11,
-   "legacy_harmful": 18
+   "polari_acceptable": 12,
+   "legacy_harmful": 19
   },
-  "part_roles": 35
+  "part_roles": 36
  },
  "files": [
   "materials_registry.json",

@@ -31,7 +31,7 @@ EDIT BY HAND: change the registry and rerun build_seed.py.
 
 mxc-1 seeds: SEED_MECH_MATERIAL_OPTIONS (one MechMaterialOption per
 registry material: {n_opt} = 51 from the econ-core collab registry + 2
-wood rows mech added) and SEED_MECH_MATERIAL_PREFERENCES (one
+wood rows mech added + 2 cutting materials) and SEED_MECH_MATERIAL_PREFERENCES (one
 MechMaterialPreference per registry part category: {n_pref}).
 
 Every property value is a textbook prior or a plan knob (its

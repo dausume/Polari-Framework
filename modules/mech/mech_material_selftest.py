@@ -91,28 +91,33 @@ PREFS = {p['name']: p for p in SEED_MECH_MATERIAL_PREFERENCES}
 J = json.loads
 
 print('== suite: the registry is seeded as rows ==')
-check('53 options seeded = 51 collab registry rows + 2 mech wood rows',
-      len(SEED_MECH_MATERIAL_OPTIONS) == 53
+check('55 options seeded = 51 collab registry rows + 2 mech wood rows + 2 cutting materials',
+      len(SEED_MECH_MATERIAL_OPTIONS) == 55
       and sum(o['source'] == 'collab-mech-parts'
               for o in SEED_MECH_MATERIAL_OPTIONS) == 51
       and sorted(o['name'] for o in SEED_MECH_MATERIAL_OPTIONS
                  if o['source'] == 'mech-mxc-1')
-      == ['birch_plywood', 'mdf'],
+      == ['birch_plywood', 'mdf']
+      and sorted(o['name'] for o in SEED_MECH_MATERIAL_OPTIONS if o['source'] == 'mech-isle-2026-12-31') == ['tic_fecrmn', 'wc_co'],
       extra=str(len(SEED_MECH_MATERIAL_OPTIONS)))
-check('status split 24 preferred / 11 acceptable / 18 legacy (collab '
-      '24/9/18 + the two acceptable wood rows)',
+check('status split 24 preferred / 12 acceptable / 19 legacy (collab '
+      '24/9/18 + the two acceptable wood rows + one of each for cutting)',
       [sum(o['status'] == s for o in SEED_MECH_MATERIAL_OPTIONS)
-       for s in STATUSES] == [24, 11, 18])
-check('35 preferences seeded, one per registry part role, unique names',
-      len(SEED_MECH_MATERIAL_PREFERENCES) == 35
-      and len(PREFS) == 35)
+       for s in STATUSES] == [24, 12, 19])
+check('36 preferences seeded, one per registry part role, unique names',
+      len(SEED_MECH_MATERIAL_PREFERENCES) == 36
+      and len(PREFS) == 36)
+_cut = PREFS['cutter_for_soft_steel_end_mill_thread_mill_form_cutter']
+check('cutters for soft steel: titanium carbide with iron, chromium, manganese is the default (Dustin 2026-12-31); tungsten carbide with cobalt is kept for comparison only',
+      J(_cut['default_ids_json']) == ['tic_fecrmn'] and J(_cut['legacy_ids_json']) == ['wc_co'] and OPTS['wc_co']['is_reference_only'] and J(OPTS['wc_co']['replaced_by_json']) == ['tic_fecrmn']
+      and not any(w in f['name'].lower() for f in J(OPTS['tic_fecrmn']['feedstocks_json']) for w in ('cobalt', 'tungsten', 'nickel', 'molybdenum')))
 check('the seed is what the registry builds (seed == '
       'options_from_registry / preferences_from_registry)',
       options_from_registry() == SEED_MECH_MATERIAL_OPTIONS
       and preferences_from_registry() == SEED_MECH_MATERIAL_PREFERENCES)
 check('every option name is unique and every status / class / '
       'confidence is in the vocabulary',
-      len(OPTS) == 53
+      len(OPTS) == 55
       and all(o['status'] in STATUSES
               and o['material_class'] in MATERIAL_CLASSES
               and o['confidence'] in ('good', 'check')
@@ -269,9 +274,9 @@ check('a property nobody stated is (None, "") — ppd6 has no row in '
       'the property table at all',
       material_prop(mgr, 'ppd6', 'density_kg_m3') == (None, ''))
 check('every properties_json entry carries value / unit / provenance, '
-      'and provenance is textbook-prior or plan-knob',
+      'and provenance is textbook-prior or plan-knob, or cited with its address',
       all(set(e) >= {'value', 'unit', 'provenance'}
-          and e['provenance'] in ('textbook-prior', 'plan-knob')
+          and (e['provenance'] in ('textbook-prior', 'plan-knob') or e['provenance'] == 'cited' and 'https://' in e.get('note', ''))
           for o in SEED_MECH_MATERIAL_OPTIONS
           for e in J(o['properties_json']).values()))
 _steel = J(OPTS['steel_carbon']['properties_json'])

@@ -820,6 +820,25 @@
    "notes": "oil-exposed: aem"
   },
   {
+   "category": "cutting_tool",
+   "part": "cutter for soft steel (end mill, thread mill, form cutter)",
+   "polari_default": [
+    "tic_fecrmn"
+   ],
+   "polari_alternatives": [],
+   "legacy_harmful": [
+    "wc_co"
+   ],
+   "default_ids": [
+    "tic_fecrmn"
+   ],
+   "alternative_ids": [],
+   "legacy_ids": [
+    "wc_co"
+   ],
+   "notes": "steel BEFORE hardening. Hardened steel is ground with aluminium oxide wheels; diamond only shapes the cutters and wheels"
+  },
+  {
    "category": "printed_part",
    "part": "printed bracket / mount",
    "polari_default": [

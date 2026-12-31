@@ -987,6 +987,61 @@
    "worst_feedstock_iarc": "none"
   },
   {
+   "id": "tic_fecrmn",
+   "name": "Titanium carbide bonded with iron, chromium and manganese (no cobalt, tungsten, nickel)",
+   "cls": "composite",
+   "status": "polari_acceptable",
+   "feedstocks": [
+    {
+     "name": "titanium dioxide powder (reduced with carbon)",
+     "iarc": "2B",
+     "note": "as inhaled dust when making the carbide; bound in the tool"
+    },
+    {
+     "name": "carbon black",
+     "iarc": "2B",
+     "note": "as inhalable dust; bound in the tool"
+    },
+    {
+     "name": "iron, chromium (metal), manganese powder",
+     "iarc": "check",
+     "note": "fume and dust of manganese harm the nerves"
+    }
+   ],
+   "end_of_life": "re-grind to a smaller tool; then scrap to the steel melt",
+   "caveats": [
+    "wears faster than tungsten carbide with cobalt",
+    "no cutting test of ours yet",
+    "grind wet, with extraction",
+    "sintering loses manganese in vacuum: a little argon"
+   ],
+   "note": "PRIORITY for cutters of soft steel (Dustin 2026-12-31: \"set it as our priority for that use case\"); hardness and toughness of TiC-FeCrMn from kirj.ee proc-4-2021-533-539",
+   "confidence": "check",
+   "source": "mech-isle-2026-12-31",
+   "worst_feedstock_iarc": "2B"
+  },
+  {
+   "id": "wc_co",
+   "name": "Tungsten carbide with cobalt (cemented carbide)",
+   "cls": "composite",
+   "status": "legacy_harmful",
+   "feedstocks": [
+    {
+     "name": "cobalt metal with tungsten carbide",
+     "iarc": "2A",
+     "note": "IARC volume 131 left the group of 2006 as it was"
+    }
+   ],
+   "end_of_life": "re-grind; reclaimed with molten zinc",
+   "replaced_by": [
+    "tic_fecrmn"
+   ],
+   "note": "also ruled out as scarce (Dustin 2026-12-31): tungsten 1.25 ppm of the crust, 79 % mined in China; cobalt 73 % in Congo (USGS 2026)",
+   "confidence": "good",
+   "source": "mech-isle-2026-12-31",
+   "worst_feedstock_iarc": "2A"
+  },
+  {
    "id": "zinc_trivalent",
    "name": "Zinc plating, trivalent (Cr III) passivation",
    "cls": "coating",
