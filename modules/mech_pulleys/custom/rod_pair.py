@@ -13,12 +13,9 @@ import json
 import math
 
 from polariNoCode.analysis_calls import read_only
+from mech_pulleys.custom.joint_seat import rule
 
 VERSION = 'mrp-1'
-RULE = dict(cranks_mm=[20.0, 24.0, 28.0, 32.0, 36.0, 40.0], rods_mm=[4.0, 5.0, 6.0, 8.0], pins_mm=[4.0, 5.0, 6.0, 8.0], eye_wide_mm=8.0, margin=2.0, buckle_margin=4.0, rod_mpa=100.0, pin_mpa=80.0, press_mpa=20.0, e_mpa=205000.0, rho=7850.0,
-            play_mm=0.02, air_mm=2.0, crank_wall_mm=5.0)
-RULE_BASIS = dict(rod_mpa='planning stress, plain carbon steel', pin_mpa='planning shear, plain carbon steel', press_mpa='ASSUMED for a slow, greased bronze or hard plastic bush in the eye; to be replaced by a bush\'s own figure', play_mm='chosen: running play of a reamed eye, on the diameter',
-                  buckle_margin='chosen: a rod is never quite straight', margin='chosen')
 
 
 def _num(x):
@@ -42,9 +39,10 @@ def rod_pair(manager=None, torque_nm='', apart_mm='', angle_deg='', hub_mm='', r
         given = json.loads(knobs) if isinstance(knobs, str) and knobs else (knobs or {})
     except ValueError as e:
         return dict(ok=False, error='knobs is JSON: %s' % e)
-    if set(given) - set(RULE):
-        return dict(ok=False, error='no such knob: %s' % sorted(set(given) - set(RULE)))
-    k, c = dict(RULE, **given), math.cos(math.radians(a))
+    k, basis = rule(manager, 'mech-rod-pair')
+    if set(given) - set(k):
+        return dict(ok=False, error='no such knob: %s' % sorted(set(given) - set(k)))
+    k, c = dict(k, **given), math.cos(math.radians(a))
     good, why = [], {}
     for r in k['cranks_mm']:
         F = T * 1e3 / (2 * r * c)
@@ -63,6 +61,6 @@ def rod_pair(manager=None, torque_nm='', apart_mm='', angle_deg='', hub_mm='', r
             good.append(dict(crank_mm=r, rod_mm=d, pin_mm=pin, rod_n=round(F), buckles_at_n=round(hold), out_to_mm=round(r + pin / 2 + k['crank_wall_mm'], 1), rods_g=round(2 * area * L * k['rho'] * 1e-6, 1),
                              tip_play_each_way_mm=round(slack * reach, 3), tip_give_mm=round(stretch * reach, 3)))
     good.sort(key=lambda g: (g['tip_play_each_way_mm'] + g['tip_give_mm'] + g['rods_g'] * 1e-3, g['crank_mm']))
-    return dict(ok=True, version=VERSION, verdict='found' if good else 'none', best=good[0] if good else None, others=good[1:6], refused=why, tried=len(k['cranks_mm']) * len(k['rods_mm']), rule=k, rule_basis=RULE_BASIS,
+    return dict(ok=True, version=VERSION, verdict='found' if good else 'none', best=good[0] if good else None, others=good[1:6], refused=why, tried=len(k['cranks_mm']) * len(k['rods_mm']), rule=k, rule_basis=basis,
                 note='the two axes must be parallel and on one link; the turning is passed on one to one',
                 not_checked=['wear of the eyes', 'a stop before the dead point: the joint needs its own stops', 'the cranks themselves and how they sit on their shafts', 'the two rods lie in planes side by side: the small twist this puts on the cranks'])

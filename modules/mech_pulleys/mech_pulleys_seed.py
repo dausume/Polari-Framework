@@ -75,6 +75,7 @@ SEED_ARMS.append(dict(
     notes='The first row with the hand of the MuJoCo v2 model added past joint 7. Statics only.'))
 
 
+from mech_pulleys.mech_pulleys_joint_rules_seed import JOINT_RULES as _JOINT_RULES  # noqa: E402
 from mech_pulleys.mech_pulleys_arms_seed import ARMS as _ARMS, PLAN_DRIVES as _PLAN_DRIVES  # noqa: E402
 
 SEED_ARMS += [dict(name=a['name'], display_name=a['display_name'], description=a['description'],
@@ -970,6 +971,7 @@ def _face(joint, bought, turn, body, size, reach, side, room, notes=''):
 
 
 #: how the OpenArm 2.0 takes hold of its drives at the joints plan A drives
+SEED_JOINT_RULES = [dict(name=r['name'], rule_json=json.dumps(r['rule'], sort_keys=True), basis_json=json.dumps(r['basis'], sort_keys=True), is_prior=True, provenance_id='oaf-1') for r in _JOINT_RULES]
 SEED_JOINT_FACES = [
     _face('joint1', 'DM-J8009P-2EC', (32.0, 6, 5.0), (90.0, 5, 4.0), (61.7, 98.0), 534.0, 'joint2', {'free behind the mounting plate': None, 'from the plate to the bracket it turns (the bought drive\'s length)': 61.7}, 'its body is screwed to a 12 mm plate; behind that plate the arm has nothing: the drive may stand there'),
     _face('joint2', 'DM-J8009P-2EC', (32.0, 6, 5.0), (90.0, 5, 4.0), (61.7, 98.0), 534.0, 'joint1', {'axis to the nearest part of the next link that lies beside the drive': 42.2, 'axis to the middle of the next motor': 94.5},
@@ -988,7 +990,7 @@ SEEDS = {'MechArmDefinition': SEED_ARMS, 'MechArmSampling': SEED_SAMPLINGS, 'Mec
          'MechDriveBayLayout': SEED_BAY_LAYOUTS, 'MechArmVariationAxis': SEED_VARIATION_AXES,
          'MechArmSupplyRule': SEED_SUPPLY_RULES, 'MechWireKind': SEED_WIRE_KINDS,
          'MechWireStation': SEED_WIRE_STATIONS, 'MechArmTask': SEED_ARM_TASKS, 'MechArmDrivePlanRule': SEED_DRIVE_PLAN_RULES,
-         'MechArmJointDrive': SEED_JOINT_DRIVES, 'MechArmBuild': SEED_ARM_BUILDS, 'MechArmJointFace': SEED_JOINT_FACES}
+         'MechArmJointDrive': SEED_JOINT_DRIVES, 'MechArmBuild': SEED_ARM_BUILDS, 'MechArmJointFace': SEED_JOINT_FACES, 'MechArmJointRule': SEED_JOINT_RULES}
 
 
 def _all(rows):
@@ -1009,7 +1011,7 @@ def _pairs():
             ('MechArmDrivePlanRule', b.MechArmDrivePlanRule, _all(SEED_DRIVE_PLAN_RULES)),
             ('MechArmJointDrive', b.MechArmJointDrive, _all(SEED_JOINT_DRIVES)),
             ('MechArmBuild', b.MechArmBuild, _all(SEED_ARM_BUILDS)),
-            ('MechArmJointFace', b.MechArmJointFace, _all(SEED_JOINT_FACES)),
+            ('MechArmJointFace', b.MechArmJointFace, _all(SEED_JOINT_FACES)), ('MechArmJointRule', b.MechArmJointRule, _all(SEED_JOINT_RULES)),
             ('MechWireKind', b.MechWireKind, _all(SEED_WIRE_KINDS)),
             ('MechWireStation', b.MechWireStation, _all(SEED_WIRE_STATIONS)),
             ('AnalysisDefinition', AnalysisDefinition, SEED_ANALYSES),

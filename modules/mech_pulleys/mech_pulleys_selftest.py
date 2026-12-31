@@ -9,6 +9,7 @@ import importlib
 import json
 import math
 import sys
+import types
 
 import numpy as np
 
@@ -657,12 +658,15 @@ check('the bearing housing at joint 1 is no longer than the bought drive it stan
 _l = _js['joint1']['loads']
 check('the tilt is what joint 2 can press at the finger tips, over the same reach, and the weight: 74.4 + 7.5 g x 0.11', abs(_l['side_n'] * .534 - 74.356) < .1 and abs(_l['tilt_nm'] - 74.356 - 7.5 * 9.80665 * .11) < .1, _l)
 check('by hand: 6 M5 on 32 mm against 74.4 N m, friction 0.15, margin 1.3: clamp 6713 N each', abs(_js['joint1']['flange']['clamp_n'] - 74.36434 * 1.3 / (.15 * 6 * .016)) < 1 and abs(JS.screw_area(5.0) - 14.18) < .01)
-check('Stribeck: a 6808 comes out near 4 kN', 3000 < JS.ring_c0(40, 52, JS.RULE)[0] < 5000, JS.ring_c0(40, 52, JS.RULE))
+check('Stribeck: a 6808 comes out near 4 kN', 3000 < JS.ring_c0(40, 52, JS.rule(None, 'mech-joint-seat')[0])[0] < 5000, JS.ring_c0(40, 52, JS.rule(None, 'mech-joint-seat')[0]))
 _b7 = JS.joint_seat(None, drive='majd-openarm-b7-dock-joint1', hung_kg=7.5, hung_at_mm=110)
 check('B7 at joint 1: the maker\'s circle does not hold it, and a wider one is named', _b7['verdict'] == 'none' and _b7['seat'] and 32 < _b7['friction_circle_mm'] < 100, (_b7['verdict'], _b7['friction_circle_mm']))
 check('refused: unknown drive, nothing said of the weight, unknown knob', not any(JS.joint_seat(None, **a_)['ok'] for a_ in (dict(drive='x'), dict(drive='majd-openarm-a-general-joint1'), dict(drive='majd-openarm-a-general-joint1', hung_kg=1, hung_at_mm=1, knobs='{"x": 1}'))))
 
 from mech_pulleys.custom import rod_pair as RP  # noqa: E402
+_jr = {r['name']: r for r in S.SEEDS['MechArmJointRule']}
+_soft = types.SimpleNamespace(objectTables={'MechArmJointRule': {'a': dict(_jr['mech-rod-pair'], rule_json=json.dumps(dict(json.loads(_jr['mech-rod-pair']['rule_json']), cranks_mm=[28.0])))}})
+check('the joint analyses go by their rows: another crank in the row, another crank in the answer', RP.rod_pair(_soft, torque_nm=8, apart_mm=135, angle_deg=45, hub_mm=30, room_mm=46, reach_mm=98)['best']['crank_mm'] == 28.0)
 _rp = RP.rod_pair(None, torque_nm=18.5, apart_mm=121, angle_deg=45, hub_mm=36, room_mm=45, reach_mm=98)
 check('two rods for the wrist bend of plan A: found, inside 45 mm, by hand T / (2 r cos 45)', _rp['verdict'] == 'found' and _rp['best']['out_to_mm'] <= 45
       and abs(_rp['best']['rod_n'] - 18.5e3 / (2 * _rp['best']['crank_mm'] * math.cos(math.radians(45)))) < 1, _rp.get('best') or _rp.get('refused'))

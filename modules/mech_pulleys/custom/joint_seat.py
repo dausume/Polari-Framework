@@ -17,15 +17,6 @@ from polariNoCode.analysis_calls import read_only
 
 VERSION = 'mjs-1'
 G = 9.80665
-RULE = dict(margin=2.0, friction_margin=1.3, mu=0.15, tighten_share=0.7, spindle_mpa=100.0, wall_least_mm=4.0, spread_mm=[20, 30, 40, 50, 60], ball_share=0.30, fill=0.60, stribeck=12.3, flange_mm=8.0, web_mm=5.0, screw_yield_most_mpa=640.0, pins=3, web_tears_mpa=84.0, bracket_most_mm=10.0, pin_sizes_mm=[3.0, 4.0, 5.0, 6.0, 8.0], pin_shear_mpa=165.0, pin_bears_mpa=80.0, bracket_mm=5.0,
-            rods=4, rod_circle_mm=107.0, rod_mm=6.0, brake_long_mm=20.0, brake_kg=0.62)
-RULE_BASIS = dict(pins='isle 2026-12-31: three thin pins leave more metal beside the screw holes than two thick ones; holes reamed together with the bracket', web_tears_mpa='isle: 0.577 of 145 MPa, 5052',
-                  screw_yield_most_mpa='common steel screws of strength 8.8; what is asked beyond is refused', pin_shear_mpa='planning stress: 0.577 of 285 MPa, plain carbon steel', pin_bears_mpa='planning stress on the hole in a 5052 bracket, below its yield of 193',
-                  bracket_mm='thinnest maker\'s bracket at these joints (J2_A)', margin='chosen: static, on screws, spindle and bearings', mu='chosen low: dry steel on aluminium', tighten_share='chosen: share of the yield a screw is drawn to', spindle_mpa='planning stress for plain carbon steel, far below any grade\'s yield',
-                  ball_share='ESTIMATE: ball diameter as a share of ring height (outside less bore)', fill='ESTIMATE: share of the ball circle filled by balls in a deep groove bearing', stribeck='Stribeck\'s static rule for deep groove ball bearings, N per ball and mm2',
-                  rod_circle_mm='PROPOSED: just outside the motors', rod_mm='PROPOSED: M6 rods through the frame of the unit', brake_long_mm='isle, shelving-motor-brake 2026-12-31', brake_kg='isle, shelving-motor-brake 2026-12-31')
-#: thin section ball bearings by ring size: code, bore, outside, wide (mm); sizes are the common 68 series
-RINGS = (('6804', 20, 32, 7), ('6805', 25, 37, 7), ('6806', 30, 42, 7), ('6807', 35, 47, 7), ('6808', 40, 52, 7), ('6809', 45, 58, 7), ('6810', 50, 65, 7), ('6811', 55, 72, 9), ('6812', 60, 78, 10))
 #: tensile stress area of coarse threads, mm2: pi/4 (d - 0.9382 p)^2
 PITCH = {3.0: 0.5, 4.0: 0.7, 5.0: 0.8, 6.0: 1.0}
 
@@ -48,6 +39,13 @@ def _rows(manager, cls):
         return held
     from mech_pulleys import mech_pulleys_seed as S
     return S.SEEDS.get(cls, [])
+
+
+def rule(manager, analysis):
+    """the figures a joint analysis goes by, and where each comes from: its MechArmJointRule row"""
+    from mech_pulleys import mech_pulleys_seed as S
+    r = next(r for r in _rows(manager, 'MechArmJointRule') + S.SEEDS['MechArmJointRule'] if _g(r, 'name') == analysis)
+    return json.loads(_g(r, 'rule_json')), json.loads(_g(r, 'basis_json'))
 
 
 def screw_area(d):
@@ -101,9 +99,10 @@ def joint_seat(manager=None, drive='', brake='', side_n='', hung_kg='', hung_at_
         given = json.loads(knobs) if isinstance(knobs, str) and knobs else (knobs or {})
     except ValueError as e:
         return dict(ok=False, error='knobs is JSON: %s' % e)
-    if set(given) - set(RULE):
-        return dict(ok=False, error='no such knob: %s' % sorted(set(given) - set(RULE)))
-    k = dict(RULE, **given)
+    k, basis = rule(manager, 'mech-joint-seat')
+    if set(given) - set(k):
+        return dict(ok=False, error='no such knob: %s' % sorted(set(given) - set(k)))
+    k = dict(k, **given)
     T, reach = _num(_g(row, 'peak_torque_nm')), _num(_g(face, 'reach_beyond_mm'))
     kg, at = _num(hung_kg), _num(hung_at_mm)
     if not T or not reach or kg is None or at is None:
@@ -124,7 +123,7 @@ def joint_seat(manager=None, drive='', brake='', side_n='', hung_kg='', hung_at_
     # spindle: twist and bending together, hollow; the flange needs room for its screws round the circle
     need_d = (32.0 * math.sqrt((tilt * k['margin']) ** 2 + 0.75 * (T * k['margin']) ** 2) * 1e3 / (math.pi * k['spindle_mpa'])) ** (1 / 3.0)
     tried, seat = [], None
-    for code, bore, out, wide in RINGS:
+    for code, bore, out, wide in k['rings']:
         c0, ball, z = ring_c0(bore, out, k)
         inner = bore - 2 * k['wall_least_mm']
         hollow = (1 - (inner / bore) ** 4) ** (1 / 3.0) * bore
@@ -149,6 +148,6 @@ def joint_seat(manager=None, drive='', brake='', side_n='', hung_kg='', hung_at_
     own = next((c for c in range(int(turn['circle_mm']), 201, 2) if screws(T, tilt, 0.0, turn['count'], float(c), turn['thread_mm'], k)['needs_yield_mpa'] <= k['screw_yield_most_mpa']), None)
     return dict(ok=True, version=VERSION, verdict='found' if seat and holds else 'none', grip='friction' if not pins else 'pins and screws' if holds else 'neither friction nor pins hold on this circle', pins=pins, friction_circle_mm=own, joint=_g(row, 'joint_ref'), loads=dict(torque_nm=round(T, 1), side_n=round(F, 1), side_from=whence, tilt_nm=round(tilt, 1), hung_n=round(weight, 1)),
                 flange=dict(turn, thick_mm=k['flange_mm'], outside_mm=round(_num(_g(face, 'turn_circle_mm')) + 3.0 * _num(_g(face, 'turn_thread_mm')), 1), copies='the maker\'s turning circle: %s' % _g(face, 'bought')),
-                spindle_least_solid_mm=round(need_d, 1), seat=seat, body=body, whole=whole, tried=len(tried), closest=None if seat else max(tried, key=lambda t: t['static_n'] / t['front_n']), rule=k, rule_basis=RULE_BASIS,
+                spindle_least_solid_mm=round(need_d, 1), seat=seat, body=body, whole=whole, tried=len(tried), closest=None if seat else max(tried, key=lambda t: t['static_n'] / t['front_n']), rule=k, rule_basis=basis,
                 source=_g(face, 'source'), licence=_g(face, 'licence'),
                 not_checked=['whether the unit has room at the joint through its whole turn', 'life of the bearings', 'housing and plates, the thread in the flange', 'the spindle\'s stiffness and its step to the flange', 'cables through the hollow spindle', 'mass of flange, spindle and housing: not in the unit\'s weight'])

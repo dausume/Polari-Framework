@@ -50,14 +50,16 @@
    "objects/wire/MechWireKind",
    "objects/wire/MechWireFeed",
    "objects/wire/MechWireStation",
-   "objects/variation/MechArmJointFace"
+   "objects/variation/MechArmJointFace",
+   "objects/variation/MechArmJointRule"
   ],
   "basis": [
    "mech_pulleys_basis"
   ],
   "seed": [
    "mech_pulleys_seed",
-   "mech_pulleys_arms_seed"
+   "mech_pulleys_arms_seed",
+   "mech_pulleys_joint_rules_seed"
   ],
   "selftests": [
    "mech_pulleys_selftest"
@@ -95,7 +97,8 @@
   "MechWireKind",
   "MechWireFeed",
   "MechWireStation",
-  "MechArmJointFace"
+  "MechArmJointFace",
+  "MechArmJointRule"
  ],
  "imports": [
   [
