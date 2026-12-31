@@ -65,31 +65,31 @@ flat = (81 + 2 * a['side_mm']) * a['back_mm'] ** 3 / 3.0
 check('CLOSED IT TWISTS %.0f times less than its back plate alone, open' % (a['section']['j'] / flat), a['section']['j'] > 20 * flat)
 check('a stiffer wish asks for more metal; no room in front, and it says what is missing', B.upper_arm(u(shift_mm=0.05)).get('kg', 99) > a['kg'] and not B.upper_arm(u(front_mm=10.0))['ok'] and not B.upper_arm(u(shift_mm=0.001))['ok'] and 'hand' in B.upper_arm(u(shift_mm=0.001))['why'])
 arm8 = B.upper_arm(u(pins=dict(thick_mm=8.0)))
-sh = lambda **c: dict(dict(torque_nm=74.0, tilt_nm=82.0, hole_mm=92.0, rods_mm=107.0, rod_mm=6.6, ring_mm=120.0, back_mm=35.0, front_mm=9.0, foot_mm=[64.0, 72.0], axis_z_mm=30.0, circle_mm=32.0, screw_mm=5.0, neck_mm=None, arm=arm8,
+sh = lambda **c: dict(dict(torque_nm=74.0, tilt_nm=87.0, hole_mm=92.0, rods_mm=107.0, rod_mm=6.6, ring_mm=120.0, back_mm=37.0, front_mm=9.0, foot_mm=[64.0, 72.0], axis_z_mm=30.0, circle_mm=32.0, screw_mm=5.0, neck_mm=None, arm=arm8,
                       swing_deg=[10.0, 190.0], air_mm=1.5, metal='aluminium', factor=1.5), **c)
 q = B.shoulder(sh())
 print('  upper arm with 8 mm at the flange: %.2f kg; shoulder: %s' % (arm8['kg'], 'ring %.0f thick, neck %.0f wide, foot %.0f high, %.2f kg from a block of %.0f x %.0f x %.0f; %s' % (q['thick_mm'], q['neck_mm'], q['foot_high_mm'], q['kg'], *q['block_mm'], ', '.join('%s %.0f' % v for v in q['mpa'].items())) if q['ok'] else q['why']))
 check('THE SHOULDER PIECE holds and the arm swings clear of it, 190 degrees one way and 10 the other', q['ok'] and q['neck_mm'] >= q['foot_high_mm'])
 run_ = B.swept(arm8, [10.0, 190.0], 0.0)
-grid = [(x, y_, z) for x in range(-61, 73, 3) for y_ in range(-61, 62, 3) for z in (q['z_mm'][0], 35.0) if 46 <= math.hypot(x, y_) <= 60 or (30 < x and math.hypot(x, y_) > 46 and abs(y_) <= q['neck_mm'] / 2)]
+grid = [(x, y_, z) for x in range(-61, 73, 3) for y_ in range(-61, 62, 3) for z in (q['z_mm'][0], 37.0) if 46 <= math.hypot(x, y_) <= 60 or (30 < x and math.hypot(x, y_) > 46 and abs(y_) <= q['neck_mm'] / 2)]
 check('point by point: none of %d points of ring, neck and foot is ever run over; a square plate instead of the ring would be' % len(grid), not any(run_(*g) for g in grid) and run_(-58.0, -58.0, 30.0) and run_(-58.0, 58.0, 30.0), ([g for g in grid if run_(*g)][:5], [run_(i * 58.0, k * 58.0, 30.0) for i in (-1, 1) for k in (-1, 1)]))
 two = B.shoulder_two(sh(), q)
 print('  in two pieces: ring of %.0f plate, angle from %.0f x %.0f x %.0f; %s; chips %.0f cm3 instead of %.0f' % (two['ring_t_mm'], *two['foot_block_mm'], ', '.join('%s %.0f' % v for v in two['mpa'].items()), two['chips_cm3'], two['chips_one_block_cm3']))
 check('THE SHOULDER IN TWO PIECES holds, with a fifth of the chips; an M5 bears %.0f N by hand' % two['bolt_n'], two['ok'] and B.BOLTS_Y[0] - B.BOLTS_Y[1] > 8.5 and two['chips_cm3'] < 0.2 * two['chips_one_block_cm3']
-      and abs(two['bolt_n'] - (1.5 * 82000 / 6.5 / 4 + 1.5 * 74000 * 33 / (2 * (33 ** 2 + 23.5 ** 2)))) < 1e-6)
+      and abs(two['bolt_n'] - (1.5 * 87000 / 6.5 / 4 + 1.5 * 74000 * 33 / (2 * (33 ** 2 + 23.5 ** 2)))) < 1e-6)
 check('it does not start from a shoulder that fails, nor from thinner plate', not B.shoulder_two(sh(), dict(q, ok=False))['ok'] and not B.shoulder_two(sh(), q, 10.0)['ok'])
 check('a neck too wide, a swing too far toward the post, a ring too large: each is named', 'neck' in B.shoulder(sh(neck_mm=115.0))['why'][0] and not B.shoulder(sh(swing_deg=[70.0, 190.0]))['ok'] and 'ring' in B.shoulder(sh(ring_mm=135.0))['why'][0])
-e = lambda **c: dict(dict(torque_nm=35.0, tilt_nm=45.0, down_n=34.0, seats_mm=[-36.0, 31.5], side_mm=4.0, holder_mm=8.0, rods_mm=107.0, rod_mm=6.6, hole_mm=90.0, ring_mm=120.0, lap_y_mm=[-168.0, -108.0], lap_z_mm=[0.0, 65.0], journal_mm=20.0,
+e = lambda **c: dict(dict(torque_nm=35.0, tilt_nm=45.0, down_n=45.0, seats_mm=[-36.0, 31.5], side_mm=4.0, holder_mm=8.0, rods_mm=107.0, rod_mm=6.6, hole_mm=90.0, ring_mm=120.0, lap_y_mm=[-168.0, -108.0], lap_z_mm=[0.0, 65.0], journal_mm=20.0,
                       bearing_mm=20.0, bearing_mpa=7.0, bearing_basis='ASSUMED: a sintered bronze bush turning slowly', metal='aluminium', factor=1.5), **c)
 x = B.elbow_end(e(), arm8)
 print('  elbow end: %.0f N on either side; %s' % (x['pair_n'], ', '.join('%s %.0f' % v for v in x['mpa'].items())))
-check('THE ELBOW IS HELD ON BOTH SIDES: 45 N m of tilt over 67.5 mm and the weight, by hand %.0f N' % x['pair_n'], x['ok'] and abs(x['pair_n'] - 1.5 * (45000 / 67.5 + 34)) < 1e-9, x['why'])
+check('THE ELBOW IS HELD ON BOTH SIDES: 45 N m of tilt over 67.5 mm and the weight, by hand %.0f N' % x['pair_n'], x['ok'] and abs(x['pair_n'] - 1.5 * (45000 / 67.5 + 45)) < 1e-9, x['why'])
 flat_ = 1.5 * 45000 / (65 * 4 ** 2 / 6)
 check('held on the left alone the side plate would be bent with %.0f MPa: that is what the bearing on the right is for' % flat_, flat_ > B.USE * 193)
 check('a side plate too thin, seats too near one another: named', not B.elbow_end(e(side_mm=1.0), arm8)['ok'] and not B.elbow_end(e(seats_mm=[-36.0, -26.0]), arm8)['ok'])
 # along the forearm: econ 2026-12-31, 139 N sideways and 109 N ahead at the finger tips, 314 below the elbow
 ALONG = [[0.0, 45.0, 35.0], [42.0, 39.0, 30.0], [100.0, 31.0, 24.0], [158.0, 23.0, 17.0], [216.0, 14.5, 11.0]]
-fa = lambda **c: dict(dict(loads=ALONG, six_nm=17.4, past_mm=6.0, torque_nm=35.0, tilt_nm=45.0, elbow_mm=[-220.0, 30.0], six_mm=[-320.0, 100.0], wrist_mm=[-436.0, 30.0], root_r_mm=22.0, root_x_mm=[-19.5, 19.0], plate_from_mm=30.0, body_mm=60.0, hole_mm=90.0, ring_mm=120.0,
+fa = lambda **c: dict(dict(loads=ALONG, six_nm=17.4, past_mm=6.0, torque_nm=35.0, tilt_nm=45.0, elbow_mm=[-220.0, 30.0], six_mm=[-320.0, 100.0], wrist_mm=[-436.0, 30.0], root_r_mm=22.0, root_x_mm=[-18.0, 19.0], plate_from_mm=30.0, body_mm=60.0, hole_mm=90.0, ring_mm=120.0,
                        rods_mm=107.0, rod_mm=6.6, wide_mm=44.0, fork_mm=[-20.0, 19.0], cheek_mm=10.0, bush_mm=[16.0, 20.0], wrist_n=700.0, metal='aluminium', factor=1.5), **c)
 r_ = B.forearm(fa())
 print('  forearm: plate %.0f mm, bars %.0f and %.0f mm; %s; %s' % (r_['plate_mm'], r_['first_mm'], r_['second_mm'], ', '.join('%s %.0f' % v for v in r_['mpa'].items()), r_['why']))

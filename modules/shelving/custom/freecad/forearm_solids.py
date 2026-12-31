@@ -1,7 +1,7 @@
 """
 @module shelving.custom.freecad.forearm_solids
 
-Plan A's forearm as solids, from sizes.json (forearm: a row of arm_brackets.forearm, forearm_order), run by FreeCAD's python in the CAD container beside upper_arm_solids.py and arm_bracket_solids.py: forearm_solids.py
+Plan A's forearm as solids, from sizes.json (forearm: a row of arm_brackets.forearm, forearm_order, crank_x_mm), run by FreeCAD's python in the CAD container beside upper_arm_solids.py and arm_bracket_solids.py: forearm_solids.py
 <folder>. Frame as there, arm straight. STEP of each part; checks_forearm.json: valid single solids, none in another, clear of joint 6's drive, every screw's way open, and the forearm with that drive bent 0 to 140 degrees past
 the whole upper arm and joint 4's drive.
 """
@@ -31,8 +31,8 @@ def main(folder):
     ways, zero = [], 0.0
     for i in range(6):
         c = at(e, (1.0, 0.0), 13.5 * math.cos(math.radians(30 + 60 * i)), 13.5 * math.sin(math.radians(30 + 60 * i)))
-        root = root.cut(cyl(1.7, 60, (-30, *c), X)).cut(cyl(3.1, 60, (-12.0, *c), X))        # M3, head and key from the right
-        ways.append(cyl(3.0, 30.9, (-11.9, *c), X))
+        root = root.cut(cyl(1.7, 60, (-30, *c), X)).cut(cyl(3.1, 60, (x0 + 7.5, *c), X))        # M3, head and key from the right
+        ways.append(cyl(3.0, x1 - x0 - 7.6, (x0 + 7.6, *c), X))
     for i in range(3):
         c = at(e, (1.0, 0.0), 13.5 * math.cos(math.radians(120 * i)), 13.5 * math.sin(math.radians(120 * i)))
         root = root.cut(cyl(2.5, 10.0, (x0, *c), X))
@@ -65,8 +65,9 @@ def main(folder):
         v.exportStep('%s/forearm_%s.step' % (folder, n))
     names = sorted(p)
     clash = {'%s/%s' % (a, b): round(p[a].common(p[b]).Volume, 3) for i, a in enumerate(names) for b in names[i + 1:]}
-    six = cyl(58.5, 129.0, (-110, *s), X).fuse(cyl(43.5, 40.0, (19, *s), X))
+    six = cyl(58.5, 129.0, (-110, *s), X).fuse(cyl(28.5, d['crank_x_mm'] - 19.5, (19, *s), X))          # econ's drawn end: housing 57 across, to 0.5 behind the flange's face
     fore = Part.makeCompound(list(p.values()))
+    house6 = cyl(28.5, d['crank_x_mm'] - 19.5, (19, *s), X)
     # wrist: block with the six M3 on 27 for the maker's hand on its rear face, shaft, two cranks, two rods
     wy, wz = w
     sy, sz = wy + 16.0 * math.cos(away), wz + 16.0 * math.sin(away)
@@ -74,25 +75,26 @@ def main(folder):
     block = block.cut(cyl(8.0, 60, (-30, *w), X)).cut(cyl(11.5, 2, (0, wy, wz + 19.5), (0, 0, 1))).cut(cyl(2.5, 60, (0, wy - 30, wz), (0, 1, 0))).cut(cyl(3.0, 10.0, (-19.0, sy, sz), X))
     for i in range(6):
         block = block.cut(cyl(1.25, 9.0, (13.5 * math.cos(math.radians(60 * i)), wy + 13.5 * math.sin(math.radians(60 * i)), wz + 12.0), (0, 0, 1)))
-    stop, shaft = cyl(3.0, 21.0, (-30.0, sy, sz), X), cyl(8.0, 98.0, (-30.0, *w), X).cut(cyl(4.0, 100.0, (-31.0, *w), X))
+    cx = d['crank_x_mm']                                              # joint 6's flange face: both cranks lie on it, the rods beside them
+    stop, shaft = cyl(3.0, 21.0, (-30.0, sy, sz), X), cyl(8.0, cx + 38.0, (-30.0, *w), X).cut(cyl(4.0, 100.0, (-31.0, *w), X))
 
     def crank(c, hub, hole):
-        k = cyl(hub, 8.0, (60.0, *c), X).fuse(prism([at(c, u2, a, b) for a, b in ((-8, -36), (8, -36), (8, 36), (-8, 36))], 60.0, 68.0))
+        k = cyl(hub, 8.0, (cx, *c), X).fuse(prism([at(c, u2, a, b) for a, b in ((-8, -36), (8, -36), (8, 36), (-8, 36))], cx, cx + 8.0))
         for b in (-36.0, 36.0):
-            k = k.fuse(cyl(8.0, 8.0, (60.0, *at(c, u2, 0, b)), X))
+            k = k.fuse(cyl(8.0, 8.0, (cx, *at(c, u2, 0, b)), X))
         k = k.removeSplitter()
         for b in (-36.0, 36.0):
-            k = k.cut(cyl(3.0, 10, (59, *at(c, u2, 0, b)), X))
-        return k.cut(cyl(hole, 10, (59, *c), X)) if hole else k
-    crank_w = crank(w, 14.0, 8.0).cut(cyl(2.5, 40, (64.0, *at(w, u2, -20, 0)), (0.0, u2[0], u2[1])))          # a 5 mm pin across hub and shaft
+            k = k.cut(cyl(3.0, 10, (cx - 1.0, *at(c, u2, 0, b)), X))
+        return k.cut(cyl(hole, 10, (cx - 1.0, *c), X)) if hole else k
+    crank_w = crank(w, 14.0, 8.0).cut(cyl(2.5, 40, (cx + 4.0, *at(w, u2, -20, 0)), (0.0, u2[0], u2[1])))          # a 5 mm pin across hub and shaft
     crank_6 = crank(s, 19.0, 0.0)
     ring27 = lambda n, off: [at(s, (1.0, 0.0), 13.5 * math.cos(math.radians(off + 360.0 * i / n)), 13.5 * math.sin(math.radians(off + 360.0 * i / n))) for i in range(n)]
     for c in ring27(6, 30.0):
-        crank_6 = crank_6.cut(cyl(1.7, 10, (59, *c), X))
+        crank_6 = crank_6.cut(cyl(1.7, 10, (cx - 1.0, *c), X))
     for c in ring27(3, 0.0):
-        crank_6 = crank_6.cut(cyl(2.5, 10, (59, *c), X))
+        crank_6 = crank_6.cut(cyl(2.5, 10, (cx - 1.0, *c), X))
     hand = dict(wrist_block=block, wrist_crank=crank_w, joint_6_crank=crank_6)
-    heads = Part.makeCompound([cyl(3.0, 3.0, (68, *c), X) for c in ring27(6, 30.0)])
+    heads = Part.makeCompound([cyl(3.0, 3.0, (cx + 8.0, *c), X) for c in ring27(6, 30.0)])
 
     def turned(v, c, a):
         z = v.copy()
@@ -106,9 +108,9 @@ def main(folder):
         rods = []
         for b in (-36.0, 36.0):
             p6, pw = at(s, v2, 0, b), at(w, v2, 0, b)
-            rods.append(cyl(2.5, q['second_mm'], (72.0, *p6), (0.0, u2[0], u2[1])).fuse(cyl(7.0, 8.0, (68.0, *p6), X)).fuse(cyl(7.0, 8.0, (68.0, *pw), X)))
+            rods.append(cyl(2.5, q['second_mm'], (cx + 12.0, *p6), (0.0, u2[0], u2[1])).fuse(cyl(7.0, 8.0, (cx + 8.0, *p6), X)).fuse(cyl(7.0, 8.0, (cx + 8.0, *pw), X)))
         pairs = (('rod to rod', rods[0], rods[1]), ('rods to the crank screws', Part.makeCompound(rods), turned(heads, s, a)), ('cranks to one another', cw, c6), ('block to bridge', bl, p['bridge']),
-                 ('cranks to forearm and drive', Part.makeCompound([cw, c6]), Part.makeCompound([fore, cyl(43.5, 40.0, (19, *s), X)])), ('block to cheeks', bl, Part.makeCompound([p['plate'], p['left_cheek']])), ('stop pin to its slot', st, p['left_cheek']))
+                 ('cranks to forearm and drive', Part.makeCompound([cw, c6]), Part.makeCompound([fore, house6])), ('block to cheeks', bl, Part.makeCompound([p['plate'], p['left_cheek']])), ('stop pin to its slot', st, p['left_cheek']))
         for n, one, two in pairs:
             gap = round(one.distToShape(two)[0], 2)
             if gap < turn.get(n, (1e9, 0))[0]:

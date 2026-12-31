@@ -89,7 +89,7 @@ def main(folder):
             heads = h if heads is None else heads.fuse(h)
     for n, s in (('shoulder', sh), ('base_plate', pl), ('shoulder_ring', ring), ('shoulder_foot', foot)):
         s.exportStep('%s/%s.step' % (folder, n))
-    drive = cyl(23.5, 8.0, (0, 0, 0), (0, 0, 1)).fuse(cyl(45.0, 26.0, (0, 0, 9), (0, 0, 1))).fuse(cyl(58.5, 195.0, (0, 0, 35), (0, 0, 1)))
+    drive = cyl(23.5, 8.0, (0, 0, 0), (0, 0, 1)).fuse(cyl(44.0, 28.5, (0, 0, 8.5), (0, 0, 1))).fuse(cyl(58.5, 193.0, (0, 0, 37), (0, 0, 1)))
     arm = None
     for b in d['arm']['solids'].values():
         arm = box(b) if arm is None else arm.fuse(box(b))

@@ -81,14 +81,14 @@ def main(folder):
     clash = {'%s/%s' % (a, b): p[a].common(p[b]).Volume for i, a in enumerate(names) for b in names[i + 1:]}
     clash = {k: round(v, 3) for k, v in clash.items() if v > 1e-3}
     arm = Part.makeCompound(list(p.values()))
-    house4 = cyl(43.5, 31.0, (-52, EY, EZ), X)
+    house4 = cyl(37.5, 25.5, (-52, EY, EZ), X)
     body4 = cyl(58.5, 130.0, (-190.0, EY, EZ), X).fuse(cyl(58.5, 8.0, (-60.0, EY, EZ), X))
     fixed = Part.makeCompound([arm, house4, body4])
     # the forearm as an envelope: a boss on the axis, a bar leaning back to joint 6's drive, and on to the wrist. Straight down it would strike the foot of the box from 100 degrees on: that corner lies 126 degrees round
     fo = d['forearm_order']
     lean = dict(half_mm=fo['wide_mm'] / 2.0, six=fo['six_mm'], wrist=fo['wrist_mm'])
-    root = cyl(22.0, 39.5, (-19.5, EY, EZ), X).fuse(bar((EY, EZ), lean['six'], lean['half_mm'], -19.0, 19.0)).fuse(bar(lean['six'], lean['wrist'], lean['half_mm'], -30.0, 31.0))
-    six = {'forearm root': root, 'joint 6 drive': cyl(58.5, 129.0, (-110, -320, 100), X), 'joint 6 housing': cyl(43.5, 40.0, (19, -320, 100), X), 'joint 6 crank': cyl(41.0, 20.0, (60, -320, 100), X)}
+    root = cyl(22.0, 37.0, (-18.0, EY, EZ), X).fuse(bar((EY, EZ), lean['six'], lean['half_mm'], -19.0, 19.0)).fuse(bar(lean['six'], lean['wrist'], lean['half_mm'], -30.0, 31.0))
+    six = {'forearm root': root, 'joint 6 drive': cyl(58.5, 129.0, (-110, -320, 100), X), 'joint 6 housing': cyl(28.5, 33.5, (19, -320, 100), X), 'joint 6 crank': cyl(45.0, 20.0, (53, -320, 100), X)}
     bend = {}
     for n, s in six.items():
         for a in range(0, 141, 5):
@@ -101,8 +101,8 @@ def main(folder):
     ring, foot = shoulder_two(d['shoulder'], d['two'])
     base = plate(d['plate'])
     base.rotate(V(0, 0, 0), V(0, 1, 0), 90.0)
-    base.translate(V(122.5, 0, 30))
-    still = {'shoulder': Part.makeCompound([ring, foot]), 'base plate': base, 'joint 1 housing': cyl(41.0, 52.0, (72.0, 0, 30), X), 'joint 2 drive': cyl(58.5, 195.0, (0, 0, 35), (0, 0, 1))}
+    base.translate(V(108.0, 0, 30))                                   # on the front of the drive's plate, 46 behind its flange's face at x 72
+    still = {'shoulder': Part.makeCompound([ring, foot]), 'base plate': base, 'joint 1 housing': cyl(41.0, 37.5, (80.5, 0, 30), X), 'joint 1 drive': cyl(58.5, 200.0, (118.0, 0, 30), X), 'joint 2 drive': cyl(58.5, 193.0, (0, 0, 37), (0, 0, 1)).fuse(cyl(44.0, 28.5, (0, 0, 8.5), (0, 0, 1)))}
     swing = {}
     for a in range(-190, 11, 5):
         q = fixed.copy()
