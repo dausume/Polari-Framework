@@ -56,6 +56,18 @@ check('it takes the lightest of each kind that does, and says why the others wil
 size = lambda **c: wood(A.build(o(**c)))['size_mm']
 check('higher, stronger or more exact asks for a thicker post', size(shoulder_mm=697.0) >= size() >= size(arm='openarm-own-a') and size(shift_mm=0.2) > size())
 check('what none can do is refused with the reason; so is a wrong order', not A.build(o(shift_mm=0.001))['fits'] and 'hand moves' in A.build(o(shift_mm=0.001))['why_not'] and refused(lambda: A.build(o(arm='x'))) and refused(lambda: A.build({'arm': 'openarm-own-a'})))
+mid = lambda **c: dict(bar='plywood-8', span_mm=569.0, lift_mm=280.0, leg_mm=784.0, top_mm=24.0, **c)
+for arm in ('openarm-own-a', 'openarm-own-b7'):
+    for up in (300.0, 400.0):
+        w = A.build(o(arm=arm, shoulder_mm=up, middle=mid()))
+        r_ = wood(w)
+        print('  IN THE MIDDLE %-15s shoulder %.0f: %s' % (arm, up, '%s, %.0f mm square, %.1f kg; hand moves %.2f mm; side bar %.1f, legs %.1f of %.1f MPa' % (r_['bar'], r_['size_mm'], r_['kg'], r_['shift_mm'], r_['beside']['bar_mpa'], r_['beside']['leg_mpa'], r_['beside']['allow']) if r_ else w['why_not']))
+q = A.judge(o(middle=mid()), 'plywood-16')
+w8, kg_ = F.bar('plywood-8'), 19.7 + 2.0 + (952.0 + 96.0) * F.bar('plywood-16')['kg_m'] / 1000
+low = 2 * by / 552.0
+check('HALF WAY FRONT TO BACK, by hand: %.0f N on the middle of the side bar bend it with %.1f MPa, the two legs with %.1f' % (low, q['beside']['bar_mpa'], q['beside']['leg_mpa']),
+      abs(q['beside']['bar_mpa'] - (low + 2 * kg_ * F.G) * 569.0 / 4 / w8['z']) < 1e-9 and abs(q['beside']['leg_mpa'] - low / 2 * 280 * 504 / 784 / w8['z']) < 1e-9)
+check('there the hand moves more, and a thin side bar is named', q['shift_mm'] > A.judge(o(), 'plywood-16')['shift_mm'] and any('side bar' in w for w in A.judge(o(middle=dict(mid(), bar='plywood-6')), 'plywood-16')['why']) and refused(lambda: A.build(o(middle={'bar': 'plywood-8'}))))
 frame = dict(bays_mm=[460.0, 460.0], deep_mm=665.0, high_mm=880.0, lift_mm=280.0, cabinet_kg=[28.0, 28.0], top_kg=80.0, press_n=1000.0, push_n=200.0, sway_mm=3.0, sag_mm=2.0, load_factor=2.0, place_mm=0.5, hz_least=None,
              machines=[F.arm('openarm-own-b7', True, 330.0)])
 x, y = F.judge(frame, 'plywood-8', False, F.STOCK), F.judge(dict(frame, leg_n=r['leg_n']), 'plywood-8', False, F.STOCK)
