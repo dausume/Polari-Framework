@@ -106,6 +106,61 @@ def compare(row):
     return dict(ratio=m / p if p else None, off_percent=100.0 * (m / p - 1) if p else None, passed=None if need is None else m >= need)
 
 
+#: the load every shelf here is planned for: a drawer filled solid with steel; nothing usual weighs more in that room
+PLANNED = dict(kg=7850.0 * 82.4 * 69.0 * 44.0 * 1e-9, inside_mm=(82.4, 69.0, 44.0), columns=2, levels=2)
+
+
+def capacity(predicted, size_mm, material, unproven):
+    """what a case shelf holds at the most, from its computed figures. Stress and sag grow in step with the load, and so does the pull that tips it, so each figure says how many times the planned load it allows.
+    unproven: words, the part that gives first if no strength of it is held ('' = none such). PLA's limit is what BROKE it, so three quarters of it here.
+    -> dict(planned_kg, times: {what: times the planned load}, first (what allows least), each_kg by strength or None, each_all_out_kg, total_all_out_kg, total_one_out_kg (None = not known), drawers, inside_l, outside_l,
+    share, unproven)"""
+    n, kg = PLANNED['columns'] * PLANNED['levels'], PLANNED['kg']
+    times, tips = {}, None
+    for q in predicted:
+        if q['value'] is None or not q['limit']:
+            continue
+        if q['what'].startswith('stands, all four full and out'):
+            tips = q['value'] / q['limit']
+        elif q['what'].startswith(('stress in', 'sag of')):
+            times[q['what']] = q['limit'] * (USE if material == 'pla' and q['unit'] == 'MPa' else 1.0) / q['value']
+    first = min(times, key=times.get) if times else None
+    each = kg * times[first] if first else None
+    together = lambda many: None if tips is None else n * min([kg * tips * many] + ([each] if each else []))      # with one drawer out only a quarter of the pull is there
+    vol = lambda v: v[0] * v[1] * v[2] * 1e-6
+    inside, outside = n * vol(PLANNED['inside_mm']), vol(size_mm) if size_mm else None
+    return dict(planned_kg=kg, times=times, first=first, each_kg=each, tips_times=tips, each_all_out_kg=None if tips is None else together(1) / n, total_all_out_kg=together(1), total_one_out_kg=together(n) if each else None,
+                drawers=n, inside_l=inside, outside_l=outside, share=inside / outside if outside else None, unproven=unproven)
+
+
+#: the part that gives first, where nobody has measured it yet
+UNPROVEN = {'case-shelf-printed-solid': 'PLA sags on under a load that stays', 'case-shelf-printed-hollow': 'PLA sags on under a load that stays', 'case-shelf-plywood-layers': 'the drawers\' corner joints',
+            'case-shelf-plywood-folded': 'the glued folds', 'case-shelf-aluminium-bent': 'the rivets', 'case-shelf-steel-bent': 'the rivets', 'case-shelf-steel-wire': 'the wire joints', 'case-shelf-t-slot-metal': 'the slot nuts',
+            'case-shelf-t-slot-printed': 'the slot nuts', 'case-shelf-v-slot-metal': 'the slot nuts', 'case-shelf-v-slot-printed': 'the slot nuts', 'case-shelf-angle-printed': 'PLA sags on under a load that stays',
+            'case-floor-ferrocement': 'a knock'}
+
+
+def in_words(row):
+    """capacity() as the page shows it"""
+    pred, shelf = json.loads(row['predicted_json']), row['name'].startswith('case-shelf')
+    if not pred:
+        return dict(stress_text='not worked out yet', holds_each='not known', holds_all='not known', compartments='planned: 4 drawers, 2 columns of 2', storage_text='planned: %.1f l inside' % (4 * 0.0824 * 0.069 * 0.044 * 1000))
+    c = capacity(pred, json.loads(row['size_mm_json']), row['material_ref'], UNPROVEN.get(row['name'], ''))
+    rest = '; not proven: %s' % c['unproven'] if c['unproven'] else ''
+    of = next((q for q in pred if q['what'] == c['first']), None)
+    slots = 'slot' in row['name']                                   # its bars are hardly loaded: what counts are nuts nobody has pulled yet
+    stress = '%s: %.3g of %.3g %s, %.1f times the planned load' % (c['first'], of['value'], of['value'] * c['times'][c['first']], of['unit'], c['times'][c['first']]) if of else 'not known%s' % rest
+    each = 'not known%s' % rest if slots or not of else '%.1f kg%s (planned %.1f)%s' % (c['each_kg'], ' by sag alone' if c['first'].startswith('sag') else '', c['planned_kg'], rest)
+    if not shelf:
+        return dict(stress_text=stress, holds_each=each, holds_all='one floor, no shelf', compartments='1 drawer floor', storage_text='one drawer: %.2f l' % (c['inside_l'] / c['drawers']))
+    if c['tips_times'] is None:
+        whole = 'not known: its feet are sized, not weighed'
+    else:
+        whole = '%.1f kg with all four full and out at once%s' % (c['total_all_out_kg'], '' if c['tips_times'] >= 1 else ', LESS THAN PLANNED: it tips')
+        whole += '' if c['unproven'] or not of or c['total_one_out_kg'] <= c['total_all_out_kg'] + 0.05 else '; %.1f kg with one out at a time' % c['total_one_out_kg']
+    return dict(stress_text=stress, holds_each=each, holds_all=whole, compartments='4 drawers, 2 columns of 2', storage_text='%.1f l inside%s' % (c['inside_l'], '' if c['outside_l'] is None else ' of %.1f l taken up, %.0f %%' % (c['outside_l'], 100 * c['share'])))
+
+
 def _p(what, value, unit, limit=None, basis='computed'):
     return dict(what=what, value=None if value is None else round(value, 3), unit=unit, limit=limit, basis=basis)
 
@@ -170,6 +225,10 @@ def _printed(foot, share=None):
 
 
 def case_rows():
+    return [dict(r, **in_words(r)) for r in _case_rows()]
+
+
+def _case_rows():
     out = []
     u, margin, kg = _printed(P.FIRST['foot'])
     s = P.sizes(u)

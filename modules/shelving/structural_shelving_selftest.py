@@ -95,6 +95,14 @@ check('THE PAGE: every table reads one of the four classes and only columns they
 shown = next(t for t in tables if t.get('selectScope') == 'case' or 'techniques_json' in t['columns'])['columns'].split(',')
 box = lambda text: {c['name'] for c in cases if all(any(w in str(c[k]).lower() for k in shown) for w in text.split())}      # what the page's search box does: words in the columns shown
 check('the search box on the page finds the same cases', all(box(q) == f(q) for q in ('al-5052 bent', 'die formed', 'origami', 'anisotropic', 'brittle', 'infill', 'wire', 'creep')), [(q, box(q) ^ f(q)) for q in ('al-5052 bent', 'die formed', 'origami', 'anisotropic', 'brittle', 'infill', 'wire', 'creep')])
+rows_ = {r['name']: r for r in C.case_rows()}
+cap = {n: C.capacity(json.loads(r['predicted_json']), json.loads(r['size_mm_json']), r['material_ref'], '') for n, r in rows_.items()}
+al, st_ = cap['case-shelf-aluminium-bent'], cap['case-shelf-steel-bent']
+print('\n'.join('  %s | %s | %s | %s | %s' % (n, r['stress_text'], r['holds_each'], r['holds_all'], r['storage_text']) for n, r in rows_.items()))
+check('WHAT A SHELF HOLDS, by hand: a ledge of aluminium at 104.8 of 144.75 MPa takes %.2f times 1.96 kg, tipping lets all four together carry %.1f kg' % (al['times']['stress in the ledge'], al['total_all_out_kg']),
+      abs(al['each_kg'] - 1.9638 * 144.75 / 104.82) < 0.01 and abs(al['total_all_out_kg'] - 4 * 1.9638 * 2.512 / 2.5) < 0.01 and abs(st_['each_kg'] - 1.967) < 0.005 and abs(al['inside_l'] - 1.0007) < 1e-3)
+check('the hollow print fails and says so; what nobody has measured is called not proven, slot nuts not known; nothing is 0', 'LESS THAN PLANNED' in rows_['case-shelf-printed-hollow']['holds_all'] and 'not known' in rows_['case-shelf-t-slot-metal']['holds_each']
+      and all(r[k] for r in rows_.values() for k in ('stress_text', 'holds_each', 'holds_all', 'compartments', 'storage_text')) and all('not proven' in rows_[n]['holds_each'] for n in C.UNPROVEN))
 from controlspace import control_analysis_seed as CAS  # noqa: E402
 from robot_mounts import robot_mounts_seed as RMS  # noqa: E402
 from shelving import shelving_seed as SHS  # noqa: E402

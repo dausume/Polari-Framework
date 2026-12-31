@@ -29,9 +29,10 @@ SEED_STRUCTURAL_SHELVING_PAGE_DISPLAYS = [_page(
     'Structural Shelving: small shelves of one size and one task, made in many materials and ways, as case studies. What each teaches, what is predicted, what limits it, and the test pieces that turn a '
     'prediction into a measurement. Predictions are models, not measurements.',
     'StructuralCaseStudy',
-    [_row(0, [_table('structural-cases', 0, 12, 'Case studies (click one)', 'StructuralCaseStudy', columns='display_name,material_ref,techniques_json,tags,twin_ref,twin_note,state,teaches,weakest,predicted_json,measured_json,open_json,our_tools_only',
+    [_row(0, [_table('structural-cases', 0, 12, 'Case studies (click one)', 'StructuralCaseStudy', columns='display_name,material_ref,stress_text,holds_each,holds_all,compartments,storage_text,techniques_json,tags,twin_ref,twin_note,state,teaches,weakest,predicted_json,measured_json,open_json,our_tools_only',
                      select_field='name', select_scope='case', selected_value=_C, searchable=True, search_placeholder='plywood, bent, wire, brittle, grain ...',
-                     description='One row = one shelf in one material and way of making; all of them have the same task: four drawers of 82 x 69 x 44 mm filled solid with steel. predicted_json: computed figures with '
+                     description='One row = one shelf in one material and way of making; all of them have the same task: four drawers of 82 x 69 x 44 mm filled solid with steel, about 2 kg each: nothing usual weighs more in that room, so what a drawer holds beyond it is reserve. '
+                                 'stress_text: how many times the planned load its hardest worked part allows. holds_all: tipping sets it, 2.5 times over. All computed, none measured. predicted_json: computed figures with '
                                  'their limits, null = open. measured_json: read from a real one. A case that fails is kept.')], min_height=420),
      _row(1, [_table('structural-samples-case', 0, 12, 'Test pieces of the case picked', 'StructuralSample', columns='display_name,technique,direction,size_mm_json,how,predicted_value,pass_value,measured_value,unit,gives,state',
                      filter_field='case_ref', filter_value=_C, empty_text='Pick a case study above.', description='The same rows as below, for one case.')], min_height=240),
