@@ -160,6 +160,7 @@ K.call_analysis = real_call
 check('an order the frame cannot read is an error, not a bench that does not fit', not wrong['ok'] and 'shelving-bench-frame' in wrong['error'], wrong)
 check('every field of a frame order holds a number, but for hz_least', all(isinstance(o[x], (int, float)) for o in frames for x in ('deep_mm', 'high_mm', 'lift_mm', 'top_kg', 'press_n', 'push_n', 'sway_mm', 'sag_mm', 'load_factor', 'place_mm')))
 th, to = (r['best']['units'][0]['top'] for r in (hand, own_heavy))
+check('a bench with the seven-joint arm says that this arm is not ready; ours of four joints says nothing', '39 kg' in own_heavy['arm'].get('not_yet', '') and 'not_yet' not in own['arm'])
 check('with arms and no name it is our own arm with our own drives; the bought one only when named', own['arm']['name'] == 'openarm-own-a' and own['arm']['motors'] == 'our own' and sold['arm']['motors'].startswith('bought') and hand['arm'] is None)
 check('an arm asks for a bench even for one printer', small['form'] == 'bench' and small['best']['units'][0]['arms'])
 check('the frame is asked for person and arm; the stuck arm at the nearest contact: 115 x 648 / 330', all(o['press_n'] == 1000 and o['push_n'] == 200 for o in frames) and {m['jam_n'] for o in frames for m in o['machines'] if m['name'].startswith('openarm-own-a')} == {225.8})
