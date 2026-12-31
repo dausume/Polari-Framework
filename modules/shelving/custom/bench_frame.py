@@ -7,7 +7,15 @@ high on our laser, a bench is 900). Dustin the same day: above a certain size "d
   build(order, stock)    -> dict(fits, best, others, why_not, not_checked): bar and bracing chosen, the lightest of each kind, lightest first
   order   dict(bays_mm [clear width between the legs, for each cabinet], deep_mm (of the frame, front to back), high_mm (upper side of the frame), lift_mm (upper side of the bars the cabinets stand on),
           cabinet_kg [each, full], top_kg (the top and what lies on it, spread), press_n (a press or a leaning person, anywhere on the top), push_n (sideways, at the top), sway_mm (allowed for that push),
-          sag_mm (allowed of the top's bars), load_factor)
+          sag_mm (allowed of the top's bars), load_factor, machines [..., may be empty], place_mm, hz_least (or None))
+
+  MACHINES (Dustin 2026-12-31: the bench "will likely need to account for both ... and also dealing with the load of robotic arms and gantries if it is being used as the assembly or [orc]hestrator bench").
+  Each: dict(name, kg (all of it, on the top), moving_kg, reach_mm, held_kg, accel_mm_s2 (the hardest it speeds up or stops, an emergency stop included), shares_top (True: what it works on stands on the
+  SAME top)). Two cases, for people and moving machines do not work at the same time (the doorway is locked while arms move):
+    a person   leans and pushes while every machine stands there with its weight and its arm stretched out
+    machines   all of them speed up at once, the same way; a sudden push moves the frame twice as far as a slow one, then it rings
+  A PERSON ASKS WHETHER IT IS STRONG, A MACHINE WHETHER IT STAYS PUT: machines_sway_mm must stay within place_mm when a machine works on something that does NOT stand on the same top. When arm, jig and
+  parts share one top they sway together, so it is only told, not judged. hz: how fast the loaded frame rings; well above the machine's own pace is good, hz_least states how much is wanted.
 
   FRAME   legs in pairs, front and rear, one pair more than there are cabinets; under each pair a rail along the ground; bars front and rear under the top and under the cabinets in every bay; bars front to
           back at the top and at the lift in every pair.
@@ -87,7 +95,17 @@ def lengths(o, b):
     return out
 
 
+def machines_ask(o):
+    """-> dict(push_n: all speeding up at once, press_n: the heaviest pressing on one bar with its arm stretched out over it, kg)"""
+    ms = o['machines']
+    push = sum((m['moving_kg'] + m['held_kg']) * m['accel_mm_s2'] * 1e-3 for m in ms)
+    press = max((m['kg'] * G + (m['moving_kg'] * G * m['reach_mm'] / 2.0 + m['held_kg'] * G * m['reach_mm']) / o['deep_mm'] for m in ms), default=0.0)
+    return dict(push_n=push, press_n=press, kg=sum(m['kg'] for m in ms))
+
+
 def judge(o, name, braced, st):
+    ask = machines_ask(o)
+    o = dict(o, press_n=o['press_n'] + ask['press_n'], person_press_n=o['press_n'])
     s = bar(name, st['use'])
     b, e, f = s['size'], s['e'], o['load_factor']
     n = len(o['bays_mm'])
@@ -111,7 +129,7 @@ def judge(o, name, braced, st):
     c = most * G / 2.0 / wide
     lift_mpa = f * c * wide ** 2 / 8.0 / s['z']
     # a leg: its share of all that stands on it, the press beside it, and the bending of a push when nothing braces it
-    down = f * ((sum(o['cabinet_kg']) + o['top_kg'] + kg) * G / (2 * n if n > 1 else 4) + o['press_n'])
+    down = f * ((sum(o['cabinet_kg']) + o['top_kg'] + ask['kg'] + kg) * G / (2 * n if n > 1 else 4) + o['press_n'])
     legs = 2 * (n + 1)
     each = 3 * e * s['i'] / leg ** 3
     out = {}
@@ -122,8 +140,11 @@ def judge(o, name, braced, st):
         k_wire = count * st['wire_e'] * math.pi * st['wire'] ** 2 / 4.0 / diag * cos ** 2 if braced else 0.0
         k = legs * each + k_wire
         x = o['push_n'] / k
-        out[way] = dict(sway=x, leg_mpa=f * each * x * leg / s['z'], wire_mpa=f * k_wire * x / count / cos / (math.pi * st['wire'] ** 2 / 4.0) if braced else 0.0)
+        ring = math.sqrt(k * 1e3 / (o['top_kg'] + ask['kg'] + kg / 2.0)) / (2.0 * math.pi)       # half the frame moves with the top; the cabinets below are left out
+        out[way] = dict(sway=x, machines=2.0 * ask['push_n'] / k, hz=ring, leg_mpa=f * each * x * leg / s['z'], wire_mpa=f * k_wire * x / count / cos / (math.pi * st['wire'] ** 2 / 4.0) if braced else 0.0)
     sway = max(v['sway'] for v in out.values())
+    shift, hz = max(v['machines'] for v in out.values()), min(v['hz'] for v in out.values())
+    apart = [m['name'] for m in o['machines'] if not m['shares_top']]
     crush = down / s['area'] + max(v['leg_mpa'] for v in out.values())
     free = 1.0 if braced else 2.0                                   # held at its head by the braces, or not
     buckle = math.pi ** 2 * s['e_long'] * s['i'] / (free * leg) ** 2
@@ -131,7 +152,9 @@ def judge(o, name, braced, st):
     why = [w for w, bad in (('the bars under the top bear %.0f MPa, %.0f allowed' % (top_mpa, allow), top_mpa > allow), ('they sag %.1f mm, %.1f allowed' % (top_sag, o['sag_mm']), top_sag > o['sag_mm']),
                             ('the bars under the cabinets bear %.0f MPa, %.0f allowed' % (lift_mpa, allow), lift_mpa > allow), ('the top sways %.1f mm when pushed, %.1f allowed' % (sway, o['sway_mm']), sway > o['sway_mm']),
                             ('a leg bears %.0f MPa, %.0f allowed' % (crush, allow), crush > allow), ('a leg bears %.0f N and would buckle at %.0f' % (down, buckle), down > st['use'] * buckle),
-                            ('a wire bears %.0f MPa, %.0f allowed' % (wire, st['wire_mpa']), wire > st['wire_mpa'])) if bad]
+                            ('a wire bears %.0f MPa, %.0f allowed' % (wire, st['wire_mpa']), wire > st['wire_mpa']),
+                            ('its machines move it %.2f mm, %.2f allowed for %s' % (shift, o['place_mm'], ', '.join(apart)), bool(apart) and shift > o['place_mm']),
+                            ('it rings at %.1f a second, %.1f wanted' % (hz, o['hz_least'] or 0.0), o['hz_least'] is not None and hz < o['hz_least'])) if bad]
     count = sheets = 0
     if s['kind'] == 'plywood':
         for part, wide_ in (([c for c in cut if c not in under], b), (under, high)) if high > b else ((cut, b),):
@@ -139,14 +162,17 @@ def judge(o, name, braced, st):
             count, sheets = count + x[0], sheets + x[1]
     bed = PC.KNOBS['bed_mm'][0] * PC.KNOBS['bed_mm'][1] * 1e-6
     return dict(bar=name, kind=s['kind'], strips=count, sheets_used={'%g' % PC.KNOBS['stock']['thick'][0]: dict(count=sheets, m2=sheets * bed)} if sheets else {}, bar_m=sum(c * l for _, c, l in cut) * 1e-3,
-                size_mm=b, top_bar_high_mm=high, braced=braced, kg=kg, parts=sum(c for _, c, _ in cut) + (6 if braced else 0), cut=cut, why=why, sway_mm=sway, sag_mm=top_sag, top_mpa=top_mpa, leg_n=down, wire_mpa=wire,
+                size_mm=b, top_bar_high_mm=high, braced=braced, kg=kg, parts=sum(c for _, c, _ in cut) + (6 if braced else 0), cut=cut, why=why, sway_mm=sway, machines_push_n=ask['push_n'], machines_sway_mm=shift, hz=hz, sag_mm=top_sag, top_mpa=top_mpa, leg_n=down, wire_mpa=wire,
                 cabinet_joint_n=f * most * G / 4.0, press_joint_n=f * (o['press_n'] + q * wide) / 2.0)
 
 
 def build(order, st):
-    need = {'bays_mm', 'deep_mm', 'high_mm', 'lift_mm', 'cabinet_kg', 'top_kg', 'press_n', 'push_n', 'sway_mm', 'sag_mm', 'load_factor'}
+    need = {'bays_mm', 'deep_mm', 'high_mm', 'lift_mm', 'cabinet_kg', 'top_kg', 'press_n', 'push_n', 'sway_mm', 'sag_mm', 'load_factor', 'machines', 'place_mm', 'hz_least'}
+    parts = {'name', 'kg', 'moving_kg', 'reach_mm', 'held_kg', 'accel_mm_s2', 'shares_top'}
     if set(order) != need or not order['bays_mm'] or len(order['bays_mm']) != len(order['cabinet_kg']) or order['load_factor'] < 1 or min(order['bays_mm'] + [order['deep_mm'], order['high_mm'], order['sway_mm'], order['sag_mm']]) <= 0:
         raise ValueError('bench_frame: an order states %s; a load for each bay; sizes above 0; a factor of 1 or more' % ', '.join(sorted(need)))
+    if any(set(m) != parts or m['moving_kg'] > m['kg'] or min(m['kg'], m['moving_kg'], m['reach_mm'], m['held_kg'], m['accel_mm_s2']) < 0 for m in order['machines']) or order['place_mm'] <= 0:
+        raise ValueError('bench_frame: a machine states %s, none below 0, and moves no more than it weighs' % ', '.join(sorted(parts)))
     if not 0 < order['lift_mm'] < order['high_mm']:
         raise ValueError('bench_frame: the cabinets stand somewhere between the ground and the top')
     rows = [judge(order, n, w, st) for n in st['bars'] for w in (False, True)]
@@ -159,7 +185,7 @@ def build(order, st):
     return dict(fits=bool(front), best=b, others=front[1:], ruled_out=[r for r in rows if r['why']], why_not='' if front else '; '.join(rows[-1]['why']),
                 not_checked=['corners: a cabinet asks %.0f N of each of its four, a press %.0f N; at what force a slotted joint slips or a lapped plywood corner gives is not held' % ((b['cabinet_joint_n'], b['press_joint_n']) if b else (0, 0)),
                              'whether corners are as stiff as taken here: legs fixed to the top bars', 'whether the bench tips with drawers out: the search does that with all its weights', 'the top itself', 'how cabinets are fastened to their bars',
-                             'slotted bars: no metal saw is among our tools yet', 'plywood bars: damp, and how well eight layers are pressed'])
+                             'a machine that shakes at the pace the frame rings at; an arm that strikes the bench', 'how a machine is bolted down: the top must carry its tilting', 'slotted bars: no metal saw is among our tools yet', 'plywood bars: damp, and how well eight layers are pressed'])
 
 
 @read_only
