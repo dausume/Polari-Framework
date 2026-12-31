@@ -677,5 +677,16 @@ check('a ball on a round pin is an elliptical contact: on a pin of endless radiu
       and abs(3 * 100.0 / (2 * math.pi * _pin['half_axes_m'][0] * _pin['half_axes_m'][1]) - _pin['peak_pressure_pa']) < 1
       and abs(_Kk - 1.8540747) < 1e-6 and abs(_Ee - 1.3506439) < 1e-6, (_far, _pin))
 
+print('\n== the arm\'s gantry before a bench (gan-2): it moves, locks, then the arm works ==')
+_al = {n: run('mas-lock-check', lock='mas-lock-arm-lift-' + n) for n in ('steel-pins', 'plywood-brake', 'tr8x2')}
+check('the lock holds 19.9 kg and a stuck arm of 115 N: 310.2 N', all(abs(v['hold_load_N'] - (19.9 * G + 115)) < 0.1 for v in _al.values()), _al['steel-pins']['hold_load_N'])
+check('steel pins and the slow screw hold; the plywood brake is too weak where it must catch', (_al['steel-pins']['status'], _al['tr8x2']['status'], _al['plywood-brake']['status']) == ('derived-ok', 'derived-ok', 'fails'), {n: v['status'] for n, v in _al.items()})
+_ar = run('mas-route-plan', spec='mas-spec-arm-lift', shaft_power_W=40)
+_aw = {n: _ar['routes'][n]['numbers']['work_up_motor_J'] for n in ('mas-route-belt-counterweight', 'mas-route-ball-screw-eddy')}
+check('always the same arm: a counterweight leaves about a thirtieth of the work', _ar['ranking'][0] == 'mas-route-belt-counterweight' and 25 < _aw['mas-route-ball-screw-eddy'] / _aw['mas-route-belt-counterweight'] < 40, _aw)
+_as = {n: run('mas-sequence-check', sequence=n) for n in ('mas-seq-arm-gantry', 'mas-seq-arm-gantry-screw')}
+check('both sequences are read whole; nothing in them fails with the counterweight', all(v['ok'] for v in _as.values()) and not [p for p in _as['mas-seq-arm-gantry']['parts'] if p['status'] == 'fails'],
+      {n: [(p['part'], p['status'], p.get('reasons')) for p in v.get('parts', ())] for n, v in _as.items()})
+
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
 sys.exit(0 if all(_results) else 1)
