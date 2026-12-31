@@ -644,6 +644,17 @@ def who_lifts(kg):
     return [h['label'] for h in HANDLERS if _num(h.get('payload_g'), -1) >= kg * 1000.0]
 
 
+def screws_alike(prods):
+    """Screws of one thread and length that differ only in the head, across products: not the same part, but one kind could serve all if the heads have room. A hint for whoever chooses the parts."""
+    seen = {}
+    for pr in prods:
+        for p in pr['rows']:
+            if p.get('screw'):
+                s = p['screw']
+                seen.setdefault((s['shank_mm'], s['long_mm']), []).append(dict(product=pr['name'], name=p['name'], head_mm=s['head_mm'], head_high_mm=round(p['size'][0] - s['long_mm'], 1), pieces=p['n']))
+    return [dict(thread_mm=a, long_mm=b, kinds=v) for (a, b), v in sorted(seen.items()) if len({x['product'] for x in v}) > 1]
+
+
 def _products(manager, parts_list, parts, product, kits, products):
     """[{name, kits, parts, product, order}] or the error."""
     held = {_g(r, 'name'): r for r in _rows(manager, 'KitPartsList')}
@@ -855,7 +866,7 @@ def storage_search(manager=None, parts_list='', parts_json='', kits='', form='',
         laser = sheets_usd(a['sheets_used'], k)
     trays_usd = round(kg * k['tray_usd_kg'] + laser, 1)
     return dict(ok=True, version=VERSION, verdict='found' if best else 'none', products=[dict(name=p['name'], kits=p['kits'], sections=p['order']) for p in prods], pieces=sum(p['n'] for pr in prods for p in pr['rows']), parts_kg=round(sum(w.values()), 2),
-                kg_by_need={a: round(b, 2) for a, b in w.items()}, shared_stock=sorted(p['name'] for p in rows if len(p['for']) > 1), form=chosen, arrangement=arrangement, rank=rank, robot_ready=dict(products=ready, pieces=sum(t['pieces'] for t in used if t.get('posed')), gripped=sum(t['gripped'] for t in used if t.get('posed')), by_hand=sorted({x for t in used if t.get('posed') for x in t['by_hand']})) if ready else None,
+                kg_by_need={a: round(b, 2) for a, b in w.items()}, shared_stock=sorted(p['name'] for p in rows if len(p['for']) > 1), screws_alike=screws_alike(prods), form=chosen, arrangement=arrangement, rank=rank, robot_ready=dict(products=ready, pieces=sum(t['pieces'] for t in used if t.get('posed')), gripped=sum(t['gripped'] for t in used if t.get('posed')), by_hand=sorted({x for t in used if t.get('posed') for x in t['by_hand']})) if ready else None,
                 why_this_form=('a person can carry each box' if chosen == 'kit' else 'no kit passes, so it becomes a bench with the drawers under its top' if form == 'auto' and chosen else ''), nearest_kit=nearest if chosen != 'kit' else None,
                 best=dict(brief(best), material=best['material'], units=[_short(u) for u in best['boxes']]) if best else None,
                 best_by_material={m: brief(next(u for u in forms[chosen] if u['material'] == m)) for m in mats if chosen and any(u['material'] == m for u in forms[chosen])},

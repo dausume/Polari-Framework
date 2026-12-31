@@ -17,9 +17,10 @@ from polariNoCode.analysis_calls import read_only
 
 VERSION = 'mjs-1'
 G = 9.80665
-RULE = dict(margin=2.0, friction_margin=1.3, mu=0.15, tighten_share=0.7, spindle_mpa=100.0, wall_least_mm=4.0, spread_mm=[20, 30, 40, 50, 60], ball_share=0.30, fill=0.60, stribeck=12.3, flange_mm=8.0, web_mm=5.0, screw_yield_most_mpa=640.0, pins=2, pin_sizes_mm=[3.0, 4.0, 5.0, 6.0, 8.0], pin_shear_mpa=165.0, pin_bears_mpa=80.0, bracket_mm=5.0,
+RULE = dict(margin=2.0, friction_margin=1.3, mu=0.15, tighten_share=0.7, spindle_mpa=100.0, wall_least_mm=4.0, spread_mm=[20, 30, 40, 50, 60], ball_share=0.30, fill=0.60, stribeck=12.3, flange_mm=8.0, web_mm=5.0, screw_yield_most_mpa=640.0, pins=3, web_tears_mpa=84.0, bracket_most_mm=10.0, pin_sizes_mm=[3.0, 4.0, 5.0, 6.0, 8.0], pin_shear_mpa=165.0, pin_bears_mpa=80.0, bracket_mm=5.0,
             rods=4, rod_circle_mm=107.0, rod_mm=6.0, brake_long_mm=20.0, brake_kg=0.62)
-RULE_BASIS = dict(screw_yield_most_mpa='common steel screws of strength 8.8; what is asked beyond is refused', pin_shear_mpa='planning stress: 0.577 of 285 MPa, plain carbon steel', pin_bears_mpa='planning stress on the hole in a 5052 bracket, below its yield of 193',
+RULE_BASIS = dict(pins='isle 2026-12-31: three thin pins leave more metal beside the screw holes than two thick ones; holes reamed together with the bracket', web_tears_mpa='isle: 0.577 of 145 MPa, 5052',
+                  screw_yield_most_mpa='common steel screws of strength 8.8; what is asked beyond is refused', pin_shear_mpa='planning stress: 0.577 of 285 MPa, plain carbon steel', pin_bears_mpa='planning stress on the hole in a 5052 bracket, below its yield of 193',
                   bracket_mm='thinnest maker\'s bracket at these joints (J2_A)', margin='chosen: static, on screws, spindle and bearings', mu='chosen low: dry steel on aluminium', tighten_share='chosen: share of the yield a screw is drawn to', spindle_mpa='planning stress for plain carbon steel, far below any grade\'s yield',
                   ball_share='ESTIMATE: ball diameter as a share of ring height (outside less bore)', fill='ESTIMATE: share of the ball circle filled by balls in a deep groove bearing', stribeck='Stribeck\'s static rule for deep groove ball bearings, N per ball and mm2',
                   rod_circle_mm='PROPOSED: just outside the motors', rod_mm='PROPOSED: M6 rods through the frame of the unit', brake_long_mm='isle, shelving-motor-brake 2026-12-31', brake_kg='isle, shelving-motor-brake 2026-12-31')
@@ -67,10 +68,18 @@ def screws(torque_nm, tilt_nm, pull_n, n, circle_mm, d, k):
 def pinned(torque_nm, tilt_nm, n, circle_mm, d, k):
     """Pins between flange and bracket take the turning, the screws only the tilt: pin size by its own shear and by how it bears on the bracket's hole."""
     each = torque_nm * k['margin'] / (k['pins'] * circle_mm / 2000.0)
-    size = next((p for p in k['pin_sizes_mm'] if each / (math.pi * p * p / 4.0) <= k['pin_shear_mpa'] and each / (p * k['bracket_mm']) <= k['pin_bears_mpa']), None)
-    thick = None if size else min((math.ceil(each / (p * k['pin_bears_mpa'])) for p in k['pin_sizes_mm'] if each / (math.pi * p * p / 4.0) <= k['pin_shear_mpa']), default=None)
+    best = None
+    for p in k['pin_sizes_mm']:
+        # metal left between a pin and the screw hole next to it, both on the circle, half a gap apart
+        web = circle_mm * math.sin(math.pi / (2 * n)) - p / 2.0 - (d + 0.3) / 2.0
+        if web <= 0.5 or each / (math.pi * p * p / 4.0) > k['pin_shear_mpa']:
+            continue
+        t = max(each / (p * k['pin_bears_mpa']), each / (2.0 * web * k['web_tears_mpa']))
+        if best is None or t < best[1] - 1e-9:
+            best = (p, t, web)
+    size, thick = (best[0], math.ceil(best[1])) if best and best[1] <= k['bracket_most_mm'] else (None, None)
     draw = 4.0 * tilt_nm / (n * circle_mm * 1e-3) * k['margin']
-    return dict(count=k['pins'], size_mm=size, each_n=round(each), bracket_least_mm=thick, screws_need_yield_mpa=round(draw / screw_area(d) / k['tighten_share']))
+    return dict(count=k['pins'], size_mm=size, each_n=round(each), bracket_least_mm=thick, web_mm=round(best[2], 2) if best else None, screws_need_yield_mpa=round(draw / screw_area(d) / k['tighten_share']))
 
 
 def ring_c0(bore, outside, k):
@@ -135,7 +144,7 @@ def joint_seat(manager=None, drive='', brake='', side_n='', hung_kg='', hung_at_
         # the unit's own front plate goes into the bearing housing
         whole = dict(long_mm=round(box['length_mm'] - 6.0 + seat['long_mm'] + (k['brake_long_mm'] if str(brake).lower() in ('yes', 'true', '1') else 0.0), 1), across_mm=box['across_mm'],
                      kg=round(_num(_g(row, 'mass_kg')) + (k['brake_kg'] if str(brake).lower() in ('yes', 'true', '1') else 0.0), 2), bought_long_mm=_num(_g(face, 'bought_long_mm')), bought_across_mm=_num(_g(face, 'bought_across_mm')))
-    holds = turn['needs_yield_mpa'] <= k['screw_yield_most_mpa'] or bool(pins and (pins['size_mm'] or pins['bracket_least_mm']) and pins['screws_need_yield_mpa'] <= k['screw_yield_most_mpa'])
+    holds = turn['needs_yield_mpa'] <= k['screw_yield_most_mpa'] or bool(pins and pins['size_mm'] and pins['screws_need_yield_mpa'] <= k['screw_yield_most_mpa'])
     # a circle of our own on which the same screws would hold by friction alone
     own = next((c for c in range(int(turn['circle_mm']), 201, 2) if screws(T, tilt, 0.0, turn['count'], float(c), turn['thread_mm'], k)['needs_yield_mpa'] <= k['screw_yield_most_mpa']), None)
     return dict(ok=True, version=VERSION, verdict='found' if seat and holds else 'none', grip='friction' if not pins else 'pins and screws' if holds else 'neither friction nor pins hold on this circle', pins=pins, friction_circle_mm=own, joint=_g(row, 'joint_ref'), loads=dict(torque_nm=round(T, 1), side_n=round(F, 1), side_from=whence, tilt_nm=round(tilt, 1), hung_n=round(weight, 1)),

@@ -898,7 +898,7 @@
 "need": "small"
 },
 {
-"name": "M5x10 button or cap bolt CBE",
+"name": "M5x10 cap bolt CBE",
 "size_mm": [
 15.0,
 8.5,
@@ -964,7 +964,7 @@
 "need": "board"
 },
 {
-"name": "M4x10 button or cap bolt CBE",
+"name": "M4x10 cap bolt CBE",
 "size_mm": [
 14.0,
 7.0,
@@ -985,7 +985,7 @@
 "need": "small"
 },
 {
-"name": "M4x8 button or cap bolt CBE",
+"name": "M4x8 cap bolt CBE",
 "size_mm": [
 12.0,
 7.0,
@@ -1005,7 +1005,7 @@
 "need": "small"
 },
 {
-"name": "M4x6 button or cap bolt CBE",
+"name": "M4x6 cap bolt CBE",
 "size_mm": [
 10.0,
 7.0,
@@ -1026,7 +1026,7 @@
 "need": "small"
 },
 {
-"name": "M3x20 button or cap bolt CBE",
+"name": "M3x20 cap bolt CBE",
 "size_mm": [
 23.0,
 5.5,
@@ -1046,7 +1046,7 @@
 "need": "small"
 },
 {
-"name": "M3x18 button or cap bolt CBE",
+"name": "M3x18 cap bolt CBE",
 "size_mm": [
 21.0,
 5.5,
@@ -1066,7 +1066,7 @@
 "need": "small"
 },
 {
-"name": "M3x15 button or cap bolt CBE",
+"name": "M3x15 cap bolt CBE",
 "size_mm": [
 18.0,
 5.5,
@@ -1101,7 +1101,7 @@
 "need": "small"
 },
 {
-"name": "M3x10 button or cap bolt CBE",
+"name": "M3x10 cap bolt CBE",
 "size_mm": [
 13.0,
 5.5,
@@ -1121,7 +1121,7 @@
 "need": "small"
 },
 {
-"name": "M3x8 button or cap bolt CBE",
+"name": "M3x8 cap bolt CBE",
 "size_mm": [
 11.0,
 5.5,
@@ -1143,7 +1143,7 @@
 "need": "small"
 },
 {
-"name": "M3x6 button or cap bolt CBE",
+"name": "M3x6 cap bolt CBE",
 "size_mm": [
 9.0,
 5.5,

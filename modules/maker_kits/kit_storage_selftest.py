@@ -208,6 +208,8 @@ both_n = asked(V, 2)
 for a, b in asked(OA, 1).items():
     both_n[a] = both_n.get(a, 0) + b
 check('both in one bench, every piece of both in its place', both.get('best') and count(both) == both_n, both.get('error') or both.get('refused'))
+al = {(a['thread_mm'], a['long_mm']): [k['head_high_mm'] for k in a['kinds']] for a in both['screws_alike']}
+check('screws of one length with other heads are pointed out, not merged: M3 x 6, 8 and 10, round heads of 2 mm against cap heads of 3', set(al) == {(3.0, 6.0), (3.0, 8.0), (3.0, 10.0)} and al[(3.0, 10.0)] == [2.0, 3.0] and not both['shared_stock'], (al, both['shared_stock']))
 check('heavy drives lie alone and below what is lighter', held_ and all(d['holds'] == ['heavy'] for d in held_ if 'heavy' in d['holds']) and all(c[i]['kg'] >= c[i + 1]['kg'] - 1e-9 for u in both['best']['units'] for c in u['drawers'] for i in range(len(c) - 1)))
 
 print('\n%d/%d checks passed' % (sum(_r), len(_r)))
