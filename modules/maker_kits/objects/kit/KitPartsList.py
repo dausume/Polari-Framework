@@ -12,11 +12,12 @@ class KitPartsList(treeObject):
     says so in mass_basis."""
 
     @treeObjectInit
-    def __init__(self, name='', display_name='', parts_json='[]', product_json='{}', order_json='[]', order_basis='', left_out_json='[]', source='', licence='',
+    def __init__(self, name='', display_name='', parts_json='[]', product_json='{}', order_json='[]', order_basis='', left_out_json='[]', shapes_json='{}', source='', licence='',
                  is_prior=True, provenance_id='', notes='', manager=None):
         self.name = name
         self.display_name = display_name
-        #: JSON [{name, size_mm: [a, b, c], g: weight of one, count, need: flat | long | body | board | small (blank = from the size), sections: {section: count}, mass_basis}]
+        #: JSON [{name, size_mm: [a, b, c], g: weight of one, count, need: flat | long | body | board | small (blank = from the size), sections: {section: count}, mass_basis,
+        #: screw: {shank_mm, head_mm, long_mm} where it is one}]
         self.parts_json = parts_json
         #: JSON {name, size_mm: [wide, deep, high], basis}: the finished thing, for the bench it is put together on
         self.product_json = product_json
@@ -25,6 +26,9 @@ class KitPartsList(treeObject):
         self.order_basis = order_basis
         #: JSON [text]: what the list does not hold
         self.left_out_json = left_out_json
+        #: JSON {licence, made, jaw_wide_mm, shapes: [{name, size_mm, high_mm, outline_mm, middle_high_mm, tips_at_deg, grips: [{opens_mm, along_deg, touch_mm}]}]}: how a part lies at rest, what it looks
+        #: like from above and where a jaw closes on it. Its licence is its own: shapes read from a CAD keep that CAD's
+        self.shapes_json = shapes_json
         self.source = source
         self.licence = licence
         self.is_prior = is_prior

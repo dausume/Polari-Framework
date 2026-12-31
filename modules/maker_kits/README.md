@@ -61,6 +61,7 @@ many products, and any `KitStorageKnobs` to change, and gives drawers in which e
   carries top, cabinets and arms. `pushed` says whether the bench, its drawers empty, must be fastened to the floor.
 - **Limits.** Joints, sliding, grips and making time are not checked; every answer says so in `not_checked`. Nothing is built yet.
 
-`custom/parts_lists/voron_0_2_parts.json`: read from the VoronDesign/Voron-0 CAD (GPL-3.0). Board, motor and supply weights are assumed.
+`custom/parts_lists/voron_0_2_parts.json`: read from the VoronDesign/Voron-0 CAD (GPL-3.0). Board, motor and supply weights are assumed. `voron_0_2_shapes.json`
+(GPL-3.0, from the same CAD): resting pose, outline from above and grips of every part that goes into a part kit.
 
     PYTHONPATH=.:modules python3 -m maker_kits.kit_storage_selftest

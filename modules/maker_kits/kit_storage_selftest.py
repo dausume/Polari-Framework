@@ -60,6 +60,15 @@ print('\n== 1. the Voron 0.2 list ==')
 check('every part states size, weight, its basis and its section, and the sections add up', all(len(p['size_mm']) == 3 and p['g'] >= 0 and p['mass_basis'] and sum(p['sections'].values()) == p['count'] for p in V))
 check('every section stands in the build order', {s for p in V for s in p['sections']} == set(ORDER), ORDER)
 
+SH = {(s['name'],) + tuple(s['size_mm']): s for s in json.loads(S.SEED_KIT_PARTS_LISTS[0]['shapes_json'])['shapes']}
+KITTED = [p for p in V if p['need'] not in ('flat', 'long')]
+bare = sorted(p['name'] for p in KITTED if (p['name'],) + tuple(p['size_mm']) not in SH)
+check('every part of a part kit has a shape, but for the two coiled belts', bare == ['A Belt (coiled)', 'B Belt (coiled)'], bare)
+check('a shape fits its part: no wider than the box is across, no higher than it is long, and it stands', all(max(s['box_mm'] + [s['high_mm']]) <= (sum(x * x for x in s['size_mm'])) ** .5 + .5 and s['tips_at_deg'] > 0 and len(s['outline_mm']) >= 3 for s in SH.values()))
+check('the M3 nut lies flat and is taken over its flats: 5.5 wide in three directions', [round(g['opens_mm'], 1) for g in SH[('M3 Hexnut', 6.3, 6.3, 2.4)]['grips']] == [5.6] * 3)
+check('all 15 kinds of screw say shank, head and length', sum('screw' in p for p in V) == 15 and all(p['screw']['head_mm'] > p['screw']['shank_mm'] for p in V if 'screw' in p))
+check('the shapes carry the licence of their CAD', json.loads(S.SEED_KIT_PARTS_LISTS[0]['shapes_json'])['licence'] == 'GPL-3.0')
+
 print('\n== 2. one, two and five printers ==')
 R = {n: K.storage_search(M, parts_list='voron-0.2', kits=n) for n in (1, 2, 5)}
 check('one and two are carried, five become a bench', [R[n]['form'] for n in (1, 2, 5)] == ['kit', 'kit', 'bench'], {n: R[n]['form'] for n in R})
