@@ -47,7 +47,11 @@ _BRK, _BRK_DOC = 'shelving-motor-brake', 'A brake that springs shut when the pow
 _BRK_PARAMS = {'order_json': 'JSON {torque_nm, mu_low, mu_basis, gap_mm, wear_mm, across_mm, deep_mm, shaft_mm, supply_v, plate_mm, mu_high, ratio}'}
 SEED_STRUCTURAL_SHELVING_ANALYSES.append(dict(name=_BRK, domain='shelving', callable_ref='shelving.custom.motor_brake:brake_build', description=_BRK_DOC, params_json=json.dumps(_BRK_PARAMS), enabled=True,
                                               is_prior=False, provenance_id='structural-shelving', notes=''))
-SEED_STRUCTURAL_SHELVING_SOLUTIONS = [_solution(_NAME, _PARAMS, _DOC), _solution(_CAB, _CAB_PARAMS, _CAB_DOC), _solution(_FRAME, _FRAME_PARAMS, _FRAME_DOC), _solution(_TRAY, _TRAY_PARAMS, _TRAY_DOC), _solution(_TOP, _TOP_PARAMS, _TOP_DOC), _solution(_POST, _POST_PARAMS, _POST_DOC), _solution(_MNT, _MNT_PARAMS, _MNT_DOC), _solution(_HVY, _HVY_PARAMS, _HVY_DOC), _solution(_BRK, _BRK_PARAMS, _BRK_DOC)]
+_BKS, _BKS_DOC = 'shelving-brakes', 'Several kinds of brakes for one shaft side by side: springs, a disc with pads squeezed over ball ramps, magnets over a turning disc, the motor as a generator; which hold with the power off, where the energy goes.'
+_BKS_PARAMS = {'order_json': 'JSON {job {inertia_kgm2, speed_rad_s, hang_nm, least_stop_s or null, hold_nm}, kinds {spring|pads|eddy|regen: its own figures, see the module}}'}
+SEED_STRUCTURAL_SHELVING_ANALYSES.append(dict(name=_BKS, domain='shelving', callable_ref='shelving.custom.brakes:brakes_compare', description=_BKS_DOC, params_json=json.dumps(_BKS_PARAMS), enabled=True,
+                                              is_prior=False, provenance_id='structural-shelving', notes=''))
+SEED_STRUCTURAL_SHELVING_SOLUTIONS = [_solution(_NAME, _PARAMS, _DOC), _solution(_CAB, _CAB_PARAMS, _CAB_DOC), _solution(_FRAME, _FRAME_PARAMS, _FRAME_DOC), _solution(_TRAY, _TRAY_PARAMS, _TRAY_DOC), _solution(_TOP, _TOP_PARAMS, _TOP_DOC), _solution(_POST, _POST_PARAMS, _POST_DOC), _solution(_MNT, _MNT_PARAMS, _MNT_DOC), _solution(_HVY, _HVY_PARAMS, _HVY_DOC), _solution(_BRK, _BRK_PARAMS, _BRK_DOC), _solution(_BKS, _BKS_PARAMS, _BKS_DOC)]
 
 
 #: what people enter: the boot must not write over it

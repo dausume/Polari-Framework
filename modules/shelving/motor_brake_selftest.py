@@ -44,7 +44,9 @@ most = max(kg for kg in range(1, 1001) if H._hoist(dict(unit, fences=unit['fence
 check('AT THE ROPE it holds %.0f N through the unit\'s gears (282 to 1, drum of 20 mm): enough for all the unit lifts, %d kg; alone it is still no hoist' % (rope, most), H.held(unit, 100.0) != '' and most == 250, most)
 inner, outer = b['bolt_circle_mm'] / 2 - 2.25, b['bolt_circle_mm'] / 2 + 2.25
 check('FOUR M4 ON %.1f mm, clear of the pot and the disc, %.1f mm of ear left outside; on 95 mm they would stand in both' % (b['bolt_circle_mm'], b['ears_across_mm'] / 2 - outer), inner > 50.0 and b['ears_across_mm'] <= 117.0 and 95 / 2 - 2.25 < 50.0 and not B.build(o(plate_mm=105.0))['fits'])
-check('SNAPPING SHUT with gripping faces: %.1f N m on the shaft, %.0f at the gears\' output, as econ reckons' % (b['snap_nm'], b['snap_output_nm']), abs(b['snap_output_nm'] - 253.8) < 0.1)
+hung = 100 * 9.80665 * 0.020
+tooth = B.teeth(b['holds_most_output_nm'], 23.9, 0.04, hung)
+check('SHUT ON THE MOVE it can hold %.0f N m at the output, but the teeth bear only %.1f: 100 kg hanging, %.1f, and a little for stopping them' % (b['holds_most_output_nm'], tooth, hung), abs(b['holds_most_output_nm'] - 253.8) < 0.1 and abs(tooth - hung - 0.4) < 0.05)
 check('where the friction is from must be said', refused(lambda: B.build(o(mu_basis=''))) and refused(lambda: B.build({})))
 j = B.brake_build(order_json=json.dumps(o()))
 check('by name, as JSON', j['ok'] and j['fits'] and json.dumps(j) and not B.brake_build(order_json='{}')['ok'])

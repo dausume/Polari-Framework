@@ -96,7 +96,8 @@
    "arm_post_selftest",
    "arm_mounts_selftest",
    "heavy_lift_selftest",
-   "motor_brake_selftest"
+   "motor_brake_selftest",
+   "brakes_selftest"
   ],
   "custom": [
    "custom/agent_curriculum",
@@ -139,7 +140,8 @@
    "custom/arm_post",
    "custom/arm_mounts",
    "custom/heavy_lift",
-   "custom/motor_brake"
+   "custom/motor_brake",
+   "custom/brakes"
   ],
   "page": [
    "structural_shelving_page"
