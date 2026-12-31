@@ -89,7 +89,8 @@
    "scale_transfer_selftest",
    "bar_parts_selftest",
    "plywood_cabinet_selftest",
-   "support_net_selftest"
+   "support_net_selftest",
+   "bench_frame_selftest"
   ],
   "custom": [
    "custom/agent_curriculum",
@@ -125,7 +126,8 @@
    "custom/freecad/printed_solids",
    "custom/builders",
    "custom/plywood_cabinet",
-   "custom/support_net"
+   "custom/support_net",
+   "custom/bench_frame"
   ],
   "page": [
    "structural_shelving_page"
