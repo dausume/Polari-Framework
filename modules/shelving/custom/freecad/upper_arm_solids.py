@@ -1,7 +1,7 @@
 """
 @module shelving.custom.freecad.upper_arm_solids
 
-Plan A's whole upper arm as solids, from sizes.json (arm, shoulder, two, plate, elbow: arm_brackets), run by FreeCAD's python in the CAD container beside arm_bracket_solids.py: upper_arm_solids.py <folder>. Frame as there.
+Plan A's whole upper arm as solids, from sizes.json (arm, shoulder, two, plate, elbow, forearm_order: arm_brackets), run by FreeCAD's python in the CAD container beside arm_bracket_solids.py: upper_arm_solids.py <folder>. Frame as there.
 STEP of each part; checks_arm.json: valid single solids, none in another, the elbow bent 0 to 140 degrees with the bodies econ states for joint 4's and 6's drives (2026-12-31), and the arm with joint 4's drive swung 190 and 10
 degrees about joint 2 past shoulder, base plate and drives: least air of each pair, and where.
 """
@@ -68,8 +68,9 @@ def main(folder):
     body4 = cyl(58.5, 130.0, (-190.0, EY, EZ), X).fuse(cyl(58.5, 8.0, (-60.0, EY, EZ), X))
     fixed = Part.makeCompound([arm, house4, body4])
     # the forearm as an envelope: a boss on the axis, a bar leaning back to joint 6's drive, and on to the wrist. Straight down it would strike the foot of the box from 100 degrees on: that corner lies 126 degrees round
-    lean = d.get('forearm') or dict(half_mm=20.0, six=[-320.0, 100.0], wrist=[-436.0, 30.0])
-    root = cyl(22.0, 39.5, (-19.5, EY, EZ), X).fuse(bar((EY, EZ), lean['six'], lean['half_mm'], -19.0, 19.0)).fuse(bar(lean['six'], lean['wrist'], lean['half_mm'], -19.0, 27.0))
+    fo = d['forearm_order']
+    lean = dict(half_mm=fo['wide_mm'] / 2.0, six=fo['six_mm'], wrist=fo['wrist_mm'])
+    root = cyl(22.0, 39.5, (-19.5, EY, EZ), X).fuse(bar((EY, EZ), lean['six'], lean['half_mm'], -19.0, 19.0)).fuse(bar(lean['six'], lean['wrist'], lean['half_mm'], -30.0, 31.0))
     six = {'forearm root': root, 'joint 6 drive': cyl(58.5, 129.0, (-110, -320, 100), X), 'joint 6 housing': cyl(43.5, 40.0, (19, -320, 100), X), 'joint 6 crank': cyl(41.0, 20.0, (60, -320, 100), X)}
     bend = {}
     for n, s in six.items():
