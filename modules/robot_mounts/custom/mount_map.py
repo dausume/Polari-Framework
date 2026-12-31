@@ -38,8 +38,28 @@ NOT_MODELLED = ('cable creep and sheath friction', 'pulley and bearing complianc
                 'the change of cable free length as crossed axes move')
 
 
+#: number fields whose default is None. Such a field gets a TEXT column, so after a restart 1.5 comes back as '1.5' (found by econ on a live boot, 2026-12-31): read here, it is a number again. The selftest holds this list
+#: against the classes
+FLOATS = frozenset(('arm_half_mass_kg', 'head_half_mass_kg', 'mass_kg', 'spindle_ratio', 'drive_pulley_radius_m', 'joint_pulley_radius_m', 'cable_length_m', 'zero_offset_rad', 'ratio', 'dog_mean_radius_m', 'dog_radial_width_m',
+                    'ground_engagement_m', 'ground_tooth_thickness_m', 'ground_flank_angle_deg', 'drive_engagement_m', 'drive_tooth_thickness_m', 'drive_flank_angle_deg', 'stroke_m', 'spring_preload_n', 'spring_rate_n_per_m',
+                    'actuator_force_n', 'actuator_stroke_m', 'actuator_travel_time_s', 'load_sharing_fraction', 'safety_factor'))
+WHOLES = frozenset(('routing_pulleys', 'engage_positions', 'lock_positions'))
+
+
 def _g(row, key, default=None):
-    return row.get(key, default) if isinstance(row, dict) else getattr(row, key, default)
+    v = row.get(key, default) if isinstance(row, dict) else getattr(row, key, default)
+    if isinstance(v, str) and (key in FLOATS or key in WHOLES):
+        try:
+            n = float(v)
+            return int(n) if key in WHOLES and n == int(n) else n
+        except (ValueError, OverflowError):
+            return None if v.strip() in ('', 'None') else v        # other words stay, and are refused where they are read
+    return v
+
+
+def fields(row):
+    """a row's fields as a dict, its numbers read as _g reads them"""
+    return {k: _g(row, k) for k in (row if isinstance(row, dict) else vars(row)) if not k.startswith('_')}
 
 
 def _rows(manager, cls):
@@ -89,7 +109,7 @@ def read(manager, mount_name):
     if not _g(d, 'source'):
         raise ValueError("the %s of mount '%s' states no source" % (VARIANTS[variant], mount_name))
     z = _g(m, 'zero_offset_rad')
-    detail = dict(d) if isinstance(d, dict) else {k: v for k, v in vars(d).items() if not k.startswith('_')}
+    detail = fields(d)
     return dict(name=mount_name, arm=_g(m, 'arm_ref') or '', axis=_g(m, 'axis_ref'), drive_unit=_g(m, 'drive_unit_ref'),
                 unit_instance=_g(m, 'drive_unit_instance') or '',
                 variant=variant, direction=int(_g(m, 'direction')), zero_offset_rad=None if z is None else float(z),

@@ -55,6 +55,7 @@
    "dock_entry_mujoco_selftest",
    "nut_entry_mujoco_selftest",
    "robot_mounts_selftest",
+   "restart_selftest",
    "mount_control_selftest",
    "arm_state_selftest",
    "sleeve_mechanism_selftest",

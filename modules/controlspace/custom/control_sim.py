@@ -144,9 +144,20 @@ COMPONENT_DEPTH = 8
 EVERY_MAX = 10000          # the slowest layer of a stack runs at most this many times slower than the fastest
 
 
+def as_number(v):
+    """a number or None, also when it came back as text: a field whose default is None gets a TEXT column, so after a restart 15 is '15' (econ, on a live boot, 2026-12-31). Other words stay, and are refused where they are read"""
+    if not isinstance(v, str):
+        return v
+    try:
+        n = float(v)
+    except ValueError:
+        return None if v.strip() in ('', 'None') else v
+    return int(n) if '.' not in v and 'e' not in v.lower() and n == n and abs(n) != float('inf') else n
+
+
 def _own_specs(manager, design_name):
     design, nodes = load_design(manager, design_name)
-    period = float(getattr(design, 'period_s', 0) or 0)
+    period = float(as_number(getattr(design, 'period_s', 0)) or 0)
     if not period > 0:
         raise ValueError("design '%s' has no control period (period_s)" % design_name)
     specs = {}
@@ -275,8 +286,8 @@ def design_specs(manager, design_name):
         s['every'], s['dt'] = int(round(k)), s['period']
     return dict(name=design_name, period_s=base, own_period_s=period, specs=specs, order=order, layers=tree,
                 rates=sorted({s['every'] for s in specs.values()}),
-                revision=int(getattr(design, 'revision', 0) or 0), frac_bits=getattr(design, 'frac_bits', None),
-                report_every=getattr(design, 'report_every', None),
+                revision=int(getattr(design, 'revision', 0) or 0), frac_bits=as_number(getattr(design, 'frac_bits', None)),
+                report_every=as_number(getattr(design, 'report_every', None)),
                 inputs=[n for n in order if specs[n]['kind'] in INPUT_KINDS], outputs=outputs)
 
 
