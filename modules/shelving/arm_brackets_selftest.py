@@ -94,6 +94,14 @@ print('  forearm: plate %.0f mm, bars %.0f and %.0f mm; %s; %s' % (r_['plate_mm'
 t2 = r_['plate_mm']
 check('THE FOREARM HOLDS with a plate of %.0f mm; the ring by hand' % t2, r_['ok'] and abs(r_['mpa']['the ring beside the housing'] - (67500 / (30 * t2 ** 2 / 6) + 52500 / 105 / (15 * t2))) < 1e-9)
 check('no room for its screws, a drive too near the hand, more tilt: named or thicker', 'M5' in B.forearm(fa(body_mm=80.0))['why'][0] and any('bridge' in w for w in B.forearm(fa(wrist_mm=[-400.0, 60.0]))['why']) and B.forearm(fa(tilt_nm=90.0))['plate_mm'] > t2)
+wide_ = B.base_plate(b(hole_mm=86.0))
+check('JOINT 1 WITH LARGER BEARINGS (housing 82, econ 2026-12-31): a hole of 86 in the same plate, %.0f mm thick, %.0f MPa' % (wide_['thick_mm'], wide_['mpa']), wide_['ok'] and wide_['thick_mm'] == 10.0)
+wr = lambda **c: dict(dict(torque_nm=18.5, crank_mm=36.0, rod_mm=5.0, rod_long_mm=135.5, most_deg=50.0, pivot_mm=6.0, offset_mm=8.0, crank_t_mm=8.0, crank_wide_mm=16.0, hub_mm=14.0, shaft_mm=16.0, pin_mm=5.0, stop_mm=6.0, stop_r_mm=16.0,
+                       metal='aluminium', factor=1.5), **c)
+z_ = B.wrist(wr())
+print('  wrist: %.0f N in a rod, buckles at %.0f; %s' % (z_['rod_n'], z_['buckles_n'], ', '.join('%s %.0f' % v for v in z_['mpa'].items())))
+check('THE WRIST HOLDS with pivots of 6 mm; 4 mm ones, standing out on one side, would bend with %.0f MPa' % B.wrist(wr(pivot_mm=4.0))['mpa']['a pivot'], z_['ok'] and 'pivot' in B.wrist(wr(pivot_mm=4.0))['why'][0] and abs(z_['rod_n'] - 1.5 * 18500 / 72 / math.cos(math.radians(50))) < 1e-9)
+check('thin rods buckle, and it says so', any('buckles' in w for w in B.wrist(wr(rod_mm=2.5))['why']))
 check('what is not stated is asked for', refused(lambda: B.flange({})) and refused(lambda: B.flange(f('joint1', pins=1))) and refused(lambda: B.base_plate({})) and refused(lambda: B.upper_arm({})) and refused(lambda: B.shoulder({})))
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

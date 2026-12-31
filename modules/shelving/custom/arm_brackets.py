@@ -31,6 +31,9 @@ the same circle between screws, which take the turning; the screws bear the tilt
       order dict(torque_nm, tilt_nm (both at the elbow, taken along unlessened), elbow_mm, six_mm, wrist_mm (y, z of the axes), root_r_mm (the boss), root_x_mm (its span), plate_from_mm (so far from the elbow axis the plate
       may begin: the bearing block), body_mm (radius of joint 6's drive, air in it), hole_mm, ring_mm, rods_mm, rod_mm, wide_mm (of the bars), fork_mm (clear, along x), cheek_mm, bush_mm [bore, outside], wrist_n (on one cheek),
       metal, factor)
+  wrist(order)       two equal cranks and two rods from joint 6's flange to the wrist's shaft; the shaft's twist, the pin that holds a crank or the block on it, the rods' pivots, their buckling, and a stop pin in an arc
+      order dict(torque_nm, crank_mm (axis to pivot), rod_mm (thick), rod_long_mm, most_deg (each way), pivot_mm (thick), offset_mm (from the middle of the crank to the middle of the rod, along the pivot), crank_t_mm,
+      crank_wide_mm, hub_mm (radius), shaft_mm, pin_mm (across the shaft), stop_mm (pin), stop_r_mm, metal, factor)
   base_plate(order)  joint 1's new mounting plate: the unit's body behind it, its bearing housing through a hole in the middle, four rods on their circle, its own bolts at the corners -> dict(ok, why, holes, kg, pull on the
       bolts, bending)
       order dict(size_mm, thick_mm or None, hole_mm, rods_mm (circle), rod_mm (hole), bolts_mm (square, apart), bolt_mm (hole), tilt_nm, torque_nm, metal, factor)
@@ -326,6 +329,24 @@ def forearm(o):
     return rows[-1]
 
 
+STEEL_BOUGHT = 640.0                                               # MPa yield of class 8.8, for bought screws, pivots and pins
+
+
+def wrist(o):
+    need = {'torque_nm', 'crank_mm', 'rod_mm', 'rod_long_mm', 'most_deg', 'pivot_mm', 'offset_mm', 'crank_t_mm', 'crank_wide_mm', 'hub_mm', 'shaft_mm', 'pin_mm', 'stop_mm', 'stop_r_mm', 'metal', 'factor'}
+    if set(o) != need or min(v for v in o.values() if not isinstance(v, str)) <= 0 or o['most_deg'] >= 80 or o['factor'] < 1:
+        raise ValueError('arm_brackets: a wrist states %s; turned less than 80 degrees' % ', '.join(sorted(need)))
+    y, _, _ = _metal(o['metal'])
+    t = o['factor'] * o['torque_nm'] * 1e3
+    rod = t / (2.0 * o['crank_mm'] * math.cos(math.radians(o['most_deg'])))          # one pulls, one pushes, at the far end of the turn
+    buckles = math.pi ** 2 * 210000.0 * math.pi * o['rod_mm'] ** 4 / 64.0 / o['rod_long_mm'] ** 2
+    mpa = {'a pivot': rod * o['offset_mm'] / (math.pi * o['pivot_mm'] ** 3 / 32.0), 'a crank beside its hub': rod * (o['crank_mm'] - o['hub_mm']) / (o['crank_t_mm'] * o['crank_wide_mm'] ** 2 / 6.0),
+           'the shaft': 16.0 * t / (math.pi * o['shaft_mm'] ** 3), 'the pin across the shaft': t / o['shaft_mm'] / (math.pi / 4.0 * o['pin_mm'] ** 2), 'the stop': t / o['stop_r_mm'] / (math.pi / 4.0 * o['stop_mm'] ** 2)}
+    allow = {'a pivot': USE * STEEL_BOUGHT, 'a crank beside its hub': USE * y, 'the shaft': USE * SHEAR * 140.0, 'the pin across the shaft': USE * SHEAR * STEEL_BOUGHT, 'the stop': USE * SHEAR * STEEL_BOUGHT}
+    why = ['%s: %.0f MPa, %.0f allowed' % (k, v, allow[k]) for k, v in mpa.items() if v > allow[k]] + (['a rod buckles at %.0f N and is pushed with %.0f' % (buckles, rod)] if rod > 0.5 * buckles else [])
+    return dict(ok=not why, why=why, rod_n=rod, buckles_n=buckles, mpa=mpa)
+
+
 def base_plate(o):
     if set(o) != {'size_mm', 'thick_mm', 'hole_mm', 'rods_mm', 'rod_mm', 'bolts_mm', 'bolt_mm', 'tilt_nm', 'torque_nm', 'metal', 'factor'} or o['factor'] < 1:
         raise ValueError('arm_brackets: a base plate states size_mm, thick_mm or None, hole_mm, rods_mm, rod_mm, bolts_mm, bolt_mm, tilt_nm, torque_nm, metal, factor')
@@ -354,7 +375,7 @@ def base_plate(o):
         mpa = bend / (wide * t * t / 6.0)
         w = why + (['bends with %.0f MPa beside a rod, %.0f allowed' % (mpa, USE * y)] if mpa > USE * y else [])
         area = s * s - math.pi / 4.0 * (o['hole_mm'] ** 2 + 4 * o['rod_mm'] ** 2 + 4 * o['bolt_mm'] ** 2)
-        rows.append(dict(thick_mm=t, mpa=mpa, ok=not w, why=w, kg=area * t * rho * 1e-9, rods=rods, bolts=bolts, bolt_pull_n=pull, bolt_side_n=side, rod_n=rod))
+        rows.append(dict(thick_mm=t, hole_mm=o['hole_mm'], mpa=mpa, ok=not w, why=w, kg=area * t * rho * 1e-9, rods=rods, bolts=bolts, bolt_pull_n=pull, bolt_side_n=side, rod_n=rod))
         if not w:
             break
     return rows[-1]

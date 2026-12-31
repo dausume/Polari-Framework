@@ -84,7 +84,7 @@ def main(folder):
     base = plate(d['plate'])
     base.rotate(V(0, 0, 0), V(0, 1, 0), 90.0)
     base.translate(V(122.5, 0, 30))
-    still = {'shoulder': Part.makeCompound([ring, foot]), 'base plate': base, 'joint 1 housing': cyl(40.0, 50.0, (72.0, 0, 30), X), 'joint 2 drive': cyl(58.5, 195.0, (0, 0, 35), (0, 0, 1))}
+    still = {'shoulder': Part.makeCompound([ring, foot]), 'base plate': base, 'joint 1 housing': cyl(41.0, 52.0, (72.0, 0, 30), X), 'joint 2 drive': cyl(58.5, 195.0, (0, 0, 35), (0, 0, 1))}
     swing = {}
     for a in range(-190, 11, 5):
         q = fixed.copy()

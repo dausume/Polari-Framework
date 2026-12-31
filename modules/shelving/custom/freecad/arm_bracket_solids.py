@@ -70,7 +70,7 @@ def shoulder_two(q, w):
 
 def plate(p):
     t = p['thick_mm']
-    s = Part.makeBox(130.0, 130.0, t, V(-65, -65, 0)).cut(cyl(40.0, 3 * t, (0, 0, -t), (0, 0, 1)))
+    s = Part.makeBox(130.0, 130.0, t, V(-65, -65, 0)).cut(cyl(p['hole_mm'] / 2.0, 3 * t, (0, 0, -t), (0, 0, 1)))
     for x, y in p['rods'] + p['bolts']:
         s = s.cut(cyl(3.3, 3 * t, (x, y, -t), (0, 0, 1)))
     return s
