@@ -22,6 +22,10 @@ the same circle between screws, which take the turning; the screws bear the tilt
       The upper arm's side plates run round the ring when joint 2 turns: every part of this piece within their depth is held against their whole swing.
   shoulder_two(order, row, ring_t)   the same shoulder in two pieces, for one block of it is 650 of 746 cm3 of chips (econ 2026-12-31): the ring and its neck cut from flat plate, and a small angle, foot and tongue, whose
       tongue lies under the neck and is screwed to it by four M5 through the plates' faces, not into an edge. -> dict(ok, why, mpa, chips_cm3, chips_one_block_cm3, ...). order and row: shoulder's
+  elbow_end(order, arm)   how the upper arm (a good row of upper_arm) takes joint 4 between its sides: on the left a holder, a ring round the bearing housing of joint 4's drive, lapped on the left side plate well below the
+      shoulder; on the right a block with a plain bearing. The two together take the tilt as a pair of forces, so that no thin plate is bent by it
+      order dict(torque_nm, tilt_nm, down_n (what hangs on the elbow), seats_mm (x of the middle of the housing's bearings, and of the plain bearing), side_mm (thickness of the left side plate), holder_mm, rods_mm, rod_mm, hole_mm,
+      ring_mm, lap_y_mm [from, to], lap_z_mm [from, to] (its six M4: at both ends and the middle, along both edges), journal_mm, bearing_mm (length), bearing_mpa (what the plain bearing bears), bearing_basis, metal, factor)
   base_plate(order)  joint 1's new mounting plate: the unit's body behind it, its bearing housing through a hole in the middle, four rods on their circle, its own bolts at the corners -> dict(ok, why, holes, kg, pull on the
       bolts, bending)
       order dict(size_mm, thick_mm or None, hole_mm, rods_mm (circle), rod_mm (hole), bolts_mm (square, apart), bolt_mm (hole), tilt_nm, torque_nm, metal, factor)
@@ -134,7 +138,7 @@ def upper_arm(o):
                               ('side plate, the part behind', back_z, down + shoulder, side, 2)]
                     kg = sum(n * a_ * b_ * c_ for _, a_, b_, c_, n in plates) * rho * 1e-9
                     if best is None or kg < best['kg']:
-                        best = dict(ok=True, back_mm=back, side_mm=side, cover_mm=cover, deep_mm=deep, wide_mm=wide, mpa=mpa, shift_mm=shift, kg=kg, plates=plates, section=s, shoulder_mm=shoulder,
+                        best = dict(ok=True, elbow=list(o['elbow_mm']), back_mm=back, side_mm=side, cover_mm=cover, deep_mm=deep, wide_mm=wide, mpa=mpa, shift_mm=shift, kg=kg, plates=plates, section=s, shoulder_mm=shoulder,
                                     solids=dict(back=((x0, x1), (y1, head), (-back, 0.0)), cover=((x0 - side, x1 + side), (y1, head), (-deep, -deep + cover)),
                                                 left=((x0 - side, x0), (-down, head), (-deep + cover, 0.0)), right=((x1, x1 + side), (-down, head), (-deep + cover, 0.0)),
                                                 left_behind=((x0 - side, x0), (-down, shoulder), (0.0, back_z)), right_behind=((x1, x1 + side), (-down, shoulder), (0.0, back_z))))
@@ -239,6 +243,40 @@ def shoulder_two(o, row, ring_t=15.0):
     solid = row['kg'] / rho * 1e9
     return dict(ok=not why, why=why, mpa=mpa, ring_t_mm=ring_t, ring_z_mm=(zr, o['back_mm']), tongue_mm=tongue, foot_block_mm=(f1 - TONGUE_X, neck, high), bolt_n=pull + twist, chips_cm3=(ring_chips + foot[1]) * 1e-3,
                 chips_one_block_cm3=(row['block_mm'][0] * row['block_mm'][1] * row['block_mm'][2] - solid) * 1e-3, bolt_x_mm=bx, bolts_y_mm=BOLTS_Y)
+
+
+M4_AREA, EDGE = 8.78, 8.0                                            # M4 stressed area; a screw's middle so far from the edge of the lap
+
+
+def elbow_end(o, arm):
+    need = {'torque_nm', 'tilt_nm', 'down_n', 'seats_mm', 'side_mm', 'holder_mm', 'rods_mm', 'rod_mm', 'hole_mm', 'ring_mm', 'lap_y_mm', 'lap_z_mm', 'journal_mm', 'bearing_mm', 'bearing_mpa', 'bearing_basis', 'metal', 'factor'}
+    if set(o) != need or not o['bearing_basis'] or o['factor'] < 1 or not arm.get('ok') or o['seats_mm'][0] >= o['seats_mm'][1]:
+        raise ValueError('arm_brackets: an elbow end states %s, and a good upper arm' % ', '.join(sorted(need)))
+    y, rho, _ = _metal(o['metal'])
+    elbow = -220.0 if 'elbow' not in arm else arm['elbow'][0]
+    f = o['factor']
+    pair = f * (o['tilt_nm'] * 1e3 / (o['seats_mm'][1] - o['seats_mm'][0]) + o['down_n'])          # on either side: the tilt's force, and all of the weight as if on one
+    (a0, a1), (b0, b1) = sorted(o['lap_y_mm']), sorted(o['lap_z_mm'])
+    ys, zs = (a0 + EDGE, (a0 + a1) / 2.0, a1 - EDGE), (b0 + EDGE, b1 - EDGE)
+    mid = (a0 + a1) / 2.0, (b0 + b1) / 2.0
+    spots = [(u, v) for u in ys for v in zs]
+    turn = f * o['torque_nm'] * 1e3 + pair * abs(mid[0] - elbow)
+    far = max(math.hypot(u - mid[0], v - mid[1]) for u, v in spots)
+    m4 = turn * far / sum((u - mid[0]) ** 2 + (v - mid[1]) ** 2 for u, v in spots) + pair / len(spots)
+    thin = min(o['side_mm'], o['holder_mm'])
+    wide = b1 - b0
+    r0, r1 = o['hole_mm'] / 2.0, o['ring_mm'] / 2.0
+    # the ring in its own plane, between the rods and the lap: both its sides, pulled and bent
+    side = pair / 2.0 / ((r1 - r0) * o['holder_mm']) + (f * o['torque_nm'] * 1e3 / (r0 + r1)) * (r0 + r1) / 4.0 / (o['holder_mm'] * (r1 - r0) ** 2 / 6.0)
+    mpa = {'an M4 of the lap': m4 / M4_AREA / SHEAR, 'the hole of an M4': m4 / (4.0 * thin), 'the left side plate': turn / (o['side_mm'] * (wide - 2 * HOLES[4.0]) ** 2 / 6.0), 'the ring': side, 'the plain bearing': pair / (o['journal_mm'] * o['bearing_mm'])}
+    allow = {k: USE * y for k in mpa}
+    allow['an M4 of the lap'], allow['the plain bearing'] = USE * LAP_YIELD, o['bearing_mpa']
+    why = ['%s: %.0f MPa, %.0f allowed' % (k, v, allow[k]) for k, v in mpa.items() if v > allow[k]]
+    if o['rods_mm'] / 2.0 + o['rod_mm'] / 2.0 + 2.0 > r1 or o['rods_mm'] / 2.0 - o['rod_mm'] / 2.0 - 2.0 < r0:
+        why.append('a rod comes nearer than 2 mm to an edge of the ring')
+    if a0 < elbow + r0 + 2.0:
+        why.append('the lap reaches down to the hole of the housing')
+    return dict(ok=not why, why=why, pair_n=pair, m4_n=m4, mpa=mpa, screws=spots, elbow_y=elbow)
 
 
 def base_plate(o):
