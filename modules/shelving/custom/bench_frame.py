@@ -17,7 +17,7 @@ Legs are taken as fixed to the top bars and free to turn at the ground: slotted 
 BARS OF TWO KINDS. Slotted aluminium: mech.custom.families.extrusion_lattice, 6063-T5 as bar_unit holds it; bought, and there is no metal saw among our tools. LAYERED PLYWOOD (econ 2026-12-31): square,
 glued from strips of the 6 mm sheet, the grain along the bar, cut on our laser. A strip is at most as long as the laser's bed, so every layer has butt joints; they are staggered evenly, never two at one
 place. For that the bar pays twice: everywhere it is reckoned WITHOUT ONE OUTER LAYER, as if the joint sat at the worst place, and its stress may be no more than the glue can hand past a joint to the next
-layer within the distance to the next one. mm, N, MPa, kg; pure. The loads are the caller's to state, none is assumed here.
+layer within the distance to the next one. Its bars under the top may be TALLER than wide, from wider strips on edge: more only where the load is. mm, N, MPa, kg; pure. The loads are the caller's to state, none is assumed here.
 """
 import json
 import math
@@ -28,7 +28,7 @@ from shelving.custom import plywood_cabinet as PC
 
 G = 9.80665
 #: bars by their preset name; use: share of the yield point; wire: steel, diameter, stress allowed (soft DC01's, as case_studies), stiffness
-STOCK = dict(bars=('20x20-4', '30-4', '40x40-4-s10', 'plywood-6', 'plywood-8', 'plywood-10'), use=0.75, wire=2.0, wire_mpa=105.0, wire_e=210000.0, turn=1.0)
+STOCK = dict(bars=('20x20-4', '30-4', '40x40-4-s10', 'plywood-6', 'plywood-8', 'plywood-10'), use=0.75, tall=(80.0, 100.0), wire=2.0, wire_mpa=105.0, wire_e=210000.0, turn=1.0)
 _SEC = {}
 
 
@@ -58,7 +58,14 @@ def bar(name, use=0.75):
     return out
 
 
-def strips(cut, s):
+def taller(s, high):
+    """a plywood bar of the same layers, on edge and `high`: every layer bends in its own plane, one of them is taken as cut through"""
+    t = s['size'] / s['layers']
+    i = (s['size'] - t) * high ** 3 / 12.0
+    return dict(s, high=high, i=i, z=i / (high / 2.0), area=s['size'] * high, kg_m=s['size'] * high * PC.DENSITY * 1e-6)
+
+
+def strips(cut, s, wide=None):
     """a frame's plywood bars as strips: -> (how many, whole sheets of the laser's bed). Off-cuts are used again only within one length: a little too many, never too few"""
     k, count = PC.KNOBS, 0
     for _, n, long_ in cut:
@@ -66,7 +73,7 @@ def strips(cut, s):
         count += n * s['layers'] * int(full)
         if rest > 1e-6:
             count += math.ceil(n * s['layers'] / max(1, math.floor((s['strip'] + k['gap_mm']) / (rest + k['gap_mm']))))
-    row = math.floor((min(k['bed_mm']) - 2 * k['edge_mm'] + k['gap_mm']) / (s['size'] + k['gap_mm']))
+    row = math.floor((min(k['bed_mm']) - 2 * k['edge_mm'] + k['gap_mm']) / ((wide or s['size']) + k['gap_mm']))
     return count, math.ceil(count / row)
 
 
@@ -92,8 +99,14 @@ def judge(o, name, braced, st):
     allow = s['allow']
     # the top's bars: half the spread load of their bay on each, and the press on the middle of one
     q = o['top_kg'] * G / run / 2.0
-    top_mpa = f * (q * wide ** 2 / 8.0 + o['press_n'] * wide / 4.0) / s['z']
-    top_sag = (5 * q * wide ** 4 / 8.0 / s['e_long'] + o['press_n'] * wide ** 3 / e) / (48.0 * s['i'])      # what lies there for years, and a press for a moment
+    for h in (s,) + tuple(taller(s, x) for x in st['tall'] if s['kind'] == 'plywood' and x > b):
+        top_mpa = f * (q * wide ** 2 / 8.0 + o['press_n'] * wide / 4.0) / h['z']
+        top_sag = (5 * q * wide ** 4 / 8.0 / h['e_long'] + o['press_n'] * wide ** 3 / e) / (48.0 * h['i'])      # what lies there for years, and a press for a moment
+        if top_mpa <= allow and top_sag <= o['sag_mm']:
+            break
+    high = h.get('high', b)
+    under = [c for c in cut if c[0] == 'front and rear bar at the top']
+    kg += sum(c * l for _, c, l in under) * (h['kg_m'] - s['kg_m']) * 1e-3
     # the bars under the cabinets, each half of the heaviest
     c = most * G / 2.0 / wide
     lift_mpa = f * c * wide ** 2 / 8.0 / s['z']
@@ -119,10 +132,14 @@ def judge(o, name, braced, st):
                             ('the bars under the cabinets bear %.0f MPa, %.0f allowed' % (lift_mpa, allow), lift_mpa > allow), ('the top sways %.1f mm when pushed, %.1f allowed' % (sway, o['sway_mm']), sway > o['sway_mm']),
                             ('a leg bears %.0f MPa, %.0f allowed' % (crush, allow), crush > allow), ('a leg bears %.0f N and would buckle at %.0f' % (down, buckle), down > st['use'] * buckle),
                             ('a wire bears %.0f MPa, %.0f allowed' % (wire, st['wire_mpa']), wire > st['wire_mpa'])) if bad]
-    count, sheets = strips(cut, s) if s['kind'] == 'plywood' else (0, 0)
+    count = sheets = 0
+    if s['kind'] == 'plywood':
+        for part, wide_ in (([c for c in cut if c not in under], b), (under, high)) if high > b else ((cut, b),):
+            x = strips(part, s, wide_)
+            count, sheets = count + x[0], sheets + x[1]
     bed = PC.KNOBS['bed_mm'][0] * PC.KNOBS['bed_mm'][1] * 1e-6
     return dict(bar=name, kind=s['kind'], strips=count, sheets_used={'%g' % PC.KNOBS['stock']['thick'][0]: dict(count=sheets, m2=sheets * bed)} if sheets else {}, bar_m=sum(c * l for _, c, l in cut) * 1e-3,
-                size_mm=b, braced=braced, kg=kg, parts=sum(c for _, c, _ in cut) + (6 if braced else 0), cut=cut, why=why, sway_mm=sway, sag_mm=top_sag, top_mpa=top_mpa, leg_n=down, wire_mpa=wire,
+                size_mm=b, top_bar_high_mm=high, braced=braced, kg=kg, parts=sum(c for _, c, _ in cut) + (6 if braced else 0), cut=cut, why=why, sway_mm=sway, sag_mm=top_sag, top_mpa=top_mpa, leg_n=down, wire_mpa=wire,
                 cabinet_joint_n=f * most * G / 4.0, press_joint_n=f * (o['press_n'] + q * wide) / 2.0)
 
 

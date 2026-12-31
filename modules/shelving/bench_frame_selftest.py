@@ -44,6 +44,12 @@ check('A PLYWOOD BAR OF 48 x 48, BY HAND: without one outer layer 48 x 42, so %.
       and w['allow'] == min(w['lap_mpa'], F.IN_PLANE['press'] * 0.6 / 1.3), w)
 c, sh = F.strips([('x', 2, 590.0), ('y', 3, 200.0)], w)
 check('strips and sheets by hand: 2 bars of 590 and 3 of 200 make 16 + 12 strips, 7 on a sheet', (c, sh) == (28, 4), (c, sh))
+hard = F.build(o(press_n=1000.0), F.STOCK)
+p = next(r for r in [hard['best']] + hard['others'] if r['kind'] == 'plywood')
+z = 42 * p['top_bar_high_mm'] ** 2 / 6.0
+q_ = 40.0 * F.G / 920.0 / 2.0
+check('MORE ONLY WHERE THE LOAD IS: pressed with 1000 N the plywood frame keeps its 48 mm bars and gets %.0f mm high ones under the top, %.1f kg on %d sheets; by hand %.1f MPa' % (p['top_bar_high_mm'], p['kg'], p['sheets_used']['6']['count'], 2 * (q_ * 460 ** 2 / 8 + 1000 * 460 / 4.0) / z),
+      p['bar'] == 'plywood-8' and p['top_bar_high_mm'] == 80.0 and abs(p['top_mpa'] - 2 * (q_ * 460 ** 2 / 8 + 1000 * 460 / 4.0) / z) < 1e-9 and next(r for r in a['others'] if r['bar'] == 'plywood-8')['top_bar_high_mm'] == 48.0, p)
 light = F.build(o(press_n=50.0, push_n=20.0, cabinet_kg=[5.0, 5.0], top_kg=5.0), F.STOCK)['best']
 check('a light bench gets less: %.1f kg against %.1f' % (light['kg'], b['kg']), light['kg'] < b['kg'])
 n = sum(c * l for _, c, l in b['cut'])
