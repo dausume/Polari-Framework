@@ -101,6 +101,16 @@ al, st_ = cap['case-shelf-aluminium-bent'], cap['case-shelf-steel-bent']
 print('\n'.join('  %s | %s | %s | %s | %s' % (n, r['stress_text'], r['holds_each'], r['holds_all'], r['storage_text']) for n, r in rows_.items()))
 check('WHAT A SHELF HOLDS, by hand: a ledge of aluminium at 104.8 of 144.75 MPa takes %.2f times 1.96 kg, tipping lets all four together carry %.1f kg' % (al['times']['stress in the ledge'], al['total_all_out_kg']),
       abs(al['each_kg'] - 1.9638 * 144.75 / 104.82) < 0.01 and abs(al['total_all_out_kg'] - 4 * 1.9638 * 2.512 / 2.5) < 0.01 and abs(st_['each_kg'] - 1.967) < 0.005 and abs(al['inside_l'] - 1.0007) < 1e-3)
+wk = S.need(60.0, 4)
+fr_ = S.frame(wk, 0.039, 3.0, 5.0, 3.0)
+rod = lambda d_, l_: 3.141592653589793 / 4 * d_ ** 2 * l_ * 7850e-9
+L_ = wk['rail']
+hand_kg = 6 * rod(3, fr_['size_mm'][2]) + 8 * rod(3, L_) + 4 * rod(3, 184.8) + 4 * rod(5, 80) + 3 * rod(3, L_ - 20) + 4 * 0.039
+load_ = 4 * 1.9638 * (72 - 60) ** 2 / (2 * 69)                      # contents heaped before the feet's tips: only what lies past 60 of 72 pulls
+hold_ = 3 * rod(3, fr_['size_mm'][2]) * (60 + 60 + L_) + 8 * rod(3, L_) * (60 + L_ / 2) + 2 * rod(3, 184.8) * (60 + 60 + L_) + 4 * rod(5, 80) * 40 + 3 * rod(3, L_ - 20) * (60 + (L_ + 20) / 2) + 4 * 0.039 * (60 - 36)
+check('THE WIRE SHELF, every wire weighed by hand: %.3f kg, stands %.2f times; feet a centimetre shorter and it does not' % (hand_kg, hold_ / load_), abs(fr_['kg'] - hand_kg) < 1e-6 and abs(fr_['margin'] - hold_ / load_) < 0.01 and S.frame(S.need(50.0, 4), 0.039, 3.0, 5.0, 3.0)['margin'] < 2.5,
+      (fr_['kg'], hand_kg, fr_['margin'], hold_ / load_))
+check('A HOLLOW PRINT STANDS with a few millimetres more foot; the short one is kept beside it', cap['case-shelf-printed-hollow-foot']['tips_times'] >= 1 > cap['case-shelf-printed-hollow']['tips_times'])
 check('the hollow print fails and says so; what nobody has measured is called not proven, slot nuts not known; nothing is 0', 'LESS THAN PLANNED' in rows_['case-shelf-printed-hollow']['holds_all'] and 'not known' in rows_['case-shelf-t-slot-metal']['holds_each']
       and all(r[k] for r in rows_.values() for k in ('stress_text', 'holds_each', 'holds_all', 'compartments', 'storage_text')) and all('not proven' in rows_[n]['holds_each'] for n in C.UNPROVEN))
 from controlspace import control_analysis_seed as CAS  # noqa: E402

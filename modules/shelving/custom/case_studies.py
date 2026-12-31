@@ -134,7 +134,7 @@ def capacity(predicted, size_mm, material, unproven):
 
 
 #: the part that gives first, where nobody has measured it yet
-UNPROVEN = {'case-shelf-printed-solid': 'PLA sags on under a load that stays', 'case-shelf-printed-hollow': 'PLA sags on under a load that stays', 'case-shelf-plywood-layers': 'the drawers\' corner joints',
+UNPROVEN = {'case-shelf-printed-solid': 'PLA sags on under a load that stays', 'case-shelf-printed-hollow': 'PLA sags on under a load that stays', 'case-shelf-printed-hollow-foot': 'PLA sags on under a load that stays', 'case-shelf-plywood-layers': 'the drawers\' corner joints',
             'case-shelf-plywood-folded': 'the glued folds', 'case-shelf-aluminium-bent': 'the rivets', 'case-shelf-steel-bent': 'the rivets', 'case-shelf-steel-wire': 'the wire joints', 'case-shelf-t-slot-metal': 'the slot nuts',
             'case-shelf-t-slot-printed': 'the slot nuts', 'case-shelf-v-slot-metal': 'the slot nuts', 'case-shelf-v-slot-printed': 'the slot nuts', 'case-shelf-angle-printed': 'PLA sags on under a load that stays',
             'case-floor-ferrocement': 'a knock'}
@@ -241,7 +241,15 @@ def _case_rows():
     out.append(_case('case-shelf-printed-hollow', 'Printed PLA shelf, hollow fill', 'pla', 'PLA filament', ['3D printed', 'hollow fill'], 'sized', 'shelving.custom.printed_unit:FIRST',
                      'weight is part of the structure: a lighter print saves plastic and falls over sooner. Kept although it fails', 'tipping',
                      [_p('stands, all four full and out, if every part kept half its weight', _printed(P.FIRST['foot'], left)[1], 'times', P.STANDS, 'computed for a stated half; the slicer\'s own shares differ')],
-                     ['a longer foot for it is not solved'], True, None, ('failed design', 'infill')))
+                     ['its twin with a longer foot stands: case-shelf-printed-hollow-foot'], True, None, ('failed design', 'infill')))
+    longer = next(f for f in range(int(P.FIRST['foot']), 80) if _printed(f, left)[1] >= P.STANDS)
+    v, stands_, own = _printed(longer, left)
+    z = P.sizes(v)
+    out.append(_case('case-shelf-printed-hollow-foot', 'Printed PLA shelf, hollow fill, longer foot', 'pla', 'PLA filament', ['3D printed', 'hollow fill'], 'sized', 'shelving.custom.printed_unit:FIRST',
+                     'reach against weight: %d mm more foot make up for half the plastic taken out' % (longer - P.FIRST['foot']), 'creep of the drawer floors and grooves',
+                     [_p('weight', own, 'kg', None, 'computed for a stated half; the slicer\'s own shares differ'), _p('stands, all four full and out', stands_, 'times', P.STANDS, 'computed for a stated half; the slicer\'s own shares differ'),
+                      _p('foot', longer, 'mm')],
+                     ['stiffness of printed PLA after months under load'], True, (z['width'] + z['box_w'] + 2 * v['play_side'], z['depth'] + longer, z['height']), ('infill', 'creep', 'pair'), '', 'case-shelf-printed-hollow', 'the same shelf with the short foot, which tips'))
     d = W.design(dict(W.FIRST))
     q, lo, hi = D.demands(d['u'], W.FIRST['drawer_t'], STOCK['plywood along']['e']), *[W.stands(d, dict(body=k, drawer=k)) for k in (600.0, 700.0)]
     size = (d['width'], d['depth'] + W.FIRST['foot'], d['height'])
@@ -263,15 +271,17 @@ def _case_rows():
                          [_p('weight', st['kg'], 'kg'), _p('stands, all four full and out', st['margin'], 'times', P.STANDS), _p('sag of a drawer floor', dm['floor_sag_mm'], 'mm', 0.6),
                           _p('stress in the ledge', dm['ledge_mpa'], 'MPa', USE * m['limit']), _p('stress in the foot', dm['foot_mpa'], 'MPa', USE * m['limit']), _p('load on a ledge end', dm['front_n'] / 2.0, 'N')],
                          ['springback', 'K factor', 'strength of a 3.2 mm blind rivet in this sheet'], True, (e['width'], e['depth'] + foot, e['height']), ('sheet metal', 'bending', 'ductile', 'isotropic'), '~/work/metal-shelf'))
-    k = S.need(55.0, 4)
-    r = S.search(k, (1.6, 2.0, 2.5, 3.0, 4.0, 5.0), (5.0, 8.0, 10.0, 15.0, 20.0), STOCK['steel']['e'], USE * STOCK['steel']['limit'])
+    basket = S.search(S.need(55.0, 4), (1.6, 2.0, 2.5, 3.0, 4.0, 5.0), (5.0, 8.0, 10.0, 15.0, 20.0), STOCK['steel']['e'], USE * STOCK['steel']['limit'])['floor']['kg']
+    long_, fr, _, _ = S.solve_foot(P.STANDS, 4, basket, (1.6, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0), 3.0, STOCK['steel']['e'], USE * STOCK['steel']['limit'])
+    k = S.need(float(long_), 4)
+    r = S.search(k, (1.6, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0), (5.0, 8.0, 10.0, 15.0, 20.0), STOCK['steel']['e'], USE * STOCK['steel']['limit'])
     out.append(_case('case-shelf-steel-wire', 'Shelf of nothing but steel wire', 'steel-low-carbon-wire', 'low-carbon steel wire', ['wire bending', 'hooked and wrapped joints'], 'sized', 'shelving.custom.wire_unit:search',
                      'a frame: thin bars where the load is and nothing between them; wire size and spacing are traded against one another', 'the joints, and the feet',
-                     [_p('floor wire', r['floor']['d'], 'mm'), _p('floor wire spacing', r['floor']['pitch'], 'mm'), _p('sag of a floor wire', r['floor']['sag'], 'mm', 0.6), _p('stress in a floor wire', r['floor']['mpa'], 'MPa', USE * 140.0),
-                      _p('one basket', r['floor']['kg'], 'kg'), _p('rail wire', r['rail'] and r['rail']['d'], 'mm'), _p('foot wire, four feet of 55 mm', r['foot'] and r['foot']['d'], 'mm'),
+                     [_p('weight', fr['kg'], 'kg', None, 'computed, joints not weighed'), _p('stands, all four full and out', fr['margin'], 'times', P.STANDS), _p('floor wire', r['floor']['d'], 'mm'), _p('floor wire spacing', r['floor']['pitch'], 'mm'), _p('sag of a floor wire', r['floor']['sag'], 'mm', 0.6), _p('stress in a floor wire', r['floor']['mpa'], 'MPa', USE * 140.0),
+                      _p('one basket', r['floor']['kg'], 'kg'), _p('rail wire', r['rail'] and r['rail']['d'], 'mm'), _p('foot wire, four feet of %d mm' % long_, r['foot'] and r['foot']['d'], 'mm'),
                       _p('or a rail of two 2 mm wires 10 mm apart: pull in each', S.pair(S.moments(k)['rail'], 2.0, 10.0)['pull_n'], 'N'), _p('or a foot bent as a triangle of 2 mm wire, 15 mm high: pull in it', S.pair(S.moments(k)['foot'], 2.0, 15.0)['pull_n'], 'N')],
                      ['strength of a joint of two wires', 'how the joints are made: hooks and wraps first, no open spot welder is held', 'an open wire bender exists as drawings (desktop-wire-bender, CERN-OHL-S-2.0, not built); it suits 2 to 2.5 mm wire, so thick rails and feet become pairs or triangles of thin wire', 'yield point of the wire: that of soft DC01 sheet is used, drawn wire is stronger', 'its foot: not solved until it is drawn'],
-                     False, None, ('frame', 'wire', 'mesh', 'basket')))
+                     False, fr['size_mm'], ('frame', 'wire', 'mesh', 'basket')))
     out += _bars()
     load = P.loads(P.unit(**P.FIRST))
     q, t = load['contents_n'] / (P.FIRST['inside_w'] * P.FIRST['inside_d']), T.least_thickness(STOCK['geopolymer']['grain'])
