@@ -87,7 +87,7 @@ SEED_KITS_PAGE_DISPLAYS = [_page(
 
 _S = '{scope:store}'        # with a comma before it the filter is a set: with no store picked an empty one, so no parts are shown instead of the parts of every store
 _KEEP = _form('kit-run-storage-keep', [
-    ('title', 'Name of the store'), ('parts_list', 'Parts list, e.g. voron-0.2 or openarm-own-b7'), ('kits', 'For how many products'),
+    ('title', 'Name of the store'), ('parts_list', 'Parts list, e.g. voron-0.2 or openarm-own-a'), ('kits', 'For how many products'),
     ('products_json', 'Or several products, JSON: [{"parts_list": "voron-0.2", "kits": 5}, {"parts_list": "openarm-own-b7", "kits": 2}]'),
     ('form', 'auto | kit (carried boxes) | bench (drawers under the work top)'), ('arms', 'Robot arms on the bench (blank = none)'),
     ('robot_ready', 'For how many products parts are set out for a robot (blank = 1 with an arm)'), ('rank', 'cost | retrieval (fewest drawers opened)'),

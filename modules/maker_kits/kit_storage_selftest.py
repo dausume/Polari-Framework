@@ -224,6 +224,16 @@ al = {(a['thread_mm'], a['long_mm']): [k['head_high_mm'] for k in a['kinds']] fo
 check('screws of one length with other heads are pointed out, not merged: M3 x 6, 8 and 10, round heads of 2 mm against cap heads of 3', set(al) == {(3.0, 6.0), (3.0, 8.0), (3.0, 10.0)} and al[(3.0, 10.0)] == [2.0, 3.0] and not both['shared_stock'], (al, both['shared_stock']))
 check('heavy drives lie alone and below what is lighter', held_ and all(d['holds'] == ['heavy'] for d in held_ if 'heavy' in d['holds']) and all(c[i]['kg'] >= c[i + 1]['kg'] - 1e-9 for u in both['best']['units'] for c in u['drawers'] for i in range(len(c) - 1)))
 
+# the arm with four of our drives, no long cords
+_oa = next(r for r in S.SEED_KIT_PARTS_LISTS if r['name'] == 'openarm-own-a')
+_ap = json.loads(_oa['parts_json'])
+_kg = sum(p['g'] * p['count'] for p in _ap) / 1000
+check('the four-joint arm: four drives of ours with their ends, the bench carries the weight of its parts, the maker\'s motors only in the hand', sum(p['need'] == 'heavy' for p in _ap) == 4 and abs(K.ARMS['openarm-own-a']['kg'] - _kg) < 0.2 and [p['name'] for p in _ap if 'DM4' in p['name']] == ['Hand motor DM4310'], _kg)
+_one = K.storage_search(M, parts_list='openarm-own-a')
+_lies = {}
+for q in __import__('maker_kits.custom.kit_storage_keep', fromlist=['places']).places(_one):
+    _lies[q['part']] = _lies.get(q['part'], 0) + q['pieces']
+check('its parts go into boxes one person carries, every piece in its place', _one['form'] == 'kit' and _lies == {p['name']: p['count'] for p in _ap}, _one.get('refused') if not _one.get('best') else {p['name']: (p['count'], _lies.get(p['name'])) for p in _ap if p['count'] != _lies.get(p['name'])})
 # a store kept as rows
 from maker_kits.custom import kit_storage_keep as KK  # noqa: E402
 W = SimpleNamespace(objectTables=dict(M.objectTables))

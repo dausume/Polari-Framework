@@ -109,7 +109,7 @@ def _parts_list(name, licence):
 
 
 #: kst-1: what kit-storage-search reads
-SEED_KIT_PARTS_LISTS = [_parts_list('voron-0.2', 'GPL-3.0'), _parts_list('openarm-own-b7', 'CERN-OHL-S-2.0')]
+SEED_KIT_PARTS_LISTS = [_parts_list('voron-0.2', 'GPL-3.0'), _parts_list('openarm-own-b7', 'CERN-OHL-S-2.0'), _parts_list('openarm-own-a', 'CERN-OHL-S-2.0')]
 SEED_KIT_STORAGE_KNOBS = [dict(name='knobs:' + KST, knobs_json=_j(STORAGE_KNOBS), basis_json=_j(KNOB_BASIS), is_prior=True, provenance_id='kst-1', notes='')]
 SEED_KIT_SOLUTIONS = [dict(_solution(n, p, d), _converge=('definition', 'contract_json')) for n, fn, p, d in _A]
 

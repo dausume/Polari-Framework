@@ -1,0 +1,1062 @@
+{
+ "name": "openarm-own-a",
+ "source": "isle's solids of plan A, base plate to wrist (2026-12-31, message; release 112); drives: MechArmJointDrive rows openarm-a-rods with mech-joint-seat; hand: enactic/openarm_hardware 2.0.0, OpenArm_2.0.STEP (sha256 0f97a5fb308d5b09...), CERN-OHL-S-2.0, one arm; sizes and volumes read with FreeCAD 1.1.4",
+ "left_out": [
+  "the four screws that hold the base plate, the screws along the upper arm box's edges, the four pivot screws of the rods: length not settled",
+  "the hand's six M3 on the wrist block",
+  "electronics, brakes, cables: not designed",
+  "what our drives are made of: each is a unit here",
+  "the rail and the post"
+ ],
+ "product": {
+  "name": "OpenArm with our drives, four joints",
+  "size_mm": [
+   700,
+   330,
+   250
+  ],
+  "kg": 13.9,
+  "basis": "ASSUMED from the layout: 436 to the wrist, 170 of hand, drives out to 230 at the rear and 190 at the elbow's side"
+ },
+ "order": [
+  "Base",
+  "Shoulder",
+  "Upper arm",
+  "Elbow",
+  "Forearm",
+  "Wrist",
+  "Hand"
+ ],
+ "order_basis": "isle's order of assembly, base outward",
+ "parts": [
+  {
+   "name": "Our drive for joint2",
+   "size_mm": [
+    229.8,
+    117.0,
+    117.0
+   ],
+   "g": 3457.0,
+   "count": 1,
+   "sections": {
+    "Shoulder": 1
+   },
+   "mass_basis": "row majd-openarm-a-rods-joint2 with its flange, spindle, housing and bearings (mech-joint-seat, aluminium): motors and gears SIMULATED, none built; without electronics, brake and cables",
+   "need": "heavy"
+  },
+  {
+   "name": "Our drive for joint1",
+   "size_mm": [
+    237.5,
+    117.0,
+    117.0
+   ],
+   "g": 3407.0,
+   "count": 1,
+   "sections": {
+    "Base": 1
+   },
+   "mass_basis": "row majd-openarm-a-rods-joint1 with its flange, spindle, housing and bearings (mech-joint-seat, aluminium): motors and gears SIMULATED, none built; without electronics, brake and cables",
+   "need": "heavy"
+  },
+  {
+   "name": "Our drive for joint4",
+   "size_mm": [
+    159.0,
+    117.0,
+    117.0
+   ],
+   "g": 1709.0,
+   "count": 1,
+   "sections": {
+    "Elbow": 1
+   },
+   "mass_basis": "row majd-openarm-a-rods-joint4 with its flange, spindle, housing and bearings (mech-joint-seat, aluminium): motors and gears SIMULATED, none built; without electronics, brake and cables",
+   "need": "heavy"
+  },
+  {
+   "name": "Our drive for joint6",
+   "size_mm": [
+    133.9,
+    117.0,
+    117.0
+   ],
+   "g": 1430.0,
+   "count": 1,
+   "sections": {
+    "Forearm": 1
+   },
+   "mass_basis": "row majd-openarm-a-rods-joint6 with its flange, spindle, housing and bearings (mech-joint-seat, aluminium): motors and gears SIMULATED, none built; without electronics, brake and cables",
+   "need": "heavy"
+  },
+  {
+   "name": "Upper arm back",
+   "size_mm": [
+    210.0,
+    81.0,
+    8.0
+   ],
+   "g": 360,
+   "count": 1,
+   "sections": {
+    "Upper arm": 1
+   },
+   "mass_basis": "volume of isle's solid x 5052 (2.68)",
+   "need": "flat"
+  },
+  {
+   "name": "Forearm plate",
+   "size_mm": [
+    235.7,
+    142.7,
+    12.0
+   ],
+   "g": 326,
+   "count": 1,
+   "sections": {
+    "Forearm": 1
+   },
+   "mass_basis": "volume of isle's solid x 5052 (2.68)",
+   "need": "flat"
+  },
+  {
+   "name": "Hand motor DM4310",
+   "size_mm": [
+    57.0,
+    57.0,
+    46.0
+   ],
+   "g": 300.0,
+   "count": 1,
+   "sections": {
+    "Hand": 1
+   },
+   "mass_basis": "bought hand motor, 300 g by its maker; no drive of our own held for the hand",
+   "need": "body"
+  },
+  {
+   "name": "Base plate",
+   "size_mm": [
+    130.0,
+    130.0,
+    10.0
+   ],
+   "g": 290,
+   "count": 1,
+   "sections": {
+    "Base": 1
+   },
+   "mass_basis": "volume of isle's solid x 5052 (2.68)",
+   "need": "body"
+  },
+  {
+   "name": "Forearm root",
+   "size_mm": [
+    84.3,
+    44.5,
+    38.5
+   ],
+   "g": 196,
+   "count": 1,
+   "sections": {
+    "Elbow": 1
+   },
+   "mass_basis": "volume of isle's solid x 5052 (2.68)",
+   "need": "body"
+  },
+  {
+   "name": "Shoulder ring",
+   "size_mm": [
+    120.0,
+    120.0,
+    15.0
+   ],
+   "g": 189,
+   "count": 1,
+   "sections": {
+    "Shoulder": 1
+   },
+   "mass_basis": "volume of isle's solid x 5052 (2.68)",
+   "need": "body"
+  },
+  {
+   "name": "Upper arm drive holder",
+   "size_mm": [
+    172.0,
+    120.0,
+    8.0
+   ],
+   "g": 179,
+   "count": 1,
+   "sections": {
+    "Upper arm": 1
+   },
+   "mass_basis": "volume of isle's solid x 5052 (2.68)",
+   "need": "flat"
+  },
+  {
+   "name": "Wrist shaft 16x98",
+   "size_mm": [
+    98.0,
+    16.0,
+    16.0
+   ],
+   "g": 154.68,
+   "count": 1,
+   "sections": {
+    "Wrist": 1
+   },
+   "mass_basis": "worked out from its measures x steel",
+   "need": "body"
+  },
+  {
+   "name": "Upper arm right side",
+   "size_mm": [
+    275.0,
+    90.0,
+    3.0
+   ],
+   "g": 141,
+   "count": 1,
+   "sections": {
+    "Upper arm": 1
+   },
+   "mass_basis": "volume of isle's solid x 5052 (2.68)",
+   "need": "flat"
+  },
+  {
+   "name": "Upper arm left side",
+   "size_mm": [
+    210.0,
+    90.0,
+    4.0
+   ],
+   "g": 137,
+   "count": 1,
+   "sections": {
+    "Upper arm": 1
+   },
+   "mass_basis": "volume of isle's solid x 5052 (2.68)",
+   "need": "flat"
+  },
+  {
+   "name": "Shoulder foot",
+   "size_mm": [
+    80.0,
+    45.5,
+    25.0
+   ],
+   "g": 134,
+   "count": 1,
+   "sections": {
+    "Shoulder": 1
+   },
+   "mass_basis": "volume of isle's solid x 5052 (2.68)",
+   "need": "body"
+  },
+  {
+   "name": "Elbow journal 20x48",
+   "size_mm": [
+    48.0,
+    20.0,
+    20.0
+   ],
+   "g": 118.38,
+   "count": 1,
+   "sections": {
+    "Elbow": 1
+   },
+   "mass_basis": "worked out from its measures x steel",
+   "need": "small"
+  },
+  {
+   "name": "Upper arm cover",
+   "size_mm": [
+    210.0,
+    81.0,
+    13.0
+   ],
+   "g": 113,
+   "count": 1,
+   "sections": {
+    "Upper arm": 1
+   },
+   "mass_basis": "volume of isle's solid x 5052 (2.68)",
+   "need": "flat"
+  },
+  {
+   "name": "Upper arm bearing block",
+   "size_mm": [
+    55.0,
+    55.0,
+    20.0
+   ],
+   "g": 98,
+   "count": 1,
+   "sections": {
+    "Upper arm": 1
+   },
+   "mass_basis": "volume of isle's solid x 5052 (2.68)",
+   "need": "body"
+  },
+  {
+   "name": "Wrist block",
+   "size_mm": [
+    37.5,
+    37.0,
+    36.7
+   ],
+   "g": 95,
+   "count": 1,
+   "sections": {
+    "Wrist": 1
+   },
+   "mass_basis": "volume of isle's solid x 5052 (2.68)",
+   "need": "body"
+  },
+  {
+   "name": "Forearm left cheek",
+   "size_mm": [
+    95.6,
+    44.5,
+    10.0
+   ],
+   "g": 92,
+   "count": 1,
+   "sections": {
+    "Forearm": 1
+   },
+   "mass_basis": "volume of isle's solid x 5052 (2.68)",
+   "need": "body"
+  },
+  {
+   "name": "Forearm bridge",
+   "size_mm": [
+    44.1,
+    39.0,
+    20.3
+   ],
+   "g": 64,
+   "count": 1,
+   "sections": {
+    "Forearm": 1
+   },
+   "mass_basis": "volume of isle's solid x 5052 (2.68)",
+   "need": "body"
+  },
+  {
+   "name": "end-efector_cover",
+   "size_mm": [
+    94.5,
+    77.0,
+    74.1
+   ],
+   "g": 45.25,
+   "count": 1,
+   "sections": {
+    "Hand": 1
+   },
+   "mass_basis": "volume from CAD x 1.05: taken as a solid print (more than it weighs)",
+   "need": "body"
+  },
+  {
+   "name": "Push rod of 5 with rod ends of 6 bore",
+   "size_mm": [
+    155.5,
+    20.0,
+    9.0
+   ],
+   "g": 45.0,
+   "count": 2,
+   "sections": {
+    "Wrist": 2
+   },
+   "mass_basis": "ESTIMATE: 135.5 between eyes, ends 20 across as common rod ends of 6; 45 g",
+   "need": "body"
+  },
+  {
+   "name": "end-efector_finger_L_v5",
+   "size_mm": [
+    85.7,
+    55.0,
+    31.2
+   ],
+   "g": 41.37,
+   "count": 1,
+   "sections": {
+    "Hand": 1
+   },
+   "mass_basis": "volume from CAD x 1.05: taken as a solid print (more than it weighs)",
+   "need": "body"
+  },
+  {
+   "name": "end-efector_finger_R_v5",
+   "size_mm": [
+    85.7,
+    55.0,
+    31.2
+   ],
+   "g": 41.37,
+   "count": 1,
+   "sections": {
+    "Hand": 1
+   },
+   "mass_basis": "volume from CAD x 1.05: taken as a solid print (more than it weighs)",
+   "need": "body"
+  },
+  {
+   "name": "end-efector_base",
+   "size_mm": [
+    87.4,
+    57.0,
+    7.0
+   ],
+   "g": 39.37,
+   "count": 1,
+   "sections": {
+    "Hand": 1
+   },
+   "mass_basis": "volume from CAD x aluminium: assumed",
+   "need": "body"
+  },
+  {
+   "name": "Tilting bush 26x20x20",
+   "size_mm": [
+    26.0,
+    26.0,
+    20.0
+   ],
+   "g": 38.15,
+   "count": 1,
+   "sections": {
+    "Upper arm": 1
+   },
+   "mass_basis": "worked out from its measures x bronze: assumed",
+   "need": "small"
+  },
+  {
+   "name": "Joint 6 crank",
+   "size_mm": [
+    84.7,
+    38.0,
+    8.0
+   ],
+   "g": 37,
+   "count": 1,
+   "sections": {
+    "Wrist": 1
+   },
+   "mass_basis": "volume of isle's solid x 5052 (2.68)",
+   "need": "body"
+  },
+  {
+   "name": "SL-GEAHS1.0-36-6-A-17-QFC24-M3",
+   "size_mm": [
+    37.9,
+    37.9,
+    6.0
+   ],
+   "g": 35.8,
+   "count": 2,
+   "sections": {
+    "Hand": 2
+   },
+   "mass_basis": "volume from CAD x steel",
+   "need": "body"
+  },
+  {
+   "name": "Wrist crank",
+   "size_mm": [
+    87.0,
+    28.0,
+    8.0
+   ],
+   "g": 27,
+   "count": 1,
+   "sections": {
+    "Wrist": 1
+   },
+   "mass_basis": "volume of isle's solid x 5052 (2.68)",
+   "need": "body"
+  },
+  {
+   "name": "B0495",
+   "size_mm": [
+    45.5,
+    38.0,
+    34.4
+   ],
+   "g": 25.25,
+   "count": 1,
+   "sections": {
+    "Hand": 1
+   },
+   "mass_basis": "volume from CAD x plastic: assumed",
+   "need": "board"
+  },
+  {
+   "name": "end-efector_J7_joint_B",
+   "size_mm": [
+    36.2,
+    35.0,
+    9.5
+   ],
+   "g": 20.04,
+   "count": 1,
+   "sections": {
+    "Hand": 1
+   },
+   "mass_basis": "volume from CAD x aluminium: assumed",
+   "need": "body"
+  },
+  {
+   "name": "end-efector_J7_joint_C",
+   "size_mm": [
+    60.2,
+    46.5,
+    7.1
+   ],
+   "g": 18.93,
+   "count": 1,
+   "sections": {
+    "Hand": 1
+   },
+   "mass_basis": "volume from CAD x aluminium: assumed",
+   "need": "body"
+  },
+  {
+   "name": "end-efector_finger_mount_adapter_A",
+   "size_mm": [
+    63.5,
+    31.0,
+    6.0
+   ],
+   "g": 18.43,
+   "count": 1,
+   "sections": {
+    "Hand": 1
+   },
+   "mass_basis": "volume from CAD x aluminium: assumed",
+   "need": "body"
+  },
+  {
+   "name": "end-efector_finger_mount_adapter_B",
+   "size_mm": [
+    63.5,
+    31.0,
+    6.0
+   ],
+   "g": 18.43,
+   "count": 1,
+   "sections": {
+    "Hand": 1
+   },
+   "mass_basis": "volume from CAD x aluminium: assumed",
+   "need": "body"
+  },
+  {
+   "name": "end-efector_J7_joint_A",
+   "size_mm": [
+    75.3,
+    22.7,
+    6.5
+   ],
+   "g": 16.68,
+   "count": 1,
+   "sections": {
+    "Hand": 1
+   },
+   "mass_basis": "volume from CAD x aluminium: assumed",
+   "need": "body"
+  },
+  {
+   "name": "end-efector_shaft_A",
+   "size_mm": [
+    36.0,
+    32.5,
+    14.0
+   ],
+   "g": 16.25,
+   "count": 1,
+   "sections": {
+    "Hand": 1
+   },
+   "mass_basis": "volume from CAD x aluminium: assumed",
+   "need": "body"
+  },
+  {
+   "name": "B6802ZZ",
+   "size_mm": [
+    24.0,
+    24.0,
+    5.0
+   ],
+   "g": 10.82,
+   "count": 1,
+   "sections": {
+    "Hand": 1
+   },
+   "mass_basis": "volume from CAD x steel",
+   "need": "small"
+  },
+  {
+   "name": "Bush 16x20x10",
+   "size_mm": [
+    20.0,
+    20.0,
+    10.0
+   ],
+   "g": 9.95,
+   "count": 2,
+   "sections": {
+    "Wrist": 2
+   },
+   "mass_basis": "worked out from its measures x bronze: assumed",
+   "need": "small"
+  },
+  {
+   "name": "camera_mount",
+   "size_mm": [
+    57.7,
+    35.1,
+    17.6
+   ],
+   "g": 8.8,
+   "count": 1,
+   "sections": {
+    "Hand": 1
+   },
+   "mass_basis": "volume from CAD x 5052, 1.4 times as thick as drawn (no stainless, Dustin 2026-12-31); size still as drawn",
+   "need": "body"
+  },
+  {
+   "name": "end-efector_shaft_B",
+   "size_mm": [
+    17.0,
+    17.0,
+    13.5
+   ],
+   "g": 6.7,
+   "count": 1,
+   "sections": {
+    "Hand": 1
+   },
+   "mass_basis": "volume from CAD x aluminium: assumed",
+   "need": "small"
+  },
+  {
+   "name": "Pin 5x36",
+   "size_mm": [
+    36.0,
+    5.0,
+    5.0
+   ],
+   "g": 5.55,
+   "count": 1,
+   "sections": {
+    "Wrist": 1
+   },
+   "mass_basis": "worked out from its measures x steel",
+   "need": "small"
+  },
+  {
+   "name": "M5x25 cap screw",
+   "size_mm": [
+    30.0,
+    8.5,
+    8.5
+   ],
+   "g": 5.25,
+   "count": 10,
+   "sections": {
+    "Shoulder": 4,
+    "Forearm": 6
+   },
+   "mass_basis": "worked out from its measures x steel",
+   "need": "small",
+   "screw": {
+    "shank_mm": 5.0,
+    "head_mm": 8.5,
+    "long_mm": 25.0
+   }
+  },
+  {
+   "name": "Pin 6x21",
+   "size_mm": [
+    21.0,
+    6.0,
+    6.0
+   ],
+   "g": 4.66,
+   "count": 1,
+   "sections": {
+    "Wrist": 1
+   },
+   "mass_basis": "worked out from its measures x steel",
+   "need": "small"
+  },
+  {
+   "name": "M5x20 cap screw",
+   "size_mm": [
+    25.0,
+    8.5,
+    8.5
+   ],
+   "g": 4.56,
+   "count": 2,
+   "sections": {
+    "Forearm": 2
+   },
+   "mass_basis": "worked out from its measures x steel",
+   "need": "small",
+   "screw": {
+    "shank_mm": 5.0,
+    "head_mm": 8.5,
+    "long_mm": 20.0
+   }
+  },
+  {
+   "name": "Pin 5x28",
+   "size_mm": [
+    28.0,
+    5.0,
+    5.0
+   ],
+   "g": 4.32,
+   "count": 1,
+   "sections": {
+    "Wrist": 1
+   },
+   "mass_basis": "worked out from its measures x steel",
+   "need": "small"
+  },
+  {
+   "name": "M5x16 cap screw",
+   "size_mm": [
+    21.0,
+    8.5,
+    8.5
+   ],
+   "g": 4.0,
+   "count": 6,
+   "sections": {
+    "Upper arm": 6
+   },
+   "mass_basis": "worked out from its measures x steel",
+   "need": "small",
+   "screw": {
+    "shank_mm": 5.0,
+    "head_mm": 8.5,
+    "long_mm": 16.0
+   }
+  },
+  {
+   "name": "M5x14 cap screw",
+   "size_mm": [
+    19.0,
+    8.5,
+    8.5
+   ],
+   "g": 3.72,
+   "count": 6,
+   "sections": {
+    "Shoulder": 6
+   },
+   "mass_basis": "worked out from its measures x steel",
+   "need": "small",
+   "screw": {
+    "shank_mm": 5.0,
+    "head_mm": 8.5,
+    "long_mm": 14.0
+   }
+  },
+  {
+   "name": "Pin 6x16",
+   "size_mm": [
+    16.0,
+    6.0,
+    6.0
+   ],
+   "g": 3.55,
+   "count": 6,
+   "sections": {
+    "Shoulder": 3,
+    "Upper arm": 3
+   },
+   "mass_basis": "worked out from its measures x steel",
+   "need": "small"
+  },
+  {
+   "name": "Pin 5x18",
+   "size_mm": [
+    18.0,
+    5.0,
+    5.0
+   ],
+   "g": 2.77,
+   "count": 3,
+   "sections": {
+    "Elbow": 3
+   },
+   "mass_basis": "worked out from its measures x steel",
+   "need": "small"
+  },
+  {
+   "name": "UGREEN_typeC",
+   "size_mm": [
+    33.6,
+    18.8,
+    8.3
+   ],
+   "g": 2.77,
+   "count": 1,
+   "sections": {
+    "Hand": 1
+   },
+   "mass_basis": "volume from CAD x plastic: assumed",
+   "need": "board"
+  },
+  {
+   "name": "Pin 5x16",
+   "size_mm": [
+    16.0,
+    5.0,
+    5.0
+   ],
+   "g": 2.47,
+   "count": 3,
+   "sections": {
+    "Wrist": 3
+   },
+   "mass_basis": "worked out from its measures x steel",
+   "need": "small"
+  },
+  {
+   "name": "M6 nut",
+   "size_mm": [
+    11.1,
+    10.0,
+    5.0
+   ],
+   "g": 2.3,
+   "count": 16,
+   "sections": {
+    "Base": 4,
+    "Shoulder": 4,
+    "Upper arm": 4,
+    "Forearm": 4
+   },
+   "mass_basis": "worked out from its measures x steel",
+   "need": "small"
+  },
+  {
+   "name": "M4x12 cap screw",
+   "size_mm": [
+    16.0,
+    7.0,
+    7.0
+   ],
+   "g": 2.03,
+   "count": 10,
+   "sections": {
+    "Upper arm": 10
+   },
+   "mass_basis": "worked out from its measures x steel",
+   "need": "small",
+   "screw": {
+    "shank_mm": 4.0,
+    "head_mm": 7.0,
+    "long_mm": 12.0
+   }
+  },
+  {
+   "name": "M3x20 cap bolt CBE",
+   "size_mm": [
+    23.0,
+    5.5,
+    5.5
+   ],
+   "g": 1.61,
+   "count": 6,
+   "sections": {
+    "Hand": 6
+   },
+   "mass_basis": "volume from CAD x steel",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 5.5,
+    "long_mm": 20.0
+   },
+   "need": "small"
+  },
+  {
+   "name": "M3x16 cap screw",
+   "size_mm": [
+    19.0,
+    5.5,
+    5.5
+   ],
+   "g": 1.25,
+   "count": 12,
+   "sections": {
+    "Elbow": 6,
+    "Wrist": 6
+   },
+   "mass_basis": "worked out from its measures x steel",
+   "need": "small",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 5.5,
+    "long_mm": 16.0
+   }
+  },
+  {
+   "name": "M3x10 cap bolt CBE",
+   "size_mm": [
+    13.0,
+    5.5,
+    5.5
+   ],
+   "g": 1.06,
+   "count": 6,
+   "sections": {
+    "Hand": 6
+   },
+   "mass_basis": "volume from CAD x steel",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 5.5,
+    "long_mm": 10.0
+   },
+   "need": "small"
+  },
+  {
+   "name": "M6 washer",
+   "size_mm": [
+    12.0,
+    12.0,
+    1.6
+   ],
+   "g": 1.0,
+   "count": 16,
+   "sections": {
+    "Base": 4,
+    "Shoulder": 4,
+    "Upper arm": 4,
+    "Forearm": 4
+   },
+   "mass_basis": "worked out from its measures x steel",
+   "need": "small"
+  },
+  {
+   "name": "M3x8 cap bolt CBE",
+   "size_mm": [
+    11.0,
+    5.5,
+    5.5
+   ],
+   "g": 0.95,
+   "count": 28,
+   "sections": {
+    "Hand": 28
+   },
+   "mass_basis": "volume from CAD x steel",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 5.5,
+    "long_mm": 8.0
+   },
+   "need": "small"
+  },
+  {
+   "name": "M3x6 cap bolt CBE",
+   "size_mm": [
+    9.0,
+    5.5,
+    5.5
+   ],
+   "g": 0.82,
+   "count": 7,
+   "sections": {
+    "Hand": 7
+   },
+   "mass_basis": "volume from CAD x steel",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 5.5,
+    "long_mm": 6.0
+   },
+   "need": "small"
+  },
+  {
+   "name": "MSGS4-8",
+   "size_mm": [
+    8.0,
+    4.0,
+    4.0
+   ],
+   "g": 0.78,
+   "count": 2,
+   "sections": {
+    "Hand": 2
+   },
+   "mass_basis": "volume from CAD x steel",
+   "need": "small"
+  },
+  {
+   "name": "MSGS3-10",
+   "size_mm": [
+    10.0,
+    3.0,
+    3.0
+   ],
+   "g": 0.55,
+   "count": 2,
+   "sections": {
+    "Hand": 2
+   },
+   "mass_basis": "volume from CAD x steel",
+   "need": "small"
+  },
+  {
+   "name": "M3x6 low head bolt CBSTNR",
+   "size_mm": [
+    6.8,
+    6.0,
+    6.0
+   ],
+   "g": 0.48,
+   "count": 6,
+   "sections": {
+    "Hand": 6
+   },
+   "mass_basis": "volume from CAD x steel",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 6.0,
+    "long_mm": 6.0
+   },
+   "need": "small"
+  },
+  {
+   "name": "M2x4 cap bolt SCB",
+   "size_mm": [
+    6.5,
+    4.2,
+    3.8
+   ],
+   "g": 0.26,
+   "count": 4,
+   "sections": {
+    "Hand": 4
+   },
+   "mass_basis": "volume from CAD x steel",
+   "screw": {
+    "shank_mm": 2.0,
+    "head_mm": 4.2,
+    "long_mm": 4.0
+   },
+   "need": "small"
+  }
+ ]
+}

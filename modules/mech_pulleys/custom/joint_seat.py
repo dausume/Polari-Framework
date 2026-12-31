@@ -144,11 +144,23 @@ def joint_seat(manager=None, drive='', brake='', side_n='', hung_kg='', hung_at_
         # the unit's own front plate goes into the bearing housing
         whole = dict(long_mm=round(box['length_mm'] - 6.0 + seat['long_mm'] + (k['brake_long_mm'] if str(brake).lower() in ('yes', 'true', '1') else 0.0), 1), across_mm=box['across_mm'],
                      kg=round(_num(_g(row, 'mass_kg')) + (k['brake_kg'] if str(brake).lower() in ('yes', 'true', '1') else 0.0), 2), bought_long_mm=_num(_g(face, 'bought_long_mm')), bought_across_mm=_num(_g(face, 'bought_across_mm')))
+    ends = None
+    if seat:
+        def tube(d_out, d_in, long_mm, rho):
+            return math.pi / 4.0 * (d_out ** 2 - d_in ** 2) * long_mm * 1e-6 * rho
+        disc = _num(_g(face, 'turn_circle_mm')) + 3.0 * _num(_g(face, 'turn_thread_mm'))
+        kg_ = dict(bearings=2 * tube(seat['outside_mm'], seat['bore_mm'], seat['wide_mm'], 7.85) * k['ring_full'], housing=tube(seat['outside_mm'] + 2 * k['housing_wall_mm'], seat['outside_mm'], seat['spread_mm'] + seat['wide_mm'] + k['web_mm'], k['ends_rho']),
+                   spindle=tube(seat['spindle_out_mm'], seat['spindle_hole_mm'], seat['long_mm'] - k['flange_mm'], k['ends_rho']), flange=tube(disc, 0.0, k['flange_mm'], k['ends_rho']))
+        # what a screw pulls on the thread in the flange: the tilt alone where pins take the turning, else the whole clamping
+        pull = turn['tilt_pull_n'] * k['margin'] if pins else turn['clamp_n']
+        strip = pull / (k['thread_share'] * math.pi * turn['thread_mm'] * k['flange_mm'])
+        ends = dict(material=k['ends_material'], kg=round(sum(kg_.values()), 3), parts_kg={a: round(b, 3) for a, b in kg_.items()}, housing_outside_mm=seat['outside_mm'] + 2 * k['housing_wall_mm'], thread_mpa=round(strip, 1), thread_may_mpa=k['web_tears_mpa'],
+                    thread='passes' if strip <= k['web_tears_mpa'] else 'fails: a steel flange or threaded inserts')
     holds = turn['needs_yield_mpa'] <= k['screw_yield_most_mpa'] or bool(pins and pins['size_mm'] and pins['screws_need_yield_mpa'] <= k['screw_yield_most_mpa'])
     # a circle of our own on which the same screws would hold by friction alone
     own = next((c for c in range(int(turn['circle_mm']), 201, 2) if screws(T, tilt, 0.0, turn['count'], float(c), turn['thread_mm'], k)['needs_yield_mpa'] <= k['screw_yield_most_mpa']), None)
     return dict(ok=True, version=VERSION, verdict='found' if seat and holds else 'none', grip='friction' if not pins else 'pins and screws' if holds else 'neither friction nor pins hold on this circle', pins=pins, friction_circle_mm=own, joint=_g(row, 'joint_ref'), loads=dict(torque_nm=round(T, 1), side_n=round(F, 1), side_from=whence, tilt_nm=round(tilt, 1), hung_n=round(weight, 1)),
                 flange=dict(turn, thick_mm=k['flange_mm'], outside_mm=round(_num(_g(face, 'turn_circle_mm')) + 3.0 * _num(_g(face, 'turn_thread_mm')), 1), copies='the maker\'s turning circle: %s' % _g(face, 'bought')),
-                spindle_least_solid_mm=round(need_d, 1), seat=seat, body=body, whole=whole, tried=len(tried), closest=None if seat else max(tried, key=lambda t: t['static_n'] / t['front_n']), rule=k, rule_basis=basis,
+                spindle_least_solid_mm=round(need_d, 1), seat=seat, ends=ends, body=body, whole=whole, tried=len(tried), closest=None if seat else max(tried, key=lambda t: t['static_n'] / t['front_n']), rule=k, rule_basis=basis,
                 source=_g(face, 'source'), licence=_g(face, 'licence'),
-                not_checked=['whether the unit has room at the joint through its whole turn', 'life of the bearings', 'housing and plates, the thread in the flange', 'the spindle\'s stiffness and its step to the flange', 'cables through the hollow spindle', 'mass of flange, spindle and housing: not in the unit\'s weight'])
+                not_checked=['whether the unit has room at the joint through its whole turn', 'life of the bearings', 'housing and plates', 'the spindle\'s stiffness and its step to the flange', 'cables through the hollow spindle', 'mass of flange, spindle, housing and bearings (ends): not in the unit\'s weight'])
