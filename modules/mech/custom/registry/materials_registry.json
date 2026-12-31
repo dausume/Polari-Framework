@@ -1008,14 +1008,14 @@
      "note": "fume and dust of manganese harm the nerves"
     }
    ],
-   "end_of_life": "re-grind to a smaller tool; then scrap to the steel melt",
+   "end_of_life": "re-grind to a smaller tool; then dissolve the iron binder in acid and use the carbide grains again (shown for other titanium-bearing hard metals, NOT for this one); last the steel melt, where the titanium is expected to go into the slag",
    "caveats": [
     "wears faster than tungsten carbide with cobalt",
     "no cutting test of ours yet",
     "grind wet, with extraction",
     "sintering loses manganese in vacuum: a little argon"
    ],
-   "note": "PRIORITY for cutters of soft steel (Dustin 2026-12-31: \"set it as our priority for that use case\"); hardness and toughness of TiC-FeCrMn from kirj.ee proc-4-2021-533-539",
+   "note": "PRIORITY for cutters of soft steel (Dustin 2026-12-31: \"set it as our priority for that use case\"; chosen for good the same day, with powder handled closed and automatic); hardness and toughness of TiC-FeCrMn from kirj.ee proc-4-2021-533-539",
    "confidence": "check",
    "source": "mech-isle-2026-12-31",
    "worst_feedstock_iarc": "2B"

@@ -1679,7 +1679,11 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
                      '(metal), manganese powder", "iarc": "check", "note": '
                      '"fume and dust of manganese harm the nerves"}]',
   'worst_feedstock_iarc': '2B',
-  'end_of_life': 're-grind to a smaller tool; then scrap to the steel melt',
+  'end_of_life': 're-grind to a smaller tool; then dissolve the iron binder '
+                 'in acid and use the carbide grains again (shown for other '
+                 'titanium-bearing hard metals, NOT for this one); last the '
+                 'steel melt, where the titanium is expected to go into the '
+                 'slag',
   'bio_option': False,
   'caveats_json': '["wears faster than tungsten carbide with cobalt", "no '
                   'cutting test of ours yet", "grind wet, with extraction", '
@@ -1689,8 +1693,9 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'source': 'mech-isle-2026-12-31',
   'provenance_id': 'mxc-1',
   'notes': 'PRIORITY for cutters of soft steel (Dustin 2026-12-31: "set it as '
-           'our priority for that use case"); hardness and toughness of '
-           'TiC-FeCrMn from kirj.ee proc-4-2021-533-539'},
+           'our priority for that use case"; chosen for good the same day, '
+           'with powder handled closed and automatic); hardness and toughness '
+           'of TiC-FeCrMn from kirj.ee proc-4-2021-533-539'},
  {'name': 'wc_co',
   'display_name': 'Tungsten carbide with cobalt (cemented carbide)',
   'material_class': 'composite',
