@@ -35,11 +35,14 @@ PLIES = {3: dict(bend=(65.9, 10.6), e=(16471.0, 1029.0), press=20.2, between=2.7
 #: more than ten years, indoors: what is left of the strength, the safety factor of the material, and how much further it sags in time
 LASTS, SAFETY, SAGS_ON = 0.60, 1.3, 0.80
 DENSITY = 680.0
+#: for a pull of less than a week: table 4-1
+SHORT_LASTS = 0.90
 
 #: stock: {name: (measured thickness, plies)}. bearing: length over which a runner presses on the end of its groove; spread: how much longer the glue behind it works, in runner heights; air: over each drawer;
-#: tails and feet are tried in steps
+#: tails and feet are tried in steps. bolt, on a bench only: M6 carriage bolts, a square hole (side, washer across, height of head and washer), `bolt_in` from the drawers' space's side; bar: of the frame's bars it
+#: stands on, one under its front and one under its back
 KNOBS = dict(stock={'thin': (3.0, 3), 'thick': (6.0, 5)}, bed_mm=(600.0, 400.0), edge_mm=5.0, gap_mm=3.0, play_side=0.5, play_up=0.3, air=2.0, mouth=6.0, step=5.0, runner_h=(17.0, 10.0), bearing=12.0, spread=1.0,
-             land=16.0, least_land=8.0, end_gap=1.0, back_play=0.4, back_over=5.0, rim=10.0, proud=10.0, tab=22.0, fit=0.1, finger=9.0, notch=(30.0, 12.0), sag_share=140.0, rib_wide=15.0, rib_counts=(2, 3, 4, 5, 6, 8, 10), tails=(30.0, 120.0, 5.0),
+             land=16.0, least_land=8.0, end_gap=1.0, back_play=0.4, back_over=5.0, rim=10.0, proud=10.0, tab=22.0, fit=0.1, finger=9.0, notch=(30.0, 12.0), sag_share=140.0, bolt=(6.5, 18.0, 6.0), bolt_in=40.0, bar=48.0, rib_wide=15.0, rib_counts=(2, 3, 4, 5, 6, 8, 10), tails=(30.0, 120.0, 5.0),
              feet=(0.0, 150.0, 5.0))
 NOT_CHECKED = ('slip in the glue of a ribbed floor: any slip adds sag', 'the strength of a glued finger joint: only its load is given', 'glue between runner and wall, but for its mean stress', 'wear of the runners', 'a person leaning on an open drawer', 'parts heaped to the front of a drawer',
                'a drawer let fall onto its stop', 'damp: plywood swells, play is all there is against it')
@@ -185,6 +188,33 @@ def pick_drawer(d, wide, deep, k, factor):
 
 
 # ---- the pieces ---------------------------------------------------------------------------------------------------------------------------------------
+def bolts(order, k, x0, bw, sd):
+    """four to a column, over the middles of the two bars, their heads in the room under the lowest drawer"""
+    return [(x, y) for a in x0 for x in (a + k['bolt_in'], a + bw - k['bolt_in']) for y in (k['bar'] / 2.0, sd - k['bar'] / 2.0)]
+
+
+def held_down(d, order, k):
+    """A bench's cabinet with EVERY drawer full and right out, the load taken load_factor times: it would turn about the front edge of its front bar, and its rear bolts hold it. A pull of minutes: SHORT_LASTS of
+    the strength. -> dict(bolts, each_n: on a rear bolt, checks {what: (MPa, allowed)}, ok)"""
+    s = stands(d, order)
+    deep = order['inside_mm'][1]
+    front = (d['box_l'] - deep) / 2.0
+    pull = sum(q['kg'] * (d['box_l'] - front - deep / 2.0) for c in order['columns'] for q in c)
+    net = max(0.0, order['load_factor'] * pull - s['all'] * pull if pull else 0.0) * G
+    rear = max(y for _, y in d['bolts'])
+    n = sum(1 for _, y in d['bolts'] if y == rear)
+    each = net / rear / n
+    hole, wash, _ = k['bolt']
+    T, plies = k['stock']['thick']
+    short = SHORT_LASTS / SAFETY
+    checks = {'the washer pressed through the base': (each / (math.pi * wash * 2 * T), 9.5 * short),
+              # from the side wall to the bolt the base is a short beam, as wide as that is long to each side; its weaker way
+              'the base bent between bolt and side': (6.0 * each * k['bolt_in'] / (2.0 * k['bolt_in'] * (2 * T) ** 2), PLIES[plies]['bend'][1] * short),
+              # the sides pull on their rear tab alone, glued on its two broad faces
+              'the glue of a side\'s rear tab': (each * n / (len(order['columns']) + 1) / (2.0 * k['tab'] * T), PLIES[plies]['between'] * short)}
+    return dict(bolts=len(d['bolts']), each_n=each, checks=checks, ok=all(a <= b for a, b in checks.values()))
+
+
 def design(order, k, picks, tail, foot):
     """picks: per column, per drawer dict(layers, wall, runner (sheet name), runner_h)"""
     T, ps, fit = k['stock']['thick'][0], k['play_side'], k['fit']
@@ -231,7 +261,10 @@ def design(order, k, picks, tail, foot):
     slots = [(x - fit if x else -1.0, x + T + (fit if x < width - T - 1e-6 else 1.0), a - fit, b + fit) for x in plains for a, b in tabs]
     backs = [(x - ps - k['back_over'], x + bw + ps + k['back_over']) for x in x0]
     back_slots = [(a - fit, b + fit, sd, sd + T + k['back_play']) for a, b in backs]
-    for name, z, front, cuts, grain in (('base, lower layer', 0.0, -float(foot), [], 'y'), ('base, upper layer', T, -float(foot), slots + back_slots, 'y'), ('top, lower layer', z2, 0.0, slots + back_slots, 'x'),
+    at = bolts(order, k, x0, bw, sd) if order['form'] == 'bench' else []
+    b_ = k['bolt'][0] / 2.0
+    holes_ = [(x - b_, x + b_, y - b_, y + b_) for x, y in at]
+    for name, z, front, cuts, grain in (('base, lower layer', 0.0, -float(foot), holes_, 'y'), ('base, upper layer', T, -float(foot), slots + back_slots + holes_, 'y'), ('top, lower layer', z2, 0.0, slots + back_slots, 'x'),
                                         ('top, upper layer', z2 + T, 0.0, back_slots, 'x')):
         piece(name, 'flat', 'thick', 'xy', z, grain, [(0.0, width, front, depth)], cuts)
     # ---- backs, in as many as the laser needs, one standing on the other
@@ -275,7 +308,7 @@ def design(order, k, picks, tail, foot):
             for side, wx, rx in (('left', x, x - r), ('right', X - t, X)):
                 piece('%s, side %s' % (who, side), 'drawer', p['wall'], 'yz', wx, 'y', [(0.0, whole, z, z + h)], holes)
                 piece('%s, runner %s' % (who, side), 'drawer', p['runner'], 'yz', rx, 'y', [(0.0, whole, z, z + p['runner_h']), (l + k['mouth'], whole, z + p['runner_h'], z + p['runner_h'] + k['step'])])
-    return dict(pieces=out, width=width, depth=depth, foot=float(foot), height=z2 + 2 * T, box_l=l, box_w=bw, whole=whole, side_h=side_h, lows=lows, tail=tail)
+    return dict(pieces=out, width=width, depth=depth, foot=float(foot), height=z2 + 2 * T, box_l=l, box_w=bw, whole=whole, side_h=side_h, lows=lows, tail=tail, bolts=at)
 
 
 def _mid_y(p):
@@ -434,7 +467,12 @@ def build(order, knobs):
     why += bad
     if order['form'] == 'bench':
         answer['not_checked'].append('the bench top resting on it: what the cabinet bears from above')
-        answer['not_checked'].append('that the bench holds it down: by itself it stands %.1f times over with one full drawer out' % s['one'])
+        hold = held_down(d, order, k)
+        answer['held_down'] = hold
+        why += ['%s bears %.1f MPa when all drawers are out, %.1f allowed' % (w, a, b) for w, (a, b) in hold['checks'].items() if a > b]
+        if k['land'] < k['bolt'][2] + 2.0:
+            why.append('the heads of its bolts do not go under the lowest drawer')
+        answer['not_checked'].append('that the frame itself does not tip: bolted to it the cabinet pulls up with %.0f N on each rear bolt when every drawer is out' % hold['each_n'])
     m2 = {}
     for p in d['pieces']:
         m2[p['t']] = m2.get(p['t'], 0.0) + p['area_mm2'] * 1e-6

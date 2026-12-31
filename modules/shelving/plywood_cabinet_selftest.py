@@ -135,6 +135,16 @@ ar, c_ = pit * 3 + 15 * 6, (pit * 3 * 1.5 + 90 * 6.0) / (pit * 3 + 90)
 i_ = pit * 27 / 12 + pit * 3 * (c_ - 1.5) ** 2 + 15 * 216 / 12 + 90 * (6 - c_) ** 2
 hand_ = C.ribs_bear(D(60, 8.0), 460.0, 300.0, n_, K, 1.0)
 check('its strips by hand: %.1f MPa in the glue line would be too much, it bears %.2f' % (hand_['glue_allow'], hand_['glue_mpa']), abs(hand_['mpa'] - q_ * pit * 300 ** 2 / 8 * (9 - c_) / i_) < 1e-9 and abs(hand_['glue_mpa'] - q_ * pit * 150 * 90 * (6 - c_) / i_ / 15) < 1e-9)
+hd = a['held_down']
+lever = max(y for _, y in a['design']['bolts'])
+pull_ = 20.4 * 153.0
+by_hand = (2.0 * pull_ - a['margins']['all_out'] * pull_) * C.G / lever / 2.0
+check('BOLTED TO THE BENCH: %d bolts, each rear one holds %.0f N with every drawer full and out, the load taken twice; by hand %.0f; washer, base and glue bear it (%s)' % (hd['bolts'], hd['each_n'], by_hand, ', '.join('%.1f of %.1f' % v for v in hd['checks'].values())),
+      hd['ok'] and hd['bolts'] == 4 and abs(hd['each_n'] - by_hand) < 1e-6, (hd, by_hand))
+base_ = [p for p in a['design']['pieces'] if p['name'].startswith('base')]
+check('its base has the four holes in both layers, clear of slots and drawers; a kit has none', all(sum(abs(abs(W.area(q)) - 6.5 ** 2) < 1e-6 for q in p['loops']) == 4 for p in base_) and 'held_down' not in kit and not kit['design']['bolts'])
+too = C.build(order(columns=[[D(60, 10.4), D(60, 10.4), D(60, 10.4), D(60, 10.4), D(60, 10.4)]], load_factor=40.0), K)
+check('what the base could not hold is refused', not too['fits'])
 import json  # noqa: E402
 j = C.cabinet_build(order_json=json.dumps(order()))
 check('BY NAME AND AS JSON, as another module calls it: the same answer; an unknown builder and a wrong order come back as words, not as a crash', j['ok'] and j['fits'] and json.loads(json.dumps(j))['foot_mm'] == a['foot_mm'] and 'design' not in j and [x['drawer'] for x in j['floors']] == [1, 2, 3, 4]
