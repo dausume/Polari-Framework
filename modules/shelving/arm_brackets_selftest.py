@@ -96,9 +96,10 @@ print('  forearm: plate %.0f mm, bars %.0f and %.0f mm; %s; %s' % (r_['plate_mm'
 t2 = r_['plate_mm']
 flat = B.slanting(10.0, 40.0, 1000.0, 0.0, 0.0)
 check('A SLANTING BAR IS TWISTED TOO: flat on its way only bent, %.2f MPa by hand; at 90 degrees only twisted, %.2f' % (flat, B.slanting(10.0, 40.0, 1000.0, 0.0, 1.0)), abs(flat - 1000 / (40 * 100 / 6)) < 1e-12 and abs(B.slanting(10.0, 40.0, 1000.0, 0.0, 1.0) - math.sqrt(3) * 3 * 1000 / 4000) < 1e-12)
-heavy_ = B.forearm(fa(loads=[[0.0, 45.0, 35.0]]))
-check('THE FOREARM HOLDS with a plate of %.0f mm, twist and all, the loads falling toward the hand; with the elbow\'s load all the way its ring would bear %.0f MPa instead of %.0f' % (t2, heavy_['mpa']['the ring beside the housing'], r_['mpa']['the ring beside the housing']),
-      r_['ok'] and heavy_['mpa']['the ring beside the housing'] > r_['mpa']['the ring beside the housing'])
+heavy_ = B.forearm(fa(loads=[[0.0, 45.0, 35.0]], past_mm=15.0))          # nothing thinned past the bridge
+ring_ = lambda q: q['mpa']['the ring beside the housing']
+check('THE FOREARM HOLDS with a plate of %.0f mm, twist and all; the loads falling toward the hand spare its ring: %.0f MPa, with the elbow\'s load all the way %.0f' % (t2, ring_(r_), ring_(heavy_)),
+      r_['ok'] and t2 == 12.0 and heavy_['plate_mm'] == t2 and ring_(heavy_) > ring_(r_), (r_['why'], heavy_['why'], heavy_['plate_mm']))
 check('no room for its screws, a drive too near the hand, more tilt: named or thicker', 'M5' in B.forearm(fa(body_mm=80.0))['why'][0] and any('bridge' in w for w in B.forearm(fa(wrist_mm=[-400.0, 60.0]))['why']) and B.forearm(fa(loads=[[h, 1.6 * u, v] for h, u, v in ALONG]))['plate_mm'] > t2)
 wide_ = B.base_plate(b(hole_mm=86.0))
 check('JOINT 1 WITH LARGER BEARINGS (housing 82, econ 2026-12-31): a hole of 86 in the same plate, %.0f mm thick, %.0f MPa' % (wide_['thick_mm'], wide_['mpa']), wide_['ok'] and wide_['thick_mm'] == 10.0)
