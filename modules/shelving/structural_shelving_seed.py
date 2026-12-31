@@ -31,7 +31,11 @@ _TOP, _TOP_DOC = 'shelving-bench-top', 'The top of an assembly bench from laser-
 _TOP_PARAMS = {'order_json': 'JSON {wide_mm, deep_mm, bay_mm, span_mm, press_n, patch_mm, top_kg, sag_mm, load_factor, grid_mm (0 = no holes), arms (optional) [{arm, bolts_mm, shoulder_mm, nearest_mm}]}'}
 SEED_STRUCTURAL_SHELVING_ANALYSES.append(dict(name=_TOP, domain='shelving', callable_ref='shelving.custom.bench_top:top_build', description=_TOP_DOC, params_json=json.dumps(_TOP_PARAMS), enabled=True,
                                               is_prior=False, provenance_id='structural-shelving', notes=''))
-SEED_STRUCTURAL_SHELVING_SOLUTIONS = [_solution(_NAME, _PARAMS, _DOC), _solution(_CAB, _CAB_PARAMS, _CAB_DOC), _solution(_FRAME, _FRAME_PARAMS, _FRAME_DOC), _solution(_TRAY, _TRAY_PARAMS, _TRAY_DOC), _solution(_TOP, _TOP_PARAMS, _TOP_DOC)]
+_POST, _POST_DOC = 'shelving-arm-post', 'The post a robot arm hangs from, held twice by the frame of the bench: the lightest bar that bears a jammed arm and keeps the hand where it should be.'
+_POST_PARAMS = {'order_json': 'JSON {arm, shoulder_mm, nearest_mm, hold_mm, across_mm, shift_mm, load_factor}'}
+SEED_STRUCTURAL_SHELVING_ANALYSES.append(dict(name=_POST, domain='shelving', callable_ref='shelving.custom.arm_post:post_build', description=_POST_DOC, params_json=json.dumps(_POST_PARAMS), enabled=True,
+                                              is_prior=False, provenance_id='structural-shelving', notes=''))
+SEED_STRUCTURAL_SHELVING_SOLUTIONS = [_solution(_NAME, _PARAMS, _DOC), _solution(_CAB, _CAB_PARAMS, _CAB_DOC), _solution(_FRAME, _FRAME_PARAMS, _FRAME_DOC), _solution(_TRAY, _TRAY_PARAMS, _TRAY_DOC), _solution(_TOP, _TOP_PARAMS, _TOP_DOC), _solution(_POST, _POST_PARAMS, _POST_DOC)]
 
 
 #: what people enter: the boot must not write over it

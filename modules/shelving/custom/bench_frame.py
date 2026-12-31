@@ -208,7 +208,7 @@ def judge(o, name, braced, st):
     c = most * G / 2.0 / wide
     lift_mpa = f * c * wide ** 2 / 8.0 / s['z']
     # a leg: its share of all that stands on it, the press beside it, and the bending of a push when nothing braces it
-    down = f * ((sum(o['cabinet_kg']) + o['top_kg'] + ask['kg'] + kg) * G / (2 * n if n > 1 else 4) + o['press_n'])
+    down = f * ((sum(o['cabinet_kg']) + o['top_kg'] + ask['kg'] + kg) * G / (2 * n if n > 1 else 4) + o['press_n'] + o.get('leg_n', 0.0))      # leg_n: what an arm's post hands to the leg beside it (arm_post)
     legs = 2 * (n + 1)
     each = 3 * e * s['i'] / leg ** 3
     wood = s['kind'] == 'plywood'
@@ -262,7 +262,7 @@ def judge(o, name, braced, st):
 def build(order, st):
     need = {'bays_mm', 'deep_mm', 'high_mm', 'lift_mm', 'cabinet_kg', 'top_kg', 'press_n', 'push_n', 'sway_mm', 'sag_mm', 'load_factor', 'machines', 'place_mm', 'hz_least'}
     parts = {'name', 'kg', 'moving_kg', 'reach_mm', 'held_kg', 'jolt_n', 'jam_n', 'shares_top'}
-    if set(order) - {'anchor_n'} != need or order.get('anchor_n', 0.0) < 0 or not order['bays_mm'] or len(order['bays_mm']) != len(order['cabinet_kg']) or order['load_factor'] < 1 or min(order['bays_mm'] + [order['deep_mm'], order['high_mm'], order['sway_mm'], order['sag_mm']]) <= 0:
+    if set(order) - {'anchor_n', 'leg_n'} != need or order.get('leg_n', 0.0) < 0 or order.get('anchor_n', 0.0) < 0 or not order['bays_mm'] or len(order['bays_mm']) != len(order['cabinet_kg']) or order['load_factor'] < 1 or min(order['bays_mm'] + [order['deep_mm'], order['high_mm'], order['sway_mm'], order['sag_mm']]) <= 0:
         raise ValueError('bench_frame: an order states %s; a load for each bay; sizes above 0; a factor of 1 or more' % ', '.join(sorted(need)))
     if any(set(m) != parts or m['moving_kg'] > m['kg'] or min(m['kg'], m['moving_kg'], m['reach_mm'], m['held_kg'], m['jolt_n'], m['jam_n']) < 0 for m in order['machines']) or order['place_mm'] <= 0:
         raise ValueError('bench_frame: a machine states %s, none below 0, and moves no more than it weighs' % ', '.join(sorted(parts)))
