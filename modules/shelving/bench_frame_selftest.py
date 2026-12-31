@@ -50,9 +50,9 @@ z = 42 * p['top_bar_high_mm'] ** 2 / 6.0
 q_ = 40.0 * F.G / 920.0 / 2.0
 check('MORE ONLY WHERE THE LOAD IS: pressed with 1000 N the plywood frame keeps its 48 mm bars and gets %.0f mm high ones under the top, %.1f kg on %d sheets; by hand %.1f MPa' % (p['top_bar_high_mm'], p['kg'], p['sheets_used']['6']['count'], 2 * (q_ * 460 ** 2 / 8 + 1000 * 460 / 4.0) / z),
       p['bar'] == 'plywood-8' and p['top_bar_high_mm'] == 80.0 and abs(p['top_mpa'] - 2 * (q_ * 460 ** 2 / 8 + 1000 * 460 / 4.0) / z) < 1e-9 and next(r for r in a['others'] if r['bar'] == 'plywood-8')['top_bar_high_mm'] == 48.0, p)
-arm = lambda **c: dict(dict(name='arm', kg=20.0, moving_kg=10.0, reach_mm=600.0, held_kg=1.0, accel_mm_s2=3000.0, shares_top=True), **c)      # MADE UP: no arm's weight is held by us
+arm = lambda **c: dict(dict(name='arm', kg=20.0, moving_kg=10.0, reach_mm=600.0, held_kg=1.0, jolt_n=33.0, shares_top=True), **c)      # MADE UP: no arm's weight is held by us
 ask = F.machines_ask(o(machines=[arm(), arm()]))
-check('MACHINES BY HAND: two arms speeding up at once push with 2 x 11 kg x 3 m/s2 = 66 N; one weighs %.0f N on a bar with its arm stretched out' % ask['press_n'], abs(ask['push_n'] - 66.0) < 1e-9 and ask['kg'] == 40.0
+check('MACHINES BY HAND: two arms that jolt with 33 N each push with 66 N at once; one weighs %.0f N on a bar with its arm stretched out' % ask['press_n'], abs(ask['push_n'] - 66.0) < 1e-9 and ask['kg'] == 40.0
       and abs(ask['press_n'] - F.G * (20 + (10 * 300 + 1 * 600) / 665.0)) < 1e-9)
 one = F.judge(o(machines=[arm(), arm()]), 'plywood-8', False, F.STOCK)
 k_ = 200.0 / F.judge(o(), 'plywood-8', False, F.STOCK)['sway_mm']
@@ -63,6 +63,11 @@ kg = lambda a_, kind: next((r['kg'] for r in [a_['best']] + a_['others'] if r['k
 check('ARM AND WORK ON ONE TOP SWAY TOGETHER: then the plywood frame of %.0f kg will do; with the work standing apart it must be stiffer: %s' % (kg(together, 'plywood'), apart['best'] and '%s%s, %.0f kg' % (apart['best']['bar'], ' braced' if apart['best']['braced'] else '', apart['best']['kg'])),
       together['fits'] and not any('machines move' in w for r in together['ruled_out'] for w in r['why']) and any('machines move' in w for r in apart['ruled_out'] for w in r['why']) and (not apart['fits'] or apart['best']['kg'] > together['best']['kg']), apart['best'])
 check('a frame that rings too slowly is refused by its reason; a machine moving more than it weighs is refused', any('rings' in w for r in F.build(o(hz_least=50.0), F.STOCK)['ruled_out'] for w in r['why']) and refused(lambda: F.build(o(machines=[arm(moving_kg=30.0)]), F.STOCK)))
+real = F.build(o(press_n=1000.0, machines=[F.arm('openarm-v2', True)] * 2), F.STOCK)
+rp = next(r for r in [real['best']] + real['others'] if r['kind'] == 'plywood')
+print('  two OpenArms and a person: %s%s, %.0f kg, top bars %.0f high, %d sheets; machines push %.0f N, move it %.1f mm, it rings %.1f times a second; a person sways it %.1f mm' % (
+    rp['bar'], ' braced' if rp['braced'] else '', rp['kg'], rp['top_bar_high_mm'], rp['sheets_used']['6']['count'], rp['machines_push_n'], rp['machines_sway_mm'], rp['hz'], rp['sway_mm']))
+check('REAL ARMS: two OpenArms push with 290 N at once, more than the person\'s 200; on one top with their work the plywood frame still does; every arm names its source', rp['machines_push_n'] == 290.0 and all(x['source'] for x in F.ARMS.values()) and not rp['why'], rp['why'])
 light = F.build(o(press_n=50.0, push_n=20.0, cabinet_kg=[5.0, 5.0], top_kg=5.0), F.STOCK)['best']
 check('a light bench gets less: %.1f kg against %.1f' % (light['kg'], b['kg']), light['kg'] < b['kg'])
 n = sum(c * l for _, c, l in b['cut'])

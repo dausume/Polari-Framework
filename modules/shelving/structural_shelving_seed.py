@@ -20,7 +20,7 @@ _CAB_PARAMS = {'order_json': 'JSON {inside_mm [wide, deep], columns [[{high_mm, 
 SEED_STRUCTURAL_SHELVING_ANALYSES.append(dict(name=_CAB, domain='shelving', callable_ref='shelving.custom.plywood_cabinet:cabinet_build', description=_CAB_DOC, params_json=json.dumps(_CAB_PARAMS), enabled=True,
                                               is_prior=False, provenance_id='structural-shelving', notes=''))
 _FRAME, _FRAME_DOC = 'shelving-bench-frame', 'The frame of a bench from slotted bars: loads and sizes in, the lightest bar and bracing that carries them out, with its cut list and what the others lack.'
-_FRAME_PARAMS = {'order_json': 'JSON {bays_mm [..], deep_mm, high_mm, lift_mm, cabinet_kg [..], top_kg, press_n, push_n, sway_mm, sag_mm, load_factor, machines [{name, kg, moving_kg, reach_mm, held_kg, accel_mm_s2, shares_top}], place_mm, hz_least or null}'}
+_FRAME_PARAMS = {'order_json': 'JSON {bays_mm [..], deep_mm, high_mm, lift_mm, cabinet_kg [..], top_kg, press_n, push_n, sway_mm, sag_mm, load_factor, machines [{name, kg, moving_kg, reach_mm, held_kg, jolt_n, shares_top}], place_mm, hz_least or null}'}
 SEED_STRUCTURAL_SHELVING_ANALYSES.append(dict(name=_FRAME, domain='shelving', callable_ref='shelving.custom.bench_frame:frame_build', description=_FRAME_DOC, params_json=json.dumps(_FRAME_PARAMS), enabled=True,
                                               is_prior=False, provenance_id='structural-shelving', notes=''))
 SEED_STRUCTURAL_SHELVING_SOLUTIONS = [_solution(_NAME, _PARAMS, _DOC), _solution(_CAB, _CAB_PARAMS, _CAB_DOC), _solution(_FRAME, _FRAME_PARAMS, _FRAME_DOC)]
