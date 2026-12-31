@@ -46,7 +46,8 @@ _OWN = ('econ 2026-12-31, from the MechArmJointDrive rows (arm-openarm-a-general
 #: arms as makers ship them, to put into an order with shares_top added. jolt_n of the OpenArm: 89 N along its swing while speeding
 #: up and 56 N outward along the arm AT 5 RAD/S, at right angles: 105 N; the 56 grows with the square of the speed. NOT here: PAROL6 (5.5 kg, its moving weight is not
 #: held), any gantry (no weighed one is held), a blow at top speed (some 49 J with our
-#: drives), which no figure here covers. jam_n of the two small arms: their jolt, for want of a figure of its own
+#: drives), which no figure here covers. jam_n: at full reach, see arm(); of the two small arms rounded up from
+#: econ's 13 and 11 N
 ARMS = {'openarm-v2': dict(name='OpenArm v2 with the maker\'s bought drives, one arm, 2 kg held', kg=6.1, moving_kg=5.0, reach_mm=534.0, held_kg=2.0, jolt_n=round(math.hypot(89.0, 56.0), 1), jam_n=75.0, source=_HOW + ', and swinging at no more than 5 rad/s (openarm_description v2.urdf); sellers say 5.5 kg an arm'),
         'so-arm-102': dict(name='SO-ARM-102, 0.3 kg held', kg=0.89, moving_kg=0.71, reach_mm=414.0, held_kg=0.3, jolt_n=15.0, jam_n=15.0, source=_HOW + ' (so_arm_102.urdf); its second joint gives the larger push'),
         'openmanipulator-x': dict(name='OpenMANIPULATOR-X, 0.5 kg held', kg=0.70, moving_kg=0.52, reach_mm=380.0, held_kg=0.5, jolt_n=12.0, jam_n=12.0, source='weight by the maker; push with 4.1 N m, a figure still to be checked'),
@@ -55,13 +56,19 @@ ARMS = {'openarm-v2': dict(name='OpenArm v2 with the maker\'s bought drives, one
         'openarm-own-b7': dict(name='OpenArm with our own drives, plan B7 (all 7 joints), 2 kg held', kg=19.7, moving_kg=13.0, reach_mm=534.0, held_kg=2.0, jolt_n=7.0, jam_n=235.0, source=_OWN)}
 
 
-def arm(name, shares_top):
-    return dict({k: v for k, v in ARMS[name].items() if k != 'source'}, shares_top=shares_top)
-
-
+def arm(name, shares_top, nearest_mm):
+    """one arm for an order. nearest_mm: how near to its base something beside the bench can stand that it could press on; the same torque presses harder nearer in, so its jam_n (held at full reach) grows with
+    reach / nearest. In the middle of a top 665 deep that is about 330. Size the frame for this; that the control limits the force in running is a second fence, no proof against a fault (econ 2026-12-31)."""
+    a = ARMS[name]
+    if not 0 < nearest_mm <= a['reach_mm']:
+        raise ValueError('bench_frame: the nearest contact lies between 0 and the reach, %g mm' % a['reach_mm'])
+    return dict({k: v for k, v in a.items() if k != 'source'}, jam_n=a['jam_n'] * a['reach_mm'] / nearest_mm, shares_top=shares_top)
 
 
 #: birch plywood of 6.5 mm along its outer grain, in the plane of the sheet, characteristic: pulled, pressed, and the mean stiffness (Handbook of Finnish Plywood, table 3-2, as plywood_cabinet.SOURCE)
+#: a lean, a push or a jam lasts less than a week: table 4-1 leaves 0.90 of the strength then, 0.60 for loads that stay; where both act together the shorter one's factor holds (EN 1995-1-1, 3.1.3), and what
+#: stays is judged by itself as well
+SHORT = 0.90
 IN_PLANE = dict(pull=42.2, press=29.3, e=9844.0)
 
 
@@ -75,14 +82,14 @@ def bar(name, use=0.75):
         h = size - t                                             # one outer layer cut through
         i, gone = size * h ** 3 / 12.0, PC.LASTS / PC.SAFETY
         lap = PC.allowed(plies)['between'] * (room / n) / t      # what the glue hands over between one joint and the next, as stress in a layer
-        out = dict(kind='plywood', size=size, area=size * size, i=i, z=i / (h / 2.0), e=IN_PLANE['e'], e_long=IN_PLANE['e'] / (1 + PC.SAGS_ON), allow=min(IN_PLANE['pull'] * gone, IN_PLANE['press'] * gone, lap),
+        out = dict(kind='plywood', size=size, area=size * size, i=i, z=i / (h / 2.0), e=IN_PLANE['e'], e_long=IN_PLANE['e'] / (1 + PC.SAGS_ON), allow=min(IN_PLANE['pull'] * gone, IN_PLANE['press'] * gone, lap), short=SHORT / PC.LASTS,
                    lap_mpa=lap, stagger=room / n, layers=n, strip=room, kg_m=size * size * PC.DENSITY * 1e-6)
     else:
         from mech.custom.families import extrusion_lattice as X
         spec, m = X.presets()[name]['spec'], B.MATERIALS['metal']
         s = X.build(X.FAMILY, spec, emit_equations=False)['section']
         out = dict(kind='slotted aluminium', size=float(X.SYSTEMS[spec['system']]['pitch_mm']), area=float(s['area_mm2']), i=float(min(s['ixx_mm4'], s['iyy_mm4'])), z=float(min(s['wx_mm3'], s['wy_mm3'])), e=m['e'],
-                   e_long=m['e'], allow=use * m['yield_mpa'], kg_m=float(s['area_mm2']) * m['kg_m3'] * 1e-6)
+                   e_long=m['e'], allow=use * m['yield_mpa'], short=1.0, kg_m=float(s['area_mm2']) * m['kg_m3'] * 1e-6)
     _SEC[name, use] = out
     return out
 
@@ -135,13 +142,14 @@ def judge(o, name, braced, st):
     leg = o['high_mm'] - 2 * b
     cut = lengths(o, b)
     kg = sum(c * l for _, c, l in cut) * s['kg_m'] * 1e-3
-    allow = s['allow']
+    allow, brief = s['allow'], s['allow'] * s['short']           # for what stays, and for a lean, a push or a jam on top of it
     # the top's bars: half the spread load of their bay on each, and the press on the middle of one
     q = o['top_kg'] * G / run / 2.0
     for h in (s,) + tuple(taller(s, x) for x in st['tall'] if s['kind'] == 'plywood' and x > b):
         top_mpa = f * (q * wide ** 2 / 8.0 + o['press_n'] * wide / 4.0) / h['z']
         top_sag = (5 * q * wide ** 4 / 8.0 / h['e_long'] + o['press_n'] * wide ** 3 / e) / (48.0 * h['i'])      # what lies there for years, and a press for a moment
-        if top_mpa <= allow and top_sag <= o['sag_mm']:
+        stay_mpa = f * q * wide ** 2 / 8.0 / h['z']
+        if top_mpa <= brief and stay_mpa <= allow and top_sag <= o['sag_mm']:
             break
     high = h.get('high', b)
     under = [c for c in cut if c[0] == 'front and rear bar at the top']
@@ -170,9 +178,9 @@ def judge(o, name, braced, st):
     free = 1.0 if braced else 2.0                                   # held at its head by the braces, or not
     buckle = math.pi ** 2 * s['e_long'] * s['i'] / (free * leg) ** 2
     wire = max(v['wire_mpa'] for v in out.values())
-    why = [w for w, bad in (('the bars under the top bear %.0f MPa, %.0f allowed' % (top_mpa, allow), top_mpa > allow), ('they sag %.1f mm, %.1f allowed' % (top_sag, o['sag_mm']), top_sag > o['sag_mm']),
+    why = [w for w, bad in (('the bars under the top bear %.0f MPa, %.0f allowed' % (top_mpa, brief), top_mpa > brief), ('the bars under the top bear %.0f MPa for years, %.0f allowed' % (stay_mpa, allow), stay_mpa > allow), ('they sag %.1f mm, %.1f allowed' % (top_sag, o['sag_mm']), top_sag > o['sag_mm']),
                             ('the bars under the cabinets bear %.0f MPa, %.0f allowed' % (lift_mpa, allow), lift_mpa > allow), ('the top sways %.1f mm when pushed, %.1f allowed' % (sway, o['sway_mm']), sway > o['sway_mm']),
-                            ('a leg bears %.0f MPa, %.0f allowed' % (crush, allow), crush > allow), ('a leg bears %.0f N and would buckle at %.0f' % (down, buckle), down > st['use'] * buckle),
+                            ('a leg bears %.0f MPa, %.0f allowed' % (crush, brief), crush > brief), ('a leg bears %.0f MPa for years, %.0f allowed' % (down / s['area'], allow), down / s['area'] > allow), ('a leg bears %.0f N and would buckle at %.0f' % (down, buckle), down > st['use'] * buckle),
                             ('a wire bears %.0f MPa, %.0f allowed' % (wire, st['wire_mpa']), wire > st['wire_mpa']),
                             ('its machines move it %.2f mm, %.2f allowed for %s' % (shift, o['place_mm'], ', '.join(apart)), bool(apart) and shift > o['place_mm']),
                             ('it rings at %.1f a second, %.1f wanted' % (hz, o['hz_least'] or 0.0), o['hz_least'] is not None and hz < o['hz_least'])) if bad]
@@ -183,7 +191,7 @@ def judge(o, name, braced, st):
             count, sheets = count + x[0], sheets + x[1]
     bed = PC.KNOBS['bed_mm'][0] * PC.KNOBS['bed_mm'][1] * 1e-6
     return dict(bar=name, kind=s['kind'], strips=count, sheets_used={'%g' % PC.KNOBS['stock']['thick'][0]: dict(count=sheets, m2=sheets * bed)} if sheets else {}, bar_m=sum(c * l for _, c, l in cut) * 1e-3,
-                size_mm=b, top_bar_high_mm=high, braced=braced, kg=kg, parts=sum(c for _, c, _ in cut) + (6 if braced else 0), cut=cut, why=why, sway_mm=sway, machines_push_n=ask['push_n'], machines_jam_n=ask['jam_n'], machines_sway_mm=shift, hz=hz, sag_mm=top_sag, top_mpa=top_mpa, leg_mpa=crush, leg_n=down, wire_mpa=wire,
+                size_mm=b, top_bar_high_mm=high, braced=braced, kg=kg, parts=sum(c for _, c, _ in cut) + (6 if braced else 0), cut=cut, why=why, sway_mm=sway, machines_push_n=ask['push_n'], machines_jam_n=ask['jam_n'], machines_sway_mm=shift, hz=hz, sag_mm=top_sag, top_mpa=top_mpa, leg_mpa=crush, brief_mpa=brief, stays_mpa=allow, leg_n=down, wire_mpa=wire,
                 cabinet_joint_n=f * most * G / 4.0, press_joint_n=f * (o['press_n'] + q * wide) / 2.0)
 
 
