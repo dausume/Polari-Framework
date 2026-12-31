@@ -93,7 +93,8 @@
    "bench_frame_selftest",
    "part_trays_selftest",
    "bench_top_selftest",
-   "arm_post_selftest"
+   "arm_post_selftest",
+   "arm_mounts_selftest"
   ],
   "custom": [
    "custom/agent_curriculum",
@@ -133,7 +134,8 @@
    "custom/bench_frame",
    "custom/part_trays",
    "custom/bench_top",
-   "custom/arm_post"
+   "custom/arm_post",
+   "custom/arm_mounts"
   ],
   "page": [
    "structural_shelving_page"
