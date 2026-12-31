@@ -25,6 +25,11 @@ OPEN_TOOLS = [
           'Milo V2.0 docs FAQ (MillenniumMachines/Milo-V2.0, read 2026-12-12; %scnc.md). A separate tool from V1.5 '
           '(different use cases, Dustin 2026-12-12)' % _N,
           {'build_x': (348, 'mm', 'cited'), 'build_y': (210, 'mm', 'cited'), 'build_z': (120, 'mm', 'cited')}),
+    _tool('bill-bootstrap-mill', 'Bill the Bootstrap Mill (Expatria Technologies), cast concrete frame', 'cnc-mill', 'CERN-OHL-S-2.0',
+          'github.com/Expatria-Technologies/bootstrap-bill-mill README, commit 8701e089, read 2026-12-31: "Machineable travels are '
+          '~400mm in X and 300mm in Y / 150mm in Z". The steel-capable tier, the Milo V2.0 the budget one (Dustin 2026-12-31). The '
+          'builder shows it cast and assembled; no cut in steel is shown yet. Its documentation may not be reused without permission',
+          {'build_x': (400, 'mm', 'cited'), 'build_y': (300, 'mm', 'cited'), 'build_z': (150, 'mm', 'cited')}),
     _tool('voron-trident-350-fdm', 'Voron Trident 350 FDM printer', 'fdm-print', 'GPL-3.0',
           'VoronDesign/Voron-Trident (LICENSE GPL-3.0); size 350 per the kit listings (%svoron24.md). Z height not '
           'read' % _N, {'build_x': (350, 'mm', 'cited'), 'build_y': (350, 'mm', 'cited')}),
