@@ -14,6 +14,12 @@ the same circle between screws, which take the turning; the screws bear the tilt
       Frame (econ, from the CAD): origin on joint 2's axis in its flange face, y up, z back into the drive, x toward the post. In front of the drive it is a flat BOX: a back plate on the flange, two side plates beside it, a
       cover; below the drive the side plates widen backward and take the elbow between them. Four flat plates, screwed at their edges. Its back plate alone would twist many times as much. The screws along its edges are taken as holding like one
       piece; holes, screws and the elbow's seat are not drawn yet, nor holes to make it lighter.
+  shoulder(order)    the piece between joint 1's flange and joint 2's drive, milled from one block: a ring that lies against the front plate of joint 2's drive round its bearing housing, a neck, and a foot across on joint
+      1's flange. Two plates screwed edge to face would hang the whole tilt on one row of screws a few millimetres from the edge.
+      order dict(torque_nm, tilt_nm, hole_mm (round the housing), rods_mm (circle), rod_mm (hole), ring_mm (across, outside), back_mm (z of the ring's rear face), front_mm (it may come forward to this z), foot_mm (x span of
+      the foot), axis_z_mm (joint 1's axis), circle_mm (of its screws), screw_mm, neck_mm (its width along y; None = as wide as the swinging arm lets it), arm (the row of upper_arm), swing_deg [toward joint 1, away], air_mm,
+      metal, factor)
+      The upper arm's side plates run round the ring when joint 2 turns: every part of this piece within their depth is held against their whole swing.
   base_plate(order)  joint 1's new mounting plate: the unit's body behind it, its bearing housing through a hole in the middle, four rods on their circle, its own bolts at the corners -> dict(ok, why, holes, kg, pull on the
       bolts, bending)
       order dict(size_mm, thick_mm or None, hole_mm, rods_mm (circle), rod_mm (hole), bolts_mm (square, apart), bolt_mm (hole), tilt_nm, torque_nm, metal, factor)
@@ -131,6 +137,74 @@ def upper_arm(o):
                                                 left=((x0 - side, x0), (-down, head), (-deep + cover, 0.0)), right=((x1, x1 + side), (-down, head), (-deep + cover, 0.0)),
                                                 left_behind=((x0 - side, x0), (-down, shoulder), (0.0, back_z)), right_behind=((x1, x1 + side), (-down, shoulder), (0.0, back_z))))
     return best or dict(ok=False, why=why or 'no plate as thick as the pins ask for')
+
+
+THICK = (8.0, 10.0, 12.0, 14.0, 15.0, 16.0, 18.0, 20.0, 22.0, 25.0)
+
+
+def swept(arm, swing, air):
+    """for the upper arm's plates behind the flange: a function(x, y, z) telling whether that point is ever run over, with `air` round it. swing: degrees toward +x and away from it, from hanging straight down"""
+    parts = [b for n, b in arm['solids'].items() if n.endswith('behind')]
+    steps = [math.radians(-swing[1] + i * (swing[0] + swing[1]) / 800.0) for i in range(801)]
+    turned = [(math.cos(a), math.sin(a)) for a in steps]
+
+    def hit(x, y, z):
+        near = [b for b in parts if b[2][0] - air <= z <= b[2][1] + air]
+        for c, s in turned if near else ():                          # turn the point back into the hanging arm's frame
+            u, v = x * c + y * s, -x * s + y * c
+            if any(b[0][0] - air < u < b[0][1] + air and b[1][0] - air < v < b[1][1] + air for b in near):
+                return True
+        return False
+    return hit
+
+
+def shoulder(o):
+    need = {'torque_nm', 'tilt_nm', 'hole_mm', 'rods_mm', 'rod_mm', 'ring_mm', 'back_mm', 'front_mm', 'foot_mm', 'axis_z_mm', 'circle_mm', 'screw_mm', 'neck_mm', 'arm', 'swing_deg', 'air_mm', 'metal', 'factor'}
+    if set(o) != need or o['factor'] < 1 or not o['arm'].get('ok') or o['screw_mm'] not in HOLES:
+        raise ValueError('arm_brackets: a shoulder states %s; arm is a good row of upper_arm' % ', '.join(sorted(need)))
+    y, rho, _ = _metal(o['metal'])
+    r0, r1, a = o['hole_mm'] / 2.0, o['ring_mm'] / 2.0, o['rods_mm'] / 2.0 / math.sqrt(2.0)              # rods at 45 degrees
+    f0, f1 = o['foot_mm']
+    hit = swept(o['arm'], o['swing_deg'], o['air_mm'])
+    foot_z = o['circle_mm'] / 2.0 + HOLES[o['screw_mm']] / 2.0 + 4.0                                     # half the foot, along z and at least along y
+    zs = (o['axis_z_mm'] - foot_z, o['back_mm'], o['axis_z_mm'] + foot_z)
+
+    def free(half):
+        """a neck and foot 2 half wide: corners and edges against the swing"""
+        n = 12
+        edge = [(f0 + (f1 - f0) * i / n, s * half) for i in range(n + 1) for s in (-1, 1)] + [(r1 * 0.8 + (f0 - r1 * 0.8) * i / n, s * half) for i in range(n + 1) for s in (-1, 1)]
+        return not any(hit(x, y_, z) for x, y_ in edge for z in zs)
+    why = []
+    if any(hit(r1 * math.cos(i / 36.0 * math.pi), r1 * math.sin(i / 36.0 * math.pi), z) for i in range(72) for z in (o['front_mm'], o['back_mm'])):
+        why.append('the arm runs over the ring')
+    if o['rods_mm'] / 2.0 + o['rod_mm'] / 2.0 + 2.0 > r1 or o['rods_mm'] / 2.0 - o['rod_mm'] / 2.0 - 2.0 < r0:
+        why.append('a rod comes nearer than 2 mm to an edge of the ring')
+    neck = o['neck_mm']
+    if neck is None:
+        neck = 2.0 * next((h / 2.0 for h in range(int(2 * r1), int(2 * foot_z) - 1, -1) if free(h / 2.0)), 0.0)
+    elif not free(neck / 2.0):
+        why.append('the arm runs over a neck %.0f wide' % neck)
+    if neck < 2.0 * foot_z:
+        why.append('between the swings of the arm there is no room for the foot, %.0f wide' % (2.0 * foot_z))
+    m, t_ = o['factor'] * o['tilt_nm'] * 1e3, o['factor'] * o['torque_nm'] * 1e3
+    chord = lambda x: 2.0 * (math.sqrt(max(0.0, r1 ** 2 - x * x)) - math.sqrt(max(0.0, r0 ** 2 - x * x)))
+    rows = []
+    for t in THICK:
+        if o['back_mm'] - t < o['front_mm']:
+            break
+        # tilt about y, out of the ring's plane: all of it beside the rods next to the foot, half of it across the middle; the torque about x bends the ring's two sides against each other
+        cuts = {'beside the rods': (m, chord(a) - 2.0 * o['rod_mm']), 'across the middle': (m / 2.0, chord(0.0)), 'in the neck': (m, max(neck, 1.0))}
+        mpa = {k: q / (w * t * t / 6.0) for k, (q, w) in cuts.items()}
+        side = t_ / (r0 + r1) * a / ((r1 - r0) * t * t / 6.0)
+        mpa['the ring\'s sides under the torque'] = side
+        k = max(mpa, key=mpa.get)
+        w = why + (['%s: %.0f MPa, %.0f allowed' % (k, mpa[k], USE * y)] if mpa[k] > USE * y else [])
+        area = math.pi * (r1 ** 2 - r0 ** 2) - math.pi * o['rod_mm'] ** 2 + max(0.0, (f0 - math.sqrt(max(0.0, r1 ** 2 - (neck / 2.0) ** 2))) * neck)
+        kg = (area * t + (f1 - f0) * neck * 2.0 * foot_z) * rho * 1e-9
+        rows.append(dict(ok=not w, why=w, thick_mm=t, mpa=mpa, neck_mm=neck, foot_high_mm=2.0 * foot_z, kg=kg, block_mm=(f1 + r1, 2.0 * r1, max(o['back_mm'], zs[2]) - min(o['back_mm'] - t, zs[0])), z_mm=(o['back_mm'] - t, o['back_mm'])))
+        if not w:
+            break
+    return rows[-1] if rows else dict(ok=False, why=['no room for a ring between z %.0f and %.0f' % (o['front_mm'], o['back_mm'])])
 
 
 def base_plate(o):

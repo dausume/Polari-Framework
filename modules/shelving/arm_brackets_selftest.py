@@ -64,6 +64,16 @@ check('THE BOX BY HAND: a square tube 50 x 2 has %.0f mm4 bending and %.0f twist
 flat = (81 + 2 * a['side_mm']) * a['back_mm'] ** 3 / 3.0
 check('CLOSED IT TWISTS %.0f times less than its back plate alone, open' % (a['section']['j'] / flat), a['section']['j'] > 20 * flat)
 check('a stiffer wish asks for more metal; no room in front, and it says what is missing', B.upper_arm(u(shift_mm=0.05)).get('kg', 99) > a['kg'] and not B.upper_arm(u(front_mm=10.0))['ok'] and not B.upper_arm(u(shift_mm=0.001))['ok'] and 'hand' in B.upper_arm(u(shift_mm=0.001))['why'])
-check('what is not stated is asked for', refused(lambda: B.flange({})) and refused(lambda: B.flange(f('joint1', pins=1))) and refused(lambda: B.base_plate({})) and refused(lambda: B.upper_arm({})))
+arm8 = B.upper_arm(u(pins=dict(thick_mm=8.0)))
+sh = lambda **c: dict(dict(torque_nm=74.0, tilt_nm=82.0, hole_mm=92.0, rods_mm=107.0, rod_mm=6.6, ring_mm=122.0, back_mm=35.0, front_mm=9.0, foot_mm=[64.0, 72.0], axis_z_mm=30.0, circle_mm=32.0, screw_mm=5.0, neck_mm=None, arm=arm8,
+                      swing_deg=[10.0, 190.0], air_mm=0.5, metal='aluminium', factor=1.5), **c)
+q = B.shoulder(sh())
+print('  upper arm with 8 mm at the flange: %.2f kg; shoulder: %s' % (arm8['kg'], 'ring %.0f thick, neck %.0f wide, foot %.0f high, %.2f kg from a block of %.0f x %.0f x %.0f; %s' % (q['thick_mm'], q['neck_mm'], q['foot_high_mm'], q['kg'], *q['block_mm'], ', '.join('%s %.0f' % v for v in q['mpa'].items())) if q['ok'] else q['why']))
+check('THE SHOULDER PIECE holds and the arm swings clear of it, 190 degrees one way and 10 the other', q['ok'] and q['neck_mm'] >= q['foot_high_mm'])
+run_ = B.swept(arm8, [10.0, 190.0], 0.0)
+grid = [(x, y_, z) for x in range(-61, 73, 3) for y_ in range(-61, 62, 3) for z in (q['z_mm'][0], 35.0) if 46 <= math.hypot(x, y_) <= 61 or (30 < x and math.hypot(x, y_) > 46 and abs(y_) <= q['neck_mm'] / 2)]
+check('point by point: none of %d points of ring, neck and foot is ever run over; a square plate instead of the ring would be' % len(grid), not any(run_(*g) for g in grid) and run_(-58.0, -58.0, 30.0) and run_(-58.0, 58.0, 30.0), ([g for g in grid if run_(*g)][:5], [run_(i * 58.0, k * 58.0, 30.0) for i in (-1, 1) for k in (-1, 1)]))
+check('a neck too wide, a swing too far toward the post, a ring too large: each is named', 'neck' in B.shoulder(sh(neck_mm=115.0))['why'][0] and not B.shoulder(sh(swing_deg=[70.0, 190.0]))['ok'] and 'ring' in B.shoulder(sh(ring_mm=135.0))['why'][0])
+check('what is not stated is asked for', refused(lambda: B.flange({})) and refused(lambda: B.flange(f('joint1', pins=1))) and refused(lambda: B.base_plate({})) and refused(lambda: B.upper_arm({})) and refused(lambda: B.shoulder({})))
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
