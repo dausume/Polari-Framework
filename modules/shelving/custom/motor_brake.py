@@ -9,7 +9,9 @@ all mean: shut.
 
   build(order, knobs)   of the brakes that fit, the one that takes the least power -> dict(fits, why_not, best, not_checked)
       order dict(torque_nm (to hold on the shaft, factors in it), mu_low (friction of the faces on their WORST day), mu_basis, gap_mm (the armature's way when new), wear_mm (how much more it grows before the disc is
-      changed), across_mm, deep_mm, shaft_mm, supply_v)
+      changed), across_mm, deep_mm, shaft_mm, supply_v, plate_mm (across the plate it is bolted to), mu_high (friction on their GRIPPIEST day), ratio (of the gears behind it))
+  FOUR M4 hold it, in ears outside the pot, right through pot and cover: inside the rim they would cut it and stand in the disc's way. The armature has ears too and slides on their sleeves, which keeps it from turning.
+  SNAPPING SHUT AT SPEED it stops the shaft with all it has, at mu_high: snap_nm, and that times the ratio at the gears (econ 2026-12-31). So it is shut at standstill, and on the move only by a power cut.
   The springs are sized for mu_low, the coil for the springs pressed flat at the worn gap with a margin, hot copper, all of the pull lost in the two air gaps between pot and armature (iron taken as perfect up to
   its limit KNOBS['iron_t'], which is therefore set low).
 
@@ -25,9 +27,9 @@ MU0 = 4e-7 * math.pi
 #: CHOSEN, not measured: iron_t: flux density allowed in mild steel, T, well under where it saturates; pull: the coil pulls so many times the springs; fill: copper in the coil's window, wound by hand; hot: copper's
 #: resistance at some 100 C against 20 C (0.39 % a degree); clear: air each side of coil and disc; spring_rise: how much harder the springs press with the armature drawn back than with it shut; steps in mm
 KNOBS = dict(iron_t=1.0, pull=1.5, fill=0.4, hot=1.3, rho=1.72e-8, clear=0.5, spring_rise=1.2, disc=3.0, cover=3.0, armature=(3.0, 4.0), back=(3.0, 4.0), coil=(4.0, 5.0, 6.0, 7.0, 8.0, 10.0), pole=(3.0, 4.0, 5.0, 6.0, 8.0),
-             rim=(2.0, 3.0, 4.0, 5.0), steel_kg_m3=7850.0, copper_kg_m3=8960.0, most_a_mm2=5.0, hub=3.0)
+             rim=(2.0, 3.0, 4.0, 5.0), steel_kg_m3=7850.0, copper_kg_m3=8960.0, most_a_mm2=5.0, hub=3.0, hole=4.5, wall=2.0)
 NOT_CHECKED = ('friction as really found on these faces: measure it, dry and greased', 'how warm the coil gets in its place: the power is told', 'how fast it shuts, and the load falling until then', 'wear, and stops from full '
-               'speed: this is a brake for holding', 'stray field and dust at the sensing behind it', 'the iron\'s own share of ampere-turns, the springs\' and pins\' drawing', 'whether the pot is turned or milled: a flat ring groove')
+               'speed: this is a brake for holding', 'stray field and dust at the sensing behind it', 'whether the gears bear snap_output_nm: until they are checked, no snapping shut at speed', 'the iron\'s own share of ampere-turns, the springs\' and pins\' drawing', 'whether the pot is turned or milled: a flat ring groove')
 
 
 def judge(o, k, back, coil, arm, pole, rim):
@@ -66,11 +68,17 @@ def holds(best, mu):
 
 
 def build(order, k=KNOBS):
-    o, need = order, {'torque_nm', 'mu_low', 'mu_basis', 'gap_mm', 'wear_mm', 'across_mm', 'deep_mm', 'shaft_mm', 'supply_v'}
-    if set(o) != need or min(o[x] for x in need - {'mu_basis', 'wear_mm'}) <= 0 or o['wear_mm'] < 0 or o['mu_low'] >= 1.5 or not o['mu_basis']:
+    o, need = order, {'plate_mm', 'mu_high', 'ratio', 'torque_nm', 'mu_low', 'mu_basis', 'gap_mm', 'wear_mm', 'across_mm', 'deep_mm', 'shaft_mm', 'supply_v'}
+    if set(o) != need or min(o[x] for x in need - {'mu_basis', 'wear_mm'}) <= 0 or o['wear_mm'] < 0 or not o['mu_low'] <= o['mu_high'] < 1.5 or not o['mu_basis']:
         raise ValueError('motor_brake: an order states %s, each above 0 (wear_mm 0 or more), and where the friction is from' % ', '.join(sorted(need)))
     rows = [r for r in (judge(o, k, b, c, a, p, m) for b in k['back'] for c in k['coil'] for a in k['armature'] for p in k['pole'] for m in k['rim']) if r]
     good = sorted((r for r in rows if not r['why']), key=lambda r: (r['watt_hot'], r['kg']))
+    circle = o['across_mm'] + 2.0 * k['clear'] + k['hole']
+    if circle + k['hole'] + 2.0 * k['wall'] > o['plate_mm'] + 1e-9:
+        return dict(fits=False, why_not='its bolts stand on %.1f mm, the plate is %.0f across' % (circle, o['plate_mm']), best=None, tried=len(rows), good=0, not_checked=list(NOT_CHECKED))
+    for r in good:
+        snap = holds(r, o['mu_high'])
+        r.update(bolts=4, bolt='M4', bolt_circle_mm=circle, ears_across_mm=circle + k['hole'] + 2.0 * k['wall'], snap_nm=snap, snap_output_nm=snap * o['ratio'])
     near = min(rows, key=lambda r: (len(r['why']), r['deep_mm'])) if rows else None
     return dict(fits=bool(good), why_not='' if good else '; '.join(near['why']) if near else 'no room for a coil between shaft and rim', best=good[0] if good else None, tried=len(rows), good=len(good), not_checked=list(NOT_CHECKED))
 

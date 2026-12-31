@@ -152,7 +152,7 @@ def ON_ARM(hoist):
     row = lambda do, bears, before: dict(do=do, bears=bears, only_when=before)
     return [row('the line is fastened to the hand', 'where it came in', 'the arm is still; the hoist pulls no more than the hand weighs'), row('the hand grips the piece', 'where it came in', 'the line is fast and seen so'),
             row('%s takes the weight, slowly' % hoist, hoist, 'the grip is closed; no person under it'), row('the arm steers it to the jig, the plate follows so that the rope stays upright', hoist, 'the arm feels no more than it may bear'),
-            row('hold it against the jig', hoist, 'the hoist is locked, then the arm'), row('another arm or a person bolts it to the jig', hoist, 'it is held with the power off; nothing moves'),
+            row('hold it against the jig', hoist, 'the hoist stands still, then its brake shuts, then the arm holds'), row('another arm or a person bolts it to the jig', hoist, 'it is held with the power off; nothing moves'),
             row('let go: the line eases to the weight of the hand, then the grip opens', 'the jig', 'every bolt is in and tight')]
 
 
@@ -163,7 +163,7 @@ def _steps(way, names, p):
     one = lambda do, bears, before: dict(do=do, bears=bears, only_when=before)
     up = [one('an arm hooks %s on' % hoist, 'where it came in', 'the plate is locked'), one('take up the slack, raise a little, stop', hoist, 'every hook is closed and seen so; all hoists pull alike'),
           one('raise it clear', hoist, 'it hangs level and still; no person and no arm under it'), one('the plate moves it over the jig, then locks', hoist, 'it is clear of everything on its way')]
-    bolt = [one('arms or a person bolt it to the jig', way, 'it is held with the power off; nothing moves')]
+    bolt = [one('arms or a person bolt it to the jig', way, 'it stood still before the brakes were shut; it is held with the power off; nothing moves')]
     end = one('let go: arms take off hooks and clamps', 'the jig', 'every bolt is in and tight; the load is taken off slowly and the piece does not follow')
     if way == 'above':
         return up + [one('lower it onto the jig, arms guide it', hoist, 'the plate is locked; the arms only push sideways')] + bolt + [end]

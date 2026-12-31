@@ -23,7 +23,7 @@ def refused(fn):
 
 
 # room and shaft as econ proposed them 2026-12-31 for the joint1 unit of plan A; torque: twice what the unit asks at rest
-o = lambda **c: dict(dict(torque_nm=0.3, mu_low=0.10, mu_basis='ASSUMED: faces as if greased, no measurement', gap_mm=0.3, wear_mm=0.2, across_mm=100.0, deep_mm=20.0, shaft_mm=8.0, supply_v=24.0), **c)
+o = lambda **c: dict(dict(torque_nm=0.3, mu_low=0.10, mu_basis='ASSUMED: faces as if greased, no measurement', gap_mm=0.3, wear_mm=0.2, across_mm=100.0, deep_mm=20.0, shaft_mm=8.0, supply_v=24.0, plate_mm=117.0, mu_high=0.3, ratio=282.0), **c)
 a = B.build(o())
 b, k = a['best'], B.KNOBS
 print('  %.1f mm deep, %.0f across, %.2f kg; springs %.0f N; coil %.0f turns of %.2f mm, %.2f A at %.0f V, %.1f W hot; %d of %d tried fit' % (b['deep_mm'], b['across_mm'], b['kg'], b['springs_n'], b['turns'], b['wire_mm'], b['amp_hot'], 24, b['watt_hot'], a['good'], a['tried']))
@@ -42,6 +42,9 @@ rope = 0.3 * 282.0 / 0.020
 unit = dict(name='A', pull_n=1000.0, falls_most=4, **H.FM_55_501, rope_breaks_n=1e9, block_kg=1.0, hook_mm=[50.0, 500.0], hand_kg=1.0, fences=[dict(what='spring brake', side='motor', rope_n=rope)])
 most = max(kg for kg in range(1, 1001) if H._hoist(dict(unit, fences=unit['fences'] + [dict(what='screw', side='load', rope_n=1e9)]), float(kg))[0])
 check('AT THE ROPE it holds %.0f N through the unit\'s gears (282 to 1, drum of 20 mm): enough for all the unit lifts, %d kg; alone it is still no hoist' % (rope, most), H.held(unit, 100.0) != '' and most == 250, most)
+inner, outer = b['bolt_circle_mm'] / 2 - 2.25, b['bolt_circle_mm'] / 2 + 2.25
+check('FOUR M4 ON %.1f mm, clear of the pot and the disc, %.1f mm of ear left outside; on 95 mm they would stand in both' % (b['bolt_circle_mm'], b['ears_across_mm'] / 2 - outer), inner > 50.0 and b['ears_across_mm'] <= 117.0 and 95 / 2 - 2.25 < 50.0 and not B.build(o(plate_mm=105.0))['fits'])
+check('SNAPPING SHUT with gripping faces: %.1f N m on the shaft, %.0f at the gears\' output, as econ reckons' % (b['snap_nm'], b['snap_output_nm']), abs(b['snap_output_nm'] - 253.8) < 0.1)
 check('where the friction is from must be said', refused(lambda: B.build(o(mu_basis=''))) and refused(lambda: B.build({})))
 j = B.brake_build(order_json=json.dumps(o()))
 check('by name, as JSON', j['ok'] and j['fits'] and json.dumps(j) and not B.brake_build(order_json='{}')['ok'])
