@@ -3,7 +3,7 @@
 
 The printed shelves that stand in for real building systems, each with the real partner it owes (Dustin 2026-12-30: T-slots, V-slots, bent
 steel with punched holes and the other supports there are generators for; the sheet version is "the plywood emulated shelf"; plywood is
-worked by laser cutting, industrial origami and CNC as needed). Nothing real is designed, simulated or built yet: every such field is empty.
+worked by laser cutting, industrial origami and CNC as needed). T-slot, V-slot and slotted angle have a real design (2026-12-30); nothing real is simulated or built yet.
 
 @consumers shelving.shelving_seed (seed pairs), shelving.shelving_emulation_selftest
 """
@@ -15,10 +15,10 @@ _FOLD = [{'step': 'cut and punch the flat sheet', 'tool_ref': '', 'rule_ref': ''
          {'step': 'fold it', 'tool_ref': '', 'rule_ref': 'material_origami OrigamiFoldCapability', 'gap': 'fold rules for this steel and thickness not looked up'}]
 
 
-def _row(order, name, label, emulates, printed_as, differs, material, stock, steps, state='planned', design='', notes=''):
+def _row(order, name, label, emulates, printed_as, differs, material, stock, steps, state='planned', design='', notes='', real=''):
     return dict(name=name, display_name=label, emulates=emulates, order=order, printed_state=state, printed_design_ref=design, printed_as=printed_as,
                 printed_differs_json=json.dumps(differs), real_material_ref=material, real_stock=stock, real_steps_json=json.dumps(steps),
-                real_design_ref='', real_simulation_ref='', real_build_ref='', is_prior=True, provenance_id='shelving-emulation', notes=notes)
+                real_design_ref=real, real_simulation_ref='', real_build_ref='', is_prior=True, provenance_id='shelving-emulation', notes=notes)
 
 
 SEED_SHELVING_EMULATIONS = [
@@ -30,12 +30,13 @@ SEED_SHELVING_EMULATIONS = [
            'gap': 'measured for 3 and 4 mm birch only, inside radius 50 mm or more: too round for a drawer this small as it stands'},
           {'step': 'grooves and thick panels (CNC, as needed)', 'tool_ref': 'milo-v2.0-cnc', 'rule_ref': '', 'gap': 'no plywood feeds, bits or tolerances held'}],
          state='drawn', design='shelving.custom.printed_unit:FIRST', notes='Named by Dustin 2026-12-30.'),
-    _row(2, 'emulated-t-slot', 'T-slot emulated shelf', 'aluminium T-slot extrusion frame', '30 mm pitch from the lattice generator, walls 2 mm', ['PLA, not aluminium'],
-         'aluminium-6063', '30 mm T-slot extrusion', [_CUT]),
-    _row(3, 'emulated-v-slot', 'V-slot emulated shelf', 'aluminium V-slot extrusion frame', 'as T-slot, the opening with 45 degree lead-in', ['PLA, not aluminium'],
-         'aluminium-6063', 'V-slot extrusion', [_CUT]),
-    _row(4, 'emulated-slotted-angle', 'Slotted angle emulated shelf', 'bent steel angle with punched holes', '36 mm legs, walls about 5 mm (real 1.75): a starting figure',
-         ['walls about three times the real thickness'], 'steel-s235', 'steel sheet 1.75 mm, or bought slotted angle', _FOLD),
+    _row(2, 'emulated-t-slot', 'T-slot emulated shelf', 'aluminium T-slot extrusion frame', '20 mm bars of the same outline, two slots instead of four, flat-printable lips', ['PLA, not aluminium', 'two slots, not four'],
+         'aluminium-6063', '20 mm T-slot extrusion', [_CUT], state='drawn', design='shelving.custom.bar_unit:FIRST', real='shelving.custom.bar_unit:FIRST'),
+    _row(3, 'emulated-v-slot', 'V-slot emulated shelf', 'aluminium V-slot extrusion frame', 'as T-slot, the opening with 45 degree lead-in', ['PLA, not aluminium', 'two slots, not four'],
+         'aluminium-6063', '20 mm V-slot extrusion', [_CUT], state='drawn', design='shelving.custom.bar_unit:FIRST', real='shelving.custom.bar_unit:FIRST'),
+    _row(4, 'emulated-slotted-angle', 'Slotted angle emulated shelf', 'bent steel angle with punched holes', '25 mm legs, walls 4 mm (real 1.5)',
+         ['walls more than twice the real thickness', 'the ties printed in two pieces'], 'steel-s235', 'steel sheet 1.5 mm, or bought slotted angle', _FOLD, state='drawn', design='shelving.custom.angle_unit:FIRST',
+         real='shelving.custom.angle_unit:FIRST'),
     _row(5, 'emulated-strut', 'Strut channel emulated shelf', 'roll-formed strut channel with punched web', '41 mm, walls 4 to 5 mm (real 2.7): a starting figure',
          ['walls about half as thick again to twice the real thickness'], 'steel-s235', 'bought strut channel', [_CUT]),
     _row(7, 'emulated-folded-plywood', 'Folded thin plywood emulated shelf', 'thin plywood folded into hollow panels that act like thicker boards',

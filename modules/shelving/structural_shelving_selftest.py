@@ -46,6 +46,10 @@ w = S.search(k, (1.6, 2.0, 2.5, 3.0, 4.0, 5.0), (5.0, 8.0, 10.0, 15.0, 20.0), 21
 check('WIRE: floor of %.1f mm wire every %.0f mm, rails of %.0f, feet of %.0f; every floor kept meets sag and stress, every other says why not' % (w['floor']['d'], w['floor']['pitch'], w['rail']['d'], w['foot']['d']),
       len(w['floors']) + len(w['ruled_out']) == 30 and all(x['sag'] <= k['sag'] and x['mpa'] <= 105 for x in w['floors']) and all(x[2] for x in w['ruled_out']) and all(x['kg'] >= w['floor']['kg'] for x in w['floors'])
       and S.foot(k, 4.0, 210000.0)['mpa'] > 105 and not S.search(k, (0.5,), (20.0,), 210000.0, 105.0)['floor'], w['ruled_out'])
+pair = {c['name']: c['twin_ref'] for c in cases}
+bars = [n for n in pair if any(w in n for w in ('t-slot', 'v-slot', 'angle'))]
+check('PAIRS: every shelf of standard bars has its printed and its metal twin, each naming the other; every other case names a twin or says why there is none', len(bars) == 6 and all(pair[pair[n]] == n for n in bars)
+      and all(c['twin_note'] and (not c['twin_ref'] or c['twin_ref'] in names) for c in cases), pair)
 m = S.moments(k)
 rl, ft = S.pair(m['rail'], 2.0, 10.0), S.pair(m['foot'], 2.0, 15.0)
 check('THIN WIRE ONLY: a rail of two 2 mm wires pulls %.0f N in each, a foot bent as a triangle %.0f N, both far below yield; by hand moment / height' % (rl['pull_n'], ft['pull_n']), rl['mpa'] < 105 and ft['mpa'] < 105

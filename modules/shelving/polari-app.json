@@ -82,7 +82,9 @@
    "shelving_gridfinity_selftest",
    "shelving_selftest",
    "metal_unit_selftest",
-   "structural_shelving_selftest"
+   "structural_shelving_selftest",
+   "angle_unit_selftest",
+   "bar_unit_selftest"
   ],
   "custom": [
    "custom/agent_curriculum",
@@ -110,7 +112,9 @@
    "custom/shelving_scenario",
    "custom/case_studies",
    "custom/metal_unit",
-   "custom/wire_unit"
+   "custom/wire_unit",
+   "custom/angle_unit",
+   "custom/bar_unit"
   ],
   "page": [
    "structural_shelving_page"

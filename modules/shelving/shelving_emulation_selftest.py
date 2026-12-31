@@ -22,8 +22,8 @@ def bad(fn):
 
 
 due = {r['name']: E.owed(r) for r in ROWS}
-check('EVERY EMULATED SHELF OWES A REAL PARTNER: %d rows (%s), each still to be designed, simulated and built in its own material; none is finished, and what is not known about '
-      'making it is named' % (len(ROWS), ', '.join(due)), len(ROWS) == 7 and len(due) == 7 and all(len(d['real']) == 3 and d['gaps'] and not d['finished'] for d in due.values()), due)
+check('EVERY EMULATED SHELF OWES A REAL PARTNER: %d rows (%s), each still to be simulated and built in its own material, four of them to be designed too; none is finished, and what is not known about '
+      'making it is named' % (len(ROWS), ', '.join(due)), len(ROWS) == 7 and len(due) == 7 and sorted(n for n, d in due.items() if len(d['real']) == 2) == ['emulated-slotted-angle', 'emulated-t-slot', 'emulated-v-slot'] and all(len(d['real']) >= 2 and d['gaps'] and not d['finished'] for d in due.values()), due)
 from shelving import shelving_seed  # noqa: E402
 pairs = [p for p in shelving_seed.shelving_seed_pairs() if p[0] == 'ShelvingEmulation']
 made = [pairs[0][1](**r) for r in pairs[0][2]] if pairs else []
@@ -37,7 +37,7 @@ check('PLYWOOD NAMES ITS TOOLS: laser, folding and CNC; the tools and the fold p
 full = dict(ROWS[0], printed_state='tested', real_design_ref='d', real_simulation_ref='s', real_build_ref='b')
 check('ONLY THE PAIR IS FINISHED: tested in print alone it is not, with all three real parts it is; built before simulated is refused, and so is a drawn one without a drawing',
       E.owed(full)['finished'] and not E.owed(dict(full, real_design_ref='', real_simulation_ref='', real_build_ref=''))['finished']
-      and 'then simulated' in bad(lambda: E.owed(dict(full, real_simulation_ref=''))) and 'no printed design' in bad(lambda: E.owed(dict(ROWS[1], printed_state='drawn'))))
+      and 'then simulated' in bad(lambda: E.owed(dict(full, real_simulation_ref=''))) and 'no printed design' in bad(lambda: E.owed(dict(ROWS[1], printed_state='drawn', printed_design_ref=''))))
 products = importlib.import_module('engineered_items.engineered_items_seed')
 items = next(p for p in products.ENGINEERED_ITEMS_SEED_PAIRS if p[0] == 'EngineeredItem')
 rows = {r['name']: r for r in items[2]}

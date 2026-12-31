@@ -12,7 +12,7 @@ class StructuralCaseStudy(treeObject):
 
     @treeObjectInit
     def __init__(self, name='', display_name='', structure='', requirement='', material_ref='', stock='', techniques_json='[]', state='planned', design_ref='',
-                 teaches='', weakest='', size_mm_json='null', predicted_json='[]', measured_json='[]', open_json='[]', our_tools_only=None, tags='', files_ref='',
+                 teaches='', weakest='', size_mm_json='null', predicted_json='[]', measured_json='[]', open_json='[]', our_tools_only=None, tags='', twin_ref='', twin_note='', files_ref='',
                  search_text='', is_prior=True, provenance_id='', notes='', manager=None):
         self.name = name
         self.display_name = display_name
@@ -46,6 +46,9 @@ class StructuralCaseStudy(treeObject):
         self.our_tools_only = our_tools_only
         #: how it behaves and what it shows, in words to search by (anisotropic, brittle, fold ...)
         self.tags = tags
+        #: the same shelf printed, or in its real material ('' = none), and why, or why none is made
+        self.twin_ref = twin_ref
+        self.twin_note = twin_note
         #: where its cutting or printing files are
         self.files_ref = files_ref
         #: its words in one line, for the search box

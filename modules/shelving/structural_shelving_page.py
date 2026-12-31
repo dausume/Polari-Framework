@@ -28,7 +28,7 @@ SEED_STRUCTURAL_SHELVING_PAGE_DISPLAYS = [_page(
     'Structural Shelving: small shelves of one size and one task, made in many materials and ways, as case studies. What each teaches, what is predicted, what limits it, and the test pieces that turn a '
     'prediction into a measurement. Predictions are models, not measurements.',
     'StructuralCaseStudy',
-    [_row(0, [_table('structural-cases', 0, 12, 'Case studies (click one)', 'StructuralCaseStudy', columns='display_name,material_ref,techniques_json,tags,state,teaches,weakest,predicted_json,measured_json,open_json,our_tools_only',
+    [_row(0, [_table('structural-cases', 0, 12, 'Case studies (click one)', 'StructuralCaseStudy', columns='display_name,material_ref,techniques_json,tags,twin_ref,twin_note,state,teaches,weakest,predicted_json,measured_json,open_json,our_tools_only',
                      select_field='name', select_scope='case', selected_value=_C, searchable=True, search_placeholder='plywood, bent, wire, brittle, grain ...',
                      description='One row = one shelf in one material and way of making; all of them have the same task: four drawers of 82 x 69 x 44 mm filled solid with steel. predicted_json: computed figures with '
                                  'their limits, null = open. measured_json: read from a real one. A case that fails is kept.')], min_height=420),

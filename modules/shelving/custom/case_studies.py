@@ -17,6 +17,8 @@ import json
 import math
 
 from polariNoCode.analysis_calls import read_only
+from shelving.custom import angle_unit as A
+from shelving.custom import bar_unit as B
 from shelving.custom import metal_unit as M
 from shelving.custom import plywood_drawer as D
 from shelving.custom import plywood_unit as W
@@ -89,14 +91,58 @@ def _p(what, value, unit, limit=None, basis='computed'):
     return dict(what=what, value=None if value is None else round(value, 3), unit=unit, limit=limit, basis=basis)
 
 
-def _case(name, label, material, stock, techniques, state, design, teaches, weakest, predicted, open_, tools, size=None, tags=(), files='', needs='shelf-2x2-steel-filled'):
+def _case(name, label, material, stock, techniques, state, design, teaches, weakest, predicted, open_, tools, size=None, tags=(), files='', twin='', twin_note='', needs='shelf-2x2-steel-filled'):
     words = [label, material, stock, state, teaches, weakest] + list(techniques) + list(tags) + list(open_)
+    twin, twin_note = (twin, twin_note) if twin or twin_note else TWINS.get(name, ('', ''))
     return dict(name=name, display_name=label, structure='shelf, 2 columns of 2 drawers', material_ref=material, stock=stock, techniques_json=json.dumps(list(techniques)), state=state, design_ref=design,
                 requirement=needs, teaches=teaches, weakest=weakest, size_mm_json=json.dumps(size), predicted_json=json.dumps(predicted), measured_json='[]', open_json=json.dumps(list(open_)), our_tools_only=tools,
-                tags=', '.join(tags), files_ref=files, search_text=' '.join(str(w) for w in words if w).lower(), is_prior=True, provenance_id='structural-shelving', notes='')
+                tags=', '.join(tags), files_ref=files, twin_ref=twin, twin_note=twin_note, search_text=' '.join(str(w) for w in words if w).lower(), is_prior=True, provenance_id='structural-shelving', notes='')
 
 
 REQUIREMENT = 'four drawers of 82.4 x 69 x 44 mm inside, each filled solid with steel (1.96 kg); a full drawer right out stays in; the shelf stands 2.5 times over with all four full and out; a floor sags 0.6 mm at most; no part above 0.75 of its strength figure'
+
+
+#: which printed shelf stands beside which real one, and where no printed copy is made and why (Dustin 2026-12-30: both, "for the parts where it makes sense")
+TWINS = {
+    'case-shelf-printed-hollow': ('case-shelf-plywood-layers', 'as the solid print, lighter'),
+    'case-shelf-printed-solid': ('case-shelf-plywood-layers', 'the same boards and grooves, printed'),
+    'case-shelf-plywood-layers': ('case-shelf-printed-solid', 'the same boards and grooves, printed'),
+    'case-shelf-plywood-folded': ('case-shelf-printed-solid', 'a printed drawer cannot stand for a glued fold: the shelf around it can'),
+    'case-shelf-aluminium-bent': ('', 'no printed copy: a 1 mm sheet bent and riveted, printed, would be neither bent nor riveted'),
+    'case-shelf-steel-bent': ('', 'no printed copy: a 1 mm sheet bent and riveted, printed, would be neither bent nor riveted'),
+    'case-shelf-steel-wire': ('', 'no printed copy: a printed rod of 2 mm says nothing about drawn wire'),
+    'case-shelf-steel-die-formed': ('', 'no printed copy of the drawer; a printed DIE for thin sheet would be worth a study'),
+    'case-shelf-concrete-cast': ('', 'no printed copy: the printed part here is the mould'),
+    'case-shelf-ceramic': ('', 'no printed copy: the printed part here is the mould'),
+}
+
+
+def _bars():
+    """three frames of standard bars, each in metal and printed from one drawing"""
+    out = []
+    for slot, word, teaches in (('t-slot', 'T-slot', 'a frame held together by friction in its slots, that can be taken apart and changed'), ('v-slot', 'V-slot', 'as the T-slot, and its sloped groove centres what slides in it')):
+        for m, stuff, stock, tech in (('metal', 'aluminium', '20 x 20 bars, bought or extruded', ['extruded bar', 'sawn', 'bolted']), ('printed', 'printed', 'PLA filament, bars of the same outline', ['3D printed', 'bolted'])):
+            q = B.MATERIALS[m]
+            d = B.design(dict(B.FIRST, slot=slot, foot=B.FEET[slot, m]))
+            st, w, j = B.stands(d, m), B.demands(d, m), B.joints(d)
+            limit = USE * q['yield_mpa'] if q['yield_mpa'] else None
+            out.append(_case('case-shelf-%s-%s' % (slot, m), 'Shelf of %s bars, %s' % (word, stuff), q['ref'], stock, tech, 'drawn', 'shelving.custom.bar_unit:FIRST', teaches, 'slip of a slot nut or an end screw, not the bars',
+                             [_p('weight', st['kg'], 'kg'), _p('stands, all four full and out', st['margin'], 'times', P.STANDS), _p('stress in the foot bar', w['foot_mpa'], 'MPa', limit), _p('what the joint of a front bar must hold', w['slip_n'], 'N'),
+                              _p('slot nuts', j['slot_nuts'], 'pieces'), _p('end screws', j['end_screws'], 'pieces')],
+                             ['at what force a slot nut slips'] + (['no saw for metal bar is held as a tool'] if m == 'metal' else ['stiffness of printed PLA after months under load', 'the 173 mm foot bar goes on the CORE One, not on the Voron 0.2']), m == 'printed',
+                             (d['width'], d['depth'] + d['given']['foot'], d['height']), ('frame', 'standard bars', 'bolted', 'pair'), '', 'case-shelf-%s-%s' % (slot, 'printed' if m == 'metal' else 'metal'), 'same drawing, other material'))
+    for m, stuff, stock, tech in (('metal', 'steel', 'steel angle 25 x 25 x 1.5 with punched holes', ['bought or folded angle', 'punched', 'sawn', 'bolted']), ('printed', 'printed', 'PLA filament, the same angle with a 4 mm wall', ['3D printed', 'bolted'])):
+        q = A.MATERIALS[m]
+        d = A.design(dict(A.FIRST, t=q['t'], foot=A.FEET[m]))
+        st, w = A.stands(d, m), A.demands(d, m)
+        limit = USE * q['yield_mpa'] if q['yield_mpa'] else P.BREAKS_MPA
+        out.append(_case('case-shelf-angle-%s' % m, 'Shelf of punched L-shaped angle, %s' % stuff, q['ref'], stock, tech, 'drawn', 'shelving.custom.angle_unit:FIRST',
+                         'an open L is stiff in bending and soft in twisting, and its holes take a fifth of its strength', 'the free lip of the rail a drawer slides on',
+                         [_p('weight', st['kg'], 'kg'), _p('stands, all four full and out', st['margin'], 'times', P.STANDS), _p('stress in the lip of a rail', w['lip_mpa'], 'MPa', limit, 'computed' if m == 'metal' else 'computed; the limit is what broke PLA within hours'),
+                          _p('stress in a foot', w['foot_mpa'], 'MPa', limit), _p('pull on the bolt that holds a drawer in', w['bolt_up_n'], 'N')],
+                         ['how far the angle twists', 'the hole pattern of the angle bought'] + (['no saw for metal bar is held as a tool'] if m == 'metal' else ['creep of the rail lip: more than half of the stress that breaks PLA in hours, so not for a load that stays', 'the ties, 268 mm, must be printed in two']), m == 'printed',
+                         (d['width'], d['depth'] + d['given']['foot'], d['height']), ('frame', 'standard bars', 'bolted', 'pair', 'creep' if m == 'printed' else 'ductile'), '', 'case-shelf-angle-%s' % ('printed' if m == 'metal' else 'metal'), 'same layout; the printed wall is 4 mm, not 1.5'))
+    return out
 
 
 def _printed(foot, share=None):
@@ -148,20 +194,15 @@ def case_rows():
                       _p('or a rail of two 2 mm wires 10 mm apart: pull in each', S.pair(S.moments(k)['rail'], 2.0, 10.0)['pull_n'], 'N'), _p('or a foot bent as a triangle of 2 mm wire, 15 mm high: pull in it', S.pair(S.moments(k)['foot'], 2.0, 15.0)['pull_n'], 'N')],
                      ['strength of a joint of two wires', 'how the joints are made: hooks and wraps first, no open spot welder is held', 'an open wire bender exists as drawings (desktop-wire-bender, CERN-OHL-S-2.0, not built); it suits 2 to 2.5 mm wire, so thick rails and feet become pairs or triangles of thin wire', 'yield point of the wire: that of soft DC01 sheet is used, drawn wire is stronger', 'its foot: not solved until it is drawn'],
                      False, None, ('frame', 'wire', 'mesh', 'basket')))
+    out += _bars()
     for name, label, ref, stock, tech, teaches, weak, open_ in (
             ('case-shelf-concrete-cast', 'Cast concrete or geopolymer shelf', 'concrete', 'fine-grained concrete, cast', ['cast in a printed mould'], 'strong when pressed, weak when pulled: sizes follow from the pulled side', 'bending of thin slabs',
              ['bending strength of our own mix, and its scatter', 'its stiffness', 'least thickness that can be cast sound']),
             ('case-shelf-ceramic', 'Ceramic shelf', 'ceramic', 'clay body, pressed or slip cast, fired', ['pressed or slip cast', 'fired'], 'brittle, and it shrinks when fired: sizes must be planned ahead', 'a sudden crack from a small flaw',
              ['shrinkage', 'bending strength of our own clay: published ones differ ninefold', 'no kiln is chosen']),
-            ('case-shelf-slotted-angle', 'Shelf of punched steel angle', 'steel-s235', 'L-shaped steel angle with punched holes', ['bought or folded angle', 'cut to length', 'bolted'],
-             'an open L twists easily, and its holes take section away: how much is left decides', 'twisting of the angle, bearing at the bolt holes', ['no shelf of it is designed yet: only the angle itself can be drawn (mech.custom.families.formed_steel)', 'smallest angle worth using at this size', 'no saw for metal sections is held as a tool']),
-            ('case-shelf-t-slot', 'Shelf of aluminium T-slot bars', 'aluminium-6063', 'aluminium T-slot extrusion', ['bought extrusion', 'cut to length', 'T-nuts and brackets'],
-             'a frame that can be taken apart and changed: the joints hold by friction', 'slip of the T-nuts', ['no aluminium shelf of it is designed yet: a larger one of PRINTED 30 mm T-slot beams, 600 x 300 x 800, is (mech.custom.furniture_units shelf-unit)', 'which bar size suits so small a shelf', 'no saw for metal sections is held as a tool']),
-            ('case-shelf-v-slot', 'Shelf of aluminium V-slot bars', 'aluminium-6063', 'aluminium V-slot extrusion', ['bought extrusion', 'cut to length', 'drawers that run in the grooves'],
-             'the sloped groove can guide a drawer as well as hold the frame', 'slip of the T-nuts', ['no shelf of it is designed yet', 'whether a drawer can run in the groove', 'no saw for metal sections is held as a tool']),
             ('case-shelf-steel-die-formed', 'Steel shelf with die-formed drawers', 'steel-dc01', 'steel sheet', ['die formed', 'drawn in a press'], 'forming: the sheet thins in the corners and hardens where it is worked, so the part is not the sheet it came from', 'thinned corners',
              ['how deep this sheet can be drawn in one step', 'press force', 'the die itself'])):
-        out.append(_case(name, label, ref, stock, tech, 'planned', '', teaches, weak, [], open_, False, None, ('press', 'forming', 'ductile') if 'die' in name else ('frame', 'standard bars', 'bolted') if 'slot' in name else ('brittle',)))
+        out.append(_case(name, label, ref, stock, tech, 'planned', '', teaches, weak, [], open_, False, None, ('press', 'forming', 'ductile') if 'die' in name else ('brittle',)))
     return out
 
 
@@ -203,6 +244,14 @@ def sample_rows():
         v = next(x['value'] for x in json.loads(c['predicted_json']) if x['what'].startswith('stands, all four'))
         out.append(_sample(name, label, case, c['material_ref'], 'whole shelf', 'to the front', json.loads(c['size_mm_json']), 'all drawers right out, load them evenly, heaped to the front, until the rear lifts; divide by what four drawers full of steel pull', v, 'times',
                            'whether the tipping formula holds', P.STANDS))
+    for m, case, stuff in (('metal', 'case-shelf-t-slot-metal', 'aluminium-6063'), ('printed', 'case-shelf-t-slot-printed', 'pla')):
+        w = B.demands(B.design(dict(B.FIRST, foot=B.FEET['t-slot', m])), m)
+        out.append(_sample('sample-slip-t-slot-%s' % m, 'Slip of a slot nut, %s bar' % ('aluminium' if m == 'metal' else 'printed'), case, stuff, 'slot nut and M5 screw', 'along the slot', (100.0, 20.0, 20.0),
+                           'bolt a strip to 100 mm of bar with one nut, write down how tight, pull the strip along the slot until it slips', None, 'N', 'what one nut holds; pass at four times what a front joint must hold', round(4 * w['slip_n'], 1)))
+    out.append(_sample('sample-angle-twist', 'Twist of 300 mm of punched angle', 'case-shelf-angle-metal', 'steel-s235', 'punched angle', 'about its length', (300.0, 25.0, 25.0, 1.5), 'clamp one end, hang weight from an arm on the other, measure the angle it turns', None, 'degrees',
+                       'its real stiffness against twisting, holes and all'))
+    out.append(_sample('sample-angle-lip-printed', 'Lip of a printed rail under a load that stays', 'case-shelf-angle-printed', 'pla', '3D printed', 'across the leg', (50.0, 25.0, 25.0, 4.0), 'bolt 50 mm of printed angle down by one leg, hang 28 N (2.9 kg) from the free edge of the other, measure the sag every day for a month',
+                       None, 'mm', 'whether the printed lip creeps or breaks; the steel one is loaded alike'))
     for key, tech, case in (('geopolymer', 'cast in a printed mould', 'case-shelf-concrete-cast'), ('fired-clay', 'pressed and fired', 'case-shelf-ceramic')):
         m, b, t, near = STOCK[key], 40.0, 3.0, 100.0         # as thick as the floor it stands for
         out.append(_sample('sample-bar-%s' % key, 'Bar broken in bending, %s; make ten alike' % key.replace('-', ' '), case, m['ref'], tech, 'one direction; for clay also across the pressing', (130.0, b, t),
