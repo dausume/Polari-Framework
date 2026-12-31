@@ -398,6 +398,20 @@ def build_laser(order, k):
                 not_checked=list(NOT_CHECKED[:-1]) + ['trays cut by laser do not stack', 'burnt edges marking a part'])
 
 
+def lot(answers):
+    """the sheets when the trays of several orders are cut as one lot; never more than one order after the other. -> dict {thickness: dict(count, m2)}"""
+    pieces = [dict(p, name='order %d: %s' % (n + 1, p['name'])) for n, a in enumerate(answers) for t in a['trays'] for p in t['pieces']]
+    sheets, bad = PC.blanks(pieces, PC.KNOBS)
+    if bad:
+        raise ValueError('part_trays: %s' % '; '.join(bad))
+    bed, each = PC.KNOBS['bed_mm'][0] * PC.KNOBS['bed_mm'][1] * 1e-6, {}
+    for a in answers:
+        for x, v in a['sheets_used'].items():
+            each[x] = each.get(x, 0) + v['count']
+    got = {x: sum(q['t'] == x for q in sheets) for x in sorted({q['t'] for q in sheets})}
+    return {x: dict(count=min(c, each[x]), m2=bed * min(c, each[x])) for x, c in got.items()}
+
+
 def _pairs(t):
     """each posed part with what is cut for it"""
     by = {q['place']: q for q in t['cutting'] if q['place'] is not None}
@@ -411,12 +425,22 @@ def solids(trays, room_mm):
 
 @read_only
 def trays_build(manager=None, order_json='', printer_name='voron-2.4-350-fdm', made='printed'):
-    """the analysis shelving-part-trays: an order as build() takes it, as JSON, and the printer the trays are for (the Voron 2.4 of 350 unless said), or made='laser' for plywood layers; the answer without the solids"""
+    """the analysis shelving-part-trays: an order as build() takes it, as JSON, and the printer the trays are for (the Voron 2.4 of 350 unless said), or made='laser' for plywood layers. A LIST of orders gives the
+    answers apart and, by laser, the sheets of all cut as one lot; the answer without the solids"""
     try:
         if made not in ('printed', 'laser'):
             raise ValueError("made is 'printed' or 'laser'")
+        orders = json.loads(order_json) if isinstance(order_json, str) else order_json
+        if isinstance(orders, list):                             # several orders: each answer apart, and for the laser the sheets of all as one lot
+            each = [trays_build(order_json=o, printer_name=printer_name, made=made) for o in orders]
+            wrong = next((e for e in each if not e['ok']), None)
+            if wrong or not each:
+                return wrong or dict(ok=False, error='the order is not right: an empty list')
+            fits = all(e['fits'] for e in each)
+            sheets = {'%g' % t: v for t, v in lot([build_laser(o, LASER) for o in orders]).items()} if made == 'laser' and fits else {}
+            return dict(ok=True, fits=fits, orders=each, sheets_used=sheets)
         if made == 'laser':
-            a = build_laser(json.loads(order_json) if isinstance(order_json, str) else order_json, LASER)
+            a = build_laser(orders, LASER)
             words = {'%g' % t: v for t, v in a['sheets_used'].items()}
             return dict(a, ok=True, sheets_used=words, trays=[{n: v for n, v in t.items() if n != 'pieces'} for t in a['trays']])
         most, high = printer(printer_name or 'voron-2.4-350-fdm')

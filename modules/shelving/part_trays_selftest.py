@@ -185,6 +185,12 @@ for n in range(30):
 check('THIRTY LISTS AT RANDOM BY LASER: %d fit, all of them right' % fit2, not bad2 and fit2 > 10, bad2[:5])
 jl = T.trays_build(order_json=json.dumps(lo), made='laser')
 check('by name, made by laser, as JSON', jl['ok'] and jl['fits'] and set(jl['sheets_used']) == {'3', '6'} and json.dumps(jl) and not T.trays_build(order_json=json.dumps(lo), made='cast')['ok'])
+few = [order([part('plate', (90.0, 40.0, 6.0), 30.0, 2 + n)], drawer_mm=(460.0, 330.0, 70.0)) for n in range(6)]
+jm = T.trays_build(order_json=json.dumps(few), made='laser')
+alone = sum(v['count'] for e in jm['orders'] for v in e['sheets_used'].values())
+as_lot = sum(v['count'] for v in jm['sheets_used'].values())
+check('SEVERAL ORDERS AS ONE LOT: six small ones apart take %d sheets, together %d; each answer stays apart; a wrong one among them is said' % (alone, as_lot), jm['ok'] and jm['fits'] and len(jm['orders']) == 6 and as_lot < alone / 2
+      and [sum(len(t['places']) for t in e['trays']) for e in jm['orders']] == [2, 3, 4, 5, 6, 7] and not T.trays_build(order_json=json.dumps(few + [{}]), made='laser')['ok'] and T.trays_build(order_json=json.dumps(few))['sheets_used'] == {})
 many = order(parts + [part('panel', (110.0, 100.0, 8.0), 90.0, 6)])
 got = {n: T.build(many, dict(K, most=T.printer(n)[0])) for n in ('voron-0.2-fdm', 'voron-2.4-250-fdm', 'voron-2.4-300-fdm', 'voron-2.4-350-fdm')}
 check('EVERY VORON SIZE BY NAME: trays needed %s; the 0.2 cannot hold the panels and says so; a printer we do not have is refused' % ', '.join('%s %s' % (n[6:-4], len(x['trays']) if x['fits'] else 'no') for n, x in got.items()),
