@@ -27,7 +27,11 @@ _TRAY, _TRAY_DOC = 'shelving-part-trays', 'Trays that lift out of a drawer: part
 _TRAY_PARAMS = {'order_json': 'one order, or a list of them to be cut as one lot: JSON {drawer_mm [wide, deep, high], parts [{name, size_mm, g, count, need body|board|small, screw {shank_mm, head_mm, long_mm} or null, shape (optional) {high_mm, outline_mm, grips [{opens_mm, along_deg, touch_mm}]}}], jaw {opens_mm, thick_mm, wide_mm, deep_mm}, carry_kg}', 'printer_name': 'voron-0.2-fdm | voron-2.4-250-fdm | voron-2.4-300-fdm | voron-2.4-350-fdm (the one taken when left out)', 'made': 'printed (when left out) | laser: plywood layers'}
 SEED_STRUCTURAL_SHELVING_ANALYSES.append(dict(name=_TRAY, domain='shelving', callable_ref='shelving.custom.part_trays:trays_build', description=_TRAY_DOC, params_json=json.dumps(_TRAY_PARAMS), enabled=True,
                                               is_prior=False, provenance_id='structural-shelving', notes=''))
-SEED_STRUCTURAL_SHELVING_SOLUTIONS = [_solution(_NAME, _PARAMS, _DOC), _solution(_CAB, _CAB_PARAMS, _CAB_DOC), _solution(_FRAME, _FRAME_PARAMS, _FRAME_DOC), _solution(_TRAY, _TRAY_PARAMS, _TRAY_DOC)]
+_TOP, _TOP_DOC = 'shelving-bench-top', 'The top of an assembly bench from laser-cut plywood tiles glued in layers: how many layers carry the loads, with no two joints at one place.'
+_TOP_PARAMS = {'order_json': 'JSON {wide_mm, deep_mm, bay_mm, span_mm, press_n, patch_mm, top_kg, sag_mm, load_factor, grid_mm (0 = no holes)}'}
+SEED_STRUCTURAL_SHELVING_ANALYSES.append(dict(name=_TOP, domain='shelving', callable_ref='shelving.custom.bench_top:top_build', description=_TOP_DOC, params_json=json.dumps(_TOP_PARAMS), enabled=True,
+                                              is_prior=False, provenance_id='structural-shelving', notes=''))
+SEED_STRUCTURAL_SHELVING_SOLUTIONS = [_solution(_NAME, _PARAMS, _DOC), _solution(_CAB, _CAB_PARAMS, _CAB_DOC), _solution(_FRAME, _FRAME_PARAMS, _FRAME_DOC), _solution(_TRAY, _TRAY_PARAMS, _TRAY_DOC), _solution(_TOP, _TOP_PARAMS, _TOP_DOC)]
 
 
 #: what people enter: the boot must not write over it

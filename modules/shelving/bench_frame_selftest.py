@@ -92,6 +92,13 @@ light = F.build(o(press_n=50.0, push_n=20.0, cabinet_kg=[5.0, 5.0], top_kg=5.0),
 check('a light bench gets less: %.1f kg against %.1f' % (light['kg'], b['kg']), light['kg'] < b['kg'])
 n = sum(c * l for _, c, l in b['cut'])
 check('its cut list is all of it: %.1f m of bar' % (n / 1000), abs(n * F.bar(b['bar'])['kg_m'] * 1e-3 - b['kg']) < 1e-9 and sum(c for w, c, _ in b['cut'] if w == 'leg') == 6)
+w_ = F.judge(o(), 'plywood-8', False, F.STOCK)
+e_ = w_['end_sheets']
+check('A PLYWOOD LEG IS LAPPED ONE WAY ONLY: front to back a sheet over each end holds the frame, %.0f N/mm by hand, its pieces cover both ends; the metal frame has none' % e_['k'],
+      abs(e_['k'] - 2 * 620.0 * 6.0 * 665.0 / 832.0) < 1e-9 and abs(sum(c * x_ * y_ for c, x_, y_ in e_['pieces'][:1]) - 2 * 665.0 * 832.0) < 1e-6 and b['end_sheets'] is None and all(max(x_, y_) <= 590.0 and min(x_, y_) <= 390.0 for _, x_, y_ in e_['pieces']))
+c_ = w_['corner']
+weak = F.judge(o(push_n=1200.0), 'plywood-8', False, F.STOCK)
+check('ITS CORNERS: %.2f of %.2f MPa in the glue, %.1f of %.1f in the half of the layers that runs on; pushed with 1200 N they are named as too weak' % (c_['mpa'], c_['allow'], c_['wood_mpa'], c_['wood_allow']), c_['ok'] and any('corner' in q for q in weak['why']))
 no = F.build(o(press_n=60000.0), F.STOCK)
 check('what no bar holds is refused with the reason; so are a load missing and a lift above the top', not no['fits'] and no['why_not'] and refused(lambda: F.build(o(cabinet_kg=[28.0]), F.STOCK)) and refused(lambda: F.build(o(lift_mm=900.0), F.STOCK)), no)
 import json  # noqa: E402

@@ -37,6 +37,7 @@ import math
 from polariNoCode.analysis_calls import read_only
 from shelving.custom import bar_unit as B
 from shelving.custom import plywood_cabinet as PC
+from shelving.custom import plywood_unit as W
 
 G = 9.80665
 #: bars by their preset name; use: share of the yield point; wire: steel, diameter, stress allowed (soft DC01's, as case_studies), stiffness
@@ -147,6 +148,39 @@ def anchors(o, s, n):
     return dict(count=2 * (n + 1), each_n=each, bolt='M8', hole_mm=hole, holes_mm=1.5 * b, joint_n=each, checks=checks, ok=all(x <= y for x, y in checks.values()))
 
 
+def corner(size, layers, moment, wide=None, force=0.0):
+    """a leg and a bar, `size` across, their layers passing one another by turns; layers - 1 glued faces of size x wide (the bar's height, the same if None) share the moment, each twisted in its own plane, and
+    the force that the bar hangs on it. The two are added as if they met at one point in one direction: on the safe side"""
+    b = wide or size
+    polar = size * b * (size ** 2 + b ** 2) / 12.0
+    tau = (moment * math.hypot(size, b) / 2.0 / polar + force / (size * b)) / (layers - 1)
+    allow = PC.PLIES[PC.KNOBS['stock']['thick'][1]]['between'] * PC.SHORT_LASTS / PC.SAFETY
+    # at the edge of the lap only every other layer runs on, the fewer half of them, each bending in its own plane; butt joints are kept away from there
+    wood = moment / (layers // 2 * PC.KNOBS['stock']['thick'][0] * min(size, b) ** 2 / 6.0)
+    bears = min(IN_PLANE['pull'], IN_PLANE['press']) * PC.SHORT_LASTS / PC.SAFETY
+    return dict(mpa=tau, allow=allow, wood_mpa=wood, wood_allow=bears, ok=tau <= allow and wood <= bears, faces=layers - 1)
+
+
+#: a sheet glued over each end of a plywood frame. A leg's layers can be lapped with bars of ONE way only: here the front and rear bars; so front to back the corners hold nothing and these sheets do it. Panel
+#: shear of the thick sheet: modulus and strength, MPa (table 3-7, as plywood_cabinet cites it); seam: width of the strip behind a joint, mm
+END = dict(shear_e=620.0, shear=9.5, seam=60.0)
+
+
+def ends(o, b, force):
+    """both end sheets: one is force / 2 -> dict(k: stiffness of both N/mm, mpa, allow, rows, pieces [(count, wide, high)], area_mm2)"""
+    t = PC.KNOBS['stock']['thick'][0]
+    room = [x - 2 * PC.KNOBS['edge_mm'] for x in PC.KNOBS['bed_mm']]
+    wide, high = o['deep_mm'], o['high_mm'] - b                    # over the legs' outside, from under the top bar's middle down
+    along, up = (room[0], room[1]) if wide <= room[0] else (room[1], room[0])
+    cols, rows = math.ceil(wide / along - 1e-9), math.ceil(high / up - 1e-9)
+    pieces = [(2 * cols * rows, wide / cols, high / rows)]
+    if rows > 1:
+        pieces.append((2 * cols * (rows - 1), wide / cols - 2 * b if cols == 1 else wide / cols - b, END['seam']))
+    if cols > 1:
+        pieces.append((2 * rows * (cols - 1), END['seam'], high / rows - END['seam']))
+    return dict(k=2.0 * END['shear_e'] * t * wide / high, mpa=force / 2.0 / (wide * t), allow=END['shear'] * PC.SHORT_LASTS / PC.SAFETY, rows=rows, cols=cols, pieces=pieces, area_mm2=sum(c * w * h for c, w, h in pieces))
+
+
 def judge(o, name, braced, st):
     ask = machines_ask(o)
     o = dict(o, press_n=o['press_n'] + ask['press_n'], person_press_n=o['press_n'])
@@ -177,18 +211,24 @@ def judge(o, name, braced, st):
     down = f * ((sum(o['cabinet_kg']) + o['top_kg'] + ask['kg'] + kg) * G / (2 * n if n > 1 else 4) + o['press_n'])
     legs = 2 * (n + 1)
     each = 3 * e * s['i'] / leg ** 3
+    wood = s['kind'] == 'plywood'
+    shut = ends(o, b, 0.0) if wood and not braced else None
+    kg += shut['area_mm2'] * PC.KNOBS['stock']['thick'][0] * PC.DENSITY * 1e-9 if shut else 0.0
     out = {}
     for way, long_ in (('sideways', wide), ('front to back', o['deep_mm'] - 2 * b)):
         diag = math.hypot(leg, long_)
         cos = long_ / diag
         count = 1 if way == 'sideways' else 2                       # wires pulled at a time: one bay's back, both outer sides
         k_wire = count * st['wire_e'] * math.pi * st['wire'] ** 2 / 4.0 / diag * cos ** 2 if braced else 0.0
-        k = legs * each + k_wire
+        lapped = not wood or way == 'sideways'                      # a plywood leg is lapped with the front and rear bars only
+        k = (legs * each if lapped else 0.0) + k_wire + (shut['k'] if shut and not lapped else 0.0)
         x, hard = o['push_n'] / k, max(o['push_n'] + ask['jam_n'], 2.0 * ask['push_n']) / k      # sway for a person; strength for the harder of the two cases, a sudden push twice
         ring = math.sqrt(k * 1e3 / (o['top_kg'] + ask['kg'] + kg / 2.0)) / (2.0 * math.pi)       # half the frame moves with the top; the cabinets below are left out
-        out[way] = dict(sway=x, machines=2.0 * ask['push_n'] / k, hz=ring, leg_mpa=f * each * hard * leg / s['z'], wire_mpa=f * k_wire * hard / count / cos / (math.pi * st['wire'] ** 2 / 4.0) if braced else 0.0)
+        out[way] = dict(sway=x, machines=2.0 * ask['push_n'] / k, hz=ring, moment=f * each * hard * leg if lapped else 0.0, end_n=f * shut['k'] * hard if shut and not lapped else 0.0, leg_mpa=f * each * hard * leg / s['z'] if lapped else 0.0, wire_mpa=f * k_wire * hard / count / cos / (math.pi * st['wire'] ** 2 / 4.0) if braced else 0.0)
     sway = max(v['sway'] for v in out.values())
     shift, hz = max(v['machines'] for v in out.values()), min(v['hz'] for v in out.values())
+    joint = corner(b, s['layers'], max(v['moment'] for v in out.values()), high, f * (o['press_n'] + q * wide) / 2.0) if wood else None
+    shut = ends(o, b, max(v['end_n'] for v in out.values())) if shut else None
     apart = [m['name'] for m in o['machines'] if not m['shares_top']]
     crush = down / s['area'] + max(v['leg_mpa'] for v in out.values())
     free = 1.0 if braced else 2.0                                   # held at its head by the braces, or not
@@ -200,15 +240,21 @@ def judge(o, name, braced, st):
                             ('a wire bears %.0f MPa, %.0f allowed' % (wire, st['wire_mpa']), wire > st['wire_mpa']),
                             ('its machines move it %.2f mm, %.2f allowed for %s' % (shift, o['place_mm'], ', '.join(apart)), bool(apart) and shift > o['place_mm']),
                             ('it rings at %.1f a second, %.1f wanted' % (hz, o['hz_least'] or 0.0), o['hz_least'] is not None and hz < o['hz_least'])) if bad]
+    why += ['a corner bears %.2f MPa in its glue, %.2f allowed, and %.1f in its wood, %.1f allowed' % (joint['mpa'], joint['allow'], joint['wood_mpa'], joint['wood_allow'])] if joint and not joint['ok'] else []
+    why += ['the sheets over the ends bear %.1f MPa, %.1f allowed' % (shut['mpa'], shut['allow'])] if shut and shut['mpa'] > shut['allow'] else []
     count = sheets = 0
     if s['kind'] == 'plywood':
         for part, wide_ in (([c for c in cut if c not in under], b), (under, high)) if high > b else ((cut, b),):
             x = strips(part, s, wide_)
             count, sheets = count + x[0], sheets + x[1]
     bed = PC.KNOBS['bed_mm'][0] * PC.KNOBS['bed_mm'][1] * 1e-6
+    if shut:
+        flat, bad = PC.blanks([W._piece('end sheet %d.%d' % (i, j), 'end', 'thick', PC.KNOBS['stock']['thick'][0], 'xy', 0.0, 'x' if w_ >= h_ else 'y', [(0.0, w_, 0.0, h_)]) for i, (c_, w_, h_) in enumerate(shut['pieces']) for j in range(c_)], PC.KNOBS)
+        sheets += len(flat)
+        why += bad
     hold = anchors(o, s, n) if o.get('anchor_n') else None
     why += ['%s bears %.1f MPa from the floor anchors, %.1f allowed' % (w, x, y) for w, (x, y) in hold['checks'].items() if x > y] if hold else []
-    return dict(bar=name, kind=s['kind'], anchors=hold, strips=count, sheets_used={'%g' % PC.KNOBS['stock']['thick'][0]: dict(count=sheets, m2=sheets * bed)} if sheets else {}, bar_m=sum(c * l for _, c, l in cut) * 1e-3,
+    return dict(bar=name, kind=s['kind'], corner=joint, end_sheets=shut, anchors=hold, strips=count, sheets_used={'%g' % PC.KNOBS['stock']['thick'][0]: dict(count=sheets, m2=sheets * bed)} if sheets else {}, bar_m=sum(c * l for _, c, l in cut) * 1e-3,
                 size_mm=b, top_bar_high_mm=high, braced=braced, kg=kg, parts=sum(c for _, c, _ in cut) + (6 if braced else 0), cut=cut, why=why, sway_mm=sway, machines_push_n=ask['push_n'], machines_jam_n=ask['jam_n'], machines_sway_mm=shift, hz=hz, sag_mm=top_sag, top_mpa=top_mpa, leg_mpa=crush, brief_mpa=brief, stays_mpa=allow, leg_n=down, wire_mpa=wire,
                 cabinet_joint_n=f * most * G / 4.0, press_joint_n=f * (o['press_n'] + q * wide) / 2.0)
 
@@ -230,8 +276,8 @@ def build(order, st):
     front = sorted(kinds.values(), key=lambda r: (r['kg'], r['parts']))
     b = front[0] if front else None
     return dict(fits=bool(front), best=b, others=front[1:], ruled_out=[r for r in rows if r['why']], why_not='' if front else '; '.join(rows[-1]['why']),
-                not_checked=['corners: a cabinet asks %.0f N of each of its four, a press %.0f N; at what force a slotted joint slips or a lapped plywood corner gives is not held' % ((b['cabinet_joint_n'], b['press_joint_n']) if b else (0, 0)),
-                             'whether corners are as stiff as taken here: legs fixed to the top bars', 'whether the bench tips: the search does that with all its weights and states anchor_n; what a floor holds an anchor with', 'the top itself', 'how cabinets are fastened to their bars',
+                not_checked=['corners: a cabinet asks %.0f N of each of its four, a press %.0f N; at what force a slotted joint slips is not held; the glue of a lapped plywood corner is reckoned (corner), not tried' % ((b['cabinet_joint_n'], b['press_joint_n']) if b else (0, 0)),
+                             'whether corners are as stiff as taken here: legs fixed to the top bars', 'how the bars that run front to back meet the legs: the end sheets are glued over both; the middle ones are not drawn yet', 'whether the bench tips: the search does that with all its weights and states anchor_n; what a floor holds an anchor with', 'the top itself', 'how cabinets are fastened to their bars',
                              'a machine that shakes at the pace the frame rings at; an arm that strikes the bench', 'a blow of a moving arm', 'how a machine is bolted down: the top must carry its tilting', 'slotted bars: no metal saw is among our tools yet', 'plywood bars: damp, and how well eight layers are pressed'])
 
 
