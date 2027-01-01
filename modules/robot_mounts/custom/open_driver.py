@@ -33,9 +33,10 @@ MOTORS = {'0.7': dict(name='our axial reluctance motor, scale 0.7', d_mm=71.5, l
 for _n, _hold, _kg, _long in ((3, 0.0533, 2.0, 126.0), (4, 0.0711, 2.6, 160.0), (6, 0.1140, 3.7, 226.0)):
     MOTORS['%d x 0.7' % _n] = dict(MOTORS['0.7'], name='%d of our axial reluctance motors, scale 0.7, rotors spread' % _n, kg=_kg, long_mm=_long, run_nm=_n * 0.0201, hold_nm=_hold, basis='econ, simulated; block estimated')
 
-#: the block as econ has DRAWN it (motors/custom/gang_block.py, 2027-01-01): weight and length with its own case, 76 across. burst_nm: what is sure at a standstill at the worst angle with BURST['amps'], the current the motor was simulated up to
-for _n, _burst, _kg, _long in ((2, 0.081, 1.45, 82.0), (4, 0.177, 2.69, 148.0)):
-    MOTORS['block %d' % _n] = dict(MOTORS['0.7'], name='block of %d of our axial reluctance motors, scale 0.7, rotors spread' % _n, kg=_kg, long_mm=_long, d_mm=76.0, cased=True, run_nm=_n * 0.0201, hold_nm=_burst, burst=True, basis='econ, simulated and drawn')
+#: the block as econ has DRAWN it (motors/custom/gang_block.py, 2027-01-01): weight and length with its own case, 75 across. burst_nm: what is sure at a standstill at the worst angle with BURST['amps'], the current the motor was simulated up to;
+#: the lower of econ's two readings of its finer map (every 1.5 degrees; 0.073 to 0.080 and 0.176 to 0.180), each phase handed over at the exact angle
+for _n, _burst, _kg, _long in ((2, 0.073, 1.44, 82.0), (4, 0.176, 2.67, 148.0)):
+    MOTORS['block %d' % _n] = dict(MOTORS['0.7'], name='block of %d of our axial reluctance motors, scale 0.7, rotors spread' % _n, kg=_kg, long_mm=_long, d_mm=75.0, cased=True, run_nm=_n * 0.0201, hold_nm=_burst, burst=True, basis='econ, simulated and drawn')
 #: one motor at a standstill, all heat in one phase: N m at that current, and seconds until the winding is at 100 C, by the temperature it starts from
 BURST = dict(amps=3.0, one_nm=0.0291, seconds={40.0: 289.0, 60.0: 151.0, 80.0: 37.0})
 #: CORRECTED by econ the same day: run_nm and hold_nm above are for a motor ALONE in still air, both faces free; side by side they get rid of less heat, so in a block they hold for the time of a screw, not without end.

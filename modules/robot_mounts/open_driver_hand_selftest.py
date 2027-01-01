@@ -2,6 +2,7 @@
 import sys
 
 from robot_mounts.custom import open_driver as O
+from robot_mounts.custom import open_driver_control as C
 from robot_mounts.custom import open_driver_hand as H
 
 ok = []
@@ -32,7 +33,7 @@ check('the case stays within what the cap leaves free, its flange is the size of
 i = H.interlock(3.0, 4.0, 3.0, 4.0, 8.0, 5.0)
 check('TRIGGER AND SLIDES HOLD EACH OTHER: the motor begins with the tongue %.1f mm in, the ring then holds at least %.1f mm' % (i['in_mm'], i['hold_mm']), i['ok'] and i['hold_mm'] == 2.0)
 check('a motor that begins too early, or a notch as wide as the stroke, is refused', not H.interlock(3.0, 4.0, 3.0, 4.0, 8.0, 1.0)['ok'] and not H.interlock(3.0, 6.0, 3.0, 4.0, 8.0, 5.0)['ok'])
-t = H.stop_s(2, 5400.0, O.MOTORS['block 2']['hold_nm'])
+t = H.stop_s(2, 5400.0, 2 * C.BRAKE_NM)
 check('a switch on the slide would be too late: the rotors stop in %.2f s' % t, 0.3 < t < 0.4)
 a = {}
 for m in (2, 4):

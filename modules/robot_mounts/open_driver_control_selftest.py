@@ -22,8 +22,12 @@ def wrong(change, way, offset):
     return sum(t[C.piece(C.read(a, -change))] != C.phase_true(a, change, way, offset) for a in ALL) / len(ALL)
 
 
+off = C.shared(C.CHANGE)
+check('one row, set for driving in, misses the changes the other way by %.0f degrees' % off, off == 4.0 and all(wrong(C.CHANGE, 1, m) == 0 and wrong(C.CHANGE, -1, m) > 0.1 for m in (0.0, 15.0)))
+back = all(C.table_back(C.CHANGE, m)[C.piece(C.read(a, -C.CHANGE + C.second_row(C.CHANGE)))] == C.phase_true(a, C.CHANGE, -1, m) for a in ALL for m in (0.0, 15.0))
+check('A SECOND ROW, %.0f degrees on, makes taking out exact too, for both motors' % C.second_row(C.CHANGE), back)
 w = {(m, d): wrong(7.5, d, m) for m in (0.0, 15.0) for d in (1, -1)}
-check('ONE DISC SERVES BOTH MOTORS, BOTH WAYS, with the change-over 7.5 degrees before aligned', not any(w.values()), w)
+check('one row would do for both ways only with the change-over at 7.5 degrees', not any(w.values()), w)
 check('forward it is exact at any change-over angle', all(wrong(c, 1, m) == 0 for c in (5.0, 9.0, 12.0) for m in (0.0, 15.0)))
 check('backward not: at 9 degrees the changes miss the edges by %.0f, one place in %.0f has the wrong phase' % (C.shared(9.0), 1 / wrong(9.0, -1, 0.0)), C.shared(9.0) == 3.0 and wrong(9.0, -1, 0.0) > 0 and C.shared(7.5) == C.shared(15.0) == 0)
 
@@ -40,6 +44,9 @@ known = {n: O.screw(g, n, L, 0.15, 0.5, O.seat_rpm(n, 2, 45.0))['seconds'] for n
 u = {n: C.unknown_screw(g, M, n, L, 2, 45.0, 0.15, 0.4, 0.5) for n, L in (('M3', 10.0), ('M4', 16.0), ('M5', 20.0))}
 check('A SCREW OF UNKNOWN LENGTH: ' + ', '.join('%s %.1f s at %.0f a minute (told its length %.1f)' % (n, x['seconds'], x['motor_rpm'], known[n]) for n, x in u.items()), all(x['ok'] and known[n] < x['seconds'] < 2.5 * known[n] for n, x in u.items()), u)
 check('braking helps: never slower than the speed without a brake', all(x['motor_rpm'] > O.seat_rpm(n, 2, 45.0) for n, x in u.items()))
+low = g['gears'][-1]
+bit = {k: v[0] * low['ratio'] * low['efficiency'] for k, v in C.OFF_NM.items()}
+check('M5 (6.0) WITH TWO MOTORS, sure at the bit by where the disc sits: exact %.1f, 1 late %.1f, 1 early %.1f, one row for both ways 2 late %.1f N m' % (bit[0], bit[1], bit[-1], bit[2]), bit[0] > 6 and bit[1] > 6 and bit[-1] < 6 and bit[2] < 6)
 half = {n: C.unknown_screw(g, M, n, L, 2, 22.5, 0.15, 0.4, 0.5)['seconds'] for n, L in (('M3', 10.0), ('M4', 16.0), ('M5', 20.0))}
 check('a stiffer joint, tight after 22.5 degrees instead of 45, costs time: ' + ', '.join('%s %.1f s' % i for i in half.items()), all(half[n] > u[n]['seconds'] for n in u))
 e = O.every_s(9.0, 4)

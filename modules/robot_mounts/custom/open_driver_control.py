@@ -3,10 +3,10 @@
 
 HOW OUR OWN SCREWDRIVER KNOWS WHERE ITS ROTORS STAND AND WHEN THE SCREW SEATS. Rules on paper, for the firmware to come; nothing run on a motor.
 
-THE DISC: a steel disc on the motor shaft with four teeth, each 45 degrees wide, like the rotors' own count; three yes/no sensors 30 degrees apart. Together they change every 15 degrees and never read all-on or all-off: those two mean a broken sensor or wire. Sure from
+THE DISC: a steel disc on the motor shaft with four teeth, each 45 degrees wide, like the rotors' own count; three yes/no sensors 30 degrees apart, and the same three once more a few degrees on, one row for each way of turning. Together they change every 15 degrees and never read all-on or all-off: those two mean a broken sensor or wire. Sure from
 the first moment, without turning first. Any sensor that tells steel from no steel will do; which one is open.
-  The three phases change over every 30 degrees, the second rotor 15 later: every change of either motor, turning forward, can fall on an edge of the same disc. Turning BACK (to take a screw out) the changes lie mirrored, and fall on edges too only if the change-over angle is
-  a whole number of 7.5 degrees before the aligned place (shared()). How far it really is off that, and what it costs in torque, is econ's to say: NOT KNOWN here.
+  The three phases change over every 30 degrees, the second rotor 15 later: every change of either motor, turning forward, can fall on an edge of the same disc. Turning BACK (to take a screw out) the changes lie mirrored, and would fall on the same edges only if the change-over angle were
+  a whole number of 7.5 degrees before the aligned place (shared()). econ simulated it: 2 degrees (CHANGE), so one row misses by 4 and is too weak to take out an M5. Hence the second row, second_row() degrees from the first.
   Running fast a phase must be switched on earlier than at standstill: by time from the last edge. Not here.
 
 THE SCREW: nobody tells the tool how long the screw is. Either it is told (seat_rpm in open_driver.py: slow for the last turn), or it runs in all the way no faster than it can still stop once the torque begins to rise (find_rpm, unknown_screw).
@@ -20,6 +20,12 @@ from robot_mounts.custom import open_driver as O
 TEETH, TOOTH_DEG, SENSORS = 4, 45.0, (0.0, 30.0, 60.0)
 PERIOD, STROKE, STEP = 90.0, 30.0, 15.0
 _EPS = 1e-9
+#: degrees before the aligned place at which the next phase gives more, the same at 1.9 and 3 A (econ, simulated, 2027-01-01)
+CHANGE = 2.0
+#: what two spread motors are sure of at 3 A (lower, upper reading) when the change comes so many degrees late (+) or early (-): early is forgiving, late is not
+OFF_NM = {0: (0.073, 0.080), 1: (0.069, 0.073), 2: (0.056, 0.056), 3: (0.027, 0.042), 5: (0.011, 0.015), -1: (0.058, 0.070), -2: (0.058, 0.062), -3: (0.057, 0.057), -5: (0.054, 0.056)}
+#: braking torque of ONE motor, current held at 3 A from 36 V, the least of 5400, 3000, 1500 a minute (two: 0.088, 0.091, 0.094); part of what the rotors hold comes back into the supply
+BRAKE_NM = 0.044
 
 
 def read(angle, mount):
@@ -54,6 +60,16 @@ def shared(change):
     return min(r, STEP - r)
 
 
+def second_row(change):
+    """how far the row for turning back stands from the row for turning forward, in the way of turning forward"""
+    return 2.0 * change
+
+
+def table_back(change, offset):
+    """piece of the SECOND row -> phase, turning back"""
+    return tuple(phase_true(change + STEP * k + STEP / 2.0, change, -1, offset) for k in range(6))
+
+
 def find_rpm(name, rotors, angle_deg, ratio, brake_nm, seen_share):
     """the fastest the motor may run in while it does not know when the head comes down. From loose to tight the torque rises evenly over angle_deg; the tool notices at seen_share of the full torque and brakes with brake_nm at the motor.
     What the rotors hold must go into the screw and the brake before the screw is tight. angle_deg, seen_share: ASSUMED by the caller; losses in the gears left out"""
@@ -73,7 +89,7 @@ def unknown_screw(gearset, motor, name, long_mm, rotors, angle_deg, turn_share, 
     for g in by:
         if g['run_nm'] < nm * turn_share:
             continue
-        rpm = min(motor['run_rpm'], find_rpm(name, rotors, angle_deg, g['ratio'], motor['run_nm'], seen_share))
+        rpm = min(motor['run_rpm'], find_rpm(name, rotors, angle_deg, g['ratio'], rotors * BRAKE_NM, seen_share))
         last = min(slow['rpm'], O.seat_rpm(name, rotors, angle_deg) / slow['ratio'])
         s = long_mm / AL.PITCH_MM[name] / (rpm / g['ratio']) * 60.0 + (shift_s if g is not slow else 0.0) + 30.0 / last
         if best is None or s < best['seconds']:
