@@ -155,6 +155,7 @@
       "solenoid_task_selftest",
       "spm_radial_selftest",
       "drive_couplings_selftest",
+      "gang_block_selftest",
       "motor_engine_selftest",
       "axf_winding_selftest",
       "campaign_rsrm_selftest",
@@ -240,6 +241,7 @@
       "custom/dspm_axial",
       "custom/dspm_drive_sim",
       "custom/motor_build",
+      "custom/gang_block",
       "custom/motor_engine",
       "custom/motor_engine_card",
       "custom/motor_engine_drive",
@@ -441,6 +443,7 @@
     "solenoid_task_selftest",
     "spm_radial_selftest",
     "drive_couplings_selftest",
+    "gang_block_selftest",
     "motor_engine_selftest"
   ],
   "security": {
