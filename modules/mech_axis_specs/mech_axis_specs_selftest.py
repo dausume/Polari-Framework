@@ -694,6 +694,10 @@ _gp = {n: next(c for c in v['checks'] if c['check'].endswith(': pull')) for n, v
 check('a pull of 55 N beside a 200 mm box 1300 high twists it by 55 x 648 x 1300 / (620 x 6.4 x 193.6^3), at the hand 1.043 mm', approx(_gp['standing']['made_of']['column twists'], 55 * 648 * 1300 / (620 * 6.4 * 193.6 ** 3) * 648, 1e-3), _gp['standing'])
 check('hung and standing both hold, the hand gives way less than 3 mm; the guide stays unknown, so neither is called proven', all(v['holds'] and v['status'] == 'unknown' for v in _gf.values()) and all(p['mm'] <= 3 for p in _gp.values()), _gp)
 check('a box of 100 is refused, a larger one found', all(v['lightest'] and v['lightest']['column_mm'] > 100 for v in _gf.values()), {n: v['lightest'] for n, v in _gf.items()})
+_gh = {n: run('mas-gantry-frame', frame='mas-gantry-arm-hung' + n) for n in ('', '-held', '-assembly')}
+_gw = {n: (v['checks'][0]['mm'], sum(v['kg'].values())) for n, v in _gh.items()}
+check('deeper beam, slimmer posts held by the bench: less give AND less weight; the assembly one holds its 1 mm', _gw['-held'][0] < _gw[''][0] and _gw['-held'][1] < _gw[''][1] and _gh['-assembly']['holds'] and _gw['-assembly'][0] <= 1.0, _gw)
+check('the pin along the bench holds the stuck arm', run('mas-lock-check', lock='mas-lock-arm-along-steel-pin')['status'] == 'derived-ok')
 check('a frame that names no sizes is refused', not run('mas-gantry-frame', frame='none')['ok'] and not run('mas-gantry-frame', frame='mas-gantry-arm-hung', sizes='wide')['ok'])
 
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))
