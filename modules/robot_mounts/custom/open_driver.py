@@ -34,21 +34,22 @@ for _n, _hold, _kg, _long in ((3, 0.0533, 2.0, 126.0), (4, 0.0711, 2.6, 160.0), 
     MOTORS['%d x 0.7' % _n] = dict(MOTORS['0.7'], name='%d of our axial reluctance motors, scale 0.7, rotors spread' % _n, kg=_kg, long_mm=_long, run_nm=_n * 0.0201, hold_nm=_hold, basis='econ, simulated; block estimated')
 
 #: the block as econ has DRAWN it (motors/custom/gang_block.py, 2027-01-01): weight and length with its own case, 75 across. burst_nm: what is sure at a standstill at the worst angle with BURST['amps'], the current the motor was simulated up to;
-#: the lower of econ's two readings of its finer map (every 1.5 degrees; 0.073 to 0.080 and 0.176 to 0.180), each phase handed over at the exact angle
-for _n, _burst, _kg, _long in ((2, 0.073, 1.44, 82.0), (4, 0.176, 2.67, 148.0)):
-    MOTORS['block %d' % _n] = dict(MOTORS['0.7'], name='block of %d of our axial reluctance motors, scale 0.7, rotors spread' % _n, kg=_kg, long_mm=_long, d_mm=75.0, cased=True, run_nm=_n * 0.0201, hold_nm=_burst, burst=True, basis='econ, simulated and drawn')
+#: two phases at once where both pull the right way, disc exact, econ's lower reading less 5 percent for the shared steel (open_driver_control.both_table; with one phase at a time two motors give 0.073). Four: two like pairs 15 degrees apart. most_nm: the peak over a turn, which loads the teeth
+for _n, _burst, _most, _kg, _long in ((2, 0.092, 0.1094, 1.44, 82.0), (4, 0.184, 0.2188, 2.67, 148.0)):
+    MOTORS['block %d' % _n] = dict(MOTORS['0.7'], name='block of %d of our axial reluctance motors, scale 0.7, rotors spread' % _n, kg=_kg, long_mm=_long, d_mm=75.0, cased=True, run_nm=_n * 0.0201, hold_nm=_burst, most_nm=_most, burst=True, basis='econ, simulated and drawn')
 #: one motor at a standstill, all heat in one phase: N m at that current, and seconds until the winding is at 100 C, by the temperature it starts from
 BURST = dict(amps=3.0, one_nm=0.0291, seconds={40.0: 289.0, 60.0: 151.0, 80.0: 37.0})
 #: CORRECTED by econ the same day: run_nm and hold_nm above are for a motor ALONE in still air, both faces free; side by side they get rid of less heat, so in a block they hold for the time of a screw, not without end.
 #: endless_nm: sure at a standstill without end in the lowest gear (96 : 1) at the bit, all motors with the same current; share: of one motor's endless current's torque (outer, inner); loss_w: what the warmest motor of the block may lose without end (of four, an inner one; the outer ones 5.2). BURST_W: what one loses at 3 A standing
 ENDLESS = {2: dict(endless_nm=2.3, share=(0.77, None), loss_w=5.2), 4: dict(endless_nm=3.3, share=(0.77, 0.51), loss_w=3.4)}
 BURST_W = 16.6
+PHASES_ON = 1.5                                                     # two phases for half the time, one for the other half
 
 
 def every_s(seconds, motors):
-    """how often a screw of so many seconds may come, for ever, with BURST['amps'] all the time (more than it takes). None for a count econ gave no loss of: unknown"""
+    """how often a screw of so many seconds may come, for ever, with BURST['amps'] in each phase that is on, all the time (more than it takes). None for a count econ gave no loss of: unknown"""
     w = ENDLESS.get(motors, {}).get('loss_w')
-    return None if w is None else seconds * BURST_W / w
+    return None if w is None else seconds * BURST_W * PHASES_ON / w
 
 
 #: the sliding ring as econ settled it (its slide_ring.py): it lets go of the case BEFORE it meets the carrier, or the tool stops dead. stroke; deep in the case; on the carrier; holding nothing between; ring long; a switched stage takes so much of the axis
@@ -101,8 +102,8 @@ def gears(stages, motor, least_margin):
 
 
 def burst_margin(gear, motor):
-    """the weakest tooth's margin in this gear while the motor gives hold_nm instead of run_nm: bending goes with the torque"""
-    return gear['margin'] * motor['run_nm'] / motor['hold_nm']
+    """the weakest tooth's margin in this gear at the motor's PEAK torque instead of run_nm: bending goes with the torque"""
+    return gear['margin'] * motor['run_nm'] / motor.get('most_nm', motor['hold_nm'])
 
 
 def screw(gearset, name, long_mm, turn_share, shift_s, seat):

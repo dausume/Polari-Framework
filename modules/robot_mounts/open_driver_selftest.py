@@ -45,11 +45,11 @@ for c in (2, 4):
                 t={k: O.screw(gb, k, L, 0.15, 0.5, O.seat_rpm(k, c, 45.0)) for k, L in (('M3', 10.0), ('M4', 16.0), ('M5', 20.0))})
 check('TWO MOTORS ARE ENOUGH FOR M5: ' + '; '.join('%d motors %.1f N m, %.1f kg, %.0f mm, %s s' % (c, v['nm'], v['h']['kg'], v['h']['long_mm'], ' / '.join('%.1f' % x['seconds'] for x in v['t'].values())) for c, v in b.items()),
       all(x['ok'] for v in b.values() for x in v['t'].values()) and b[2]['h']['kg'] < 0.7 * b[4]['h']['kg'])
-check('the teeth hold the short-time torque: least margin %.1f with two, %.1f with four' % (b[2]['margin'], b[4]['margin']), b[2]['margin'] > 4 and b[4]['margin'] > 2)
+check('the teeth at the PEAK of the short-time torque: least margin %.1f with two, %.1f with four, which is less than the 2 asked: four motors must be held below 3 A in the lowest gear' % (b[2]['margin'], b[4]['margin']), b[2]['margin'] > 3 and 1.5 < b[4]['margin'] < 2)
 alike = {c: c * O.BURST['one_nm'] * 96 * b[c]['eff'] for c in b}
-check('two rotors set alike on one driver are NOT sure of M5 (%.1f N m), four are (%.1f): two motors need two drivers' % (alike[2], alike[4]), alike[2] < 6.0 < alike[4])
+check('one phase at a time: two rotors set alike on one driver are NOT sure of M5 (%.1f N m), four are (%.1f)' % (alike[2], alike[4]), alike[2] < 6.0 < alike[4])
 e = O.every_s(b[2]['t']['M5']['seconds'], 2)
-check('HEAT: two motors drive an M5 every %.0f s for ever, at 3 A all the time; six: not known' % e, 26 < e < 28 and O.every_s(9.0, 6) is None)
+check('HEAT: two motors drive an M5 every %.0f s for ever, at 3 A all the time; six: not known' % e, 39 < e < 42 and O.every_s(9.0, 6) is None)
 n = O.solenoid(10.0, 6.0, 16.0)
 check('a solenoid for 10 N over 6 mm, 16 across: %.0f ampere-turns; half the gap, half of it' % n, abs(4e-7 * math.pi * n ** 2 * math.pi * 0.008 ** 2 / (2 * 0.006 ** 2) - 10) < 1e-9 and abs(O.solenoid(10.0, 3.0, 16.0) * 2 - n) < 1e-9)
 print('%d/%d checks passed' % (sum(ok), len(ok)))

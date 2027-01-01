@@ -46,10 +46,23 @@ check('A SCREW OF UNKNOWN LENGTH: ' + ', '.join('%s %.1f s at %.0f a minute (tol
 check('braking helps: never slower than the speed without a brake', all(x['motor_rpm'] > O.seat_rpm(n, 2, 45.0) for n, x in u.items()))
 low = g['gears'][-1]
 bit = {k: v[0] * low['ratio'] * low['efficiency'] for k, v in C.OFF_NM.items()}
-check('M5 (6.0) WITH TWO MOTORS, sure at the bit by where the disc sits: exact %.1f, 1 late %.1f, 1 early %.1f, one row for both ways 2 late %.1f N m' % (bit[0], bit[1], bit[-1], bit[2]), bit[0] > 6 and bit[1] > 6 and bit[-1] < 6 and bit[2] < 6)
+check('one phase at a time, M5 (6.0) with two motors, sure at the bit by where the disc sits: exact %.1f, 1 late %.1f, 1 early %.1f, one row for both ways 2 late %.1f N m' % (bit[0], bit[1], bit[-1], bit[2]), bit[0] > 6 and bit[1] > 6 and bit[-1] < 6 and bit[2] < 6)
+lo, two, four = low['ratio'] * low['efficiency'], (0.0, 15.0), (0.0, 15.0, 0.0, 15.0)
+mine = {k: C.sure_and_most(1, two, k)[0] / C.TOGETHER for k in C.ECON_SURE}
+gap = {k: v / mine[k] - 1 for k, v in C.ECON_SURE.items()}
+check("econ's own sums lie from %+.0f to %+.0f percent of the ones made here (why is open): the lower is taken" % (100 * min(gap.values()), 100 * max(gap.values())), -0.11 < min(gap.values()) and max(gap.values()) < 0.011, gap)
+sure = {k: min(C.ECON_SURE[k], C.ECON_SURE[-k], mine[k], mine[-k]) * C.TOGETHER * lo for k in (0, 1, 2, 3)}      # a disc that is late forward is early backward
+check('TWO PHASES AT ONCE, ONE ROW, BOTH WAYS: M5 (6.0) sure with %.1f N m, disc 1 degree off %.1f, 2 off %.1f, 3 off %.1f' % tuple(sure.values()), sure[2] > 6.0 > sure[3], sure)
+check('both ways alike with the disc exact', abs(C.sure_and_most(1, two, 0.0)[0] - C.sure_and_most(-1, two, 0.0)[0]) < 5e-4)
+m = M['most_nm'], O.MOTORS['block 4']['most_nm'], M['hold_nm']
+check("the block's stated peak is this table's, its sure torque not more than it", abs(C.sure_and_most(1, two, 0.0)[1] - m[0]) < 1e-3 and abs(C.sure_and_most(1, four, 0.0)[1] - m[1]) < 1e-3 and m[2] <= C.sure_and_most(1, two, 0.0)[0])
+spread = min(C.sure_and_most(way, (0.0, 7.5, 15.0, 22.5), 0.0)[0] for way in (1, -1))
+check('four rotors belong in two like pairs (%.3f N m), not 7.5 degrees apart (%.3f): the disc has no edges there' % (C.sure_and_most(1, four, 0.0)[0], spread), C.sure_and_most(1, four, 0.0)[0] > 1.2 * spread)
+alike = {late: min(C.sure_and_most(way, (0.0, 0.0), late)[0] for way in (1, -1)) * lo for late in (0, -1)}
+check('two rotors alike on ONE driver: %.1f N m exact, %.1f with the disc 1 degree off: too thin for M5, two drivers stay' % (alike[0], alike[-1]), alike[0] > 6 > alike[-1])
 half = {n: C.unknown_screw(g, M, n, L, 2, 22.5, 0.15, 0.4, 0.5)['seconds'] for n, L in (('M3', 10.0), ('M4', 16.0), ('M5', 20.0))}
 check('a stiffer joint, tight after 22.5 degrees instead of 45, costs time: ' + ', '.join('%s %.1f s' % i for i in half.items()), all(half[n] > u[n]['seconds'] for n in u))
 e = O.every_s(9.0, 4)
-check('four motors, limited by the inner ones: an M5 of 9 s every %.0f s' % e, 43 < e < 45)
+check('four motors, limited by the inner ones: an M5 of 9 s every %.0f s' % e, 64 < e < 68)
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

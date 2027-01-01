@@ -3,10 +3,10 @@
 
 HOW OUR OWN SCREWDRIVER KNOWS WHERE ITS ROTORS STAND AND WHEN THE SCREW SEATS. Rules on paper, for the firmware to come; nothing run on a motor.
 
-THE DISC: a steel disc on the motor shaft with four teeth, each 45 degrees wide, like the rotors' own count; three yes/no sensors 30 degrees apart, and the same three once more a few degrees on, one row for each way of turning. Together they change every 15 degrees and never read all-on or all-off: those two mean a broken sensor or wire. Sure from
+THE DISC: a steel disc on the motor shaft with four teeth, each 45 degrees wide, like the rotors' own count; three yes/no sensors 30 degrees apart, nothing more (both_table, the rule to use: two phases at once where both pull the right way, at no more than 3 A each). Together they change every 15 degrees and never read all-on or all-off: those two mean a broken sensor or wire. Sure from
 the first moment, without turning first. Any sensor that tells steel from no steel will do; which one is open.
   The three phases change over every 30 degrees, the second rotor 15 later: every change of either motor, turning forward, can fall on an edge of the same disc. Turning BACK (to take a screw out) the changes lie mirrored, and would fall on the same edges only if the change-over angle were
-  a whole number of 7.5 degrees before the aligned place (shared()). econ simulated it: 2 degrees (CHANGE), so one row misses by 4 and is too weak to take out an M5. Hence the second row, second_row() degrees from the first.
+  a whole number of 7.5 degrees before the aligned place (shared()). econ simulated it: 2 degrees (CHANGE), so with ONE phase at a time one row misses by 4 and is too weak to take out an M5; that rule would need a second row, second_row() degrees from the first. Kept for comparison.
   Running fast a phase must be switched on earlier than at standstill: by time from the last edge. Not here.
 
 THE SCREW: nobody tells the tool how long the screw is. Either it is told (seat_rpm in open_driver.py: slow for the last turn), or it runs in all the way no faster than it can still stop once the torque begins to rise (find_rpm, unknown_screw).
@@ -68,6 +68,48 @@ def second_row(change):
 def table_back(change, offset):
     """piece of the SECOND row -> phase, turning back"""
     return tuple(phase_true(change + STEP * k + STEP / 2.0, change, -1, offset) for k in range(6))
+
+
+#: ONE phase at 3 A, N m at -45, -43.5, ... 0 degrees from its aligned place (econ, simulated, 2027-01-01, steps of 1.5), read two ways; past the aligned place the same with the sign turned. Between -18 and -13.5 the spline's jump is the mesh, econ believes
+PHASE_NM = {'spline': tuple(v / 1000.0 for v in (0, .6, 1.2, 2.1, 3.4, 5.0, 7.6, 11.8, 19.2, 33.7, 47.6, 52.0, 51.8, 51.4, 51.3, 50.6, 49.6, 50.2, 39.8, 55.7, 63.2, 48.9, 52.6, 51.0, 51.0, 49.5, 48.2, 46.3, 40.8, 25.8, 0)),
+            'smoothed': tuple(v / 1000.0 for v in (0, -.4, .7, 2.8, 4.4, 4.8, 6.0, 11.2, 21.5, 34.4, 45.3, 51.5, 53.0, 52.3, 51.1, 49.9, 48.6, 47.7, 48.8, 51.8, 55.2, 56.2, 54.0, 50.2, 48.0, 48.7, 50.4, 48.7, 39.7, 22.5, 0))}
+#: what two neighbouring phases at once really give of the sum of each alone: 93 to 100 percent before the aligned place, 87 to 90 at 1.5 past it (econ, one field solution); taken off every torque here
+TOGETHER = 0.95
+
+
+#: econ's own sums under both_table for two motors, turning forward, by how far the disc sits off (+ late): lower reading, plain sums before TOGETHER. From 1 percent above to 11 below this file's; why is NOT settled. The lower of the two is what is relied on
+ECON_SURE = {0: 0.097, 1: 0.082, 2: 0.071, 3: 0.064, -1: 0.092, -2: 0.070, -3: 0.058}
+
+
+def phase_nm(a, read_as):
+    """torque of one phase at a degrees from its aligned place (any angle), forward positive; straight lines between econ's points"""
+    a = (a + 45.0) % PERIOD - 45.0
+    if a > 0:
+        return -phase_nm(-a, read_as)
+    x = (a + 45.0) / 1.5
+    i = min(29, int(x))
+    t = PHASE_NM[read_as]
+    return t[i] + (t[i + 1] - t[i]) * (x - i)
+
+
+def both_table(way, offset):
+    """THE RULE TO USE: each phase is on all the way it pulls right, from 45 degrees before its aligned place to it, so that two are on for half the time. piece of ONE row, disc edges at 0, 15, 30 ... -> phases with current. All changes lie on multiples of 15 both ways"""
+    return tuple(tuple(p for p in range(3) if 0.0 < (way * (30.0 * p + offset - (STEP * k + STEP / 2.0))) % PERIOD < 45.0) for k in range(6))
+
+
+def torque(angle, way, offsets, late, read_as):
+    """all motors together at this angle under both_table, N m in the way of turning; offsets: one a motor; late: how far the disc sits off, + switches late when turning forward"""
+    bits, out = read(angle, late), 0.0
+    for o in offsets:
+        out += sum(way * phase_nm(angle - o - 30.0 * p, read_as) for p in both_table(way, o)[piece(bits)])
+    return TOGETHER * out
+
+
+def sure_and_most(way, offsets, late):
+    """(least, most) over a turn and both readings of the table: least tightens the screw, most loads the teeth. The least lies right beside a change, so both sides of every change are looked at"""
+    at = [i * 0.25 + 0.01 for i in range(360)] + [STEP * k + late + d for k in range(6) for d in (-0.001, 0.001)]
+    v = [torque(a, way, offsets, late, r) for r in PHASE_NM for a in at]
+    return min(v), max(v)
 
 
 def find_rpm(name, rotors, angle_deg, ratio, brake_nm, seen_share):
