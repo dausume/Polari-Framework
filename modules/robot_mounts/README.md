@@ -329,12 +329,12 @@ Dustin 2027-01-01: a moving robot arm takes two motors at most (`choose(carrier=
 | class 8.8 | N m | heavy stages | square mm | 2, 4, 6, 8 motors, s |
 |---|---|---|---|---|
 | M10 | 48 | 1 | 10 | 30, 15, 11, 9 |
-| M12 | 83 | 1 | 10 | 97, 49, 33, 25 |
-| M16 | 200 | 2 | 12.5 | 137, 69, 46, 35 |
+| M12 | 83 | 1 | 12.5 | 97, 49, 33, 25 |
+| M16 | 200 | 2 | 20 | 137, 69, 46, 35 |
 | M20 | 390 | 2 | 20 | 444, 222, 148, 111 |
-| M24 | 675 | 3 | 20 | 547, 274, 183, 137 |
-| M30 | 1350 | 3 | 25 | 1892, 946, 631, 473 |
+| M24 | 675 | 3 | 25 | 547, 274, 183, 137 |
+| M30 | 1350 | 3 | 40 | 1892, 946, 631, 473 |
 
 - Seconds for a bolt screwed in three times its thickness at 15 % of the torque, ASSUMED; running the nut down first with a light tool saves most of it. Weights with 0, 1, 2, 3 heavy stages, gears alone: two motors 2.8, 3.5, 6.4, 17.9 kg, each pair of motors more about 1.7.
 - Examples (`EXAMPLES`): car wheel nut 205 N m, truck wheel nut 645, M30 class 10.9 1900, helicopter mast nut up to about 6800 (fourth heavy stage, some 46 kg of gears). None needs 16 motors; 16 only make it quicker.
-- Torque says little about a bolt's tension, most of it goes into friction; the largest bolts are pulled by hydraulic tensioners instead. Not done: design of the heavy stages (sizes are cube roots from econ's M8 stage), cases, bearings, what holds work and nut against the torque.
+- Torque says little about a bolt's tension, most of it goes into friction; the largest bolts are pulled by hydraulic tensioners instead. The first heavy stage is reckoned by econ (77 across, 39 long, 0.75 kg, margin 2.5), close to the cube root; its square must be 12.5 mm, its sun and planets hardened. Posts stand 300 apart here, not the 120 of the M8 dock. Not done: the two larger stages (cube roots only), planet pins, cases, bearings, what holds work and nut against the torque.

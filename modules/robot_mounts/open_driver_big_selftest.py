@@ -31,6 +31,9 @@ check('M30 of class 10.9 (1900 N m) still goes, barely', ask('M30', 8, 1)['ok'] 
 h = B.head(3)
 print('     heavy stages, gears alone: ' + '; '.join('%.0f N m, %.0f across, %.0f long, %.1f kg' % (x['peak_nm'], x['d_mm'], x['long_mm'], x['kg']) for x in h))
 check('a heavy stage for four times the torque weighs four times as much', abs(h[1]['kg'] / h[0]['kg'] - 4) < 1e-9)
+check("econ's first heavy stage bears out the cube root: size, length, weight within 8 percent", all(abs(B.FIRST_HEAVY[k] / h[0][k] - 1) < 0.08 for k in B.FIRST_HEAVY), (h[0], B.FIRST_HEAVY))
+need = B.SQUARE_SPARE * B.FIRST_HEAVY['peak_nm']
+check("its full peak asks a 12.5 mm square, as econ finds", B.SQUARE_NM[10.0] < need < B.SQUARE_NM[12.5])
 check('a 1/4 inch square does not do for M10 and up', all(x['square_mm'] >= 10.0 for r in T.values() for x in r.values()))
 E = {n: {m: B.last_half_turn(nm, m) for m in (2, 4, 8, 16)} for n, nm in B.EXAMPLES.items()}
 for n, r in E.items():

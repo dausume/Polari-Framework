@@ -21,12 +21,17 @@ from robot_mounts.custom import open_driver_split as S
 TIGHTEN_NM = {'M10': (48.0, 68.0), 'M12': (83.0, 117.0), 'M16': (200.0, 285.0), 'M20': (390.0, 550.0), 'M24': (675.0, 960.0), 'M30': (1350.0, 1900.0)}
 PITCH_MM = {'M10': 1.5, 'M12': 1.75, 'M16': 2.0, 'M20': 2.5, 'M24': 3.0, 'M30': 3.5}
 #: what a driving square is TESTED with: 0.196 s^3 (ISO 3316:1975, superseded, through search)
-SQUARE_NM = {s: 0.196 * s ** 3 for s in (6.3, 10.0, 12.5, 20.0, 25.0)}
+SQUARE_NM = {s: 0.196 * s ** 3 for s in (6.3, 10.0, 12.5, 20.0, 25.0, 40.0)}
+#: what it is tested with over what it works with: ASSUMED 2, about 470 MPa of shear in a plain square; econ finds 152 N m too much for 10 mm (855 MPa) and fit for 12.5 (361)
+SQUARE_SPARE = 2.0
 MOTORS = (2, 4, 6, 8)
 #: spur gears round the middle, module 0.5, box 73 mm from the axis: teeth of pinion, idler, wheel
 ROUND = {4: (36, 74, 108), 6: (48, 74, 96), 8: (56, 76, 84)}
 STAGE_EFF = 0.98                                                     # one heavy stage, ASSUMED
 M8_STAGE = dict(peak_nm=39.3, d_mm=49.2, long_mm=26.5, kg=0.18)      # econ's, margin 2.3
+
+#: the first heavy stage as econ reckoned it, no row yet: 18/18/54, module 1.25, four planets, face 24; margin 2.5, 1.9 if three planets bear. Open: tooth faces 812 MPa (harden sun and planets), planet pins at 1460 N
+FIRST_HEAVY = dict(peak_nm=152.0, d_mm=77.0, long_mm=39.0, kg=0.75)
 
 
 def first_ratio(motors):
@@ -76,7 +81,7 @@ def bolt(size, grade, motors, turn_mm, turn_share, shift_s, angle_deg, apart_mm,
     s = (turn_mm / PITCH_MM[size] - 1.0) / fast['rpm'] * 60.0 + 60.0 / last(fast) + (shift_s if fast is not slow else 0.0) + 30.0 / last(slow)
     peak = nm * O.MOTORS['block 2']['most_nm'] / O.MOTORS['block 2']['hold_nm']
     side = peak * 1000.0 / apart_mm
-    return dict(ok=True, nm=nm, peak_nm=peak, heads=heads, seconds=s, rpm=slow['rpm'], kg=t['kg'], square_mm=next((q for q in sorted(SQUARE_NM) if SQUARE_NM[q] >= 1.2 * peak), None), side_n=side, post_mm=(32.0 * side * arm_mm / math.pi / allow_mpa) ** (1 / 3.0))
+    return dict(ok=True, nm=nm, peak_nm=peak, heads=heads, seconds=s, rpm=slow['rpm'], kg=t['kg'], square_mm=next((q for q in sorted(SQUARE_NM) if SQUARE_NM[q] >= SQUARE_SPARE * peak), None), side_n=side, post_mm=(32.0 * side * arm_mm / math.pi / allow_mpa) ** (1 / 3.0))
 
 
 #: real fasteners with much torque, N m; all seen only through search, 2027-01-01
