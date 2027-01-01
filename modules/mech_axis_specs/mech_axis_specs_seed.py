@@ -277,6 +277,10 @@ SEED_MAS_LIMITERS = [dict(zip(_LM, (n, dn, k, sp, rt, mo, _j(ge), _j(dr), tg, nt
      'shorted-winding', 'mas-spec-arm-lift', 'mas-route-belt-counterweight', _LDO, {},
      {'pulley_radius_mm': _GT2, 'rotor_turns_per_pulley_turn': 6, 'mechanical_advantage': 2}, 50.0,
      'gan-2: as the 25 kg bin lift; a bought stepper stands in until one of ours has its shorted-winding data'),
+    ('mas-limiter-arm-lift-tray-short-6to1', 'Shorted LDO 42STH48 stepper, 6:1 to the GT2 20T pulley, 2:1 belt, under the carriage with arm and tray',
+     'shorted-winding', 'mas-spec-arm-lift-tray', 'mas-route-belt-counterweight', _LDO, {},
+     {'pulley_radius_mm': _GT2, 'rotor_turns_per_pulley_turn': 6, 'mechanical_advantage': 2}, 50.0,
+     'gan-2: as mas-limiter-arm-lift-short-6to1, with up to 3 kg of parts riding along'),
     ('mas-limiter-picker-eddy-1to1', 'Hexaferrite eddy disc on the pulley shaft (1:1), 3 mm aluminium',
      'eddy-disc', 'mas-spec-fast-picker', 'mas-route-belt-eddy', '',
      {'magnet_material': 'opt-sintered-hexaferrite', 'disc_material': 'opt-aluminum-wire', 'magnet_thickness_mm': 5,
@@ -321,10 +325,24 @@ SEED_MAS_SPECS.append(dict(
           '(maker_kits.custom.arm_poses: 800 to 1200 serves the drawers of four benches, 1250 to 1350 sets a tray on the top); offsets: arm stretched out, 28 N m over 16.8 kg; speed, acceleration and duty chosen'))
 
 SEED_MAS_SPECS.append(dict(
+    name='mas-spec-arm-lift-tray', display_name='OpenArm with a tray beside it, up and down before a bench', what_moves='build arm-openarm-a-rods folded, its plate and carriage, a tray on a fork with up to 3 kg of parts',
+    mass_kg_json=_j({'min': 20.0, 'max': 23.0}), process_force_N_json=_j({'min': 0, 'max': 0}), normal_force_N_json=_j({'min': 0, 'max': 0}), guide_friction_json=_j({'min': 0.005, 'max': 0.02}),
+    incline_deg=90.0, com_offset_mm_json=_j({'along': 0, 'lateral': 190, 'height': 170}), travel_mm=500.0, speed_max_mm_s=100.0, accel_max_m_s2=0.5, duty_json=_j({'strokes_per_min': 2, 'hours_per_day': 24}),
+    life_h=168.0, is_prior=True, provenance_id='gan-2',
+    notes='mass: as mas-spec-arm-lift (16.8 arm + 2.0 plate and carriage, ESTIMATE) + 1.2 tray and fork (ESTIMATE) + at most 3.0 in it (row KitArmCarriage front-gantry-tray); the arm holds nothing while the carriage runs. offsets: (28 N m of the '
+          'stretched arm + 4.2 kg x 356 mm of the tray, both taken to one side) over 23 kg; speed, acceleration and duty as there'))
+
+SEED_MAS_SPECS.append(dict(
     name='mas-spec-arm-gantry-along', display_name='The arm\'s gantry along a bench, carriage locked', what_moves='column with its carriage on the lock, arm folded, counterweight',
     mass_kg_json=_j({'min': 45, 'max': 65}), process_force_N_json=_j({'min': 0, 'max': 0}), normal_force_N_json=_j({'min': 0, 'max': 0}), guide_friction_json=_j({'min': 0.005, 'max': 0.02}),
     incline_deg=0.0, com_offset_mm_json=_j({'along': 0, 'lateral': 170, 'height': 500}), travel_mm=2400.0, speed_max_mm_s=300.0, accel_max_m_s2=0.5, duty_json=_j({'strokes_per_min': 1, 'hours_per_day': 24}),
     life_h=168.0, is_prior=True, provenance_id='gan-2', notes='mass: 19.9 lifted + 19.4 counterweight + column 6 to 26 (ESTIMATE, not designed); travel: the bench for ten Vorons; it locks here too before the arm works'))
+
+SEED_MAS_SPECS.append(dict(
+    name='mas-spec-arm-gantry-along-tray', display_name='The arm\'s gantry with its riding tray along a bench, carriage locked', what_moves='column with its carriage on the lock, arm folded, counterweight',
+    mass_kg_json=_j({'min': 47, 'max': 71}), process_force_N_json=_j({'min': 0, 'max': 0}), normal_force_N_json=_j({'min': 0, 'max': 0}), guide_friction_json=_j({'min': 0.005, 'max': 0.02}),
+    incline_deg=0.0, com_offset_mm_json=_j({'along': 0, 'lateral': 170, 'height': 500}), travel_mm=2400.0, speed_max_mm_s=300.0, accel_max_m_s2=0.5, duty_json=_j({'strokes_per_min': 1, 'hours_per_day': 24}),
+    life_h=168.0, is_prior=True, provenance_id='gan-2', notes='mass: 20.0 to 23.0 lifted + 21.5 counterweight + column 6 to 26 (ESTIMATE, not designed); travel: the bench for ten Vorons; it locks here too before the arm works'))
 
 _WP = 'Wikipedia "Rolling resistance", coefficient table'
 _RP = ('name', 'display_name', 'wheel', 'surface', 'crr_min', 'crr_max', 'b_mm', 'source', 'notes')
@@ -408,6 +426,9 @@ SEED_MAS_LOCKS += [dict(zip(_L, (n, dn, k, 'mas-spec-arm-lift', _j(g), m, sm, sp
      {'friction_faces': 2, 'spring_force_N': 200, 'friction_radius_mm': 30, 'load_radius_mm': 6.366, 'engagement_travel_mm': 2, 'catch_stiffness_N_per_mm': 200, 'limiter_speed_mm_s': 50}, 'birch_plywood', 'steel_carbon', True),
     ('mas-lock-arm-lift-tr8x2', 'TR8x2 single-start lead screw, brass nut: the lift holds itself', 'mas-lock-self-locking-screw',
      {'lead_mm': 2, 'mean_d_mm': 7, 'flank_half_angle_deg': 15, 'major_d_mm': 8, 'minor_d_mm': 5.5, 'nut_length_mm': 10}, 'steel_carbon', 'brass_lead_free', False)]]
+SEED_MAS_LOCKS.append(dict(zip(_L, ('mas-lock-arm-lift-tray-steel-pins', 'Two 6 mm steel pins, double shear, for arm and riding tray, holes every 100 mm', 'mas-lock-pin-index', 'mas-spec-arm-lift-tray',
+                                     _j({'pins': 2, 'shear_planes': 2, 'pin_d_mm': 6, 'seat_thickness_mm': 5, 'hole_pitch_mm': 100, 'catch_stiffness_N_per_mm': 200, 'limiter_speed_mm_s': 50}), 'steel_carbon', 'al_6061', True, 2.0,
+                                     'hold load = 23.0 kg x 9.80665 + 115 N of a stuck arm')), hold_load_N=340.6, is_prior=True, provenance_id='gan-2'))
 
 _SQ = ('name', 'display_name', 'lift_spec_ref', 'lift_route_ref', 'lock_ref', 'limiter_ref', 'transfer_spec_ref',
        'transfer_route_ref', 'shaft_power_W', 'notes')
@@ -425,6 +446,9 @@ SEED_MAS_SEQUENCES = [dict(zip(_SQ, row), is_prior=True, provenance_id='mas-8') 
     ('mas-seq-arm-gantry', 'Arm before a bench: belt 2:1 + counterweight, pin lock every 100 mm, shorted stepper limiter, steel wheels', 'mas-spec-arm-lift', 'mas-route-belt-counterweight',
      'mas-lock-arm-lift-steel-pins', 'mas-limiter-arm-lift-short-6to1', 'mas-spec-arm-gantry-along', 'mas-transfer-steel-wheels-track', 40.0,
      'Dustin 2026-12-31: gantry and arm never move at the same time; the arm works after step 3 or 4, each time on the lock'),
+    ('mas-seq-arm-gantry-tray', 'Arm and riding tray before a bench: belt 2:1 + counterweight, pin lock, shorted stepper limiter, steel wheels', 'mas-spec-arm-lift-tray', 'mas-route-belt-counterweight',
+     'mas-lock-arm-lift-tray-steel-pins', 'mas-limiter-arm-lift-tray-short-6to1', 'mas-spec-arm-gantry-along-tray', 'mas-transfer-steel-wheels-track', 40.0,
+     'as mas-seq-arm-gantry with up to 3 kg of parts riding along; the gantry alone sets a full tray down and takes an empty one'),
     ('mas-seq-arm-gantry-screw', 'Arm before a bench: slow lead screw that holds itself, steel wheels', 'mas-spec-arm-lift', 'mas-route-screw-jack',
      'mas-lock-arm-lift-tr8x2', '', 'mas-spec-arm-gantry-along', 'mas-transfer-steel-wheels-track', 40.0, 'the same rule with no counterweight and no pins: fewest parts, slow, about 30 times the work'),
 ]]
@@ -453,6 +477,10 @@ SEED_MAS_GANTRY_FRAMES = [dict(name=n, display_name=dn, layout=lay, lift_spec_re
      'column and beam walls of three sheets, two count; give 1 mm as KitStorageKnobs arm_place_mm; the arm\'s own give comes on top'),
     ('mas-gantry-arm-standing', 'Arm gantry standing on floor rails before the bench', 'standing', 200.0, 0.0,
      dict(shoulder_low_mm=800, shoulder_high_mm=1300, block_along_mm=150, block_across_mm=130), 'its foot is taken as fixed: wheels and hold-down not worked out; rails on the floor where people walk')]]
+# the same boxes with the riding tray on the lift
+SEED_MAS_GANTRY_FRAMES += [dict(f, name=f['name'] + '-tray', display_name=f['display_name'] + ', with a riding tray', lift_spec_ref='mas-spec-arm-lift-tray', lock_ref='mas-lock-arm-lift-tray-steel-pins',
+                                loads_json=_j(dict(json.loads(_ARM_WORK), swing_nm=42.7, lifted_kg=23.0, counterweight_kg=21.5, basis='as the arm alone, and 4.2 kg of tray, fork and parts at 356 mm: 14.7 N m, taken to swing with the arm although it only hangs there (too much rather than too little); lift: mas-spec-arm-lift-tray')),
+                                notes='the same boxes as %s, asked to bear the tray too' % f['name']) for f in SEED_MAS_GANTRY_FRAMES if f['name'] in ('mas-gantry-arm-hung-held', 'mas-gantry-arm-hung-assembly')]
 
 _A = [
     ('mas-gantry-frame', 'gantry_frame:gantry_frame', {"frame": "MechGantryFrame name, e.g. mas-gantry-arm-hung", "sizes": "box sizes to try for the lightest that holds, mm, e.g. 120,160,200 ('' = only the row as it is)"},

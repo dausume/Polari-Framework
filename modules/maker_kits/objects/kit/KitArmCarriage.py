@@ -32,7 +32,7 @@ class KitArmCarriage(treeObject):
         self.mountings_json = mountings_json
         #: the cabinets stand level with the top's front edge; the bench is then fastened to the floor against open drawers
         self.cabinets_level = cabinets_level
-        #: JSON: a tray that rides with the arm: at_mm = its nearest corner from the plate's middle [the way the plate faces, away from the bench, up], size_mm = [along, across, wall]; {} = none, things are put down on the top
+        #: JSON: a tray that rides with the arm: at_mm = its nearest corner from the plate's middle [the way the plate faces, away from the bench, up], size_mm = [along, across, wall], most_kg it may hold, own_kg with its fork, stand = where the gantry changes a full one (levels_mm of two shelves over the floor, lift_off_mm, out_mm); {} = none, things are put down on the top
         self.tray_json = tray_json
         #: MechAxisSpec rows whose speed and acceleration the carriage runs at; empty = its way is not timed
         self.along_spec_ref = along_spec_ref

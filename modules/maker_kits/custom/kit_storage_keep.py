@@ -54,8 +54,8 @@ def reached(x):
     if not o:
         return line + ', locked %g times a drawer' % x['locks_mean']
     line += '; all drawers emptied once: locked %d times, things put down %s, %d trips for it' % (o['locks_all'], o['put_down'], o['trips_to_put_down'])
-    if o.get('trayfuls_about'):
-        line += ', about %d trayfuls (changing one is not counted)' % o['trayfuls_about']
+    if o.get('trayfuls'):
+        line += ', %d trayfuls of %g kg at most' % (o['trayfuls'], o['trayful_kg_most'])
     if o['no_place_to_put']:
         line += ', %d find no place to be put down' % o['no_place_to_put']
     return line + ('; about %g min, estimated' % round(o['gantry_min'] + o['arm_min'], 1) if 'gantry_min' in o else '')

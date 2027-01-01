@@ -698,6 +698,12 @@ _gh = {n: run('mas-gantry-frame', frame='mas-gantry-arm-hung' + n) for n in ('',
 _gw = {n: (v['checks'][0]['mm'], sum(v['kg'].values())) for n, v in _gh.items()}
 check('deeper beam, slimmer posts held by the bench: less give AND less weight; the assembly one holds its 1 mm', _gw['-held'][0] < _gw[''][0] and _gw['-held'][1] < _gw[''][1] and _gh['-assembly']['holds'] and _gw['-assembly'][0] <= 1.0, _gw)
 check('the pin along the bench holds the stuck arm', run('mas-lock-check', lock='mas-lock-arm-along-steel-pin')['status'] == 'derived-ok')
+_tl = run('mas-lock-check', lock='mas-lock-arm-lift-tray-steel-pins')
+check('with a tray of 3 kg of parts riding along the lock holds 23 kg and a stuck arm: 340.6 N', _tl['status'] == 'derived-ok' and abs(_tl['hold_load_N'] - (23 * G + 115)) < 0.1, _tl['hold_load_N'])
+_ts = run('mas-sequence-check', sequence='mas-seq-arm-gantry-tray')
+check('lift, lock, limiter and way along with the tray: nothing fails', _ts['ok'] and not [p for p in _ts['parts'] if p['status'] == 'fails'], [(p['part'], p['status'], p.get('reasons')) for p in _ts.get('parts', ())])
+_tf = {n: run('mas-gantry-frame', frame='mas-gantry-arm-hung-%s-tray' % n) for n in ('held', 'assembly')}
+check('the same boxes bear the tray; the pull on a drawer gives the same way, the swing more', all(v['holds'] for v in _tf.values()) and _tf['held']['checks'][0]['mm'] == _gh['-held']['checks'][0]['mm'] and _tf['held']['checks'][1]['mm'] > _gh['-held']['checks'][1]['mm'], {n: [(c['check'], c.get('mm') or c.get('load_N')) for c in v['checks']] for n, v in _tf.items()})
 check('a frame that names no sizes is refused', not run('mas-gantry-frame', frame='none')['ok'] and not run('mas-gantry-frame', frame='mas-gantry-arm-hung', sizes='wide')['ok'])
 
 print('\n%d/%d checks passed' % (sum(_results), len(_results)))

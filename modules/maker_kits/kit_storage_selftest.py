@@ -4,6 +4,7 @@
     PYTHONPATH=.:modules python3 -m maker_kits.kit_storage_selftest
 """
 import json
+import math
 import sys
 from types import SimpleNamespace
 
@@ -386,7 +387,27 @@ _ro = {c: KR.rounds(_un, P_, cars[c], _f, 1.1, _w, _sp) for c in ('front-gantry-
 _t, _o = _ro['front-gantry-tray'], _ro['front-gantry-level']
 check('never more places than were enough before; every drawer emptied and pushed shut again', all(len(d['places']) <= g['locks'] and d['closes'] and d['grips'] == g['asked'] for q in _ro.values() for d, g in zip(q['each'], _f['each'])), _t['each'])
 check('with a tray beside the arm nothing costs a trip; from these low places the top is out of reach, and each thing put there costs one or finds no place', _t['trips_to_put_down'] == _t['no_place_to_put'] == 0 and _o['trips_to_put_down'] + _o['no_place_to_put'] > 0 and _t['locks_all'] < _o['locks_all'] and _t['gantry_min'] <= _o['gantry_min'], (_t['locks_all'], _o['locks_all'], _o['trips_to_put_down']))
-check('without speeds: counted, not timed; a tray says about how often it fills', 'gantry_min' not in KR.rounds(_un, P_, cars['front-gantry-tray'], _f, 1.1, _w) and _t['trayfuls_about'] == 1 and 'trayfuls_about' not in _o)
+check('without speeds: counted, not timed; a tray says how often it fills', 'gantry_min' not in KR.rounds(_un, P_, cars['front-gantry-tray'], _f, 1.1, _w) and _t['trayfuls'] == 1 and 'trayfuls' not in _o)
+
+_rd = KR.Riding(dict(size_mm=[300, 250, 40], most_kg=1.0))
+_all = [(x * 12.5, y * 12.5) for y in range(1, 20) for x in range(1, 24)]
+_got = [_rd.put((100.0, 100.0, 0.1, 'box'), 20.0, _all) for _ in range(7)]
+check('six boxes of 100 find room in a tray of 300 x 250, the seventh does not; none overlap', all(_got[:6]) and _got[6] is None and all(abs(a[0] - b[0]) >= 100 or abs(a[1] - b[1]) >= 100 for a, b in _it.combinations(_got[:6], 2)), _got)
+_rd = KR.Riding(dict(size_mm=[300, 250, 40], most_kg=1.0))
+_hi, _lo = _rd.put((50.0, 50.0, 0.1, 'post'), 200.0, _all), _rd.put((50.0, 50.0, 0.1, 'bolt'), 10.0, _all)
+check('a low thing keeps 35 from a post; what is too heavy for the tray finds no place', math.hypot(max(abs(_hi[0] - _lo[0]) - 25, 0), max(abs(_hi[1] - _lo[1]) - 25, 0)) >= 35 and _rd.put((20.0, 20.0, 0.9, 'lead'), 10.0, _all) is None, (_hi, _lo))
+_big = json.loads(json.dumps(_un))
+for _d in _big['drawers'][0]:
+    _d.update(cells=[[x, y, 110.0, 100.0, [['bar', 1]], .1] for x in (10, 130, 250, 370) for y in (30, 150)], grabs=[[x + 55.0, y + 50.0, 15.0, 15.0, 'bar'] for x in (10, 130, 250, 370) for y in (30, 150)])
+_bj = KR.judge(_big, P_, cars['front-gantry-tray'], 1.1, _w)
+_br = KR.rounds(_big, P_, cars['front-gantry-tray'], _bj, 1.1, _w, _sp, keep_moves=True)
+_mv = [a for d in _br['each'] for a in d['moves']]
+_open, _ok = False, True
+for a in _mv:
+    _ok &= not (a['do'] == 'swap' and _open) and not (a['do'] == 'take' and not _open)
+    _open = {'pull': True, 'push': False}.get(a['do'], _open)
+check('sixteen wide bars fill more than one tray: it is changed by the gantry, never with a drawer open, and every bar is taken once', _br['tray_changes'] >= 2 and _br['trayfuls'] == _br['tray_changes'] + 1 and sum(f['things'] for f in _br['each_trayful']) == _br['grips'] == _bj['taken'] and _ok and not _open and _br['no_place_to_put'] == 0, (_br['tray_changes'], _br['trayfuls'], _br['grips'], _bj['taken']))
+check('the two shelves lie where the lift gets to', all(800 <= q[1] <= 1300 for a in _mv if a['do'] == 'swap' for q in a['way']))
 
 print('\n%d/%d checks passed' % (sum(_r), len(_r)))
 sys.exit(0 if all(_r) else 1)

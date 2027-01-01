@@ -34,19 +34,21 @@ def poses_of(manager, arm, rows, knobs):
 
 
 def asks(d, lifts_kg, weigh, no_way):
-    """what an arm is to take out of one drawer of the search: ([(x, y, tip from the floor, tip when it is clear)] or [(x, y)] for trays, [left to others], boxes of what lies in it (x0, y0, x1, y1, top))"""
-    out, left = [], []
+    """what an arm is to take out of one drawer of the search: ([(x, y, tip from the floor, tip when it is clear)] or [(x, y)] for trays, [left to others], boxes of what lies in it (x0, y0, x1, y1, top), [(along, across, kg, name)] the room each thing taken stands in)"""
+    out, left, feet = [], [], []
     if d.get('grabs'):
+        room = {(c[0] + c[2] / 2.0, c[1] + c[3] / 2.0): (c[2], c[3]) for c in d['cells']}
         for x, y, up, h, part in d['grabs']:
             if part in no_way or weigh.get(part, 0.0) > lifts_kg * 1000.0:
                 left.append(part)
                 continue
             dip = min(10.0, h / 2.0)
             out.append((x, y, up - dip, d['high'] + h - dip + 5.0))
+            feet.append((*room[x, y], weigh.get(part, 0.0) / 1000.0, part))
         tops = {}
         for x, y, up, _, _ in d['grabs']:
             tops[x, y] = max(tops.get((x, y), 0.0), up)
-        return out, left, [(c[0], c[1], c[0] + c[2], c[1] + c[3], tops[c[0] + c[2] / 2.0, c[1] + c[3] / 2.0]) for c in d['cells']]
+        return out, left, [(c[0], c[1], c[0] + c[2], c[1] + c[3], tops[c[0] + c[2] / 2.0, c[1] + c[3] / 2.0]) for c in d['cells']], feet
     for c in d['cells']:
         names = [a for a, _ in c[4]]
         # a tray is lifted whole; what is poured straight into a drawer is taken piece by piece
@@ -54,7 +56,8 @@ def asks(d, lifts_kg, weigh, no_way):
             left += names
         else:
             out.append((c[0] + c[2] / 2.0, c[1] + c[3] / 2.0))
-    return out, left, None
+            feet.append((c[2], c[3], c[5], 'tray'))
+    return out, left, None, feet
 
 
 def jobs_of(u, car, lifts_kg, weigh, no_way=(), behind=None):
@@ -75,10 +78,10 @@ def jobs_of(u, car, lifts_kg, weigh, no_way=(), behind=None):
     for c, col in enumerate(u['drawers']):
         x, z = L * (c + 0.5) / n, lift + gap
         for i, d in enumerate(col):
-            want, left, full = asks(d, lifts_kg, weigh, no_way)
+            want, left, full, feet = asks(d, lifts_kg, weigh, no_way)
             # the search lays a drawer with its long side along x; a deep narrow one is turned
             want = [((a[1], a[0]) if W < D else (a[0], a[1])) + tuple(a[2:]) for a in want]
-            jobs.append(dict(x_mm=x, wide_mm=W, deep_mm=D, front_y=-behind, floor_z=z, rim_z=z + d['high'], lies=full and [(b, a, b1, a1, h) if W < D else (a, b, a1, b1, h) for a, b, a1, b1, h in full], trays=want, solid=solid, where=(c + 1, i + 1), left=left, holds=d['needs'], lot=[(q[2] * q[3], q[5]) for q in d['cells'] if not {a for a, _ in q[4]} <= set(left)]))
+            jobs.append(dict(x_mm=x, wide_mm=W, deep_mm=D, front_y=-behind, floor_z=z, rim_z=z + d['high'], lies=full and [(b, a, b1, a1, h) if W < D else (a, b, a1, b1, h) for a, b, a1, b1, h in full], trays=want, solid=solid, where=(c + 1, i + 1), left=left, holds=d['needs'], feet=[((b, a) if W < D else (a, b)) + (kg, what) for a, b, kg, what in feet]))
             z += d['high'] + gap
     return jobs, every, heights, behind
 
@@ -179,10 +182,39 @@ def speeds_of(rows, car):
     return dict(zip(('along', 'up'), got)) if all(g and g[0] and g[1] for g in got) else None
 
 
-def rounds(u, P, car, judged, lifts_kg, weigh, speeds=None, no_way=()):
+class Riding:
+    """What stands in the riding tray: each thing on a spot the arm can set it down on, clear of what stands there, and no neighbour so high that the hand would strike it (access rule of the drawers: nothing within hand_mm rises more than free_mm over the tips)."""
+
+    def __init__(self, tray, hand_mm=35.0, free_mm=20.0):
+        self.size, self.most, self.hand, self.free, self.held, self.kg = tray['size_mm'][:2], tray.get('most_kg') or 1e9, hand_mm, free_mm, [], 0.0
+
+    def copy(self):
+        o = Riding.__new__(Riding)
+        o.__dict__.update(self.__dict__, held=list(self.held))
+        return o
+
+    def put(self, foot, grip, spots):
+        """foot (along, across, kg, name), grip: the tips over its foot, spots: [(along, across)] the tips can come down on -> the spot, or None"""
+        a, b, kg = foot[0] / 2.0, foot[1] / 2.0, foot[2]
+        if self.kg + kg > self.most:
+            return None
+        for x, y in spots:
+            if x < a or y < b or x + a > self.size[0] or y + b > self.size[1]:
+                continue
+            if any(abs(x - q[0]) < a + q[2] and abs(y - q[1]) < b + q[3] for q in self.held):
+                continue
+            if any(q[4] > grip + self.free and math.hypot(max(abs(x - q[0]) - q[2], 0.0), max(abs(y - q[1]) - q[3], 0.0)) < self.hand for q in self.held):
+                continue
+            self.held.append((x, y, a, b, grip + 10.0, foot[3]))
+            self.kg += kg
+            return x, y
+        return None
+
+
+def rounds(u, P, car, judged, lifts_kg, weigh, speeds=None, no_way=(), keep_moves=False):
     """Every drawer of a judged bench emptied once, from the FEWEST lock places there are. A round: lock where the drawer can be pulled, pull it, take and put down, lock anew as often as needed, back to where it can be pushed shut.
     A thing is put down in the tray that rides with the arm (tray of the carriage), or else on the top; what cannot be put down from where it was taken costs a trip of the carriage there and back.
-    speeds: dict(along=(mm/s, m/s2), up=(mm/s, m/s2)) or None: then stops are counted and not timed."""
+    speeds: dict(along=(mm/s, m/s2), up=(mm/s, m/s2)) or None: then stops are counted and not timed. keep_moves: each drawer also says every move in order (moves)."""
     import numpy as np
     from maker_kits.custom import arm_poses as AP
     k, (stand, turn) = P.k, judged['mounting']
@@ -199,20 +231,39 @@ def rounds(u, P, car, judged, lifts_kg, weigh, speeds=None, no_way=()):
         x = sorted((base[0] + stand[0] * a, base[0] + stand[0] * (a + w)))
         return [((x[0], base[1] + b, base[2] + c - 10.0), (x[1], base[1] + b + d, base[2] + c + (h if high else 0.0)))]
 
-    def puts(j, h, grip, where):
-        """can the tips come straight down and up again with a thing held `grip` over its foot? where: tray | top"""
+    def reached(j, h, grip, where):
+        """where the tips can come straight down and up again with a thing held `grip` over its foot. where: tray -> [(along, across)] in the riding tray; top -> places on the top"""
         key = (where, h if where == 'top' else 0, round(grip), round(j['rim_z']) if where == 'top' else 0)
         if key not in spots:
             base = np.array([j['x_mm'], y0, h])
             if where == 'tray':
                 (a, b, c), (w, d, rim) = tray['at_mm'], tray['size_mm']
-                at, z, up = [(stand[0] * (a + w * f), b + d * g) for f in (0.25, 0.5, 0.75) for g in (0.25, 0.5, 0.75)], h + c, rim + 10.0
+                names = [(x * 12.5, y * 12.5) for y in range(1, int(d / 12.5)) for x in range(1, int(w / 12.5))]
+                at, z, up = [(stand[0] * (a + x), b + y) for x, y in names], h + c, rim + 10.0
             else:
-                at, z, up = [(dx, -y - y0) for dx in range(-500, 501, 50) for y in (60, 110, 160)], top, 30.0
+                names = at = [(dx, -y - y0) for dx in range(-500, 501, 50) for y in (60, 110, 160)]
+                z, up = top, 30.0
             # serve() counts from a drawer's left and back
             ask = [(dx + j['wide_mm'] / 2.0, j['front_y'] + j['deep_mm'] - (y0 + dy), z + grip - j['floor_z'], z + grip + up - j['floor_z']) for dx, dy in at]
-            spots[key] = sum(AP.serve(P, base, T, dict(j, trays=ask, lies=None, pull=False, solid=j['solid'] + (riding(base, False) if where == 'tray' else [])), stand, column)['trays'])
+            ok = AP.serve(P, base, T, dict(j, trays=ask, lies=None, pull=False, solid=j['solid'] + (riding(base, False) if where == 'tray' else [])), stand, column)['trays']
+            spots[key] = [q for q, v in zip(names, ok) if v]
         return spots[key]
+    far = lambda p, q: 0.0 if p is None or q is None else sum(moving_s(a - b, *s) for a, b, s in zip(p, q, (speeds['along'], speeds['up']))) if speeds else abs(p[0] - q[0]) + abs(p[1] - q[1])
+    room = Riding(tray, k.get('hand_half_mm', 35.0), k.get('tips_free_mm', 20.0)) if tray else None
+    bay = tray and tray.get('stand')
+    fulls, level = [], 0
+    # the stand for trays: past that end of the bench the plate faces; its tray then lies over a shelf
+    bay_x = (max(every) if stand[0] > 0 else min(every)) if bay else None
+
+    def change(do, here):
+        """the full tray onto one shelf of the stand, an empty one from the other: the gantry does it, the arm keeps still -> where the carriage is then"""
+        nonlocal room, level
+        a, b = (bay['levels_mm'][level] - tray['at_mm'][2], bay['levels_mm'][1 - level] - tray['at_mm'][2])
+        off, out_ = bay['lift_off_mm'], float(bay['out_mm'] * stand[0])
+        do.append(dict(do='swap', way=[[bay_x, a + off], [bay_x, a], [bay_x - out_, a], [bay_x - out_, b], [bay_x, b], [bay_x, b + off]], things=len(room.held), kg=round(room.kg, 3)))
+        fulls.append(dict(things=len(room.held), kg=round(room.kg, 3), floor_used=round(sum(4 * q[2] * q[3] for q in room.held) / (tray['size_mm'][0] * tray['size_mm'][1]), 2)))
+        room, level = Riding(tray, room.hand, room.free), 1 - level
+        return bay_x, b + off
     out, last, proven = [], None, True
     for j, g in zip(jobs, judged['each']):
         m = len(j['trays'])
@@ -235,7 +286,6 @@ def rounds(u, P, car, judged, lifts_kg, weigh, speeds=None, no_way=()):
         whole = 0
         for b in can.values():
             whole |= b
-        far = lambda p, q: 0.0 if p is None or q is None else sum(moving_s(a - b, *s) for a, b, s in zip(p, q, (speeds['along'], speeds['up']))) if speeds else abs(p[0] - q[0]) + abs(p[1] - q[1])
         full = lambda p: (p[0] + j['x_mm'], p[1])
         # as few places, but the nearest of them: each swapped for any other that leaves nothing undone
         few = list(few)
@@ -247,37 +297,91 @@ def rounds(u, P, car, judged, lifts_kg, weigh, speeds=None, no_way=()):
             few[i] = min((p for p, b in can.items() if b | rest == whole), key=lambda p: far(full(by), full(p)) if by else far(last, full(p)))
         pull = next((p for p in few if can[p] >> m & 1), None)
         few.sort(key=lambda p: (p != pull, far(full(pull), full(p)) if pull else 0.0))
-        stops, todo, nowhere, trips, took = [full(p) for p in few], whole & ~(1 << m), 0, [], []
+        stops, todo, took, do, here = [full(p) for p in few], whole & ~(1 << m), [], [], last
+        mine = []
         for p in few:
-            mine = [i for i in range(m) if (can[p] & todo) >> i & 1]
+            got = [i for i in range(m) if (can[p] & todo) >> i & 1]
             todo &= ~can[p]
-            took.append(len(mine))
-            for i in mine:
+            took.append(len(got))
+            things = []
+            for i in got:
                 q = j['trays'][i]
-                grip = (q[3] - j['rim_z'] + j['floor_z'] - 5.0) if len(q) > 2 else j['rim_z'] - j['floor_z'] - k['grip_below_rim_mm']
-                if tray and puts(j, p[1], grip, 'tray') or puts(j, p[1], grip, 'top'):
-                    continue
-                to = [h for h in heights if puts(j, h, grip, 'top')]
-                if to:
-                    trips.append((p, min(to, key=lambda h: abs(h - p[1]))))
+                things.append((i, (q[3] - j['rim_z'] + j['floor_z'] - 5.0) if len(q) > 2 else j['rim_z'] - j['floor_z'] - k['grip_below_rim_mm']))
+            # low things first, so that no hand has to go down beside a high one; of equals the widest first
+            mine.append(sorted(things, key=lambda t: (round(t[1] / 20.0), -j['feet'][t[0]][0] * j['feet'][t[0]][1])))
+
+        def all_in(r):
+            return all(r.put(j['feet'][i], grip, reached(j, p[1], grip, 'tray')) is not None for p, things in zip(few, mine) for i, grip in things)
+        if bay and room.held and not all_in(room.copy()) and all_in(Riding(tray, room.hand, room.free)):
+            here = change(do, here)                                                                  # better before the drawer is open than in the middle
+        nowhere = trips = 0
+
+        def go(to):
+            nonlocal here
+            if here != to:
+                do.append(dict(do='go', to=list(to)))
+                here = to
+        for p, at_, things in zip(few, stops, mine):
+            go(at_)
+            if p == pull:
+                do.append(dict(do='pull'))
+            for i, grip in things:
+                spot = room.put(j['feet'][i], grip, reached(j, p[1], grip, 'tray')) if tray else None
+                if spot is None and bay and room.held and Riding(tray, room.hand, room.free).put(j['feet'][i], grip, reached(j, p[1], grip, 'tray')):
+                    if pull:                                                                         # never away from an open drawer: the column would pass through it
+                        go(stops[0])
+                        do.append(dict(do='push'))
+                    here = change(do, here)
+                    if pull:
+                        go(stops[0])
+                        do.append(dict(do='pull'))
+                    go(at_)
+                    spot = room.put(j['feet'][i], grip, reached(j, p[1], grip, 'tray'))
+                act = dict(do='take', thing=i, what=j['feet'][i][3], grip_mm=round(grip, 1))
+                if spot is not None:
+                    act.update(into='tray', spot=list(spot))
+                elif reached(j, p[1], grip, 'top'):
+                    act.update(into='top')
                 else:
+                    to = [h for h in heights if reached(j, h, grip, 'top')]
+                    act.update(into='top' if to else 'nowhere')
+                    if to:
+                        trips += 1
+                        do.append(act)
+                        go((at_[0], min(to, key=lambda h: abs(h - p[1]))))
+                        do.append(dict(do='set down'))
+                        go(at_)
+                        continue
                     nowhere += 1
-        back = len(stops) > 1 and pull is not None
-        way = ([] if last == stops[0] else [far(last, stops[0])]) + [far(a, b) for a, b in zip(stops, stops[1:])] + ([far(stops[-1], stops[0])] if back else []) if stops else []
-        way += [far(full(p), (full(p)[0], h)) for p, h in trips for _ in (0, 1)]
-        d = dict(column=g['column'], drawer=g['drawer'], grips=sum(took), places=[[round(a, 1), b] for a, b in stops], grips_at_each=took, closes=pull is not None, locks=len(way), trips_to_put_down=len(trips), no_place_to_put=nowhere)
+                do.append(act)
+        if pull:
+            go(stops[0])
+            do.append(dict(do='push'))
+        # the gantry's own way: every stop is a lock, and the arm folds before each
+        locks, way, at_ = 0, 0.0, last
+        for a in do:
+            for q in ([a['to']] if a['do'] == 'go' else a.get('way', ())):
+                way, at_ = way + far(at_, q), q
+            locks += a['do'] == 'go'
+        swaps = sum(a['do'] == 'swap' for a in do)
+        d = dict(column=g['column'], drawer=g['drawer'], grips=sum(took), places=[[round(a, 1), b] for a, b in stops], grips_at_each=took, closes=pull is not None, locks=locks, tray_changes=swaps, trips_to_put_down=trips, no_place_to_put=nowhere)
         if speeds:
-            d['gantry_s'] = round(sum(way) + len(way) * (car.get('lock_s', 1.0) + k['fold_s']), 1)
-            d['arm_s'] = round(d['grips'] * k['grip_s'] + (2 * k['pull_s'] if pull is not None else 0.0), 1)
+            d['gantry_s'] = round(way + locks * car.get('lock_s', 1.0) + (locks + swaps) * k['fold_s'], 1)
+            d['arm_s'] = round(d['grips'] * k['grip_s'] + sum(a['do'] in ('pull', 'push') for a in do) * k['pull_s'], 1)
         out.append(d)
-        last = (stops[0] if back else stops[-1]) if stops else last
+        if keep_moves:
+            d['moves'] = do
+        last = here
     n = len(out)
     r = dict(put_down='in a tray that rides with the arm' if tray else 'on the top', places_mean=round(sum(len(d['places']) for d in out) / n, 2), places_most=max(len(d['places']) for d in out), proven_fewest=proven, locks_all=sum(d['locks'] for d in out), trips_to_put_down=sum(d['trips_to_put_down'] for d in out),
              no_place_to_put=sum(d['no_place_to_put'] for d in out), grips=sum(d['grips'] for d in out), drawers_whole=sum(d['closes'] and d['grips'] == g['asked'] for d, g in zip(out, judged['each'])), each=out,
-             not_checked=['the way from the drawer to the tray, pose to pose', 'which thing stands where in the riding tray, whether all find room and the hand misses what stands there, and changing a full one', 'what the riding tray adds to the lift: its load is held by no row yet', 'how long the gantry shakes after it has stopped', 'the trays and combs the things are put into'])
+             not_checked=['the way from the drawer to the tray, pose to pose', 'which way round a thing comes to stand in the riding tray: the arm has no last wrist joint', 'how long the gantry shakes after it has stopped', 'combs or nests that keep high things standing in the riding tray',
+                          'the stand for trays: who takes a full one away and puts an empty one there before the next comes, its strength, and whether the forks find the tray'])
     if tray:
-        lot, (w, d, _) = [q for j in jobs for q in j['lot']], tray['size_mm']
-        r.update(trayfuls_about=math.ceil(sum(q[0] for q in lot) / (w * d)), trayful_kg_mean=round(sum(q[1] for q in lot) / math.ceil(sum(q[0] for q in lot) / (w * d)), 2), trayfuls_are='ESTIMATE: the room the things take in their drawers, hand room and all, over the floor of the riding tray; packed closer it would be fewer, badly shaped more; changing a full tray is neither counted in the locks nor timed')
+        if room.held:
+            fulls.append(dict(things=len(room.held), kg=round(room.kg, 3), floor_used=round(sum(4 * q[2] * q[3] for q in room.held) / (tray['size_mm'][0] * tray['size_mm'][1]), 2)))
+        r.update(trayfuls=len(fulls), tray_changes=sum(d['tray_changes'] for d in out), trayful_kg_most=max((f['kg'] for f in fulls), default=0.0), trayful_things_mean=round(sum(f['things'] for f in fulls) / max(len(fulls), 1), 1), each_trayful=fulls,
+                 tray_rule='each thing set down where the arm reaches, in the room it has in its drawer, next to nothing 20 mm higher than the tips; filled drawer after drawer, not the best packing there is. Changing the last tray is not counted')
     if speeds:
         r.update(gantry_min=round(sum(d['gantry_s'] for d in out) / 60.0, 1), arm_min=round(sum(d['arm_s'] for d in out) / 60.0, 1), times_are='ESTIMATE: speeds of the gantry from its rows, lock and arm times chosen (KitArmCarriage, KitStorageKnobs)')
     return r
