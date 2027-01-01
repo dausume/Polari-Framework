@@ -910,7 +910,8 @@ FEATURE_IMPORT_BLOCKS = (
     # product_safety (Dustin 2027-01-01: products have no cancer causing risks and no breathing risks)
     ('product_safety', (
         ('product_safety.product_safety_basis', (
-            'HazardAgent', 'ProductHazard', 'MakingHazard', 'MaterialForm', 'MaterialRisk', 'PRODUCT_SAFETY_CLASSES')),
+            'HazardAgent', 'ProductHazard', 'MakingHazard', 'MaterialForm', 'MaterialRisk', 'Protection',
+            'PRODUCT_SAFETY_CLASSES')),
         ('product_safety.product_safety_seed', ('PRODUCT_SAFETY_SEED_PAIRS',)),
     )),
     # waste_conversion (Dustin 2027-01-01: waste gases as open materials, linked to what they are converted into)

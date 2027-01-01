@@ -136,9 +136,12 @@ SEED_SAFETY_ANALYSES = [dict(
 def _pairs():
     from polariNoCode.analysis_calls import AnalysisDefinition
     from product_safety.material_health_seed import SEED_HEALTH_ANALYSES, SEED_MATERIAL_FORMS, SEED_MATERIAL_RISKS
-    from product_safety.product_safety_basis import HazardAgent, MakingHazard, MaterialForm, MaterialRisk, ProductHazard
+    from product_safety.product_safety_basis import (HazardAgent, MakingHazard, MaterialForm, MaterialRisk, ProductHazard,
+                                                     Protection)
+    from product_safety.protection_seed import SEED_PROTECTION_ANALYSES, SEED_PROTECTIONS
     return [('HazardAgent', HazardAgent, SEED_HAZARD_AGENTS), ('ProductHazard', ProductHazard, SEED_PRODUCT_HAZARDS),
-            ('MakingHazard', MakingHazard, SEED_MAKING_HAZARDS), ('AnalysisDefinition', AnalysisDefinition, SEED_SAFETY_ANALYSES + SEED_HEALTH_ANALYSES),
+            ('MakingHazard', MakingHazard, SEED_MAKING_HAZARDS), ('AnalysisDefinition', AnalysisDefinition, SEED_SAFETY_ANALYSES + SEED_HEALTH_ANALYSES + SEED_PROTECTION_ANALYSES),
+            ('Protection', Protection, SEED_PROTECTIONS),
             ('MaterialForm', MaterialForm, SEED_MATERIAL_FORMS), ('MaterialRisk', MaterialRisk, SEED_MATERIAL_RISKS)]
 
 

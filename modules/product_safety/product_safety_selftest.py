@@ -10,7 +10,9 @@ from polariNoCode.analysis_calls import is_read_only, resolve_callable
 from product_safety.custom.safety_checks import making_hazards, not_screened, product_screen
 from product_safety.custom.health_checks import health_gaps, health_guidance, material_health
 from product_safety.material_health_seed import SEED_HEALTH_ANALYSES, SEED_MATERIAL_FORMS, SEED_MATERIAL_RISKS
-from product_safety.product_safety_basis import HazardAgent, MaterialRisk, ProductHazard, size_class
+from product_safety.product_safety_basis import HazardAgent, MaterialRisk, ProductHazard, Protection, size_class
+from product_safety.custom.protection_checks import protection_coverage, protection_order
+from product_safety.protection_seed import SEED_PROTECTION_ANALYSES, SEED_PROTECTIONS
 from product_safety.product_safety_seed import (LOOP, SEED_HAZARD_AGENTS, SEED_MAKING_HAZARDS, SEED_PRODUCT_HAZARDS,
                                                 SEED_SAFETY_ANALYSES)
 
@@ -96,6 +98,27 @@ def main():
     check('a rating without source or person is refused', _refused(lambda: MaterialRisk(route='skin', standing='sourced')) and _refused(
         lambda: MaterialRisk(route='skin', standing='confirmed')))
 
+    print('protection')
+    Q = SEED_PROTECTIONS
+    m.objectTables['Protection'] = {i: N(**r) for i, r in enumerate(Q)}
+    forms = {f['name'] for f in F}
+    check('no protection twice, every material named exists', len({q['name'] for q in Q}) == len(Q) and {
+        x for q in Q for x in json.loads(q['only_json']) + json.loads(q['not_json'])} <= forms, {
+        x for q in Q for x in json.loads(q['only_json']) + json.loads(q['not_json'])} - forms)
+    c = protection_coverage(m)
+    print('     %d materials need protection; uncovered: %s' % (c['count'], c['uncovered']))
+    print('     open: ' + '; '.join(o['title'] for o in c['open']))
+    check('nanotube powder: kept wet, in a cabinet, filtered, wiped up', c['materials']['cnt:powder']['breathing, powder'] == {
+        'avoid': ['wet-route'], 'enclose': ['glove-cabinet', 'docking'], 'catch': ['fine-filter'], 'clean up': ['sealed-vacuum']}, c['materials']['cnt:powder'])
+    check('no water near sodium, no wet route for burnt lime, no vacuum cleaner for light metal', c['materials']['sodium:solid']['fire, solid'] == {
+        'put out': ['metal-fire-set']} and 'wet-route' not in str(c['materials']['lime:powder']) and 'sealed-vacuum' not in str(c['materials']['timet:powder']))
+    check('gases without a chosen alarm are shown as uncovered, not hidden', all('detect' in c['uncovered'][x]['breathing, gas'] for x in (
+        'waste-nox:gas', 'waste-so2:gas', 'waste-organic-fumes:gas')), c['uncovered'])
+    bare = N(objectTables=dict(m.objectTables, Protection={}))
+    check('with no protection at all every dangerous material is uncovered', set(protection_coverage(bare)['uncovered']) == set(c['materials']))
+    check('the order starts with the safety loop and the alarms', {x['rank'] for x in protection_order(m)['order'][:2]} == {1})
+    check('unknown layer and group are refused', _refused(lambda: Protection(layer='hope')) and _refused(lambda: Protection(layer='stop', groups_json='["luck"]')))
+
     try:
         from supplychain.loop_seed import SEED_LOOP_CHAINS, SEED_LOOP_NODES_R3
     except ImportError:
@@ -103,8 +126,11 @@ def main():
     else:
         have = {o['resource'] for n in SEED_LOOP_NODES_R3 for o in json.loads(n['outputs_json'])}
         lost = sorted({r.split(':', 1)[1] for r in [p['product_ref'] for p in P] + [x['maker_ref'] for x in W] + [
-            f['material_ref'] for f in F if not f['material_ref'].startswith('waste:')]} - have)
+            f['material_ref'] for f in F if not f['material_ref'].startswith('waste:')] + [q['thing_ref'] for q in Q if q['thing_ref']]} - have)
         from waste_conversion.waste_conversion_seed import SEED_WASTE_MATERIALS
+        from source_library.source_library_seed import SEED_SOURCE_DOCUMENTS
+        lost = {d for q in Q for d in json.loads(q['documents_json'])} - {d['name'] for d in SEED_SOURCE_DOCUMENTS}
+        check('every patent named is in the source library', not lost, lost)
         check('every waste material has a health sheet', {w['name'] for w in SEED_WASTE_MATERIALS} == {
             f['material_ref'][6:] for f in F if f['material_ref'].startswith('waste:')})
         check('every product and maker is a thing of the loop', not lost, lost)
@@ -115,7 +141,7 @@ def main():
         print('     %d things not screened yet' % g['count'])
     check('unknown group, hold and path are refused', _refused(lambda: HazardAgent(iarc_group='9')) and _refused(
         lambda: ProductHazard(held='maybe')) and _refused(lambda: ProductHazard(paths_json='["luck"]')))
-    check('every analysis row names a read-only function', all(is_read_only(resolve_callable(a['callable_ref'])) for a in SEED_SAFETY_ANALYSES + SEED_HEALTH_ANALYSES))
+    check('every analysis row names a read-only function', all(is_read_only(resolve_callable(a['callable_ref'])) for a in SEED_SAFETY_ANALYSES + SEED_HEALTH_ANALYSES + SEED_PROTECTION_ANALYSES))
     print('\n%d/%d passed' % (sum(_r), len(_r)))
     return 0 if all(_r) else 1
 

@@ -38,6 +38,7 @@
    "objects/safety/MaterialForm",
    "objects/safety/MaterialRisk",
    "objects/safety/ProductHazard",
+   "objects/safety/Protection",
    "objects/safety/_shared"
   ],
   "basis": [
@@ -45,13 +46,15 @@
   ],
   "seed": [
    "material_health_seed",
-   "product_safety_seed"
+   "product_safety_seed",
+   "protection_seed"
   ],
   "selftests": [
    "product_safety_selftest"
   ],
   "custom": [
    "custom/health_checks",
+   "custom/protection_checks",
    "custom/safety_checks"
   ]
  },
@@ -60,7 +63,8 @@
   "ProductHazard",
   "MakingHazard",
   "MaterialForm",
-  "MaterialRisk"
+  "MaterialRisk",
+  "Protection"
  ],
  "imports": [
   [
@@ -71,6 +75,7 @@
     "MakingHazard",
     "MaterialForm",
     "MaterialRisk",
+    "Protection",
     "PRODUCT_SAFETY_CLASSES"
    ]
   ],

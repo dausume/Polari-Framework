@@ -24,3 +24,11 @@ def size_class(finest_um):
     if finest_um is None or finest_um == '':
         return 'unknown'
     return next((w for top, w in SIZE_CLASSES if float(finest_um) < top), 'too coarse to breathe in')
+#: what a protection does, in the order it should be tried
+LAYERS = ('avoid', 'enclose', 'catch', 'detect', 'stop', 'vent', 'neutralize', 'put out', 'wash', 'clean up')
+PROTECTION_STATES = ('open', 'idea', 'documented', 'bought')
+#: group of danger -> the layers that must all be there. The groups follow from a material's ratings and form
+NEEDED = {
+    'breathing, powder': ('avoid', 'enclose', 'catch', 'clean up'), 'breathing, liquid': ('enclose', 'catch'),
+    'breathing, gas': ('detect', 'stop', 'vent'), 'dust': ('catch', 'clean up'), 'fire, gas': ('detect', 'stop', 'vent'),
+    'fire, solid': ('put out',), 'skin and eyes': ('wash',)}
