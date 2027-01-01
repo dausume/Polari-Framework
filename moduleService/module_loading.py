@@ -51,6 +51,8 @@ FEATURE_MODULES = frozenset({
     'material_standards',
     # material_origami (arc mor, 2026-12-10): cut-and-fold sheets, fold-line patterns, joint types, each with its basis
     'material_origami',
+    # source_library (Dustin 2026-12-31): patents, papers and reports behind the rows; files stay in the file store
+    'source_library',
     # mech_screw (arc msr, 2026-12-10): threads, lead / ball screws, nuts, screw-axis checks
     'mech_screw',
     # mech_gearbox / mech_encoders (arc mdg, 2026-12-28): gearboxes checked and sized, the gear generator; position

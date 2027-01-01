@@ -14,7 +14,7 @@ out). Several ways = several rows with the same output resource. Keys used insid
 No ratePerYear is given: the rates are UNKNOWN, not zero. chain_inventory reads a missing rate as 0.0, so its figures
 mean nothing for this chain; use supplychain.custom.loop_analysis.
 
-NOT LOADED BY THE SERVER YET: loop_seed_pairs() still has to be named in polariApiServer (feature_imports, polariServer).
+Loaded through SUPPLYCHAIN_SEED_PAIRS (feature_imports, polariServer). Not yet run on a server.
 """
 import json
 
@@ -570,3 +570,6 @@ def loop_seed_pairs():
     return [('SupplyNode', SupplyNode, SEED_LOOP_NODES + SEED_LOOP_NODES_R3),
             ('SupplyChainDefinition', SupplyChainDefinition, SEED_LOOP_CHAINS),
             ('AnalysisDefinition', AnalysisDefinition, SEED_LOOP_ANALYSES)]
+
+
+SUPPLYCHAIN_SEED_PAIRS = loop_seed_pairs()
