@@ -36,22 +36,23 @@ def head_clear_mm(slide_wide, head_d):
     return CAP['circle_mm'] * math.sin(math.radians(near) / 2.0) - slide_wide / 2.0 - head_d / 2.0
 
 
-def axis(stage1_mm, clutch_mm, spindle_mm, pin_mm, play_mm):
-    """stage1_mm: from the cap's face to where the second stage begins. The ring goes BACK to turn its stage as one piece, FORWARD to stand in the case and reduce; its groove is in its middle. play_mm: free at each end of a slot"""
+def axis(stage1_mm, clutch_mm, spindle_mm, pin_mm, play_mm, stages_mm=O.LONG_MM):
+    """stage1_mm: from the cap's face to where the second stage begins. The ring goes BACK to turn its stage as one piece, FORWARD to stand in the case and reduce; its groove is in its middle. play_mm: free at each end of a slot. stages_mm: how long each switched stage is; its ring is one stroke shorter"""
     R, out, z = O.RING, [], stage1_mm
-    for _ in range(2):
-        back = z + R['long_mm'] / 2.0
-        out.append(dict(z0=z, ring_back=(z, z + R['long_mm']), ring_forward=(z + R['stroke_mm'], z + R['stroke_mm'] + R['long_mm']), pin_back=back, pin_forward=back + R['stroke_mm'],
+    for long in stages_mm:
+        ring = long - R['stroke_mm']
+        back = z + ring / 2.0
+        out.append(dict(z0=z, ring_back=(z, z + ring), ring_forward=(z + R['stroke_mm'], z + R['stroke_mm'] + ring), pin_back=back, pin_forward=back + R['stroke_mm'],
                         slot=(back - pin_mm / 2.0 - play_mm, back + R['stroke_mm'] + pin_mm / 2.0 + play_mm)))
-        z += R['stage_mm']
+        z += long
     return dict(stages=out, gears_end=z, clutch_end=z + clutch_mm, tip=z + clutch_mm + spindle_mm, web_mm=out[1]['slot'][0] - out[0]['slot'][1], shaft_over_mm=CAP['shaft_mm'] - stage1_mm)
 
 
-def slides(ax, lap_mm):
-    """a cover sits on the pin and laps over the slot's ends by lap_mm in either place -> its length, how near two covers come with the first ring forward and the second back, and whether they fit on one side"""
+def slides(ax, lap_mm, other=1):
+    """a cover sits on the pin and laps over the slot's ends by lap_mm in either place -> its length, how near two covers come with the first ring forward and the second back, and whether they fit on one side; other: which ring besides the first"""
     s = ax['stages'][0]
     half = max(s['slot'][1] - s['pin_back'], s['pin_forward'] - s['slot'][0]) + lap_mm
-    gap = ax['stages'][1]['pin_back'] - s['pin_forward'] - 2 * half
+    gap = ax['stages'][other]['pin_back'] - s['pin_forward'] - 2 * half
     return dict(long_mm=2 * half, gap_mm=gap, one_side=gap >= 0)
 
 

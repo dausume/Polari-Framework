@@ -21,6 +21,7 @@ motor: dict(name, d_mm, long_mm, kg, run_nm (without end, at run_rpm), run_rpm, 
 NOT here: the energy in the turning rotor, which pushes the tightening past what the motor gives, heat in the hand, noise, the clutch's own design, electrics, strength of the sliding teeth.
 mm, kg, N m, N; pure.
 """
+import itertools
 import math
 
 from assembly_orchestrator.custom import ao_arm_layouts as AL
@@ -34,9 +35,10 @@ for _n, _hold, _kg, _long in ((3, 0.0533, 2.0, 126.0), (4, 0.0711, 2.6, 160.0), 
     MOTORS['%d x 0.7' % _n] = dict(MOTORS['0.7'], name='%d of our axial reluctance motors, scale 0.7, rotors spread' % _n, kg=_kg, long_mm=_long, run_nm=_n * 0.0201, hold_nm=_hold, basis='econ, simulated; block estimated')
 
 #: the block as econ has DRAWN it (motors/custom/gang_block.py, 2027-01-01): weight and length with its own case, 75 across. burst_nm: what is sure at a standstill at the worst angle with BURST['amps'], the current the motor was simulated up to;
-#: two phases at once where both pull the right way, disc exact, econ's lower reading less 5 percent for the shared steel (open_driver_control.both_table; with one phase at a time two motors give 0.073). Four: two like pairs 15 degrees apart. most_nm: the peak over a turn, which loads the teeth
+#: two phases at once where both pull the right way, disc exact, econ's lower reading less 5 percent for the shared steel (open_driver_control.both_table; with one phase at a time two motors give 0.073). Four: two like pairs 15 degrees apart. most_nm: the peak over a turn, which loads the teeth.
+#: drive_nm: turning, at 3 A from 36 V, up to 5400 a minute (econ: two give 0.088 to 0.092), for the seconds of a screw
 for _n, _burst, _most, _kg, _long in ((2, 0.092, 0.1094, 1.44, 82.0), (4, 0.184, 0.2188, 2.67, 148.0)):
-    MOTORS['block %d' % _n] = dict(MOTORS['0.7'], name='block of %d of our axial reluctance motors, scale 0.7, rotors spread' % _n, kg=_kg, long_mm=_long, d_mm=75.0, cased=True, run_nm=_n * 0.0201, hold_nm=_burst, most_nm=_most, burst=True, basis='econ, simulated and drawn')
+    MOTORS['block %d' % _n] = dict(MOTORS['0.7'], name='block of %d of our axial reluctance motors, scale 0.7, rotors spread' % _n, kg=_kg, long_mm=_long, d_mm=75.0, cased=True, run_nm=_n * 0.0201, hold_nm=_burst, most_nm=_most, drive_nm=_n * 0.044, burst=True, basis='econ, simulated and drawn')
 #: one motor at a standstill, all heat in one phase: N m at that current, and seconds until the winding is at 100 C, by the temperature it starts from
 BURST = dict(amps=3.0, one_nm=0.0291, seconds={40.0: 289.0, 60.0: 151.0, 80.0: 37.0})
 #: CORRECTED by econ the same day: run_nm and hold_nm above are for a motor ALONE in still air, both faces free; side by side they get rid of less heat, so in a block they hold for the time of a screw, not without end.
@@ -69,14 +71,23 @@ def solenoids_fit(between_pins_mm, solenoid_mm, pin_mm, stroke_mm):
     return between_pins_mm >= need, need
 
 
-def stage(sun, planet, ring, module, face, shift, addendum):
-    return dict(kind='planetary', configuration='ring-fixed', module_mm=module, face_width_mm=face, sun_teeth=sun, planet_teeth=planet, ring_teeth=ring, planets=3, sun_shift=shift, planet_shift=-shift, ring_shift=shift,
+def stage(sun, planet, ring, module, face, shift, addendum, planets=3):
+    return dict(kind='planetary', configuration='ring-fixed', module_mm=module, face_width_mm=face, sun_teeth=sun, planet_teeth=planet, ring_teeth=ring, planets=planets, sun_shift=shift, planet_shift=-shift, ring_shift=shift,
                 tooth_generator='mgt-involute-clear', ring_addendum_coeff=addendum)
 
 
 #: 6 : 1 always, then twice the SAME switched stage of 4 : 1, so that ring, fork, planets and slide are one design made twice; the two single rings give the same gear, so there are three speeds.
 #: econ's row gbx-driver-switched-96 (2027-01-01): no tooth undercut, all three rings about 49 across, so one bore takes them
 STAGES = (stage(18, 36, 90, 0.5, 4.0, 0.0, 0.85),) + 2 * (stage(18, 18, 54, 0.8, 7.0, 0.0, 0.85),)
+#: FOR M8 AND 8 TO 10 mm WOOD SCREWS (Dustin 2027-01-01): a third switched stage of 4 : 1, same teeth, four planets, 14 wide, so that suns and planets are those of the stages before, two side by side; only ring and carrier are new (econ's sizing, no row yet).
+#: Even load on four planets needs a sun that finds its own middle
+STAGES_M8 = STAGES + (stage(18, 18, 54, 0.8, 14.0, 0.0, 0.85, 4),)
+#: how much of the axis each switched stage takes, sliding ring included
+LONG_MM, LONG_M8_MM = (19.5, 19.5), (19.5, 19.5, 26.5)
+#: a bit for the 6 mm hexagon of an M8 cap screw on a 1/4 inch shank: most torque, N m (Atlas Copco's product page, seen only through search)
+BIT_6MM_NM = 43.0
+#: WOOD SCREWS, drive-in torque NOT known: at most what one approval (ETA-11/0024, seen only through search) allows, torsional strength 22 and 40 N m over 1.5
+WOOD_MOST_NM = {8: 22.0 / 1.5, 10: 40.0 / 1.5}
 #: for one motor alone: more reduction, two different rings, four speeds
 STAGES_ONE = (stage(12, 24, 60, 0.5, 4.0, 0.3, 0.77), stage(18, 18, 54, 0.5, 4.0, 0.0, 0.85), stage(10, 38, 86, 0.6, 6.0, 0.42, 0.81))
 
@@ -89,16 +100,20 @@ def gears(stages, motor, least_margin):
     if why:
         raise ValueError('open_driver: %s' % why)
     out = []
-    for second in (False, True):
-        for third in (False, True):
-            on = [stages[0]] + [s for s, k in zip(stages[1:], (second, third)) if k]
-            a, why = GB.answer(None, on, motor['run_nm'], w)
-            if why:
-                raise ValueError('open_driver: %s' % why)
-            n, e, m = a['ratio'], a['check']['efficiency'], a['check']['min_bending_margin']
-            out.append(dict(rings=('reduces' if second else 'locked', 'reduces' if third else 'locked'), ratio=n, efficiency=e, rpm=motor['run_rpm'] / n, run_nm=motor['run_nm'] * n * e, hold_nm=motor['hold_nm'] * n * e, margin=m, ok=m >= least_margin))
+    for down in itertools.product((False, True), repeat=len(stages) - 1):
+        a, why = GB.answer(None, [stages[0]] + [s for s, k in zip(stages[1:], down) if k], motor['run_nm'], w)
+        if why:
+            raise ValueError('open_driver: %s' % why)
+        n, e, m = a['ratio'], a['check']['efficiency'], a['check']['min_bending_margin']
+        out.append(dict(rings=tuple('reduces' if k else 'locked' for k in down), ratio=n, efficiency=e, rpm=motor['run_rpm'] / n, run_nm=motor['run_nm'] * n * e, drive_nm=motor.get('drive_nm', motor['run_nm']) * n * e, hold_nm=motor['hold_nm'] * n * e, margin=m, ok=m >= least_margin))
     out.sort(key=lambda g: g['ratio'])
     return dict(gears=out, kg=full['masses']['total_kg'], d_mm=full['dims']['outer_d_mm'], long_mm=full['dims']['length_mm'])
+
+
+def wood_s_per_turn(gearset, nm):
+    """seconds a turn of a wood screw that asks nm all the way, in the fastest gear that gives it turning; None: no gear does"""
+    can = [g['rpm'] for g in gearset['gears'] if g['drive_nm'] >= nm]
+    return 60.0 / max(can) if can else None
 
 
 def burst_margin(gear, motor):
@@ -110,7 +125,7 @@ def screw(gearset, name, long_mm, turn_share, shift_s, seat):
     """Run in with the fastest gear that gives turn_share of the tightening torque; the last turn slowly, so that the head comes down with the motor at `seat` a minute (seat_rpm); change; tighten half a turn at no more than that, with the fastest gear
     that gives all the torque AT A STANDSTILL at the rotor's worst angle, for a screw is tight as it stops. turn_share, shift_s (one change of gear): ASSUMED by the caller. one_gear_s: the same screw in the tightening gear alone"""
     nm, by = AL.TIGHTEN_NM[name], sorted(gearset['gears'], key=lambda g: -g['rpm'])
-    fast = next((g for g in by if g['ok'] and g['run_nm'] >= nm * turn_share), None)
+    fast = next((g for g in by if g['ok'] and g['drive_nm'] >= nm * turn_share), None)
     slow = next((g for g in by if g['ok'] and g['hold_nm'] >= nm), None)
     if slow is None:
         return dict(ok=False, why='%s asks %g N m, the lowest gear is sure of %.2f' % (name, nm, max(g['hold_nm'] for g in by)))

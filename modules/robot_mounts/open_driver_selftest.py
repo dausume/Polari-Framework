@@ -50,6 +50,20 @@ alike = {c: c * O.BURST['one_nm'] * 96 * b[c]['eff'] for c in b}
 check('one phase at a time: two rotors set alike on one driver are NOT sure of M5 (%.1f N m), four are (%.1f)' % (alike[2], alike[4]), alike[2] < 6.0 < alike[4])
 e = O.every_s(b[2]['t']['M5']['seconds'], 2)
 check('HEAT: two motors drive an M5 every %.0f s for ever, at 3 A all the time; six: not known' % e, 39 < e < 42 and O.every_s(9.0, 6) is None)
+# M8 and wood screws: a third switched stage
+BIG = {c: O.gears(O.STAGES_M8, O.MOTORS['block %d' % c], 2.0) for c in (2, 4)}
+B2, top = O.MOTORS['block 2'], BIG[2]['gears'][-1]
+check('a third switched stage: 6, 24, 96, 384 to 1, in eight settings', [round(x['ratio']) for x in BIG[2]['gears']] == [6, 24, 24, 24, 96, 96, 96, 384], BIG[2])
+big = {k: O.screw(BIG[2], k, L, 0.15, 0.5, O.seat_rpm(k, 2, 45.0)) for k, L in (('M5', 20.0), ('M6', 25.0), ('M8', 30.0))}
+check('TWO MOTORS TIGHTEN M8 (25 N m): sure of %.0f at %.0f a minute; ' % (top['hold_nm'], top['rpm']) + ', '.join('%s %.0f s' % (k, x['seconds']) for k, x in big.items()), all(x['ok'] for x in big.values()) and top['hold_nm'] > 1.25 * 25.0)
+peak = B2['most_nm'] * top['ratio'] * top['efficiency']
+check('its teeth hold the peak of %.0f N m with %.1f to spare (econ 2.3); the 6 mm bit takes %.0f: little room' % (peak, O.burst_margin(top, B2), O.BIT_6MM_NM), O.burst_margin(top, B2) > 2 and 1.05 < O.BIT_6MM_NM / peak < 1.2)
+most4 = O.MOTORS['block 4']['most_nm'] * 384 * BIG[4]['gears'][-1]['efficiency']
+check('four motors would give %.0f N m there, more than bit and teeth hold: they must be held to half the torque' % most4, most4 > O.BIT_6MM_NM and O.burst_margin(BIG[4]['gears'][-1], O.MOTORS['block 4']) < 2)
+k96 = {x['rings']: O.burst_margin(x, O.MOTORS['block 4']) for x in BIG[4]['gears'] if round(x['ratio']) == 96}
+check('SHIFT THE FRONT RING FIRST: 96 to 1 with four motors has %.1f to spare that way, %.1f the other' % (max(k96.values()), min(k96.values())), k96[('locked', 'reduces', 'reduces')] > 4 and k96[('reduces', 'reduces', 'locked')] < 2)
+wood = {(c, d): O.wood_s_per_turn(BIG[c], nm) for c in BIG for d, nm in O.WOOD_MOST_NM.items()}
+check('wood screws of 8 and 10 mm at the most they may ask: %.1f and %.1f s a turn with two motors, %.1f and %.1f with four' % tuple(wood.values()), all(wood.values()) and O.wood_s_per_turn(O.gears(O.STAGES, B2, 2.0), O.WOOD_MOST_NM[8]) is None)
 n = O.solenoid(10.0, 6.0, 16.0)
 check('a solenoid for 10 N over 6 mm, 16 across: %.0f ampere-turns; half the gap, half of it' % n, abs(4e-7 * math.pi * n ** 2 * math.pi * 0.008 ** 2 / (2 * 0.006 ** 2) - 10) < 1e-9 and abs(O.solenoid(10.0, 3.0, 16.0) * 2 - n) < 1e-9)
 print('%d/%d checks passed' % (sum(ok), len(ok)))

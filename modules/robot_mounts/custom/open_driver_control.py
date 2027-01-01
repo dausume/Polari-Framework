@@ -129,7 +129,7 @@ def unknown_screw(gearset, motor, name, long_mm, rotors, angle_deg, turn_share, 
         return dict(ok=False, why='%s asks %g N m' % (name, nm))
     best = None
     for g in by:
-        if g['run_nm'] < nm * turn_share:
+        if g['drive_nm'] < nm * turn_share:
             continue
         rpm = min(motor['run_rpm'], find_rpm(name, rotors, angle_deg, g['ratio'], rotors * BRAKE_NM, seen_share))
         last = min(slow['rpm'], O.seat_rpm(name, rotors, angle_deg) / slow['ratio'])

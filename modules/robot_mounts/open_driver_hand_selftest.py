@@ -42,6 +42,16 @@ for m in (2, 4):
     f = H.tool(m, ax, g['kg'], CASE, COVER, parts(m), GRIP, 20.0)
     check('%d motors: %.1f kg, %.0f mm, %.0f across, wrist %.1f N m pointing down' % (m, a[m]['kg'], a[m]['long_mm'], a[m]['d_mm'], a[m]['down_nm']), abs(a[m]['kg'] - sum(p[1] for p in a[m]['parts'])) < 1e-9 and a[m]['level_nm'] == 0)
     check('   grip under the gear case instead: %.1f N m pointing down, but it tips back with %.1f N m held level' % (f['down_nm'], f['level_nm']), f['down_nm'] < a[m]['down_nm'] and f['level_nm'] > 0.5)
+# M8: a third ring, a side handle
+a8 = H.axis(9.0, 14.0, 40.0, 3.0, 0.3, O.LONG_M8_MM)
+check('three rings follow each other, %.1f mm longer' % (a8['tip'] - ax['tip']), all(p['ring_forward'][1] <= q['ring_back'][0] for p, q in zip(a8['stages'], a8['stages'][1:])) and a8['tip'] - ax['tip'] == 26.5)
+v8 = H.slides(a8, 1.0, 2)
+check('the third slide goes on the side of the first, %.0f mm between them' % v8['gap_mm'], v8['one_side'])
+g8 = O.gears(O.STAGES_M8, O.MOTORS['block 2'], 2.0)
+t8 = H.tool(2, a8, g8['kg'], CASE, COVER, parts(2) + [('side handle', 0.25, 50.0), ('third slide', 0.02, 60.0)], GRIP, None)
+peak = O.MOTORS['block 2']['most_nm'] * 384 * g8['gears'][-1]['efficiency']
+check('FOR M8: %.1f kg, %.0f mm; the hand holds %.0f N at the grip alone, %.0f at a side handle 300 mm out, at 25 N m; %.0f at the peak' % (t8['kg'], t8['long_mm'], 25 * t8['hand_n'], 25 / 0.3, peak / 0.3), 2.5 < t8['kg'] < 3.2 and 25 * t8['hand_n'] > 250)
+print('     the grip screws would carry %.0f N each if the grip took the peak alone: threads NOT checked; the side handle clamps on the gear case' % H.grip_screws(peak, 2, 15.0)['pull_n'])
 n = H.grip_screws(16.0, 2, 15.0)
 check("the grip's screws carry %.0f N each at four motors' torque and stand %.1f mm from econ's" % (n['pull_n'], min(n['to_screw_mm'], n['to_rod_mm'])), n['pull_n'] < 1000 and min(n['to_screw_mm'], n['to_rod_mm']) > 6)
 print('%d/%d checks passed' % (sum(ok), len(ok)))

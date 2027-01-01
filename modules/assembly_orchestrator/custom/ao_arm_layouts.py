@@ -198,8 +198,8 @@ def scara_loads(held_kg, hand_kg, wrist_kg, fore_kg, upper_kg, carriage_kg, uppe
 
 #: tightening torque of steel screws, class 8.8, friction 0.12, at 80 % of the elastic limit, zinc plated (Atlas Copco's table of tightening torques, read through a search 2027-01-01, not at the page itself);
 #: brass, plastic and heat-set inserts take far less: their makers say how much
-TIGHTEN_NM = {'M3': 1.2, 'M4': 3.0, 'M5': 6.0}
-PITCH_MM = {'M3': 0.5, 'M4': 0.7, 'M5': 0.8}                         # ISO 261, coarse
+TIGHTEN_NM = {'M3': 1.2, 'M4': 3.0, 'M5': 6.0, 'M6': 10.0, 'M8': 25.0}
+PITCH_MM = {'M3': 0.5, 'M4': 0.7, 'M5': 0.8, 'M6': 1.0, 'M8': 1.25}                         # ISO 261, coarse
 
 
 def driver(screw, long_mm, motor_w, way_efficiency, down_rpm, turn_share, loop_mm, bit_gear, hold_back_n):
