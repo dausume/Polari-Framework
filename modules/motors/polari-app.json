@@ -242,6 +242,7 @@
       "custom/dspm_drive_sim",
       "custom/motor_build",
       "custom/gang_block",
+      "custom/freecad/gang_block_solids",
       "custom/motor_engine",
       "custom/motor_engine_card",
       "custom/motor_engine_drive",

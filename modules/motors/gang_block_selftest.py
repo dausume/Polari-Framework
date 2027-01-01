@@ -22,10 +22,13 @@ for t in v4['turns']:
 check('two motors fit the same holes, three do not (10 degrees), and it says so', v2['ok'] and not v3['ok'], v3)
 b = B.block(G, 4)
 P = {p['part'].split(' 8 x')[0]: p for p in b['parts']}
-check('one motor is 29 long as the simulation has it; four with rings between and caps 148, 76 across', abs(b['one_mm'] - 29.0) < 1e-9 and abs(b['long_mm'] - 148.0) < 1e-9 and abs(b['across_mm'] - 75.96) < 1e-9, (b['one_mm'], b['long_mm'], b['across_mm']))
+check('one motor is 29 long as the simulation has it; four with rings between and caps 148, two 82', abs(b['one_mm'] - 29.0) < 1e-9 and abs(b['long_mm'] - 148.0) < 1e-9 and abs(B.block(G, 2)['long_mm'] - 82.0) < 1e-9, (b['one_mm'], b['long_mm'], b['across_mm']))
+_r = b['rod_circle_mm'] / 2
+_gap = _r * math.sin(math.radians(30)) - (G['ro'] * math.sin(math.radians(15)) + 4.02) - 1.5
+check('the tie rods clear the turning rotor, the rings and the coils', _r - 1.5 - (G['ro'] + 1.2) > 1.0 and b['inside_mm'] / 2 - _r - 1.5 > 0.4 and _gap > 1.5, (_r, b['inside_mm'], _gap))
 check('the distance ring leaves both air gaps: rotor + 2 teeth + 2 gaps', abs(P['distance ring']['long'] - (5.6 + 14.0 + 1.0)) < 1e-9)
-line = P['front sleeve']['long'] + 3 * P['hub']['long'] + P['last hub']['long']
-check('sleeve, three hubs and the last one fill the shaft from bearing to bearing', abs(line - (b['long_mm'] - 20.0)) < 1e-9, line)
+line = P['shaft']['collar'][1] + 3 * P['hub']['long'] + P['last hub']['long']
+check('collar, three hubs and the last one fill the shaft from bearing to bearing', abs(line - (b['long_mm'] - 20.0)) < 1e-9, line)
 check('every rotor comes out in the middle of its motor', all(abs(a + 2.8 - m) < 1e-9 for a, m in zip(P['hub']['at'] + P['last hub']['at'], b['rotors_mid_mm'])))
 check('a hub\'s flange lies in the rotor\'s plane, its sleeve passes the discs', P['hub']['od'] < P['stator disc']['bore'] < P['hub']['flange'] < 2 * G['ri'])
 c = B.checks(b, G, 3.0, 5400.0, 0.20)
@@ -33,6 +36,8 @@ bb = 4e-7 * math.pi * 66 * 3.0 / 0.5e-3
 check('pull on one side by hand: B = mu0 N I / g, two teeth, B^2 A / 2 mu0', abs(c['pull_one_side_n'] - 2 * bb ** 2 * b['tooth_mm2'] * 1e-6 / (8e-7 * math.pi)) < 1e-6, c)
 check('the shaft whirls at three times the speed it runs', c['whirl_margin'] > 3, c['whirl_rpm'])
 check('thicker shafts whirl later, a rotor nearer the middle pulls less', B.checks(b, G, 3.0, 5400.0, 0.2, k=dict(B.KNOBS, shaft_mm=6.0))['whirl_rpm'] < c['whirl_rpm'] and B.checks(b, G, 3.0, 5400.0, 0.2, off_mm=0.05)['pull_all_n'] < c['pull_all_n'])
+check('the spring behind the back bearing pushes harder than four rotors 0.1 off the middle pull', c['spring_n'] > c['pull_all_n'] > 0, c)
+check('six M3 on 64 hold the gear case by clamping alone, and their threads in the cap hold more than the screws', c['face_holds_nm'] > 2 * 16.0 and c['thread_margin'] > 1.5, (c['face_holds_nm'], c['thread_margin']))
 check('two motors are the same parts, fewer of them', {p['part'] for p in B.block(G, 2)['parts']} == {p['part'] for p in b['parts']})
 print('\n%d/%d checks passed' % (sum(OK), len(OK)))
 sys.exit(0 if all(OK) else 1)
