@@ -2114,6 +2114,381 @@
 "sha256": "93105de9ae2cb21d25865c4593bd6f9759f4e9c069809810b08499a6fc8878a0",
 "size_bytes": 666765,
 "object_key": "patents/us/4048462.pdf"
+},
+{
+"name": "us-4529412",
+"title": "",
+"kind": "patent",
+"identifier": "US 4,529,412",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4529412",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "f17bf6d01a2e2f8f3289a132ba4f2daa0503966aec01bf825ade3943bb6985bd",
+"size_bytes": 760422,
+"object_key": "patents/us/4529412.pdf"
+},
+{
+"name": "us-4015956",
+"title": "",
+"kind": "patent",
+"identifier": "US 4,015,956",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4015956",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "9495c11329438c2ffde7ce7aac2aa514d7277bb971e85cef4b5a6339b532a85a",
+"size_bytes": 1271796,
+"object_key": "patents/us/4015956.pdf"
+},
+{
+"name": "us-2992068",
+"title": "",
+"kind": "patent",
+"identifier": "US 2,992,068",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/2992068",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "549f8f6f17041f849312a4ebd8a07f7f6b8b3bb951e7e22030e9abc527bca012",
+"size_bytes": 585003,
+"object_key": "patents/us/2992068.pdf"
+},
+{
+"name": "us-3061403",
+"title": "",
+"kind": "patent",
+"identifier": "US 3,061,403",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/3061403",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "d2831a7233aad8bd6a820fd17eb136d23faaf502e26cf8c7a077757204b168a4",
+"size_bytes": 552023,
+"object_key": "patents/us/3061403.pdf"
+},
+{
+"name": "us-3535074",
+"title": "",
+"kind": "patent",
+"identifier": "US 3,535,074",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/3535074",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "872159038a57779eb5127b9974537f095d9efbb53158c6db73b352e47df2debe",
+"size_bytes": 556691,
+"object_key": "patents/us/3535074.pdf"
+},
+{
+"name": "us-2768037",
+"title": "",
+"kind": "patent",
+"identifier": "US 2,768,037",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/2768037",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "e6b57235990dff5f11f30ee55f0cdfef432448a7018e08641bd04251b823acf1",
+"size_bytes": 318729,
+"object_key": "patents/us/2768037.pdf"
+},
+{
+"name": "us-2873061",
+"title": "",
+"kind": "patent",
+"identifier": "US 2,873,061",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/2873061",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "8e91337b0c7e65a5d9954d30e7ac4effd405d34934b305493c4395f99d352322",
+"size_bytes": 745513,
+"object_key": "patents/us/2873061.pdf"
+},
+{
+"name": "us-1993063",
+"title": "",
+"kind": "patent",
+"identifier": "US 1,993,063",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/1993063",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "d59ecd95b1b03e31ec6fcc4a413a25b08866159c19c612bf480e574bfe11a78a",
+"size_bytes": 374015,
+"object_key": "patents/us/1993063.pdf"
+},
+{
+"name": "us-4541286",
+"title": "",
+"kind": "patent",
+"identifier": "US 4,541,286",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4541286",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "85c96d4a5bff4e76b74adf2bbc203b4b8e24d9e6836e05c393eb3d0beb0880bd",
+"size_bytes": 183919,
+"object_key": "patents/us/4541286.pdf"
+},
+{
+"name": "us-6023979",
+"title": "",
+"kind": "patent",
+"identifier": "US 6,023,979",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/6023979",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "56280c84ce6f72d816620238291a6124734998daa5ad8279f9d4b6b5760fd111",
+"size_bytes": 1144957,
+"object_key": "patents/us/6023979.pdf"
+},
+{
+"name": "us-2197079",
+"title": "",
+"kind": "patent",
+"identifier": "US 2,197,079",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/2197079",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "6e92e9c7bd3565f25cc55e36b5a7295f7e8a7aafa1384b4453d24b2265aa4d4f",
+"size_bytes": 495890,
+"object_key": "patents/us/2197079.pdf"
+},
+{
+"name": "us-4218927",
+"title": "",
+"kind": "patent",
+"identifier": "US 4,218,927",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4218927",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "3355337a7aa834d69045e57b96e87491f7e4bdeea61dd98dc5e42660359da5fb",
+"size_bytes": 595579,
+"object_key": "patents/us/4218927.pdf"
+},
+{
+"name": "us-4587851",
+"title": "",
+"kind": "patent",
+"identifier": "US 4,587,851",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4587851",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "42756a20b0be366ce94e1a68beb2781003e2a61c81ec96887594ec2f51acb419",
+"size_bytes": 330111,
+"object_key": "patents/us/4587851.pdf"
+},
+{
+"name": "us-3557621",
+"title": "",
+"kind": "patent",
+"identifier": "US 3,557,621",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/3557621",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "71d8f020ad5e33dcba9184d2739abb05d3a6b8a6b109f9e0a8b86999a4bb9326",
+"size_bytes": 450069,
+"object_key": "patents/us/3557621.pdf"
+},
+{
+"name": "us-2753262",
+"title": "",
+"kind": "patent",
+"identifier": "US 2,753,262",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/2753262",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "a205c723dc66e689e0fe2bf88bffb3809125ed7435856d47bad82a1f7deebf31",
+"size_bytes": 516592,
+"object_key": "patents/us/2753262.pdf"
+},
+{
+"name": "us-5022935",
+"title": "",
+"kind": "patent",
+"identifier": "US 5,022,935",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/5022935",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "7c3a77a08033775a19a99676d9093aaecf085d7b2b07a58ffc206df700a59008",
+"size_bytes": 702209,
+"object_key": "patents/us/5022935.pdf"
+},
+{
+"name": "us-2834667",
+"title": "",
+"kind": "patent",
+"identifier": "US 2,834,667",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/2834667",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "34d40465a25c574aa4ff09c45132f228cb72f870c64bbd428d327d77b89e04cc",
+"size_bytes": 365097,
+"object_key": "patents/us/2834667.pdf"
+},
+{
+"name": "us-4373947",
+"title": "",
+"kind": "patent",
+"identifier": "US 4,373,947",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4373947",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "586e2a13828bd43573080806a0f0f7f212fb1411241b463a09f4d0b9c16f9227",
+"size_bytes": 832340,
+"object_key": "patents/us/4373947.pdf"
+},
+{
+"name": "us-2464767",
+"title": "",
+"kind": "patent",
+"identifier": "US 2,464,767",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/2464767",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "4a0588127ebeb742336e45ee0fe01a3d71c4d472d484e2fb46a99b77cafeb361",
+"size_bytes": 214579,
+"object_key": "patents/us/2464767.pdf"
+},
+{
+"name": "us-2330143",
+"title": "",
+"kind": "patent",
+"identifier": "US 2,330,143",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/2330143",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "6280a1b15dcd1caa8e2af6d8d3f2fb9691cba44a200c0876ad23491e3afacb4b",
+"size_bytes": 488088,
+"object_key": "patents/us/2330143.pdf"
+},
+{
+"name": "us-2941863",
+"title": "",
+"kind": "patent",
+"identifier": "US 2,941,863",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/2941863",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "4871e80e04260bfb8f47dcf85b8a9b94f21ae6403e058b197669c171b8077f9d",
+"size_bytes": 187092,
+"object_key": "patents/us/2941863.pdf"
+},
+{
+"name": "us-3825419",
+"title": "",
+"kind": "patent",
+"identifier": "US 3,825,419",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/3825419",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "58c0eee5d281418e2b5523e6c78ce2b9eb7baf607230aa7ec8ff7a445b0811b6",
+"size_bytes": 489483,
+"object_key": "patents/us/3825419.pdf"
+},
+{
+"name": "us-2850378",
+"title": "",
+"kind": "patent",
+"identifier": "US 2,850,378",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/2850378",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "b119c37e24c41f6d78873f8ddc20d1f1dc07edaf9d7f772e3baefbb667102625",
+"size_bytes": 1234397,
+"object_key": "patents/us/2850378.pdf"
+},
+{
+"name": "us-2833645",
+"title": "",
+"kind": "patent",
+"identifier": "US 2,833,645",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/2833645",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "7ff927e328be60fa47fb989a8d5f2a78f948f3d8c8270a325ec38954641f1e98",
+"size_bytes": 304883,
+"object_key": "patents/us/2833645.pdf"
+},
+{
+"name": "us-5320729",
+"title": "",
+"kind": "patent",
+"identifier": "US 5,320,729",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/5320729",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "1f461f5927f693f01e48c83a605edeca5fc93a7c4a2a37c238490e4b5d847ac0",
+"size_bytes": 647026,
+"object_key": "patents/us/5320729.pdf"
 }
 ],
 "uses": [
@@ -3238,6 +3613,198 @@
 "target": "pvdch",
 "finding": "vacuum-9",
 "what": "Chambers and other metal sources"
+},
+{
+"document": "us-4529412",
+"target": "argline",
+"finding": "air-1",
+"what": "Argon from air without cold"
+},
+{
+"document": "us-4015956",
+"target": "airsep",
+"finding": "air-2",
+"what": "Nitrogen from air"
+},
+{
+"document": "us-2992068",
+"target": "zeol",
+"finding": "air-3",
+"what": "Zeolite from clay and soda"
+},
+{
+"document": "us-3061403",
+"target": "argline",
+"finding": "air-4",
+"what": "Last oxygen and nitrogen out of argon"
+},
+{
+"document": "us-3061403",
+"target": "argloop",
+"finding": "air-4",
+"what": "Last oxygen and nitrogen out of argon"
+},
+{
+"document": "us-3535074",
+"target": "argline",
+"finding": "air-4",
+"what": "Last oxygen and nitrogen out of argon"
+},
+{
+"document": "us-3535074",
+"target": "argloop",
+"finding": "air-4",
+"what": "Last oxygen and nitrogen out of argon"
+},
+{
+"document": "us-2768037",
+"target": "gascomp",
+"finding": "air-5",
+"what": "Compressor without oil"
+},
+{
+"document": "us-2873061",
+"target": "gascomp",
+"finding": "air-5",
+"what": "Compressor without oil"
+},
+{
+"document": "us-1993063",
+"target": "pirani",
+"finding": "gauges-1",
+"what": "Rough vacuum gauge"
+},
+{
+"document": "us-4541286",
+"target": "pirani",
+"finding": "gauges-1",
+"what": "Rough vacuum gauge"
+},
+{
+"document": "us-6023979",
+"target": "pirani",
+"finding": "gauges-1",
+"what": "Rough vacuum gauge"
+},
+{
+"document": "us-2197079",
+"target": "penning",
+"finding": "gauges-2",
+"what": "High vacuum gauge"
+},
+{
+"document": "us-4218927",
+"target": "utube",
+"finding": "gauges-3",
+"what": "Pressure reference without mercury"
+},
+{
+"document": "us-4587851",
+"target": "diagauge",
+"finding": "gauges-4",
+"what": "Gauge that is right for any gas"
+},
+{
+"document": "us-3557621",
+"target": "diagauge",
+"finding": "gauges-4",
+"what": "Gauge that is right for any gas"
+},
+{
+"document": "us-2753262",
+"target": "tiblock",
+"finding": "titanium-1",
+"what": "Titanium turnings to a solid block"
+},
+{
+"document": "us-5022935",
+"target": "tiblock",
+"finding": "titanium-2",
+"what": "Oxygen out of titanium scrap"
+},
+{
+"document": "us-2834667",
+"target": "tiown",
+"finding": "titanium-3",
+"what": "Titanium from oxide without chlorine"
+},
+{
+"document": "us-4373947",
+"target": "tiown",
+"finding": "titanium-3",
+"what": "Titanium from oxide without chlorine"
+},
+{
+"document": "us-2464767",
+"target": "calmet",
+"finding": "titanium-4",
+"what": "Calcium and magnesium metal"
+},
+{
+"document": "us-2464767",
+"target": "magmet",
+"finding": "titanium-4",
+"what": "Calcium and magnesium metal"
+},
+{
+"document": "us-2464767",
+"target": "retort",
+"finding": "titanium-4",
+"what": "Calcium and magnesium metal"
+},
+{
+"document": "us-2330143",
+"target": "calmet",
+"finding": "titanium-4",
+"what": "Calcium and magnesium metal"
+},
+{
+"document": "us-2330143",
+"target": "magmet",
+"finding": "titanium-4",
+"what": "Calcium and magnesium metal"
+},
+{
+"document": "us-2330143",
+"target": "retort",
+"finding": "titanium-4",
+"what": "Calcium and magnesium metal"
+},
+{
+"document": "us-2941863",
+"target": "tiox",
+"finding": "titanium-5",
+"what": "Clean titanium oxide from ore"
+},
+{
+"document": "us-3825419",
+"target": "tiox",
+"finding": "titanium-5",
+"what": "Clean titanium oxide from ore"
+},
+{
+"document": "us-2850378",
+"target": "coatmet",
+"finding": "titanium-6",
+"what": "Chromium from oxide with carbon"
+},
+{
+"document": "us-2833645",
+"target": "coatmet",
+"finding": "titanium-6",
+"what": "Chromium from oxide with carbon"
+},
+{
+"document": "us-5320729",
+"target": "coatmet",
+"finding": "titanium-7",
+"what": "Dense chromium"
+},
+{
+"document": "us-5320729",
+"target": "hotpress",
+"finding": "titanium-7",
+"what": "Dense chromium"
 }
 ]
 }
