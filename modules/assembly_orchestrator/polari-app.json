@@ -34,6 +34,7 @@
  },
  "files": {
   "selftests": [
+   "ao_arm_layouts_selftest",
    "ao_bridge_selftest",
    "ao_build_reach_mujoco_selftest",
    "ao_loops_selftest",
@@ -54,6 +55,7 @@
    "ao_surfaces_selftest"
   ],
   "custom": [
+   "custom/ao_arm_layouts",
    "custom/ao_bridge",
    "custom/ao_build_reach",
    "custom/ao_cameras",

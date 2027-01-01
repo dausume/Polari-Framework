@@ -336,3 +336,22 @@ all 41 ways of placing, pushing and screwing go without a touch, but only with s
 meets on its way with the arm, slipping, changing heads and both arms at once are not in it.
 
     ARM_MODEL_ROOT=... PYTHONPATH=.:.. python3 -m assembly_orchestrator.ao_build_reach_mujoco_selftest
+
+## Three kinds of arm for one bench, all on our own open motors (`custom/ao_arm_layouts.py`, 2027-01-01)
+
+Plan A on a rail, a scara and a six-joint arm are kept side by side; none is the winner (Dustin: many arms to try is ideal, as long as we can make them). Share of
+places and directions reached over a station of 300 x 250 mm at 0, 60 and 175 mm (the station is a choice, the mount the best of a small search, strikes against bench, work and itself NOT looked at):
+
+| | screw straight down | part, one way round | part, any way round |
+|---|---|---|---|
+| plan A on a rail | 92 % | 92 % | 11 % (a turntable under the work makes it the one-way share) |
+| scara, links 200 + 200 | 100 % | 100 % | 100 % (never tilted) |
+| six joints, maker's lengths and stops | 85 % | 48 % | 38 % |
+
+**Cords, six joints** (mech_pulleys' own checks, 144 poses, 0.5 kg at the tip, hand not weighed): each of joints 3, 4, 5, 6 by itself keeps its cord at every pose. Side by side they do
+not fit yet: two drives in lanes 5.5 mm off the middle need 1.6 to 3.2 mm of take-up (4 are there), drives in lanes 16.5 mm off up to 24 mm. In the best order of lanes the two redirect idlers of joint 3, and those of
+joint 5, still stand 13 mm too near one another by the cautious rule. So TWO joints by cord (4 and 6) and the rest at the joint is the arrangement the checks support today.
+Weight on the joints with the maker's links (his motors in them), hand and 0.5 kg: joint 2 at most 14.1 N m, joint 4 5.9, joints 5 to 7 1.1.
+
+**Screwdriver**: a cord wound on a drum runs out after a few turns, so the bit needs an endless loop, a belt or a shaft. The motor may be one that also turns a joint, switched by robot_mounts' sleeve
+(locked | both | connected), while that joint stands locked: the scara's hand, joint 5 of the six-joint arm, joint 6 of plan A. Not designed: the loop, the torque limit, the bit's spring feed.
