@@ -16,8 +16,9 @@ same screws, same fork. The two rings stand 19.5 mm apart, less than two solenoi
   handheld(...)                 weight, where it balances, what the hand holds against
   solenoid(...)                 ampere-turns of a plain plunger for a pull at a gap
 
-motor: dict(name, d_mm, long_mm, kg, run_nm (without end, at run_rpm), run_rpm, hold_nm (at its worst angle, standing), basis).
-NOT here: short-time torque of the motor (not simulated: none is assumed), the energy in the turning rotor, which pushes the tightening past what the motor gives, heat in the hand, noise, the clutch's own design, electrics, strength of the sliding teeth.
+motor: dict(name, d_mm, long_mm, kg, run_nm (without end, at run_rpm), run_rpm, hold_nm (at its worst angle, standing), basis);
+  cased: weight, length and width hold its case; burst: hold_nm is for seconds only (BURST), not without end.
+NOT here: the energy in the turning rotor, which pushes the tightening past what the motor gives, heat in the hand, noise, the clutch's own design, electrics, strength of the sliding teeth.
 mm, kg, N m, N; pure.
 """
 import math
@@ -31,6 +32,12 @@ MOTORS = {'0.7': dict(name='our axial reluctance motor, scale 0.7', d_mm=71.5, l
 #: several of the 0.7 on one shaft, their rotors set apart evenly over one stroke of 30 degrees, as econ simulated them the same day: what is SURE at the worst angle; block weight and length its estimates. run_nm = count x one motor's
 for _n, _hold, _kg, _long in ((3, 0.0533, 2.0, 126.0), (4, 0.0711, 2.6, 160.0), (6, 0.1140, 3.7, 226.0)):
     MOTORS['%d x 0.7' % _n] = dict(MOTORS['0.7'], name='%d of our axial reluctance motors, scale 0.7, rotors spread' % _n, kg=_kg, long_mm=_long, run_nm=_n * 0.0201, hold_nm=_hold, basis='econ, simulated; block estimated')
+
+#: the block as econ has DRAWN it (motors/custom/gang_block.py, 2027-01-01): weight and length with its own case, 76 across. burst_nm: what is sure at a standstill at the worst angle with BURST['amps'], the current the motor was simulated up to
+for _n, _burst, _kg, _long in ((2, 0.081, 1.45, 82.0), (4, 0.177, 2.69, 148.0)):
+    MOTORS['block %d' % _n] = dict(MOTORS['0.7'], name='block of %d of our axial reluctance motors, scale 0.7, rotors spread' % _n, kg=_kg, long_mm=_long, d_mm=76.0, cased=True, run_nm=_n * 0.0201, hold_nm=_burst, burst=True, basis='econ, simulated and drawn')
+#: one motor at a standstill, all heat in one phase: N m at that current, and seconds until the winding is at 100 C, by the temperature it starts from
+BURST = dict(amps=3.0, one_nm=0.0291, seconds={40.0: 289.0, 60.0: 151.0, 80.0: 37.0})
 
 
 #: the sliding ring as econ settled it (its slide_ring.py): it lets go of the case BEFORE it meets the carrier, or the tool stops dead. stroke; deep in the case; on the carrier; holding nothing between; ring long; a switched stage takes so much of the axis
@@ -82,6 +89,11 @@ def gears(stages, motor, least_margin):
     return dict(gears=out, kg=full['masses']['total_kg'], d_mm=full['dims']['outer_d_mm'], long_mm=full['dims']['length_mm'])
 
 
+def burst_margin(gear, motor):
+    """the weakest tooth's margin in this gear while the motor gives hold_nm instead of run_nm: bending goes with the torque"""
+    return gear['margin'] * motor['run_nm'] / motor['hold_nm']
+
+
 def screw(gearset, name, long_mm, turn_share, shift_s, seat):
     """Run in with the fastest gear that gives turn_share of the tightening torque; the last turn slowly, so that the head comes down with the motor at `seat` a minute (seat_rpm); change; tighten half a turn at no more than that, with the fastest gear
     that gives all the torque AT A STANDSTILL at the rotor's worst angle, for a screw is tight as it stops. turn_share, shift_s (one change of gear): ASSUMED by the caller. one_gear_s: the same screw in the tightening gear alone"""
@@ -103,10 +115,11 @@ def handheld(motor, gearset, extras, shell_mm, shell_rho, air_mm, shift_mm, grip
       grip      dict(kg, high_mm, down_mm (from the case's underside to the middle of the hand))
     -> dict(kg, long_mm, d_mm, balance_mm (from the back end), grip_at_mm (under the balance point, if there is room), tip_mm (from the grip to the bit's end), turned_nm (what the wrist holds when the tool points straight down), arm_mm (bit's axis to
     the hand's middle), hand_n (per N m at the bit), parts)"""
-    D, x, parts = motor['d_mm'] + 2 * air_mm + 2 * shell_mm, 0.0, []
+    cased = motor.get('cased', False)
+    D, x, parts = motor['d_mm'] + (0.0 if cased else 2 * air_mm + 2 * shell_mm), 0.0, []
     tube = lambda d, L, ends: math.pi * (d - shell_mm) * L * shell_mm * shell_rho + ends * math.pi * d * d / 4.0 * shell_mm * shell_rho
-    L = motor['long_mm'] + 2 * air_mm + 2 * shell_mm
-    parts += [('motor', motor['kg'], x + L / 2.0), ('motor case', tube(D, L, 2), x + L / 2.0)]
+    L = motor['long_mm'] + (0.0 if cased else 2 * air_mm + 2 * shell_mm)
+    parts += [('motor', motor['kg'], x + L / 2.0)] + ([] if cased else [('motor case', tube(D, L, 2), x + L / 2.0)])
     x += L
     L = gearset['long_mm'] + shift_mm
     d = gearset['d_mm'] + 2 * shell_mm
