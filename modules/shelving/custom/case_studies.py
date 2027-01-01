@@ -36,9 +36,21 @@ STOCK = {
     'plywood across': dict(ref='birch-plywood', e=1300.0, limit=None, kg_m3=650.0, src='birch plywood, outer grain across the span: cited by econ 2026-12-30'),
     'aluminium': dict(ref='al-5052', e=70000.0, limit=193.0, kg_m3=2680.0, src='5052-H32: 28 ksi yield (onlinemetals.com), 70 GPa (smithmetal.com), 2.68 g/cm3; typical'),
     'steel': dict(ref='steel-dc01', e=210000.0, limit=140.0, kg_m3=7850.0, src='DC01: 140 MPa is the low end ArcelorMittal states; 210 GPa and 7850 kg/m3 usual for steel'),
-    'geopolymer': dict(ref='geopolymer-mortar', e=None, limit=3.1, kg_m3=None, grain=2.0, src='mortar, sand to 2 mm, bending strength 3.1 to 6.2 MPa at 28 days, low end taken (Abdelmalek 2025, 10.1590/MOAN1380, read by econ); brittle: means of small bars, their scatter NOT allowed for'),
+    'geopolymer': dict(ref='geopolymer-mortar', e=None, limit=3.1, kg_m3=None, grain=2.0, cure='near 20 C', limit_if_cured=(('at 40 to 50 C', 2.76),), src='mortar, sand to 2 mm, CURED NEAR 20 C, bending strength 3.1 to 6.2 MPa at 28 days, low end taken (Abdelmalek 2025, 10.1590/MOAN1380, read by econ); cured at 40 to 50 C published values are 2.76 to 3.01 MPa (Lopes et al. 2023, 10.3390/ma16237460, read by isle): plan with 2.76 then; brittle: means of small bars, their scatter NOT allowed for'),
     'fired-clay': dict(ref='ceramic', e=None, limit=3.4, kg_m3=None, src='pressed, 950 to 1050 C, bending strength 3.4 to 29.8 MPa, low end taken (Brito 2026, 10.1590/HTQQ9140, read by econ); brittle: means of small bars, their scatter NOT allowed for'),
 }
+
+
+def brittle_limit(key, cured=''):
+    """the strength to plan a cast part with, for the way it was cured; a way no figure is held for is refused, never taken as the usual one"""
+    m = STOCK[key]
+    held = dict(m.get('limit_if_cured', ()), **{m.get('cure', ''): m['limit']})
+    cured = cured or m.get('cure', '')
+    if cured not in held:
+        raise ValueError('no strength of %s is held for curing %s; held: %s' % (key, cured, ', '.join(sorted(held))))
+    return held[cured]
+
+
 SPANS = (50.0, 82.4, 150.0, 300.0)      # the sampling sizes: a floor this wide
 
 
@@ -288,13 +300,13 @@ def _case_rows():
     m = after_crack(q, P.FIRST['inside_w'], t, allow=USE * STOCK['steel']['limit'], **MESH)
     out.append(_case('case-floor-ferrocement', 'Cast drawer floor with steel wire mesh (ferrocement)', 'geopolymer-mortar', 'geopolymer mortar with sand to 2 mm, steel wire mesh', ['cast by hand in two layers', 'wire mesh laid in'], 'sized',
                      'shelving.custom.case_studies:after_crack', 'a brittle plate that holds together after it cracks: the mortar gives stiffness, the wire keeps the pieces', 'knocks, and cracks from drying; not the load',
-                     [_p('stress in the uncracked plate', 6 * q * P.FIRST['inside_w'] ** 2 / 8 / t ** 2, 'MPa', USE * STOCK['geopolymer']['limit']), _p('thickness', t, 'mm'),
+                     [_p('stress in the uncracked plate', 6 * q * P.FIRST['inside_w'] ** 2 / 8 / t ** 2, 'MPa', USE * brittle_limit('geopolymer')), _p('thickness', t, 'mm'),
                       _p('stress in the wires once it has cracked', m['mpa'], 'MPa', USE * STOCK['steel']['limit']), _p('mortar over the mesh', m['room_mm'], 'mm')],
                      ['whether the mesh bonds to the mortar', 'rust and the alkaline mix over years', 'how much a knock it takes', 'its flat position while casting: the mould has no spacers'], False, None,
                      ('brittle', 'reinforced', 'mesh', 'wire', 'ferrocement'), '', '', 'no printed copy: the printed part here is the mould'))
     for name, label, ref, stock, tech, teaches, weak, open_ in (
             ('case-shelf-concrete-cast', 'Cast concrete or geopolymer shelf', 'concrete', 'fine-grained concrete, cast', ['cast in a printed mould'], 'strong when pressed, weak when pulled: sizes follow from the pulled side', 'bending of thin slabs',
-             ['bending strength of our own mix, and its scatter', 'its stiffness', 'whether 6 mm, three grains of 2 mm sand, can be cast sound', 'if aluminium is ever cast in: alkaline mixes attack bare aluminium and give off hydrogen, so test and coat first']),
+             ['bending strength of our own mix, and its scatter', 'its stiffness', 'whether 6 mm, three grains of 2 mm sand, can be cast sound', 'the strength used holds for curing near 20 C; cured at 40 to 50 C a lower one is published (2.76 MPa), and 60 C and over is not looked up', 'if aluminium is ever cast in: alkaline mixes attack bare aluminium and give off hydrogen, so test and coat first']),
             ('case-shelf-ceramic', 'Ceramic shelf', 'ceramic', 'clay body, pressed or slip cast, fired', ['pressed or slip cast', 'fired'], 'brittle, and it shrinks when fired: sizes must be planned ahead', 'a sudden crack from a small flaw',
              ['shrinkage', 'bending strength of our own clay: published ones differ ninefold', 'no kiln is chosen']),
             ('case-shelf-steel-die-formed', 'Steel shelf with die-formed drawers', 'steel-dc01', 'steel sheet', ['die formed', 'drawn in a press'], 'forming: the sheet thins in the corners and hardens where it is worked, so the part is not the sheet it came from', 'thinned corners',
@@ -353,7 +365,7 @@ def sample_rows():
         m, b, near = STOCK[key], float(P.FIRST['inside_d']), P.FIRST['inside_w']      # a plate as the floor itself: small bars of the same mix can bear twice as much (Le Chi and Louda 2019)
         t = T.least_thickness(m['grain']) if m.get('grain') else 3.0      # as thick as the floor it stands for
         out.append(_sample('sample-plate-%s' % key, 'Plate of a drawer floor\'s size broken in bending, %s; make ten alike' % key.replace('-', ' '), case, m['ref'], tech, 'one direction; for clay also across the pressing', (near + 30.0, b, t),
-                           'on two supports 82.4 mm apart, add weight along the middle until it breaks; ten plates, because brittle ones scatter; made just like the part: a small bar would look too strong', m['limit'] * b * t ** 2 / 6.0 * 4.0 / near / G * 1000.0, 'g', 'the strength to plan with, by strength_from(ten strengths, 0.95 or 0.99)', basis=m['src']))
+                           'on two supports 82.4 mm apart, add weight along the middle until it breaks; ten plates, because brittle ones scatter; made just like the part: a small bar would look too strong%s' % ('; cure them as the part will be, %s here, and write the temperature down' % m['cure'] if m.get('cure') else ''), m['limit'] * b * t ** 2 / 6.0 * 4.0 / near / G * 1000.0, 'g', 'the strength to plan with, by strength_from(ten strengths, 0.95 or 0.99)', basis=m['src']))
     for w, word in (('plain', 'without mesh'), ('mesh', 'with steel wire mesh')):
         size = (P.FIRST['inside_w'] + 30.0, float(P.FIRST['inside_d']), 6.0)
         out.append(_sample('sample-knock-%s' % w, 'Knock on a cast plate %s; make five' % word, 'case-floor-ferrocement', 'geopolymer-mortar', 'cast' if w == 'plain' else 'cast, wire mesh', 'onto the middle, from above', size,
@@ -362,7 +374,7 @@ def sample_rows():
     m = STOCK['geopolymer']
     for t in (12.0, 24.0):
         out.append(_sample('sample-plate-geopolymer-%g' % t, 'The same plate, %g mm thick; make ten alike' % t, 'case-shelf-concrete-cast', m['ref'], 'cast in a printed mould', 'one direction', (t * P.FIRST['inside_w'] / 6.0 + 30.0, float(P.FIRST['inside_d']), t),
-                           'as the 6 mm plate, on supports %.0f mm apart, so that all are of one shape seen from the side' % (t * P.FIRST['inside_w'] / 6.0), None, 'g', 'how strength changes with thickness, by scale_transfer.size_fit of all three', basis='no published figure is taken over: see the sources'))
+                           'as the 6 mm plate, on supports %.0f mm apart, so that all are of one shape seen from the side; cured alike' % (t * P.FIRST['inside_w'] / 6.0), None, 'g', 'how strength changes with thickness, by scale_transfer.size_fit of all three', basis='no published figure is taken over: see the sources'))
     return out
 
 

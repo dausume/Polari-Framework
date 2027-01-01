@@ -68,6 +68,14 @@ rl, ft = S.pair(m['rail'], 2.0, 10.0), S.pair(m['foot'], 2.0, 15.0)
 check('THIN WIRE ONLY: a rail of two 2 mm wires pulls %.0f N in each, a foot bent as a triangle %.0f N, both far below yield; by hand moment / height' % (rl['pull_n'], ft['pull_n']), rl['mpa'] < 105 and ft['mpa'] < 105
       and abs(ft['pull_n'] - k['front_n'] / 4 * 55 / 15) < 1e-9)
 br = [x for x in ranges if x['material_ref'] in ('geopolymer-mortar', 'ceramic')]
+from shelving.custom import case_studies as _CS  # noqa: E402
+_no = []
+try:
+    _CS.brittle_limit('geopolymer', 'at 90 C')
+except ValueError as _e:
+    _no.append(str(_e))
+check('CAST STRENGTH GOES WITH ITS CURING: 3.1 near 20 C, 2.76 at 40 to 50 C, and a way not held is refused', _CS.brittle_limit('geopolymer') == 3.1 and _CS.brittle_limit('geopolymer', 'at 40 to 50 C') == 2.76 and _CS.brittle_limit('fired-clay') == 3.4 and _no
+      and all('20 C' in x['basis'] for x in ranges if x['material_ref'] == 'geopolymer-mortar'), _no)
 check('BRITTLE ONES: geopolymer %.1f mm, set by its sand and not its strength, and fired clay %.1f mm by strength alone, for the drawer floor; their stated scatter is not allowed for and the row says so' % tuple(x['low'] for x in br if x['span_mm'] == 82.4), len(br) == 8 and next(x['low'] for x in br if x['material_ref'] == 'geopolymer-mortar' and x['span_mm'] == 82.4) == 6.0
       and all('NOT allowed for' in x['basis'] and x['high'] is None for x in br))
 ten = [10 + 1.5 * z for z in (-1.5, -1.0, -0.7, -0.3, 0.0, 0.0, 0.3, 0.7, 1.0, 1.5)]
