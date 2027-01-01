@@ -29,13 +29,14 @@ def _table(manager, cls):
     return list(t.values()) if isinstance(t, dict) else list(t)
 
 
-def _load(manager, chain):
+def _load(manager, chain, suppose=False):
     """-> ({resource: {label, kind, origin, ways: [[{resources that would do}, ...], ...]}}, None) or (None, why)"""
     chain = chain or DEFAULT_CHAIN
     row = next((r for r in _table(manager, 'SupplyChainDefinition') if r.name == chain), None)
     if row is None:
         return None, "no SupplyChainDefinition named '%s'" % chain
     nodes, things = {r.name: r for r in _table(manager, 'SupplyNode')}, {}
+    named = set()
     names = json.loads(row.node_names_json or '[]')
     missing = [n for n in names if n not in nodes]
     if missing or not names:
@@ -44,15 +45,16 @@ def _load(manager, chain):
     for name in names:
         ins = json.loads(nodes[name].inputs_json or '[]')
         needs = [frozenset(i.get('anyOf') or [i['resource']]) for i in ins]
+        named.update(a for n in needs for a in n)
         for o in json.loads(nodes[name].outputs_json or '[]'):
             origin = o.get('origin')
             if not origin:
                 return None, "row '%s' does not say where '%s' comes from (origin)" % (name, o.get('resource'))
             t = things.setdefault(o['resource'], dict(label=o.get('label') or o['resource'], kind=o.get('kind', ''),
                                                       origin=origin, ways=[]))
-            if nodes[name].module != 'external-feedstock':
+            if nodes[name].module != 'external-feedstock' and (suppose or not o.get('research_until')):
                 t['ways'].append(needs)
-    unknown = sorted({a for t in things.values() for w in t['ways'] for n in w for a in n} - set(things))
+    unknown = sorted(named - set(things))
     return (None, 'needs that no row names: ' + ', '.join(unknown)) if unknown else (things, None)
 
 
@@ -68,8 +70,8 @@ def _pick(things, text):
     return out, None
 
 
-def _open(manager, chain, held, excluded):
-    things, why = _load(manager, chain)
+def _open(manager, chain, held, excluded, suppose_research=''):
+    things, why = _load(manager, chain, str(suppose_research).lower() in ('yes', 'true', '1'))
     if why:
         return None, None, None, {'ok': False, 'error': why}
     (h, w1), (x, w2) = _pick(things, held), _pick(things, excluded)
@@ -104,9 +106,9 @@ def _made(things, excluded=()):
 
 
 @read_only
-def loop_closure(manager, chain='', held='', excluded='', recycled_counts='yes', **_):
+def loop_closure(manager, chain='', held='', excluded='', recycled_counts='yes', suppose_research='', **_):
     """analysis loop-closure"""
-    things, h, x, err = _open(manager, chain, held, excluded)
+    things, h, x, err = _open(manager, chain, held, excluded, suppose_research)
     if err:
         return err
     s = _close(things, h, x, str(recycled_counts).lower() not in ('no', 'false', '0'))
@@ -118,9 +120,9 @@ def loop_closure(manager, chain='', held='', excluded='', recycled_counts='yes',
 
 
 @read_only
-def loop_start_order(manager, chain='', held='', excluded='', **_):
+def loop_start_order(manager, chain='', held='', excluded='', suppose_research='', **_):
     """analysis loop-start-order"""
-    things, h, x, err = _open(manager, chain, held, excluded)
+    things, h, x, err = _open(manager, chain, held, excluded, suppose_research)
     if err:
         return err
     inside = _close(things, h, x)
@@ -148,9 +150,9 @@ def loop_start_order(manager, chain='', held='', excluded='', **_):
 
 
 @read_only
-def loop_lasting_imports(manager, chain='', held='', excluded='', strike_first='', **_):
+def loop_lasting_imports(manager, chain='', held='', excluded='', strike_first='', suppose_research='', **_):
     """analysis loop-lasting-imports"""
-    things, h, x, err = _open(manager, chain, held, excluded)
+    things, h, x, err = _open(manager, chain, held, excluded, suppose_research)
     if err:
         return err
     first = [w.strip() for w in str(strike_first or '').split(',') if w.strip()]
@@ -175,9 +177,9 @@ def loop_lasting_imports(manager, chain='', held='', excluded='', strike_first='
 
 
 @read_only
-def loop_top_up(manager, chain='', held='', excluded='', **_):
+def loop_top_up(manager, chain='', held='', excluded='', suppose_research='', **_):
     """analysis loop-top-up"""
-    things, h, x, err = _open(manager, chain, held, excluded)
+    things, h, x, err = _open(manager, chain, held, excluded, suppose_research)
     if err:
         return err
     a, b = _close(things, h, x), _close(things, h, x, recycled=False)
@@ -188,3 +190,26 @@ def loop_top_up(manager, chain='', held='', excluded='', **_):
     return {'ok': True, 'chain': chain or DEFAULT_CHAIN, 'needFreshSource': direct,
             'fallWithThem': [k for k in gone if k not in direct],
             'note': NOTE + '; recycling loses some every round, so these run down without a fresh source'}
+
+
+@read_only
+def loop_sources(manager, chain='', resource='', **_):
+    """analysis loop-sources"""
+    things, why = _load(manager, chain, True)
+    if why:
+        return {'ok': False, 'error': why}
+    if resource and resource not in things:
+        return {'ok': False, 'error': "'%s' is not in this chain" % resource}
+    row = next(r for r in _table(manager, 'SupplyChainDefinition') if r.name == (chain or DEFAULT_CHAIN))
+    names, out = set(json.loads(row.node_names_json)), {}
+    for n in _table(manager, 'SupplyNode'):
+        for o in json.loads(n.outputs_json or '[]') if n.name in names else []:
+            if o.get('sources') and resource in ('', o['resource']):
+                out[o['resource']] = dict(label=o['label'], research_until=o.get('research_until'), sources=o['sources'])
+    found = {s['id']: s for t in out.values() for s in t['sources']}
+    legal = {}
+    for s in found.values():
+        legal[s['legal']] = legal.get(s['legal'], 0) + 1
+    return {'ok': True, 'chain': chain or DEFAULT_CHAIN, 'things': out, 'findingCount': len(found), 'byLegalStatus': legal,
+            'patents': sorted({p for s in found.values() for p in s['patents']}),
+            'note': 'US dates only; expiry of one patent does not clear later ones; a patent is a reference, not a design'}

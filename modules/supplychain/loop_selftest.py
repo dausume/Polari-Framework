@@ -12,8 +12,9 @@ import json
 from types import SimpleNamespace
 
 from polariNoCode.analysis_calls import is_read_only, resolve_callable
-from supplychain.custom.loop_analysis import loop_closure, loop_lasting_imports, loop_start_order, loop_top_up
-from supplychain.loop_seed import CHAIN, SEED_LOOP_ANALYSES, SEED_LOOP_CHAINS, SEED_LOOP_NODES
+from supplychain.custom.loop_analysis import loop_closure, loop_lasting_imports, loop_sources, loop_start_order, loop_top_up
+from supplychain.loop_seed import (CHAIN, ROUND_3, SEED_LOOP_ANALYSES, SEED_LOOP_CHAINS, SEED_LOOP_NODES,
+                                   SEED_LOOP_NODES_R3)
 
 _results = []
 
@@ -46,7 +47,7 @@ def _print(names):
 
 
 def main():
-    m, NO = _mgr(SEED_LOOP_NODES, SEED_LOOP_CHAINS), 'chipsown'       # the reference left the chip experiment out
+    m, NO = _mgr(SEED_LOOP_NODES + SEED_LOOP_NODES_R3, SEED_LOOP_CHAINS), 'chipsown'       # the reference left the chip experiment out
     names = [n['name'] for n in SEED_LOOP_NODES]
     check('154 things in 164 rows, no name twice', len(names) == len(set(names)) == 164 and len(
         {json.loads(n['outputs_json'])[0]['resource'] for n in SEED_LOOP_NODES}) == 154, len(names))
@@ -105,6 +106,22 @@ def main():
     check('nothing stands on air', loop_closure(_toy(('a', 'made', 'part', [['b']]), ('b', 'made', 'part', [['x']]),
                                                      ('x', 'bought', 'part', [])), 'toy')['insideCount'] == 0)
 
+    print('round 3 (draft): same answers as the JavaScript engine on the same data')
+    for label, kw, n, mark in (('nothing held', {}, 29, 'f3a35980c375049f'),
+                               ('bought things', dict(held='@bought'), 196, '03e6e60078c83fbd'),
+                               ('bought and stand-ins', dict(held='@bought,@stand-in'), 209, '8a432f69272d04ba'),
+                               ('all research supposed', dict(held='@bought,@stand-in', suppose_research='yes'), 231,
+                                '735e4b4b4bab6523')):
+        r = loop_closure(m, ROUND_3, **kw)
+        check('%s: %d inside, the same ones' % (label, n), r['ok'] and r['insideCount'] == n
+              and _print(r['inside']) == mark, (r.get('insideCount'), _print(r.get('inside', []))))
+    src = loop_sources(m, ROUND_3)
+    check('77 findings with 106 patents are attached to things, each with a legal status', src['findingCount'] == 77
+          and len(src['patents']) == 106 and sum(src['byLegalStatus'].values()) == 77, src['byLegalStatus'])
+    one = loop_sources(m, ROUND_3, 'heatown')['things']['heatown']
+    check('heating elements name both recipes and still do not count', {'1550508', '1989736'} <= {
+        p for s in one['sources'] for p in s['patents']} and one['research_until'], one)
+
     print('refusals')
     check('unknown chain, unknown thing, unnamed need, missing origin are refused by name',
           'nope' in loop_closure(m, 'nope')['error'] and 'unobtainium' in loop_closure(m, held='unobtainium')['error']
@@ -112,7 +129,7 @@ def main():
           and 'origin' in loop_closure(_toy(('a', '', 'part', [])), 'toy')['error'])
     fns = [resolve_callable(a['callable_ref']) for a in SEED_LOOP_ANALYSES]
     check('every analysis row names a read-only function that runs on the seeded chain',
-          len(fns) == 4 and all(is_read_only(f) and f(m, held='@bought')['chain'] == CHAIN for f in fns))
+          len(fns) == 5 and all(is_read_only(f) and f(m, held='@bought')['chain'] == CHAIN for f in fns))
 
     bad = _results.count(False)
     print('\n%d/%d passed' % (len(_results) - bad, len(_results)))

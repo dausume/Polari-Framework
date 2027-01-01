@@ -18,7 +18,10 @@ NOT LOADED BY THE SERVER YET: loop_seed_pairs() still has to be named in polariA
 """
 import json
 
+import os
+
 PROV = 'w-1'
+ROUND_3 = 'economic-loop-round-3'
 CHAIN = 'economic-loop-first-wheel'
 
 #: (id, name, kind, origin, section, how, [(needs, machines and tools that stay), ...]); 'a|b' = either will do
@@ -492,12 +495,12 @@ def _inputs(text, role):
     return [dict({'anyOf': n.split('|')} if '|' in n else {'resource': n}, role=role) for n in text.split()]
 
 
-def _row(thing, k, way):
+def _row(thing, k, way, prefix='loop', extra=None):
     tid, name, kind, origin, section, how, _ = thing
-    return {'name': 'loop-%s-%d' % (tid.replace('_', '-'), k), 'display_name': name,
+    return {'name': prefix + '-%s-%d' % (tid.replace('_', '-'), k), 'display_name': name,
             'module': 'economic-loop' if way else 'external-feedstock', 'system_ref': '',
-            'outputs_json': json.dumps([{'resource': tid, 'label': name, 'kind': kind, 'origin': origin,
-                                         'section': section}]),
+            'outputs_json': json.dumps([dict({'resource': tid, 'label': name, 'kind': kind, 'origin': origin,
+                                              'section': section}, **(extra or {}))]),
             'inputs_json': json.dumps(_inputs(way[0], 'consumed') + _inputs(way[1], 'stays') if way else []),
             'provenance_id': PROV, 'notes': how}
 
@@ -510,9 +513,37 @@ SEED_LOOP_CHAINS = [{
     'node_names_json': json.dumps([n['name'] for n in SEED_LOOP_NODES]), 'flow_names_json': '[]',
     'provenance_id': PROV}]
 
+
+
+def _round_3():
+    """The corrected loop as of round 3 of the reconciliation (custom/loop_data/round_3.json, a draft). Two more keys on
+    the output: research_until = the condition before which the way does not count, not even on paper; sources = the
+    patents and papers behind it, each with its legal status. An expired patent is a technical reference, not a design."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'custom', 'loop_data', 'round_3.json'),
+              encoding='utf-8') as f:
+        d = json.load(f)
+    found, rows = {x['id']: x for x in d['findings']}, []
+    for t in d['things']:
+        extra = {k: t[k] for k in ('research_until',) if t.get(k)}
+        if t.get('findings'):
+            extra['sources'] = [found[i] for i in t['findings']]
+        thing = (t['id'], t['name'], t['kind'], t['origin'], t['section'], t['how'], t['ways'])
+        rows += [_row(thing, k, w, 'loop-r3', extra) for k, w in enumerate(t['ways'] or [None], 1)]
+    return rows
+
+
+SEED_LOOP_NODES_R3 = _round_3()
+SEED_LOOP_CHAINS.append({
+    'name': ROUND_3, 'display_name': 'Economic loop, round 3 (draft)',
+    'description': 'The corrected loop with recovered work, missing tools, routes that do not count yet, and the patents '
+                   'and papers found for them. Losses and quantities are not in it.',
+    'node_names_json': json.dumps([n['name'] for n in SEED_LOOP_NODES_R3]), 'flow_names_json': '[]',
+    'provenance_id': 'w-2'})
+
 _SCENARIO = {'chain': 'SupplyChainDefinition name (blank = the first wheel)',
              'held': 'things simply there, comma-separated; @bought, @stand-in or another @origin takes them all',
-             'excluded': 'things not allowed, same form'}
+             'excluded': 'things not allowed, same form',
+             'suppose_research': 'no (default) | yes: count ways whose research_until condition is not met yet'}
 _A = [
     ('loop-closure', 'loop_closure', dict(_SCENARIO, recycled_counts='yes (default) | no: recycled streams '
                                           'do not count as a source'),
@@ -524,6 +555,8 @@ _A = [
      'The bought things the loop cannot do without, each with how many things it holds up.'),
     ('loop-top-up', 'loop_top_up', _SCENARIO,
      'Things that run only on recycled streams: every round loses some, so they need a fresh source.'),
+    ('loop-sources', 'loop_sources', {'chain': _SCENARIO['chain'], 'resource': 'one thing, or blank for all'},
+     'The patents and papers recorded behind the ways of a chain, with legal status and next calculation.'),
 ]
 SEED_LOOP_ANALYSES = [dict(name=n, domain='supplychain', callable_ref='supplychain.custom.loop_analysis:' + fn,
                            description=d, params_json=json.dumps(p), enabled=True, is_prior=True, provenance_id=PROV,
@@ -534,6 +567,6 @@ SEED_LOOP_ANALYSES = [dict(name=n, domain='supplychain', callable_ref='supplycha
 def loop_seed_pairs():
     from polariNoCode.analysis_calls import AnalysisDefinition
     from supplychain.chain_basis import SupplyChainDefinition, SupplyNode
-    return [('SupplyNode', SupplyNode, SEED_LOOP_NODES),
+    return [('SupplyNode', SupplyNode, SEED_LOOP_NODES + SEED_LOOP_NODES_R3),
             ('SupplyChainDefinition', SupplyChainDefinition, SEED_LOOP_CHAINS),
             ('AnalysisDefinition', AnalysisDefinition, SEED_LOOP_ANALYSES)]
