@@ -105,7 +105,7 @@ def judge(u, P, car, lifts_kg, weigh, no_way=(), behind=None):
                         break
                 seen[key] = (need, used)
             need, used = seen[key]
-            got.append(dict(column=j['where'][0], drawer=j['where'][1], holds=j['holds'], opens='pull' not in need, asked=m, taken=m - len(need - {'pull'}), served=not need, locks=len(used), places=[[round(j['x_mm'] + a, 1), h] for a, h in used], left_to_others=sorted(set(j['left']))))
+            got.append(dict(column=j['where'][0], drawer=j['where'][1], holds=j['holds'], opens='pull' not in need, asked=m, taken=m - len(need - {'pull'}), served=not need, missed_at_mm=[[round(v, 1) for v in j['trays'][i]] for i in sorted(q for q in need if q != 'pull')], locks=len(used), places=[[round(j['x_mm'] + a, 1), h] for a, h in used], left_to_others=sorted(set(j['left']))))
         score = (sum(g['served'] for g in got), sum(g['taken'] for g in got), sum(g['opens'] for g in got))
         if best is None or score > best[0]:
             best = (score, got, [stand.tolist(), int(turn)])

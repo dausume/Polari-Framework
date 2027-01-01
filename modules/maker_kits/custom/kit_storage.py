@@ -53,7 +53,7 @@ VERSION = 'kst-4'
 NEEDS = ('heavy', 'flat', 'long', 'body', 'board', 'small')
 LOOSE = ('heavy', 'flat', 'long')                                       # these lie in drawers of their own, never in a lift-out part kit
 KNOBS = dict(
-    hand_finger_mm=20.0, pile_mm=100.0, reach_heights_mm=list(range(20, 281, 10)), hand_half_mm=35.0, tips_free_mm=20.0, moved_first_most=0, reach_try=3, tray_parts_share=0.75, gap_mm=1.0, cell_wall_mm=2.0, loose_fill=0.35, small_cell_least_mm=20.0, heights_mm=[25, 35, 50, 70, 100, 140, 160], drawer_kg_most=12.0,
+    hand_finger_mm=20.0, pile_mm=100.0, reach_heights_mm=list(range(20, 281, 10)), hand_half_mm=35.0, tips_free_mm=20.0, back_strip_mm=28.0, moved_first_most=0, reach_try=3, tray_parts_share=0.75, gap_mm=1.0, cell_wall_mm=2.0, loose_fill=0.35, small_cell_least_mm=20.0, heights_mm=[25, 35, 50, 70, 100, 140, 160], drawer_kg_most=12.0,
     inside_from_mm=200, inside_to_mm=560, inside_step_mm=20, columns=[1, 2, 3], drawer_pitch_extra_mm=12.0, column_wall_mm=18.0, side_wall_mm=12.0, back_mm=6.0, slab_mm=12.0,
     load_factor=2.0, heavy_from_g=1000.0, posed_deep_mm=[320, 300, 280, 260, 240], posed_heights_mm=[50, 70, 100], posed_wide_from_mm=360, posed_carry_kg=5.0, posed_printer='voron-2.4-350-fdm', jaw=dict(opens_mm=66.0, wide_mm=12.0, thick_mm=5.0, deep_mm=25.0), boxes=[1, 2, 3], cabinets=[], cradle_bay_mm=0.0, cradle_wide_mm=330.0, cradle_deep_mm=485.0, cradle_strip_mm=80.0, cradle_kg=7.7, build_try=80, build_want=8, waste_in_price=1.3, frame_bar_mm=48.0, cabinet_play_mm=4.0, press_n=1000.0, push_n=200.0, sway_mm=3.0, top_sag_mm=2.0, arm_nearest_mm=330.0, arm_place_mm=1.0, arm_shoulder_mm=400.0, hold_down_margin=1.5, stock_if_sections=0, tray_most_mm=[240.0, 200.0], tray_wall_mm=1.6, tray_floor_mm=1.6, tray_step_mm=20.0, tray_usd_kg=20.0, sag_share=1 / 150.0, tip_margin=2.5, foot_most_mm=60.0,
     kit_longest_mm=600.0, lift_from_mm=400.0, lift_by_mm=600.0, coupling=0.95,
@@ -62,7 +62,7 @@ KNOBS = dict(
 KNOB_BASIS = dict(
     hand_finger_mm='ASSUMED: air a finger wants beside a part (isle 2026-12-31); measure hands to replace it', pile_mm='chosen: how high parts lie on each other where the way of keeping them allows it',
     reach_heights_mm='chosen: finer steps and taller drawers, only when access is asked: a wide panel is gripped standing on its edge (the Voron 0.2 has panels of 212), and a wall much higher than its parts keeps the hand out',
-    hand_half_mm='half of the gripper\'s links and pivots, ESTIMATED 30, and 5 of air (arm_pose_knobs hand_r_mm, air_mm)', tips_free_mm='our tray tips go 25 deep between things (jgn-tray-tips, pocket_deep_mm), less 5 of air',
+    hand_half_mm='half of the gripper\'s links and pivots, ESTIMATED 30, and 5 of air (arm_pose_knobs hand_r_mm, air_mm)', tips_free_mm='our tray tips go 25 deep between things (jgn-tray-tips, pocket_deep_mm), less 5 of air', back_strip_mm='left empty at the back of a drawer where parts are small: with a part\'s own gap it makes the 35 a hand needs before the closed fronts',
     tray_parts_share='chosen: with a carriage, parts in a printed tray weigh at most this share of what the arm lifts, the rest is for the tray itself',
     reach_try='chosen: how many of the best benches are judged by the arm\'s poses; it stops at the first that is served whole',
     moved_first_most='chosen: how many other parts may lie on a part that is fetched; only used when access is asked',
@@ -915,8 +915,13 @@ def storage_search(manager=None, parts_list='', parts_json='', kits='', form='',
         try:
             for x in NEEDS:
                 if groups[x] and x != 'small':
-                    laid[x], none_ = W_.lay(manager, groups[x], pairs, W_.WHO[access], k)
+                    got_, none_ = W_.lay(manager, groups[x], pairs, W_.WHO[access], k)
+                    laid[x] = {(a, b, False): v for (a, b), v in got_.items()}
                     no_way.update(none_)
+                    # drawers that go in with their long side, where a cabinet can be that deep
+                    deep_ = [q for q in pairs if q[0] > q[1] and any(not k['materials'][m].get('body') or q[0] <= k['materials'][m]['body']['deep_mm'] for m in mats)]
+                    if 'jaw' in W_.WHO[access] and deep_:
+                        laid[x].update({(a, b, True): v for (a, b), v in W_.lay(manager, groups[x], deep_, W_.WHO[access], k, True)[0].items()})
         except ValueError as e:
             return dict(ok=False, error=str(e))
     held, forms, refused, tried, nearest = {}, {}, Counter(), 0, None
@@ -930,7 +935,7 @@ def storage_search(manager=None, parts_list='', parts_json='', kits='', form='',
         for W in sizes:
             for D in sizes:
                 for together in ((False, True) if tray is not None else (False,)):
-                    key = (max(W, D), min(W, D), together)
+                    key = (max(W, D), min(W, D), together, W < D and access in ('gripper', 'both'))
                     if key not in held:
                         ds, no = [], ''
                         lots = [(rows, None)] if arrangement == 'mixed' else [(groups[x], None) for x in NEEDS if groups[x]] + ([([], tray)] if tray is not None else [])
@@ -942,7 +947,7 @@ def storage_search(manager=None, parts_list='', parts_json='', kits='', form='',
                         for lot, t in lots:
                             m2 = 0.0
                             if t is None and laid and lot[0]['need'] in laid:
-                                d, no, m2 = laid[lot[0]['need']][(float(key[0]), float(key[1]))]
+                                d, no, m2 = laid[lot[0]['need']].get((float(key[0]), float(key[1]), key[3]), (None, 'no cabinet of ours is %d deep' % key[0], 0.0))
                                 d = d and [dict(q) for q in d]
                             else:
                                 d, no = fill(lot, float(key[0]), float(key[1]), k, t, together)

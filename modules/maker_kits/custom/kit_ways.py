@@ -10,6 +10,7 @@ shelving works out five ways to keep a set of parts (analysis shelving-storage-l
                   with at most moved_first_most others lifted off one of its kind first
 
 ROOM FOR THE HAND, NOT ONLY FOR THE JAWS: a gripper's tips are narrow for tips_free_mm; above that comes the hand, hand_half_mm to each side. So nothing beside a part, the drawer's wall neither, may stand higher than that over the tips.
+The back of a drawer lies under the closed fronts above it even when it is right out: there the hand needs its full half width, and a strip stays empty where small parts would lie.
 Low parts on edge are raised until all tops are level (level_tops); lying parts of one height get a drawer of their own where that is what it takes.
 
 A part that no way makes reachable is never dropped and never passed over in silence: it is laid as its lot is, and named in no_way.
@@ -75,8 +76,8 @@ def _drawers(x, names, k, way):
     return out
 
 
-def hand_fits(d, inside, k, left=()):
-    """can the hand come down on every part of this drawer that is to be taken? left: parts nobody can grip anyway"""
+def hand_fits(d, inside, k, left=(), turned=False):
+    """can the hand come down on every part of this drawer that is to be taken? left: parts nobody can grip anyway; turned: the drawer goes in with its long side"""
     r, free = k['hand_half_mm'], k['tips_free_mm']
     top = {}
     for x, y, up, _, _ in d['grabs']:
@@ -86,6 +87,8 @@ def hand_fits(d, inside, k, left=()):
         if part in left:
             continue
         most = up - min(10.0, h / 2.0) + free
+        if (inside[0] - x if turned else inside[1] - y) < r:
+            return False
         if d['high'] > most and min(x, y, inside[0] - x, inside[1] - y) < r:
             return False
         for x0, y0, x1, y1, t in boxes:
@@ -106,7 +109,7 @@ def _bands(lot, idx, k):
     return out
 
 
-def lay(manager, lot, insides, who, k):
+def lay(manager, lot, insides, who, k, turned=False):
     """{inside: (drawers or None, why not, m2 of combs)}, and the names of the parts no way reaches"""
     ways = reachable(manager, lot, who, k)
     every = sorted(set().union(*ways.values())) or ['piled']
@@ -132,18 +135,26 @@ def lay(manager, lot, insides, who, k):
     for plan in plans:
         for w, idx in plan:
             if (w, tuple(idx)) not in asked:
-                order, names = _order([lot[i] for i in idx], who, k, insides)
+                # for a gripper each size is asked twice: whole, and with the strip at its back left empty
+                less = [(a - k['back_strip_mm'], b) if turned else (a, b - k['back_strip_mm']) for a, b in insides] if jaw else []
+                order, names = _order([lot[i] for i in idx], who, k, list(insides) + less)
                 asked[w, tuple(idx)] = (_ask(manager, order, w)[w], names)
         for n, inside in enumerate(insides):
             ds, m2 = [], 0.0
             for w, idx in plan:
                 got, names = asked[w, tuple(idx)]
-                x = _drawers(got[n], names, k, w) if got[n]['fits'] and all(a['before'] <= k['moved_first_most'] for a in got[n]['access']) else None
-                if x is None or (jaw and not all(hand_fits(d, inside, k, names_never) for d in x)):
+                x = None
+                for a_ in ([got[n], got[n + len(insides)]] if jaw else [got[n]]):
+                    x = _drawers(a_, names, k, w) if a_['fits'] and all(a['before'] <= k['moved_first_most'] for a in a_['access']) else None
+                    if x is not None and jaw and not all(hand_fits(d, inside, k, names_never, turned) for d in x):
+                        x = None
+                    if x is not None:
+                        break
+                if x is None:
                     ds = None
                     break
                 ds += x
-                m2 += got[n]['own_m2']
+                m2 += a_['own_m2']
             if ds is not None:
                 key = (sum(d['high'] + k['drawer_pitch_extra_mm'] for d in ds), m2)
                 if inside not in best or key < best[inside][0]:
