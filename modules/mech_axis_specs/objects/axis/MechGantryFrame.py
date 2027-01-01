@@ -15,7 +15,8 @@ class MechGantryFrame(treeObject):
     other, and whether column, beam and posts bear an arm that sticks and pushes with all it has.
     column_json / beam_json / post_json: square closed boxes {outer_mm, wall_mm (what counts), made_wall_mm (what is glued up,
     for the weight)}; beam and posts only when hung. geometry_json: {shoulder_low_mm, shoulder_high_mm, beam_z_mm, posts_apart_mm,
-    hand_below_mm (hung: how far below the shoulder the hand pulls), block_along_mm, block_across_mm}. material_json: {e_mpa, g_mpa, bend_mpa, shear_mpa, kg_m3, basis}. loads_json: {pull_n,
+    hand_below_mm (hung: how far below the shoulder the hand pulls), wheels_along_mm (hung: between the carriage's wheels on the beam), posts_held_mm (hung, may be left
+    out: up to this height the bench's frame holds the posts), block_along_mm, block_across_mm}. material_json: {e_mpa, g_mpa, bend_mpa, shear_mpa, kg_m3, basis}. loads_json: {pull_n,
     stuck_n, swing_nm, reach_mm, lifted_kg, counterweight_kg, basis}. give_mm: how far the hand may give way at most.
     mas-gantry-frame writes status and result_json."""
 

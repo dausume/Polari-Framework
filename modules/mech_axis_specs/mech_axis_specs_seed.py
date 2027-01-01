@@ -395,6 +395,10 @@ SEED_MAS_LOCKS += [dict(zip(_L, ('mas-lock-shelf300-steel-pins', 'Four 8 mm stee
                                  'steel_carbon', 'steel_carbon', True, 'mas-8 shelf sequence lock')),
                         hold_load_N=-1.0, is_prior=True, provenance_id='mas-8')]
 
+# along the bench nothing falls: the lock holds the stuck arm's 115 N; by poses a place every 75 mm serves the drawers (coarser not tried)
+SEED_MAS_LOCKS.append(dict(zip(_L, ('mas-lock-arm-along-steel-pin', 'One 6 mm steel pin, double shear, into a 5 mm aluminium strip on the beam, holes every 75 mm', 'mas-lock-pin-index', 'mas-spec-arm-gantry-along',
+                                     _j({'pins': 1, 'shear_planes': 2, 'pin_d_mm': 6, 'seat_thickness_mm': 5, 'hole_pitch_mm': 75}), 'steel_carbon', 'al_6061', True, 2.0,
+                                     'hold load: the arm stuck and pushing along the bench, row openarm-own-a; turning of the carriage is borne by its wheels')), hold_load_N=115.0, is_prior=True, provenance_id='gan-2'))
 # what the lock of the arm's carriage holds: 19.9 kg and an arm that sticks and pushes with all it has (115 N, row openarm-own-a), both downward
 _ARM_LOCK = 'hold load = 19.9 kg x 9.80665 + 115 N of a stuck arm; the arm works only against this lock, never against the lift drive (Dustin 2026-12-31). Holes every 100 mm: by poses no drawer is lost against every 50'
 SEED_MAS_LOCKS += [dict(zip(_L, (n, dn, k, 'mas-spec-arm-lift', _j(g), m, sm, sp, 2.0, _ARM_LOCK)), hold_load_N=310.2, is_prior=True, provenance_id='gan-2') for n, dn, k, g, m, sm, sp in [
@@ -431,15 +435,22 @@ _PLY = _j(dict(e_mpa=9844.0, g_mpa=620.0, bend_mpa=13.46, shear_mpa=3.2, kg_m3=6
 _ARM_WORK = _j(dict(pull_n=55.0, stuck_n=115.0, swing_nm=28.0, reach_mm=648.0, lifted_kg=19.9, counterweight_kg=19.35, basis='pull: what the arm can pull steadily by poses (maker_kits.custom.arm_poses, 2026-12-31); stuck: row openarm-own-a at full reach; swing: gravity on joint 1 stretched out; lift: mas-spec-arm-lift, mas-route-belt-counterweight'))
 
 
-def _side(outer):
-    return _j(dict(outer_mm=outer, wall_mm=6.4, made_wall_mm=12.8))
+def _side(outer, counts=1):
+    return _j(dict(outer_mm=outer, wall_mm=6.4 * counts, made_wall_mm=6.4 * (counts + 1)))
 
 
 #: give 3 mm: CHOSEN for fetching trays, half of the 6 mm the poses were told apart by; assembly asks 1 mm (KitStorageKnobs arm_place_mm)
-SEED_MAS_GANTRY_FRAMES = [dict(name=n, display_name=dn, layout=lay, lift_spec_ref='mas-spec-arm-lift', lock_ref='mas-lock-arm-lift-steel-pins', column_json=_side(c), beam_json=_side(b) if b else '{}', post_json=_side(b) if b else '{}',
-                               geometry_json=_j(g), material_json=_PLY, loads_json=_ARM_WORK, give_mm=3.0, is_prior=True, provenance_id='gan-2', notes=nt) for n, dn, lay, c, b, g, nt in [
+SEED_MAS_GANTRY_FRAMES = [dict(name=n, display_name=dn, layout=lay, lift_spec_ref='mas-spec-arm-lift', lock_ref='mas-lock-arm-lift-steel-pins', column_json=_side(c, b[1] if isinstance(b, tuple) else 1), beam_json=_side(*b[:2]) if isinstance(b, tuple) else _side(b) if b else '{}',
+                               post_json=_side(b[2]) if isinstance(b, tuple) else _side(b) if b else '{}',
+                               geometry_json=_j(g), material_json=_PLY, loads_json=_ARM_WORK, give_mm=1.0 if n.endswith('-assembly') else 3.0, is_prior=True, provenance_id='gan-2', notes=nt) for n, dn, lay, c, b, g, nt in [
     ('mas-gantry-arm-hung', 'Arm gantry hung from a beam over the front of the bench, posts 2.4 m apart', 'hung', 200.0, 200.0,
-     dict(shoulder_low_mm=800, shoulder_high_mm=1300, beam_z_mm=1550, posts_apart_mm=2400, hand_below_mm=500, block_along_mm=150, block_across_mm=130), 'floor before the bench stays clear; beam centre 1550: shoulder 1300, half a carriage 100, half a beam 100, 50 of air; the lowest drawer is pulled some 500 below the shoulder'),
+     dict(shoulder_low_mm=800, shoulder_high_mm=1300, beam_z_mm=1550, posts_apart_mm=2400, hand_below_mm=500, wheels_along_mm=300, block_along_mm=150, block_across_mm=130), 'floor before the bench stays clear; beam centre 1550: shoulder 1300, half a carriage 100, half a beam 100, 50 of air; the lowest drawer is pulled some 500 below the shoulder'),
+    ('mas-gantry-arm-hung-held', 'Arm gantry hung: deeper beam, slimmer posts held by the bench\'s frame', 'hung', 200.0, (240.0, 1, 140.0),
+     dict(shoulder_low_mm=800, shoulder_high_mm=1300, beam_z_mm=1570, posts_apart_mm=2400, hand_below_mm=500, wheels_along_mm=300, posts_held_mm=876, block_along_mm=150, block_across_mm=130),
+     'the beam\'s twist was most of the give; lighter and stiffer than mas-gantry-arm-hung. What the bench\'s frame must bear for it is NOT judged yet; posts stand 350 before the bench, so arms reach back to it'),
+    ('mas-gantry-arm-hung-assembly', 'Arm gantry hung, stiff enough to assemble from (1 mm)', 'hung', 240.0, (280.0, 2, 200.0),
+     dict(shoulder_low_mm=800, shoulder_high_mm=1300, beam_z_mm=1590, posts_apart_mm=2400, hand_below_mm=500, wheels_along_mm=300, posts_held_mm=876, block_along_mm=150, block_across_mm=130),
+     'column and beam walls of three sheets, two count; give 1 mm as KitStorageKnobs arm_place_mm; the arm\'s own give comes on top'),
     ('mas-gantry-arm-standing', 'Arm gantry standing on floor rails before the bench', 'standing', 200.0, 0.0,
      dict(shoulder_low_mm=800, shoulder_high_mm=1300, block_along_mm=150, block_across_mm=130), 'its foot is taken as fixed: wheels and hold-down not worked out; rails on the floor where people walk')]]
 
