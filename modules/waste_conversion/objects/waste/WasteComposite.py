@@ -20,7 +20,7 @@ class WasteComposite(treeObject):
 
     @treeObjectInit
     def __init__(self, name: str = '', title: str = '', matrix: str = '', worst_carbon: str = 'raw', product_ref: str = '',
-                 nanotubes_ok: bool = False, charge: str = 'dissipative', stronger: str = '', load_wt_min: float = None, load_wt_max: float = None,
+                 nanotubes_ok: bool = False, charge: str = 'dissipative', stronger: str = '', wear_candidate: bool = False, load_wt_min: float = None, load_wt_max: float = None,
                  kg_carbon_per_unit: float = None, unit: str = '', load_basis: str = '', steps: str = '',
                  machines_json: str = '[]', used_for_json: str = '[]', sample_matrix: str = '', rank: int = 99,
                  rank_reason: str = '', state: str = 'idea', documents_json: str = '[]', gap: str = '',
@@ -37,6 +37,7 @@ class WasteComposite(treeObject):
         self.product_ref = product_ref
         self.charge = charge
         self.stronger = stronger                    #: what the carbon does to strength and wear, in words, with source
+        self.wear_candidate = wear_candidate        #: meant for parts that wear, not yet allowed there: product_safety decides
         self.load_wt_min = load_wt_min              #: % by weight
         self.load_wt_max = load_wt_max
         self.kg_carbon_per_unit = kg_carbon_per_unit

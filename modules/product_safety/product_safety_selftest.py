@@ -46,7 +46,7 @@ def main():
     check('with nanotubes, everything that wears or is touched would fail; as now designed none of it does', all(
         f[LOOP + ':' + x]['verdict'] == 'change' and v[x] != 'change' for x in ('esdfloor', 'abelt', 'crope', 'lagging', 'cpaper', 'cpla', 'carbpaint')))
     lock = lambda test: product_screen(N(objectTables=dict(tables, ProductHazard={0: N(**dict(next(
-        p for p in P if p['name'] == 'lockcarb:nanotubes'), proven=test))})))['products'][LOOP + ':lockcarb']['verdict']
+        p for p in P if p['name'] == 'sicnt:nanotubes'), proven=test))})))['products'][LOOP + ':sicnt']['verdict']
     check('tubes locked in silica: allowed only after a wear test', lock('') == 'lock and test' and lock('wear test x') == 'passes')
     check('raw carbon is never a product', v['rawcarb'] == 'change')
     check('linoleum with charcoal: seal and test; rubber seals cured with sulfur pass', v['lino'] == 'seal and test' and v['seals'] == 'passes')

@@ -27,6 +27,9 @@ SEED_HAZARD_AGENTS = [
     _a('pah', 'Tar compounds (PAH) such as benzo[a]pyrene', 'in tar, soot and badly burnt charcoal', '1', False, 'benzo[a]pyrene is group '
        '1; the biochar certificate allows 1 mg/kg of eight of them in its strict classes', IARC + '; ' + EBC),
     _a('quartz-dust', 'Quartz and cristobalite', 'dust fine enough to breathe', '1', True, 'group 1 as dust; harmless while bound'),
+    _a('glassy-silica', 'Glassy (amorphous) silica, as sol-gel makes it', 'dust', '3', True, 'group 3, far from quartz in group 1; any fine dust still '
+       'burdens the lungs', avoid=False, notes='Sol-gel coatings on cookware speak for touch and swallowing, not for breathing dust. Strong '
+       'heat turns it into cristobalite, which is group 1 as dust.'),
     _a('chromium-6', 'Chromium(VI)', 'salts, mist, fume, yellow stains', '1', True, 'forms when chromium ore is roasted with alkali and when '
        'chromium steel is welded; chromium metal and chromium(III) are group 3'),
     _a('nickel', 'Nickel metal', 'dust, skin contact', '2B', True, 'also a common skin allergy'),
@@ -88,7 +91,8 @@ SEED_PRODUCT_HAZARDS = [
     _p('penning', 'nickel', 'sealed', ['breakage'], 'plates inside the gauge'), _p('battery', 'sulfur-dioxide', 'sealed', ['breakage'],
        'outdoors or vented steel case; a cracked cell must not burn'),
     _p('cnt', 'nanotubes', 'open', ['wear', 'vapor'], 'never sold as powder: wet, and only into closed processes'),
-    _p('lockcarb', 'nanotubes', 'locked', ['wear', 'cut', 'burn', 'breakage'], 'short tubes, silica bonded round them, coarse granules; wear test with '
+    _p('sicnt', 'glassy-silica', 'sealed', ['wear'], 'fired low enough to stay glassy; coarse grains'),
+    _p('sicnt', 'nanotubes', 'locked', ['wear', 'cut', 'burn', 'breakage'], 'short tubes, silica bonded round them, coarse grains; wear test with '
        'air sampling and electron microscope, new and weathered', 'No source found tested silica-bonded tubes for release. In one study of an '
        'epoxy floor coating airborne tubes stayed below what could be measured (PMC10780583, search extract).'),
     _p('rawcarb', 'nanotubes', 'open', ['wear', 'vapor'], 'never a product: back into the carbide and chromium furnaces as their carbon, or into sealed parts'),

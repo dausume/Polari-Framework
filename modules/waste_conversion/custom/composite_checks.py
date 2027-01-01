@@ -46,6 +46,7 @@ def composite_map(manager, carbon='raw', charge='', product='', **_):
         q = [float(s.sheet_ohm_sq) for s in held if s.sheet_ohm_sq is not None]
         out.append(dict(composite=c.name, title=c.title, product=c.product_ref, charge=c.charge, stronger=c.stronger,
                         worstCarbon=c.worst_carbon, rank=int(c.rank), why=c.rank_reason, state=c.state,
+                        wearCandidate=bool(c.wear_candidate),
                         machines=json.loads(c.machines_json or '[]'), usedFor=json.loads(c.used_for_json or '[]'),
                         samples=len(held), resistivityOhmM=[min(r), max(r)] if r else None,
                         sheetOhmSq=[min(q), max(q)] if q else None, gap=c.gap))

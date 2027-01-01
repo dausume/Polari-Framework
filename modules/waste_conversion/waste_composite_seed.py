@@ -17,8 +17,8 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'custom', 'co
 
 
 def _k(rank, name, title, matrix, grade, charge, lo, hi, kg, unit, basis, machines, uses, samples, docs, why, steps, gap,
-       stronger='', notes='', tubes=False):
-    return dict(name=name, title=title, matrix=matrix, worst_carbon=grade, nanotubes_ok=tubes, product_ref=T(name), charge=charge, stronger=stronger,
+       stronger='', notes='', tubes=False, wears=False):
+    return dict(name=name, title=title, matrix=matrix, worst_carbon=grade, nanotubes_ok=tubes, wear_candidate=wears, product_ref=T(name), charge=charge, stronger=stronger,
                 load_wt_min=lo, load_wt_max=hi, kg_carbon_per_unit=kg, unit=unit, load_basis=basis, steps=steps,
                 machines_json=J([T(m) for m in machines]), used_for_json=J(uses), sample_matrix=samples, rank=rank,
                 rank_reason=why, state='documented' if docs else 'idea', documents_json=J(docs), gap=gap, provenance_id=PROV,
@@ -76,6 +76,12 @@ SEED_WASTE_COMPOSITES = [
     _k(11, 'battery', 'Sulfur electrode of the sodium-sulfur battery', 'sulfur', 'raw', 'conductive', None, None, None, 'kg', '', ['furnace'],
        ['batteries'], '', [], 'sealed for life', 'sulfur soaked into carbon felt or powder, sealed in the cell', 'no source read; load unknown',
        tubes=True, notes='Sealed steel case; opened only in a closed machine.'),
+    _k(12, 'sicnt', 'Silica-bonded nanotubes', 'sol-gel silica', 'raw', 'none', None, None, None, 'kg', '', ['chem', 'powder', 'airkiln'],
+       ['belts', 'pulley linings', 'floors', 'seals', 'other parts that wear'], '', [], 'the candidate for parts that wear, once a wear test is '
+       'passed', 'short tubes, silica grown and bonded on, set to coarse grains, dried, fired low', 'load, tube length, grain size, release in '
+       'wear: nothing measured', stronger='bonded tubes strengthened silica glass more than loose ones in one paper (10.1039/b612317a, search '
+       'extract)', tubes=True, wears=True, notes='A material of its own from sol-gel and nanotubes (Dustin 2027-01-01), then mixed into rubber or '
+       'mineral. The glass round the tubes may keep them from conducting: strength first, static second.'),
 ]
 SEED_WASTE_COMPOSITE_ANALYSES = [dict(
     name=n, domain='waste_conversion', callable_ref='waste_conversion.custom.composite_checks:' + fn, description=d,

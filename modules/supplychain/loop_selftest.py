@@ -111,7 +111,7 @@ def main():
                                ('bought things', dict(held='@bought'), 241, '8a130a1c2aebcb6f'),
                                ('bought and stand-ins', dict(held='@bought,@stand-in'), 254, '4be80fa0dc83ab5a'),
                                ('all research supposed', dict(held='@bought,@stand-in', suppose_research='yes'), 287,
-                                '0c2db5b19024f1fd')):
+                                'c148deb5a7ff9e2a')):
         r = loop_closure(m, ROUND_3, **kw)
         check('%s: %d inside, the same ones' % (label, n), r['ok'] and r['insideCount'] == n
               and _print(r['inside']) == mark, (r.get('insideCount'), _print(r.get('inside', []))))
