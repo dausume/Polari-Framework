@@ -44,6 +44,8 @@ check('in a block less: two motors about three quarters each, the inner ones of 
 check('the spider\'s rim holds the segments by itself at 5400 a minute, glue not counted: under a third of what 6061-T6 yields at (240 MPa)', 30 < c['rim_mpa'] < 80, c['rim_mpa'])
 _w = B.winding(G, 2)
 check('two motors: 24 coils of 66 turns in six layers; they fit between the teeth with room left for insulation', _w['coils'] == 24 and _w['layers'] == 6 and 0.5 < _w['left_for_insulation_mm'] < 1.0 and _w['high_mm'] < 6.5 and 100 < _w['wire_m'] < 110, _w)
+_pitch = 24.0 * math.sin(math.pi / 16)
+check('the hub\'s sixteen countersinks stay apart, and sink into its flange', _pitch - B.KNOBS['screw_head_mm'][0] > 0.5 and B.KNOBS['screw_head_mm'][1] < B.KNOBS['flange_thick_mm'] - 1.0, _pitch)
 check('two motors are the same parts, fewer of them', {p['part'] for p in B.block(G, 2)['parts']} == {p['part'] for p in b['parts']})
 print('\n%d/%d checks passed' % (sum(OK), len(OK)))
 sys.exit(0 if all(OK) else 1)

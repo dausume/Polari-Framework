@@ -23,11 +23,14 @@ IN,ROD=b['inside_mm']/2,b['rod_circle_mm']
 hubl=P['hub']['long']; fl=2.6
 def hub():
     # flange in the rotor's plane, the sleeve runs to the next hub
-    h=cyl(10,hubl).fuse(cyl(14.5,fl)).removeSplitter(); bore=cyl(4.02,hubl+2,-1).cut(Part.makeBox(10,10,hubl+2,V(4-.66,-5,-1))); return holes(h.cut(bore),16,24.,2.7,-1,fl+2)
+    h=cyl(10,hubl).fuse(cyl(14.5,fl)).removeSplitter(); bore=cyl(4.02,hubl+2,-1).cut(Part.makeBox(10,10,hubl+2,V(4-.66,-5,-1))); h=holes(h.cut(bore),16,24.,2.2,-1,fl+2)
+    for i in range(16):
+        a=math.radians(22.5*i); h=h.cut(Part.makeCone(1.9,1.1,.8,V(12*math.cos(a),12*math.sin(a),0),Z))
+    return h
 def spider():
     s=ring(g['ro']+1.2,10.05,g['tr']).cut(cyl(14.6,fl+.0))                                  # the flange lies in it, flush
     for i in range(4): s=s.cut(sector(g['ro']+.05,g['ri']-.05,g['segment_arc']+.3,g['tr']+2,-1,90*i))
-    return holes(s,12,24.,2.05,-1,g['tr']+2)
+    return holes(s,12,24.,1.6,-1,g['tr']+2)
 seg=lambda i:sector(g['ro'],g['ri'],g['segment_arc'],g['tr'],0,90*i)
 disc=holes(ring(DISC/2,P['stator disc']['bore']/2,g['tb']),6,ROD,3.3,-1,g['tb']+2,30)
 tooth=lambda i,z:sector(g['ro'],g['ri'],g['tooth_arc'],g['ht'],z,60*i)

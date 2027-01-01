@@ -8,6 +8,7 @@ steel segments.
   vernier(hub, rotor, stroke_deg, count)   the turns that set the rotors apart with ALIKE parts: two hole circles of different number
   checks(b, current_a, rpm)   shaft whirl, pull of a rotor that sits off the middle, what holds the segments, pressure on the flat
 
+COUNTERSUNK screws hold rotor to hub: the coils stand 1 mm before the rotor, and a head on top would rub on them.
 WHY THE HOLES: rotors set apart by stroke / count pull evenly (srm_standstill.gang_hold, 'spread'); with the same parts turned back they are 'alike', and one driver can run them all. Both can be measured on one block, with two motors or with four.
 ORDER OF BUILDING: from the front cap back: shaft with its collar in the front bearing, then ring, disc, rotor on its hub, disc, motor after motor, each rotor reached from the side before its second disc goes on. The back nut draws hubs and back bearing against the collar: that sets every rotor along the
 shaft. Six tie rods between the coils, screwed into the front cap, clamp discs and rings: that sets every air gap. The back bearing slides in its cap; the wave washer behind it pushes the whole shaft forward, harder than rotors off the middle can pull it back (spring_n).
@@ -18,7 +19,7 @@ mm, N, N m, kg. Pure. What is chosen is a knob; nothing is made or measured.
 import math
 
 MU0, E_STEEL = 4e-7 * math.pi, 2.0e11
-KNOBS = dict(shaft_mm=8.0, flat_mm=0.7, end_mm=5.0, end_long_mm=7.0, hub_mm=20.0, flange_mm=29.0, flange_thick_mm=2.6, hub_holes=16, rotor_holes=12, circle_mm=24.0, screw_mm=2.5, between_mm=4.0, ring_wall_mm=2.0, cap_mm=10.0, rods=6, rod_mm=3.0, rod_air_mm=0.55, collar_mm=12.0, back_thread_mm=6.0, back_long_mm=9.0, shoulder_mm=(30.0, 2.0), face_screws=(6, 3.0, 64.0, 7.0), face_hole_mm=9.0, rim_screws=(3.0, 8.0, (255.0, 285.0)), wire_slot=(8.0, 4.0, 75.0), spring_over_pull=1.3, bearing_mm=(8.0, 22.0, 7.0), lip_mm=1.2, sensor_mm=12.0, former_mm=0.42)
+KNOBS = dict(shaft_mm=8.0, flat_mm=0.7, end_mm=5.0, end_long_mm=7.0, hub_mm=20.0, flange_mm=29.0, flange_thick_mm=2.6, hub_holes=16, rotor_holes=12, circle_mm=24.0, screw_mm=2.0, screw_head_mm=(3.8, 1.2), between_mm=4.0, ring_wall_mm=2.0, cap_mm=10.0, rods=6, rod_mm=3.0, rod_air_mm=0.55, collar_mm=12.0, back_thread_mm=6.0, back_long_mm=9.0, shoulder_mm=(30.0, 2.0), face_screws=(6, 3.0, 64.0, 7.0), face_hole_mm=9.0, rim_screws=(3.0, 8.0, (255.0, 285.0)), wire_slot=(8.0, 4.0, 75.0), spring_over_pull=1.3, bearing_mm=(8.0, 22.0, 7.0), lip_mm=1.2, sensor_mm=12.0, former_mm=0.42)
 RHO = dict(steel=7850.0, aluminium=2700.0, copper=8960.0)
 
 
