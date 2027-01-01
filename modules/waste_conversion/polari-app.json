@@ -33,6 +33,8 @@
  },
  "files": {
   "objects": [
+   "objects/waste/WasteComposite",
+   "objects/waste/WasteCompositeSample",
    "objects/waste/WasteConversion",
    "objects/waste/WasteMaterial",
    "objects/waste/WasteSource",
@@ -42,12 +44,14 @@
    "waste_conversion_basis"
   ],
   "seed": [
+   "waste_composite_seed",
    "waste_conversion_seed"
   ],
   "selftests": [
    "waste_conversion_selftest"
   ],
   "custom": [
+   "custom/composite_checks",
    "custom/reactions",
    "custom/waste_checks"
   ]
@@ -55,7 +59,9 @@
  "classes": [
   "WasteMaterial",
   "WasteSource",
-  "WasteConversion"
+  "WasteConversion",
+  "WasteComposite",
+  "WasteCompositeSample"
  ],
  "imports": [
   [
@@ -64,6 +70,8 @@
     "WasteMaterial",
     "WasteSource",
     "WasteConversion",
+    "WasteComposite",
+    "WasteCompositeSample",
     "WASTE_CONVERSION_CLASSES"
    ]
   ],

@@ -95,7 +95,7 @@ SEED_WASTE_SOURCES = [
     _s('varnish', 'organic-fumes', 'oil and resin boiled'), _s('molds', 'organic-fumes', 'wax melted and burnt out'),
     _s('furnace', 'organic-fumes', 'hot steel into quench oil'), _s('vacown', 'oil-mist', 'pump outlet', rhythm='steady'),
     _s('billmod', 'metal-dust', 'milling'), _s('grinder', 'metal-dust', 'grinding'), _s('powder', 'mineral-dust', 'milling and sieving'),
-    _s('cnt', 'nanotube-dust', 'harvest of the reactor'), _s('nanop', 'nanotube-dust', 'nanoparticles made and mixed'),
+    _s('rawcarb', 'nanotube-dust', 'harvest of the reactor'), _s('nanop', 'nanotube-dust', 'nanoparticles made and mixed'),
     _s('tiox', 'iron-chloride-liquor', 'titanium ore leached with hydrochloric acid', 'FeTiO3 + 2 HCl -> TiO2 + FeCl2 + H2O',
        'TiO2', 'FeCl2', notes='the strong-acid way of the patents; not the plant acid on the wheel'),
     _s('airsep', 'oxygen-rich', 'what the nitrogen sieve holds back', rhythm='steady'),
@@ -112,7 +112,7 @@ def _c(waste, product, title, machines, reaction='', used='', out='', role='pref
 
 
 SEED_WASTE_CONVERSIONS = [
-    _c('co-rich', 'cnt', 'Carbon nanotubes', ['gashold', 'dustcol', 'cntreact'], '2 CO -> C + CO2', 'CO', 'C', also=['iron catalyst on '
+    _c('co-rich', 'rawcarb', 'Raw carbon: nanotubes, soot and iron', ['gashold', 'dustcol', 'cntreact'], '2 CO -> C + CO2', 'CO', 'C', also=['iron catalyst on '
        'silica or alumina'], leaves=['co2-rich', 'nanotube-dust'], cond='300 to 800 °C preferred, dried and reduced catalyst, at most '
        '0.1 % hydrogen at 400 °C, 15 h or more for tubes, carbon dioxide may be present (US 5,780,101)', docs=['us-5780101',
        'us-5965267'], holds='as long as the tubes are not burnt', gap='yield per gram of catalyst, share of tubes among shells and '
@@ -133,14 +133,14 @@ SEED_WASTE_CONVERSIONS = [
        'strength (Harirchi and Yang 2022, abstract)', notes='The patent names cement, slag, lime, magnesium oxide and water glass as '
        'binders and allows waste gas of different strength. Plain alkali geopolymer forms soda salts that wash out: it needs calcium or '
        'magnesium. Quicklime only takes back what burning it gave off.'),
-    _c('co2-rich', 'cnt', 'Carbon monoxide again, then nanotubes', ['cobed', 'cntreact'], 'CO2 + C -> 2 CO', 'CO2', 'CO', 'fallback',
+    _c('co2-rich', 'rawcarb', 'Carbon monoxide again, then nanotubes', ['cobed', 'cntreact'], 'CO2 + C -> 2 CO', 'CO2', 'CO', 'fallback',
        also=['charcoal', 'heat'], leaves=['co-rich'], notes='Multiplies nanotubes from charcoal; the last share still has to become stone.'),
     _c('co2-rich', 'algae', 'Algae', ['algae'], role='last resort', holds='until the algae rot or are burnt'),
     _c('co2-dilute', 'castone', 'Stone parts hardened by carbon dioxide', ['dustcol', 'carbcure', 'vacown'], 'CaSiO3 + CO2 -> CaCO3 + SiO2',
        'CO2', 'CaCO3', also=['calcium or magnesium silicate: rock, ash or slag'], cond='as rich gas, slower', docs=['us-4362679'],
        holds='as stone', gap='speed in thin gas not stated in the pages read'),
     _c('co2-dilute', 'algae', 'Algae', ['algae'], role='fallback', holds='until the algae rot or are burnt'),
-    _c('ch4-rich', 'cnt', 'Carbon threads and nanotubes, with hydrogen', ['gashold', 'cntreact'], 'CH4 -> C + 2 H2', 'CH4', 'C',
+    _c('ch4-rich', 'rawcarb', 'Carbon threads and nanotubes, with hydrogen', ['gashold', 'cntreact'], 'CH4 -> C + 2 H2', 'CH4', 'C',
        leaves=['h2-waste', 'nanotube-dust'], cond='metal particles, 850 to 1200 °C (US 4,663,230, for carbon gases in general)',
        docs=['us-4663230'], gap='methane as the gas and iron as the metal not checked in the text', holds='as long as it is not burnt'),
     _c('biogas', 'power', 'Winter fuel and heat', ['gashold', 'engine'], 'CH4 + 2 O2 -> CO2 + 2 H2O', 'CH4', 'CO2', leaves=['co2-dilute'],
@@ -157,7 +157,7 @@ SEED_WASTE_CONVERSIONS = [
     _c('oil-mist', 'oil', 'Oil', ['dustcol'], notes='runs back into the pump'),
     _c('metal-dust', 'bar', 'Metal', ['dustcol', 'sortb', 'coil'], notes='each metal apart; titanium goes into titanium blocks instead'),
     _c('mineral-dust', 'concrete', 'Filler in geopolymer', ['dustcol', 'powder']),
-    _c('nanotube-dust', 'minbond', 'Bound in a wet mix', ['dustcol', 'powder'], gap='whether tubes come loose again when the part wears '
+    _c('nanotube-dust', 'carbslur', 'Carbon suspension, then bound in a part', ['dustcol', 'powder'], gap='whether tubes come loose again when the part wears '
        'is not known'),
     _c('iron-chloride-liquor', 'hclown', 'Acid again, and iron oxide', ['scrub', 'furnace'], '4 FeCl2 + 4 H2O + O2 -> 2 Fe2O3 + 8 HCl',
        'FeCl2', 'HCl', docs=['us-3825419'], gap='acid-proof hot parts'),
@@ -175,10 +175,15 @@ SEED_WASTE_ANALYSES = [dict(
 
 def _pairs():
     from polariNoCode.analysis_calls import AnalysisDefinition
-    from waste_conversion.waste_conversion_basis import WasteConversion, WasteMaterial, WasteSource
+    from waste_conversion.waste_composite_seed import (SEED_WASTE_COMPOSITE_ANALYSES, SEED_WASTE_COMPOSITE_SAMPLES,
+                                                       SEED_WASTE_COMPOSITES)
+    from waste_conversion.waste_conversion_basis import (WasteComposite, WasteCompositeSample, WasteConversion, WasteMaterial,
+                                                         WasteSource)
     return [('WasteMaterial', WasteMaterial, SEED_WASTE_MATERIALS), ('WasteSource', WasteSource, SEED_WASTE_SOURCES),
             ('WasteConversion', WasteConversion, SEED_WASTE_CONVERSIONS),
-            ('AnalysisDefinition', AnalysisDefinition, SEED_WASTE_ANALYSES)]
+            ('WasteComposite', WasteComposite, SEED_WASTE_COMPOSITES),
+            ('WasteCompositeSample', WasteCompositeSample, SEED_WASTE_COMPOSITE_SAMPLES),
+            ('AnalysisDefinition', AnalysisDefinition, SEED_WASTE_ANALYSES + SEED_WASTE_COMPOSITE_ANALYSES)]
 
 
 WASTE_CONVERSION_SEED_PAIRS = _pairs()

@@ -26,7 +26,7 @@ def main():
     names = {d['name'] for d in docs}
     check('no document and no use twice', len(names) == len(docs) and len({u['name'] for u in uses}) == len(uses))
     check('every use names a document, every document is used', {u['document_ref'] for u in uses} == names)
-    check('159 patents, each with number, link and fingerprint', sum(d['kind'] == 'patent' for d in docs) == 159 and all(
+    check('177 patents, each with number, link and fingerprint', sum(d['kind'] == 'patent' for d in docs) == 177 and all(
         re.fullmatch(r'US [\d,]+', d['identifier']) and d['url'] and re.fullmatch('[0-9a-f]{64}', d['sha256'])
         for d in docs if d['kind'] == 'patent'))
     check('only documents that may be stored have a place in the store', all(
@@ -45,7 +45,7 @@ def main():
     got = {d['identifier'] for d in documents_for(m, 'economic-loop-round-3:heatown')['documents']}
     check('heating elements: the alloy and the rod patent', {'US 1,550,508', 'US 1,989,736'} <= got, got)
     plan = storage_plan(m)
-    check('storage plan lists what may be stored', plan['toStore'] == sum(d['store'] == 'yes' for d in docs) > 159, plan)
+    check('storage plan lists what may be stored', plan['toStore'] == sum(d['store'] == 'yes' for d in docs) > 177, plan)
     try:
         from supplychain.loop_seed import SEED_LOOP_CHAINS, SEED_LOOP_NODES_R3
     except ImportError:

@@ -2579,6 +2579,846 @@
 "sha256": "6951341a43b97141d721efba4a4fb4dc81d143a98f1af4ccc7d0d2359525d7a6",
 "size_bytes": 826567,
 "object_key": "patents/us/4069063.pdf"
+},
+{
+"name": "us-3962142",
+"title": "",
+"kind": "patent",
+"identifier": "US 3,962,142",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/3962142",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "f62e6fdab23932d64c0c13dec8f35ee0eecd2472eaa7ebe114a5a66948358812",
+"size_bytes": 1005615,
+"object_key": "patents/us/3962142.pdf"
+},
+{
+"name": "us-3301799",
+"title": "",
+"kind": "patent",
+"identifier": "US 3,301,799",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/3301799",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "320699b8743388affca6c1637b7d0728916e6e0823888cb1aa43feef786cfe8e",
+"size_bytes": 296511,
+"object_key": "patents/us/3301799.pdf"
+},
+{
+"name": "us-3035955",
+"title": "",
+"kind": "patent",
+"identifier": "US 3,035,955",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/3035955",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "d247a06f05d7eaaa9d551b50a13031cad6a246dbac0d4a29ede7a310e81ff04a",
+"size_bytes": 440185,
+"object_key": "patents/us/3035955.pdf"
+},
+{
+"name": "us-4035265",
+"title": "",
+"kind": "patent",
+"identifier": "US 4,035,265",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4035265",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "3bb9a57a6959babf8a7ce7a302c996fe683282f849f7dc0e046804f47b6ce4cb",
+"size_bytes": 718619,
+"object_key": "patents/us/4035265.pdf"
+},
+{
+"name": "us-4052641",
+"title": "",
+"kind": "patent",
+"identifier": "US 4,052,641",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4052641",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "9f145b49e6cd573d9255ca2c2a61d8ae14a32dda38a5caf70997cb8acc80d324",
+"size_bytes": 609559,
+"object_key": "patents/us/4052641.pdf"
+},
+{
+"name": "us-2794749",
+"title": "",
+"kind": "patent",
+"identifier": "US 2,794,749",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/2794749",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "608462016790eac10bcb664ebc862f189ac2dc53a385a412e427f572c0e34aba",
+"size_bytes": 539543,
+"object_key": "patents/us/2794749.pdf"
+},
+{
+"name": "us-4966280",
+"title": "",
+"kind": "patent",
+"identifier": "US 4,966,280",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4966280",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "af0d6f3f0277309ec3691759376a250a29d4ba582562e0c6cb382d697368fd12",
+"size_bytes": 769647,
+"object_key": "patents/us/4966280.pdf"
+},
+{
+"name": "us-5643502",
+"title": "",
+"kind": "patent",
+"identifier": "US 5,643,502",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/5643502",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "ef24d0d0fc054d27807c27f974b7ce051c1197b424840de03ca88edd5f10424a",
+"size_bytes": 1114235,
+"object_key": "patents/us/5643502.pdf"
+},
+{
+"name": "us-7863366",
+"title": "",
+"kind": "patent",
+"identifier": "US 7,863,366",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/7863366",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "da818f69e5a3ca50c339cdc0fa8c21ecf243c6a471e11bee83862a1cf255d178",
+"size_bytes": 1018102,
+"object_key": "patents/us/7863366.pdf"
+},
+{
+"name": "us-3021226",
+"title": "",
+"kind": "patent",
+"identifier": "US 3,021,226",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/3021226",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "e745b5a6a2989d8aba625ff6b8e308cc7c9cc9a27f3da836c2bece8c0ef7f8ae",
+"size_bytes": 839787,
+"object_key": "patents/us/3021226.pdf"
+},
+{
+"name": "us-3403121",
+"title": "",
+"kind": "patent",
+"identifier": "US 3,403,121",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/3403121",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "a444e94cdce3da1328a05daa02432d08889c63a490677ba40c6dfa3d6d0c2930",
+"size_bytes": 500791,
+"object_key": "patents/us/3403121.pdf"
+},
+{
+"name": "us-3029166",
+"title": "",
+"kind": "patent",
+"identifier": "US 3,029,166",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/3029166",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "18111699bb0198bb41a1325976eacea782ef0999853eadfdc8c0db5b87a58457",
+"size_bytes": 389447,
+"object_key": "patents/us/3029166.pdf"
+},
+{
+"name": "us-5417619",
+"title": "",
+"kind": "patent",
+"identifier": "US 5,417,619",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/5417619",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "5f5486237428b02cc3c1fe57c1d0193a73d604e8d61177c491cc410413da0b7c",
+"size_bytes": 835905,
+"object_key": "patents/us/5417619.pdf"
+},
+{
+"name": "us-4284409",
+"title": "",
+"kind": "patent",
+"identifier": "US 4,284,409",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4284409",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "578dc2196ab8d606c836a44420c5ef60d1b36f189f0dccd16cc4027d16e7892e",
+"size_bytes": 274137,
+"object_key": "patents/us/4284409.pdf"
+},
+{
+"name": "us-2628709",
+"title": "",
+"kind": "patent",
+"identifier": "US 2,628,709",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/2628709",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "6b7e614d715a8c75eb2dd3a3b1099488d75156ac82364176d36a3787f131150b",
+"size_bytes": 221510,
+"object_key": "patents/us/2628709.pdf"
+},
+{
+"name": "us-3141285",
+"title": "",
+"kind": "patent",
+"identifier": "US 3,141,285",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/3141285",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "80f47260d8b26802209055119cbc03bfd3c77311381e57d2f3b2f73903c41b07",
+"size_bytes": 464956,
+"object_key": "patents/us/3141285.pdf"
+},
+{
+"name": "us-2788700",
+"title": "",
+"kind": "patent",
+"identifier": "US 2,788,700",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/2788700",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "695d5c024c16ede8d29d62ef528d7ecc158c7143457f62ce809ba30c32bb9045",
+"size_bytes": 524296,
+"object_key": "patents/us/2788700.pdf"
+},
+{
+"name": "us-7123030",
+"title": "",
+"kind": "patent",
+"identifier": "US 7,123,030",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/7123030",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "e8e467bdb3a673c1f33f685e4430e0acb813ed8c43937ecbd2ff08f0423b691c",
+"size_bytes": 835647,
+"object_key": "patents/us/7123030.pdf"
+},
+{
+"name": "doi-10-1016-j-compscitech-2009-09-018",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.1016/j.compscitech.2009.09.018",
+"url": "https://doi.org/10.1016/j.compscitech.2009.09.018",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-ma15144951",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/ma15144951",
+"url": "https://doi.org/10.3390/ma15144951",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-ma9040220",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/ma9040220",
+"url": "https://doi.org/10.3390/ma9040220",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-en12214121",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/en12214121",
+"url": "https://doi.org/10.3390/en12214121",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-1016-j-heliyon-2024-e28079",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.1016/j.heliyon.2024.e28079",
+"url": "https://doi.org/10.1016/j.heliyon.2024.e28079",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-ma15103543",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/ma15103543",
+"url": "https://doi.org/10.3390/ma15103543",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-ma14164350",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/ma14164350",
+"url": "https://doi.org/10.3390/ma14164350",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-ma12101616",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/ma12101616",
+"url": "https://doi.org/10.3390/ma12101616",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-nano11051095",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/nano11051095",
+"url": "https://doi.org/10.3390/nano11051095",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-1016-j-compscitech-2010-05-023",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.1016/j.compscitech.2010.05.023",
+"url": "https://doi.org/10.1016/j.compscitech.2010.05.023",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-polym15040999",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/polym15040999",
+"url": "https://doi.org/10.3390/polym15040999",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-ma16155356",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/ma16155356",
+"url": "https://doi.org/10.3390/ma16155356",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-polym11101589",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/polym11101589",
+"url": "https://doi.org/10.3390/polym11101589",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-polym16172449",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/polym16172449",
+"url": "https://doi.org/10.3390/polym16172449",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-polym14194022",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/polym14194022",
+"url": "https://doi.org/10.3390/polym14194022",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-1038-s41598-019-42495-1",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.1038/s41598-019-42495-1",
+"url": "https://doi.org/10.1038/s41598-019-42495-1",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-polym12081797",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/polym12081797",
+"url": "https://doi.org/10.3390/polym12081797",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-polym14091849",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/polym14091849",
+"url": "https://doi.org/10.3390/polym14091849",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-polym11121916",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/polym11121916",
+"url": "https://doi.org/10.3390/polym11121916",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-nano11123404",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/nano11123404",
+"url": "https://doi.org/10.3390/nano11123404",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-nano11051348",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/nano11051348",
+"url": "https://doi.org/10.3390/nano11051348",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-15376-biores-10-3-4877-4885",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.15376/biores.10.3.4877-4885",
+"url": "https://doi.org/10.15376/biores.10.3.4877-4885",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-polym15234503",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/polym15234503",
+"url": "https://doi.org/10.3390/polym15234503",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-ma13245746",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/ma13245746",
+"url": "https://doi.org/10.3390/ma13245746",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-polym17070896",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/polym17070896",
+"url": "https://doi.org/10.3390/polym17070896",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-1021-acsomega-5c01638",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.1021/acsomega.5c01638",
+"url": "https://doi.org/10.1021/acsomega.5c01638",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-1186-s11671-024-03970-5",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.1186/s11671-024-03970-5",
+"url": "https://doi.org/10.1186/s11671-024-03970-5",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-ma13112668",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/ma13112668",
+"url": "https://doi.org/10.3390/ma13112668",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-polym14204392",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/polym14204392",
+"url": "https://doi.org/10.3390/polym14204392",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-1038-s41598-019-56778-0",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.1038/s41598-019-56778-0",
+"url": "https://doi.org/10.1038/s41598-019-56778-0",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-ma19194224",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/ma19194224",
+"url": "https://doi.org/10.3390/ma19194224",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-ma18071659",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/ma18071659",
+"url": "https://doi.org/10.3390/ma18071659",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-s20113067",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/s20113067",
+"url": "https://doi.org/10.3390/s20113067",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-polym18192454",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/polym18192454",
+"url": "https://doi.org/10.3390/polym18192454",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-1007-s40820-026-02357-8",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.1007/s40820-026-02357-8",
+"url": "https://doi.org/10.1007/s40820-026-02357-8",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-polym10060568",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/polym10060568",
+"url": "https://doi.org/10.3390/polym10060568",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-3390-s26185892",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.3390/s26185892",
+"url": "https://doi.org/10.3390/s26185892",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
+},
+{
+"name": "doi-10-1016-j-heliyon-2024-e29656",
+"title": "",
+"kind": "paper",
+"identifier": "doi 10.1016/j.heliyon.2024.e29656",
+"url": "https://doi.org/10.1016/j.heliyon.2024.e29656",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "open access; licence not read",
+"store": "link only",
+"sha256": "",
+"size_bytes": 0,
+"object_key": ""
 }
 ],
 "uses": [
@@ -3898,75 +4738,573 @@
 },
 {
 "document": "us-5780101",
-"target": "cnt",
+"target": "cntreact",
 "finding": "waste-1",
 "what": "Carbon nanotubes from carbon monoxide"
+},
+{
+"document": "us-5965267",
+"target": "cntreact",
+"finding": "waste-1",
+"what": "Carbon nanotubes from carbon monoxide"
+},
+{
+"document": "us-4663230",
+"target": "cntreact",
+"finding": "waste-1",
+"what": "Carbon nanotubes from carbon monoxide"
+},
+{
+"document": "us-4362679",
+"target": "castone",
+"finding": "waste-2",
+"what": "Carbon dioxide bound in cast parts"
+},
+{
+"document": "us-4362679",
+"target": "carbcure",
+"finding": "waste-2",
+"what": "Carbon dioxide bound in cast parts"
+},
+{
+"document": "us-2496895",
+"target": "castone",
+"finding": "waste-2",
+"what": "Carbon dioxide bound in cast parts"
+},
+{
+"document": "us-2496895",
+"target": "carbcure",
+"finding": "waste-2",
+"what": "Carbon dioxide bound in cast parts"
+},
+{
+"document": "us-4069063",
+"target": "castone",
+"finding": "waste-2",
+"what": "Carbon dioxide bound in cast parts"
+},
+{
+"document": "us-4069063",
+"target": "carbcure",
+"finding": "waste-2",
+"what": "Carbon dioxide bound in cast parts"
 },
 {
 "document": "us-5780101",
-"target": "cntreact",
+"target": "rawcarb",
 "finding": "waste-1",
 "what": "Carbon nanotubes from carbon monoxide"
 },
 {
 "document": "us-5965267",
-"target": "cnt",
-"finding": "waste-1",
-"what": "Carbon nanotubes from carbon monoxide"
-},
-{
-"document": "us-5965267",
-"target": "cntreact",
+"target": "rawcarb",
 "finding": "waste-1",
 "what": "Carbon nanotubes from carbon monoxide"
 },
 {
 "document": "us-4663230",
-"target": "cnt",
+"target": "rawcarb",
 "finding": "waste-1",
 "what": "Carbon nanotubes from carbon monoxide"
 },
 {
-"document": "us-4663230",
-"target": "cntreact",
-"finding": "waste-1",
-"what": "Carbon nanotubes from carbon monoxide"
+"document": "us-3962142",
+"target": "esdfloor",
+"finding": "waste-3",
+"what": "Antistatic mineral floor"
 },
 {
-"document": "us-4362679",
-"target": "castone",
-"finding": "waste-2",
-"what": "Carbon dioxide bound in cast parts"
+"document": "us-3301799",
+"target": "esdfloor",
+"finding": "waste-3",
+"what": "Antistatic mineral floor"
 },
 {
-"document": "us-4362679",
-"target": "carbcure",
-"finding": "waste-2",
-"what": "Carbon dioxide bound in cast parts"
+"document": "us-3035955",
+"target": "lino",
+"finding": "waste-4",
+"what": "Conductive linoleum"
 },
 {
-"document": "us-2496895",
-"target": "castone",
-"finding": "waste-2",
-"what": "Carbon dioxide bound in cast parts"
+"document": "us-4035265",
+"target": "carbpaint",
+"finding": "waste-5",
+"what": "Water glass carbon paint and carbon slurry"
 },
 {
-"document": "us-2496895",
-"target": "carbcure",
-"finding": "waste-2",
-"what": "Carbon dioxide bound in cast parts"
+"document": "us-4035265",
+"target": "carbslur",
+"finding": "waste-5",
+"what": "Water glass carbon paint and carbon slurry"
 },
 {
-"document": "us-4069063",
-"target": "castone",
-"finding": "waste-2",
-"what": "Carbon dioxide bound in cast parts"
+"document": "us-4052641",
+"target": "carbpaint",
+"finding": "waste-5",
+"what": "Water glass carbon paint and carbon slurry"
 },
 {
-"document": "us-4069063",
-"target": "carbcure",
-"finding": "waste-2",
-"what": "Carbon dioxide bound in cast parts"
+"document": "us-4052641",
+"target": "carbslur",
+"finding": "waste-5",
+"what": "Water glass carbon paint and carbon slurry"
+},
+{
+"document": "us-2794749",
+"target": "carbpaint",
+"finding": "waste-5",
+"what": "Water glass carbon paint and carbon slurry"
+},
+{
+"document": "us-2794749",
+"target": "carbslur",
+"finding": "waste-5",
+"what": "Water glass carbon paint and carbon slurry"
+},
+{
+"document": "us-4966280",
+"target": "cpaper",
+"finding": "waste-6",
+"what": "Conductive paper, plastic and clear film"
+},
+{
+"document": "us-4966280",
+"target": "cpla",
+"finding": "waste-6",
+"what": "Conductive paper, plastic and clear film"
+},
+{
+"document": "us-4966280",
+"target": "solfilm",
+"finding": "waste-6",
+"what": "Conductive paper, plastic and clear film"
+},
+{
+"document": "us-5643502",
+"target": "cpaper",
+"finding": "waste-6",
+"what": "Conductive paper, plastic and clear film"
+},
+{
+"document": "us-5643502",
+"target": "cpla",
+"finding": "waste-6",
+"what": "Conductive paper, plastic and clear film"
+},
+{
+"document": "us-5643502",
+"target": "solfilm",
+"finding": "waste-6",
+"what": "Conductive paper, plastic and clear film"
+},
+{
+"document": "us-7863366",
+"target": "cpaper",
+"finding": "waste-6",
+"what": "Conductive paper, plastic and clear film"
+},
+{
+"document": "us-7863366",
+"target": "cpla",
+"finding": "waste-6",
+"what": "Conductive paper, plastic and clear film"
+},
+{
+"document": "us-7863366",
+"target": "solfilm",
+"finding": "waste-6",
+"what": "Conductive paper, plastic and clear film"
+},
+{
+"document": "us-3021226",
+"target": "crubber",
+"finding": "waste-7",
+"what": "Carbon in natural rubber, belts and pulley linings"
+},
+{
+"document": "us-3021226",
+"target": "lagging",
+"finding": "waste-7",
+"what": "Carbon in natural rubber, belts and pulley linings"
+},
+{
+"document": "us-3021226",
+"target": "abelt",
+"finding": "waste-7",
+"what": "Carbon in natural rubber, belts and pulley linings"
+},
+{
+"document": "us-3403121",
+"target": "crubber",
+"finding": "waste-7",
+"what": "Carbon in natural rubber, belts and pulley linings"
+},
+{
+"document": "us-3403121",
+"target": "lagging",
+"finding": "waste-7",
+"what": "Carbon in natural rubber, belts and pulley linings"
+},
+{
+"document": "us-3403121",
+"target": "abelt",
+"finding": "waste-7",
+"what": "Carbon in natural rubber, belts and pulley linings"
+},
+{
+"document": "us-3029166",
+"target": "crubber",
+"finding": "waste-7",
+"what": "Carbon in natural rubber, belts and pulley linings"
+},
+{
+"document": "us-3029166",
+"target": "lagging",
+"finding": "waste-7",
+"what": "Carbon in natural rubber, belts and pulley linings"
+},
+{
+"document": "us-3029166",
+"target": "abelt",
+"finding": "waste-7",
+"what": "Carbon in natural rubber, belts and pulley linings"
+},
+{
+"document": "us-5417619",
+"target": "crubber",
+"finding": "waste-7",
+"what": "Carbon in natural rubber, belts and pulley linings"
+},
+{
+"document": "us-5417619",
+"target": "lagging",
+"finding": "waste-7",
+"what": "Carbon in natural rubber, belts and pulley linings"
+},
+{
+"document": "us-5417619",
+"target": "abelt",
+"finding": "waste-7",
+"what": "Carbon in natural rubber, belts and pulley linings"
+},
+{
+"document": "us-4284409",
+"target": "crubber",
+"finding": "waste-7",
+"what": "Carbon in natural rubber, belts and pulley linings"
+},
+{
+"document": "us-4284409",
+"target": "lagging",
+"finding": "waste-7",
+"what": "Carbon in natural rubber, belts and pulley linings"
+},
+{
+"document": "us-4284409",
+"target": "abelt",
+"finding": "waste-7",
+"what": "Carbon in natural rubber, belts and pulley linings"
+},
+{
+"document": "us-2628709",
+"target": "crubber",
+"finding": "waste-7",
+"what": "Carbon in natural rubber, belts and pulley linings"
+},
+{
+"document": "us-2628709",
+"target": "lagging",
+"finding": "waste-7",
+"what": "Carbon in natural rubber, belts and pulley linings"
+},
+{
+"document": "us-2628709",
+"target": "abelt",
+"finding": "waste-7",
+"what": "Carbon in natural rubber, belts and pulley linings"
+},
+{
+"document": "us-3141285",
+"target": "ropewalk",
+"finding": "waste-8",
+"what": "Ropes with a carbon skin, and the machines to lay them"
+},
+{
+"document": "us-3141285",
+"target": "crope",
+"finding": "waste-8",
+"what": "Ropes with a carbon skin, and the machines to lay them"
+},
+{
+"document": "us-3141285",
+"target": "tackle",
+"finding": "waste-8",
+"what": "Ropes with a carbon skin, and the machines to lay them"
+},
+{
+"document": "us-2788700",
+"target": "ropewalk",
+"finding": "waste-8",
+"what": "Ropes with a carbon skin, and the machines to lay them"
+},
+{
+"document": "us-2788700",
+"target": "crope",
+"finding": "waste-8",
+"what": "Ropes with a carbon skin, and the machines to lay them"
+},
+{
+"document": "us-2788700",
+"target": "tackle",
+"finding": "waste-8",
+"what": "Ropes with a carbon skin, and the machines to lay them"
+},
+{
+"document": "us-7123030",
+"target": "ropewalk",
+"finding": "waste-8",
+"what": "Ropes with a carbon skin, and the machines to lay them"
+},
+{
+"document": "us-7123030",
+"target": "crope",
+"finding": "waste-8",
+"what": "Ropes with a carbon skin, and the machines to lay them"
+},
+{
+"document": "us-7123030",
+"target": "tackle",
+"finding": "waste-8",
+"what": "Ropes with a carbon skin, and the machines to lay them"
+},
+{
+"document": "doi-10-1016-j-compscitech-2009-09-018",
+"target": "cpla",
+"finding": "",
+"what": "measured samples of polyamide 6.6"
+},
+{
+"document": "doi-10-3390-ma15144951",
+"target": "esdfloor",
+"finding": "",
+"what": "measured samples of cement mortar, dried"
+},
+{
+"document": "doi-10-3390-ma9040220",
+"target": "esdfloor",
+"finding": "",
+"what": "measured samples of cement paste"
+},
+{
+"document": "doi-10-3390-en12214121",
+"target": "esdfloor",
+"finding": "",
+"what": "measured samples of slag geopolymer mortar, oven dried"
+},
+{
+"document": "doi-10-1016-j-heliyon-2024-e28079",
+"target": "esdfloor",
+"finding": "",
+"what": "measured samples of zeolite geopolymer, humid sponge contacts"
+},
+{
+"document": "doi-10-3390-ma15103543",
+"target": "esdfloor",
+"finding": "",
+"what": "measured samples of metakaolin + glass geopolymer, dry"
+},
+{
+"document": "doi-10-3390-ma14164350",
+"target": "esdfloor",
+"finding": "",
+"what": "measured samples of fly ash geopolymer mortar"
+},
+{
+"document": "doi-10-3390-ma12101616",
+"target": "esdfloor",
+"finding": "",
+"what": "measured samples of slag geopolymer mortar"
+},
+{
+"document": "doi-10-3390-nano11051095",
+"target": "esdfloor",
+"finding": "",
+"what": "measured samples of slag + fly ash mortar"
+},
+{
+"document": "doi-10-1016-j-compscitech-2010-05-023",
+"target": "cpaper",
+"finding": "",
+"what": "measured samples of cellulose paper"
+},
+{
+"document": "doi-10-3390-polym15040999",
+"target": "cpla",
+"finding": "",
+"what": "measured samples of PLA"
+},
+{
+"document": "doi-10-3390-ma16155356",
+"target": "cpla",
+"finding": "",
+"what": "measured samples of PLA"
+},
+{
+"document": "doi-10-3390-polym11101589",
+"target": "cpla",
+"finding": "",
+"what": "measured samples of PLA"
+},
+{
+"document": "doi-10-3390-polym16172449",
+"target": "cpla",
+"finding": "",
+"what": "measured samples of PLA"
+},
+{
+"document": "doi-10-3390-polym14194022",
+"target": "cpla",
+"finding": "",
+"what": "measured samples of PLA, powder coated before pressing (segregated)"
+},
+{
+"document": "doi-10-1038-s41598-019-42495-1",
+"target": "cpla",
+"finding": "",
+"what": "measured samples of polypropylene"
+},
+{
+"document": "doi-10-3390-polym12081797",
+"target": "cpla",
+"finding": "",
+"what": "measured samples of polyamide 1012"
+},
+{
+"document": "doi-10-3390-polym14091849",
+"target": "cpla",
+"finding": "",
+"what": "measured samples of polyoxymethylene"
+},
+{
+"document": "doi-10-3390-polym11121916",
+"target": "cpla",
+"finding": "",
+"what": "measured samples of epoxy"
+},
+{
+"document": "doi-10-3390-nano11123404",
+"target": "solfilm",
+"finding": "",
+"what": "measured samples of silica film, 60 to 120 nm, on quartz"
+},
+{
+"document": "doi-10-3390-nano11051348",
+"target": "solfilm",
+"finding": "",
+"what": "measured samples of silica-covered film, 220 nm, on quartz"
+},
+{
+"document": "doi-10-15376-biores-10-3-4877-4885",
+"target": "cpaper",
+"finding": "",
+"what": "measured samples of paper coating, starch"
+},
+{
+"document": "doi-10-3390-polym15234503",
+"target": "crubber",
+"finding": "",
+"what": "measured samples of NR 70 / SBR 30"
+},
+{
+"document": "doi-10-3390-ma13245746",
+"target": "crubber",
+"finding": "",
+"what": "measured samples of NR, dry mixed"
+},
+{
+"document": "doi-10-3390-polym17070896",
+"target": "solfilm",
+"finding": "",
+"what": "measured samples of NR + 30 phr black N660 + 8 phr silica"
+},
+{
+"document": "doi-10-1021-acsomega-5c01638",
+"target": "solfilm",
+"finding": "",
+"what": "measured samples of NR 50 / BR 50 + 55 phr silica"
+},
+{
+"document": "doi-10-1186-s11671-024-03970-5",
+"target": "crubber",
+"finding": "",
+"what": "measured samples of NR latex film, glutaraldehyde cured"
+},
+{
+"document": "doi-10-3390-ma13112668",
+"target": "crubber",
+"finding": "",
+"what": "measured samples of NR, two-roll mill"
+},
+{
+"document": "doi-10-3390-polym14204392",
+"target": "crubber",
+"finding": "",
+"what": "measured samples of epoxidized NR 50, FeCl3 crosslinked"
+},
+{
+"document": "doi-10-1038-s41598-019-56778-0",
+"target": "crubber",
+"finding": "",
+"what": "measured samples of NR, two-roll mill"
+},
+{
+"document": "doi-10-3390-ma19194224",
+"target": "crubber",
+"finding": "",
+"what": "measured samples of NR"
+},
+{
+"document": "doi-10-3390-ma18071659",
+"target": "crubber",
+"finding": "",
+"what": "measured samples of NR"
+},
+{
+"document": "doi-10-3390-s20113067",
+"target": "crope",
+"finding": "",
+"what": "measured samples of buckypaper (tubes only)"
+},
+{
+"document": "doi-10-3390-polym18192454",
+"target": "crope",
+"finding": "",
+"what": "measured samples of cotton yarn"
+},
+{
+"document": "doi-10-1007-s40820-026-02357-8",
+"target": "crope",
+"finding": "",
+"what": "measured samples of cotton yarn, phosphoric acid welded"
+},
+{
+"document": "doi-10-3390-polym10060568",
+"target": "crope",
+"finding": "",
+"what": "measured samples of stretch cotton fabric, 4 dips"
+},
+{
+"document": "doi-10-3390-s26185892",
+"target": "crope",
+"finding": "",
+"what": "measured samples of cotton fabric, 6 drops"
+},
+{
+"document": "doi-10-1016-j-heliyon-2024-e29656",
+"target": "crope",
+"finding": "",
+"what": "measured samples of banana-plantain stalk rope, 3-strand, 7983 tex"
 }
 ]
 }

@@ -108,16 +108,16 @@ def main():
 
     print('round 3 (draft): same answers as the JavaScript engine on the same data')
     for label, kw, n, mark in (('nothing held', {}, 30, 'a465aa5926985cfe'),
-                               ('bought things', dict(held='@bought'), 227, 'a3ab9c21931fa124'),
-                               ('bought and stand-ins', dict(held='@bought,@stand-in'), 240, 'b5b78287be5452f7'),
-                               ('all research supposed', dict(held='@bought,@stand-in', suppose_research='yes'), 270,
-                                '4f8a9a0946941bbd')):
+                               ('bought things', dict(held='@bought'), 240, '147fb7ad00e28987'),
+                               ('bought and stand-ins', dict(held='@bought,@stand-in'), 253, 'd68400e2f7e3c658'),
+                               ('all research supposed', dict(held='@bought,@stand-in', suppose_research='yes'), 286,
+                                '0327963d7ada9884')):
         r = loop_closure(m, ROUND_3, **kw)
         check('%s: %d inside, the same ones' % (label, n), r['ok'] and r['insideCount'] == n
               and _print(r['inside']) == mark, (r.get('insideCount'), _print(r.get('inside', []))))
     src = loop_sources(m, ROUND_3)
-    check('104 findings with 159 patents are attached to things, each with a legal status', src['findingCount'] == 104
-          and len(src['patents']) == 159 and sum(src['byLegalStatus'].values()) == 104, src['byLegalStatus'])
+    check('110 findings with 177 patents are attached to things, each with a legal status', src['findingCount'] == 110
+          and len(src['patents']) == 177 and sum(src['byLegalStatus'].values()) == 110, src['byLegalStatus'])
     one = loop_sources(m, ROUND_3, 'heatown')['things']['heatown']
     check('heating elements name both recipes and still do not count', {'1550508', '1989736'} <= {
         p for s in one['sources'] for p in s['patents']} and one['research_until'], one)
