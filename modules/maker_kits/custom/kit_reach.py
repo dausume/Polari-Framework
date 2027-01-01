@@ -277,7 +277,7 @@ def rounds(u, P, car, judged, lifts_kg, weigh, speeds=None, no_way=()):
              not_checked=['the way from the drawer to the tray, pose to pose', 'which thing stands where in the riding tray, whether all find room and the hand misses what stands there, and changing a full one', 'what the riding tray adds to the lift: its load is held by no row yet', 'how long the gantry shakes after it has stopped', 'the trays and combs the things are put into'])
     if tray:
         lot, (w, d, _) = [q for j in jobs for q in j['lot']], tray['size_mm']
-        r.update(trayfuls_at_least=math.ceil(sum(q[0] for q in lot) / (w * d)), trayful_kg_mean=round(sum(q[1] for q in lot) / math.ceil(sum(q[0] for q in lot) / (w * d)), 2), trayfuls_are='the room the things take in their drawers over the floor of the riding tray, no gaps: the fewest there can be; changing a full tray is neither counted in the locks nor timed')
+        r.update(trayfuls_about=math.ceil(sum(q[0] for q in lot) / (w * d)), trayful_kg_mean=round(sum(q[1] for q in lot) / math.ceil(sum(q[0] for q in lot) / (w * d)), 2), trayfuls_are='ESTIMATE: the room the things take in their drawers, hand room and all, over the floor of the riding tray; packed closer it would be fewer, badly shaped more; changing a full tray is neither counted in the locks nor timed')
     if speeds:
         r.update(gantry_min=round(sum(d['gantry_s'] for d in out) / 60.0, 1), arm_min=round(sum(d['arm_s'] for d in out) / 60.0, 1), times_are='ESTIMATE: speeds of the gantry from its rows, lock and arm times chosen (KitArmCarriage, KitStorageKnobs)')
     return r

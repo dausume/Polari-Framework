@@ -386,7 +386,7 @@ _ro = {c: KR.rounds(_un, P_, cars[c], _f, 1.1, _w, _sp) for c in ('front-gantry-
 _t, _o = _ro['front-gantry-tray'], _ro['front-gantry-level']
 check('never more places than were enough before; every drawer emptied and pushed shut again', all(len(d['places']) <= g['locks'] and d['closes'] and d['grips'] == g['asked'] for q in _ro.values() for d, g in zip(q['each'], _f['each'])), _t['each'])
 check('with a tray beside the arm nothing costs a trip; from these low places the top is out of reach, and each thing put there costs one or finds no place', _t['trips_to_put_down'] == _t['no_place_to_put'] == 0 and _o['trips_to_put_down'] + _o['no_place_to_put'] > 0 and _t['locks_all'] < _o['locks_all'] and _t['gantry_min'] <= _o['gantry_min'], (_t['locks_all'], _o['locks_all'], _o['trips_to_put_down']))
-check('without speeds: counted, not timed; a tray says how often it fills at least', 'gantry_min' not in KR.rounds(_un, P_, cars['front-gantry-tray'], _f, 1.1, _w) and _t['trayfuls_at_least'] == 1 and 'trayfuls_at_least' not in _o)
+check('without speeds: counted, not timed; a tray says about how often it fills', 'gantry_min' not in KR.rounds(_un, P_, cars['front-gantry-tray'], _f, 1.1, _w) and _t['trayfuls_about'] == 1 and 'trayfuls_about' not in _o)
 
 print('\n%d/%d checks passed' % (sum(_r), len(_r)))
 sys.exit(0 if all(_r) else 1)
