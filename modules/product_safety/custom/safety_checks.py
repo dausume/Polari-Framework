@@ -8,7 +8,7 @@ import json
 
 from polariNoCode.analysis_calls import read_only
 
-ORDER = ('change', 'lock and test', 'seal and test', 'passes')
+ORDER = ('change', 'factory only', 'lock and test', 'seal and test', 'passes')
 
 
 def _rows(manager, cls):
@@ -21,6 +21,8 @@ def _verdict(h, agent):
         return 'passes'
     if h.held == 'sealed':
         return 'passes' if h.proven else 'seal and test'
+    if h.held == 'factory':
+        return 'factory only'
     if h.held == 'locked':
         return 'passes' if h.proven else 'lock and test'
     return 'change'
@@ -29,7 +31,7 @@ def _verdict(h, agent):
 @read_only
 def product_screen(manager, product='', **_):
     """analysis product-safety-screen: product = one product_ref, '' = all. change = as designed now it must not be used;
-    lock and test = only once a wear test shows that no harmful part comes free; seal and test = only with the harmful part shut in and a release test; passes = nothing known against it."""
+    factory only = an intermediate that never leaves closed machines; lock and test = only once a wear test shows that no harmful part comes free; seal and test = only with the harmful part shut in and a release test; passes = nothing known against it."""
     agents, out = {a.name: a for a in _rows(manager, 'HazardAgent')}, {}
     for h in _rows(manager, 'ProductHazard'):
         if product and h.product_ref != product:

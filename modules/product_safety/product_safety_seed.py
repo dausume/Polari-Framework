@@ -79,23 +79,26 @@ SEED_PRODUCT_HAZARDS = [
     _p('seals', 'nitrosamines', 'none', [], 'cure with sulfur, no amine accelerator'), _p('belts', 'nitrosamines', 'none', [], 'cure with sulfur, no amine accelerator'),
     _p('concrete', 'quartz-dust', 'open', ['cut', 'wear'], 'quartz-free sand where people drill, sand or walk; else label: cut wet'),
     _p('castone', 'quartz-dust', 'none', [], 'quartz-free filler'), _p('p_pots', 'quartz-dust', 'sealed', ['breakage'], 'glazed or quartz-free'),
-    _p('molds', 'quartz-dust', 'open', ['cut'], 'workshop use only, broken out in a closed box'),
+    _p('molds', 'quartz-dust', 'factory', ['cut'], 'workshop use only, broken out in a closed box'),
     _p('bits', 'cobalt', 'none', [], 'iron-chromium-manganese binder, no cobalt'), _p('bits', 'abrasive-dust', 'none', [], 'cuts chips, not dust; grind it only in a closed machine'),
-    _p('wheels', 'abrasive-dust', 'open', ['wear'], 'a grinding wheel always makes dust: closed machine only, never for hand tools'),
+    _p('wheels', 'abrasive-dust', 'factory', ['wear'], 'a grinding wheel always makes dust: closed machine only, never for hand tools'),
     _p('hardcoat', 'chromium-6', 'none', [], 'nitride holds none when sound; do not burn or weld coated parts'),
-    _p('sicgrain', 'sic-whiskers', 'open', ['wear', 'breakage'], 'grains only, sieved and looked at for needles; closed machines'),
+    _p('sicgrain', 'sic-whiskers', 'factory', ['wear', 'breakage'], 'grains only, sieved and looked at for needles; closed machines'),
     _p('glass', 'mineral-fiber', 'sealed', ['cut', 'breakage'], 'thick fibers, bound in the part; no loose wool'),
     _p('c_shelf', 'wood-dust', 'none', [], 'delivered cut and sealed'), _p('p_furn', 'wood-dust', 'none', [], 'delivered cut and sealed'),
     _p('plantboard', 'wood-dust', 'sealed', ['cut'], 'sealed edges; cut at the factory'),
     _p('varnish', 'lead', 'none', [], 'no lead and no cobalt drier'), _p('pirani', 'nickel', 'sealed', ['breakage'], 'wire inside the gauge'),
     _p('penning', 'nickel', 'sealed', ['breakage'], 'plates inside the gauge'), _p('battery', 'sulfur-dioxide', 'sealed', ['breakage'],
        'outdoors or vented steel case; a cracked cell must not burn'),
-    _p('cnt', 'nanotubes', 'open', ['wear', 'vapor'], 'never sold as powder: wet, and only into closed processes'),
+    _p('soapcnt', 'nanotubes', 'factory', ['wear', 'vapor'], 'liquid for LASiS, silica bonding and other reactions; spills wiped wet, never left to dry'),
+    _p('waxcnt', 'nanotubes', 'factory', ['wear', 'burn'], 'feed for the BLCNC; cut, melted and reclaimed only in the closed machine'),
+    _p('nanowax', 'nanotubes', 'factory', ['wear', 'burn'], 'BLCNC feed; no wax residue on finished parts'),
+    _p('cnt', 'nanotubes', 'factory', ['wear', 'vapor'], 'never sold as powder: wet, and only into closed processes'),
     _p('sicnt', 'glassy-silica', 'sealed', ['wear'], 'fired low enough to stay glassy; coarse grains'),
     _p('sicnt', 'nanotubes', 'locked', ['wear', 'cut', 'burn', 'breakage'], 'short tubes, silica bonded round them, coarse grains; wear test with '
        'air sampling and electron microscope, new and weathered', 'No source found tested silica-bonded tubes for release. In one study of an '
        'epoxy floor coating airborne tubes stayed below what could be measured (PMC10780583, search extract).'),
-    _p('rawcarb', 'nanotubes', 'open', ['wear', 'vapor'], 'never a product: back into the carbide and chromium furnaces as their carbon, or into sealed parts'),
+    _p('rawcarb', 'nanotubes', 'factory', ['wear', 'vapor'], 'never a product: back into the carbide and chromium furnaces as their carbon, or into sealed parts'),
 ]
 
 
@@ -107,6 +110,9 @@ def _w(maker, agent, step, by_hand, control='automated and enclosed'):
 CLEAN = 'filter change and repair: machine washed down first, mask and suit'
 SEED_MAKING_HAZARDS = [
     _w('rawcarb', 'nanotubes', 'harvest', CLEAN), _w('carbslur', 'nanotubes', 'milling, wet', CLEAN), _w('solfilm', 'nanotubes', 'coating', CLEAN),
+    _w('waxcnt', 'nanotubes', 'stirring into molten wax', CLEAN), _w('soapcnt', 'nanotubes', 'mixing and splashing', CLEAN),
+    _w('blcnc', 'nanotubes', 'laser smoke from filled wax', CLEAN), _w('nanop', 'nanotubes', 'laser mist over the liquid', CLEAN),
+    _w('waxback', 'nanotubes', 'melting and filtering used wax', CLEAN),
     _w('char', 'pah', 'tar and smoke', 'tar removal'), _w('char', 'carbon-monoxide', 'kiln gas', 'opening only when cold and aired'),
     _w('powder', 'charcoal-dust', 'grinding charcoal', CLEAN), _w('powder', 'quartz-dust', 'grinding sand and clay', CLEAN),
     _w('coatmet', 'chromium-6', 'cleaning the ore', CLEAN + '; rinse water turned to chromium(III) first'), _w('coatmet', 'carbon-monoxide', 'reduction', 'gas test before opening'),

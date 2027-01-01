@@ -108,10 +108,10 @@ def main():
 
     print('round 3 (draft): same answers as the JavaScript engine on the same data')
     for label, kw, n, mark in (('nothing held', {}, 30, 'a465aa5926985cfe'),
-                               ('bought things', dict(held='@bought'), 241, '8a130a1c2aebcb6f'),
-                               ('bought and stand-ins', dict(held='@bought,@stand-in'), 254, '4be80fa0dc83ab5a'),
-                               ('all research supposed', dict(held='@bought,@stand-in', suppose_research='yes'), 287,
-                                'c148deb5a7ff9e2a')):
+                               ('bought things', dict(held='@bought'), 242, '1528942b04fcd41d'),
+                               ('bought and stand-ins', dict(held='@bought,@stand-in'), 255, '3ad7acc683c70f56'),
+                               ('all research supposed', dict(held='@bought,@stand-in', suppose_research='yes'), 290,
+                                'e523c5c99d0c242c')):
         r = loop_closure(m, ROUND_3, **kw)
         check('%s: %d inside, the same ones' % (label, n), r['ok'] and r['insideCount'] == n
               and _print(r['inside']) == mark, (r.get('insideCount'), _print(r.get('inside', []))))

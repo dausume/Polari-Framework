@@ -39,7 +39,7 @@ def main():
     check('everything that fails or must be sealed says what to change', all(p['change'] for p in P))
     s = product_screen(m)
     v = {k.split(':')[1]: x['verdict'] for k, x in s['products'].items()}
-    for k in ('change', 'lock and test', 'seal and test', 'passes'):
+    for k in ('change', 'factory only', 'lock and test', 'seal and test', 'passes'):
         print('     %s: %s' % (k, ', '.join(sorted(n for n, y in v.items() if y == k))))
     worn = [dict(p, held='open') if p['agent_ref'] == 'nanotubes' and p['held'] == 'none' else p for p in P]
     f = product_screen(N(objectTables=dict(tables, ProductHazard={i: N(**r) for i, r in enumerate(worn)})))['products']
@@ -48,13 +48,15 @@ def main():
     lock = lambda test: product_screen(N(objectTables=dict(tables, ProductHazard={0: N(**dict(next(
         p for p in P if p['name'] == 'sicnt:nanotubes'), proven=test))})))['products'][LOOP + ':sicnt']['verdict']
     check('tubes locked in silica: allowed only after a wear test', lock('') == 'lock and test' and lock('wear test x') == 'passes')
-    check('raw carbon is never a product', v['rawcarb'] == 'change')
+    check('raw, cleaned, soap-bound and wax-bound nanotubes never leave the factory', all(v[x] == 'factory only' for x in (
+        'rawcarb', 'cnt', 'soapcnt', 'waxcnt', 'nanowax')))
     check('linoleum with charcoal: seal and test; rubber seals cured with sulfur pass', v['lino'] == 'seal and test' and v['seals'] == 'passes')
     check('with charcoal and quartz-free sand the floor needs only its seal and test', s['products'][LOOP + ':esdfloor']['verdict'] == 'seal and test')
     proved = [dict(p, proven='test x') for p in P]
     f = product_screen(N(objectTables=dict(tables, ProductHazard={i: N(**r) for i, r in enumerate(proved)})))['products']
     check('a release test turns sealed into a pass', f[LOOP + ':esdfloor']['verdict'] == 'passes')
-    check('a test does not excuse an open hazard', f[LOOP + ':wheels']['verdict'] == 'change')
+    check('a test does not turn an open hazard or a factory material into a product', f[LOOP + ':concrete']['verdict'] == 'change'
+          and f[LOOP + ':wheels']['verdict'] == 'factory only')
     check('not looked at is not a pass', product_screen(m, product=LOOP + ':gears')['verdict'] == 'not screened')
     w = making_hazards(m)
     check('every hazard of making is automated, and says what hands still do', not w['open'] and all(r['byHand'] for r in w['rows']), w['open'])

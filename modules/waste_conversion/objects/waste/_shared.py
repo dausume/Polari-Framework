@@ -9,6 +9,7 @@ ROLES = ('preferred', 'fallback', 'last resort')
 #: cleanest last. char = charcoal burnt near 1000 °C, no reactor; raw = tubes, soot and iron as they leave the reactor;
 #: washed = iron and catalyst support out, soot left in; cleaned = tubes only
 CARBON_GRADES = ('char', 'raw', 'washed', 'cleaned')
+STAGES = ('product', 'intermediate')
 CHARGE = ('none', 'dissipative', 'conductive')
 #: volume resistivity in ohm m, TRGS 727 (Germany 2016) no. 2: conductive up to 1e4, dissipative above that up to 1e9
 CHARGE_LIMITS = dict(conductive=(0.0, 1e4), dissipative=(1e4, 1e9))
