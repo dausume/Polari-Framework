@@ -24,6 +24,8 @@ AL_KG = 2.7e-6                                                       # kg/mm3
 CAP = dict(d_mm=75.0, thick_mm=10.0, shoulder_d=30.0, shoulder_mm=2.0, shaft_mm=7.0, circle_mm=64.0, screws_deg=(0, 60, 120, 180, 240, 300), rods_deg=(30, 90, 150, 210, 270, 330), rods_circle=67.0, case_max_d=58.0)
 BLOCKS = {2: dict(long_mm=82.0, kg=1.44), 4: dict(long_mm=148.0, kg=2.67)}
 SENSOR_MM = 12.0
+#: two motors: six wire ends leave each through a slot 8 round by 4 along, this far behind the cap's face, at 75 degrees (top, off the middle); a cover leads them back along the block. Not in the weights
+WIRES = dict(behind_mm=(24.5, 57.5), deg=75.0, wide_mm=8.0, along_mm=4.0)
 #: the two windows with their slides sit upper right and upper left, half way between two of the case's screws: a slide at 0 or 180 would run into a screw head in its back place
 SLIDES_DEG = (30.0, 150.0)
 

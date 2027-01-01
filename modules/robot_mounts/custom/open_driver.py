@@ -39,13 +39,13 @@ for _n, _burst, _kg, _long in ((2, 0.081, 1.45, 82.0), (4, 0.177, 2.69, 148.0)):
 #: one motor at a standstill, all heat in one phase: N m at that current, and seconds until the winding is at 100 C, by the temperature it starts from
 BURST = dict(amps=3.0, one_nm=0.0291, seconds={40.0: 289.0, 60.0: 151.0, 80.0: 37.0})
 #: CORRECTED by econ the same day: run_nm and hold_nm above are for a motor ALONE in still air, both faces free; side by side they get rid of less heat, so in a block they hold for the time of a screw, not without end.
-#: endless_nm: sure at a standstill without end in the lowest gear (96 : 1) at the bit, all motors with the same current; share: of one motor's endless current's torque (outer, inner); loss_w: what ONE motor of the block may lose without end; burst_w: what it loses at 3 A, from econ's 31 percent
-ENDLESS = {2: dict(endless_nm=2.3, share=(0.77, None), loss_w=5.2), 4: dict(endless_nm=3.3, share=(0.77, 0.51), loss_w=None)}
-BURST_W = 5.2 / 0.31
+#: endless_nm: sure at a standstill without end in the lowest gear (96 : 1) at the bit, all motors with the same current; share: of one motor's endless current's torque (outer, inner); loss_w: what the warmest motor of the block may lose without end (of four, an inner one; the outer ones 5.2). BURST_W: what one loses at 3 A standing
+ENDLESS = {2: dict(endless_nm=2.3, share=(0.77, None), loss_w=5.2), 4: dict(endless_nm=3.3, share=(0.77, 0.51), loss_w=3.4)}
+BURST_W = 16.6
 
 
 def every_s(seconds, motors):
-    """how often a screw of so many seconds may come, for ever, with BURST['amps'] all the time (more than it takes). Only for a count econ gave the loss of; else None: unknown"""
+    """how often a screw of so many seconds may come, for ever, with BURST['amps'] all the time (more than it takes). None for a count econ gave no loss of: unknown"""
     w = ENDLESS.get(motors, {}).get('loss_w')
     return None if w is None else seconds * BURST_W / w
 

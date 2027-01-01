@@ -49,7 +49,7 @@ check('the teeth hold the short-time torque: least margin %.1f with two, %.1f wi
 alike = {c: c * O.BURST['one_nm'] * 96 * b[c]['eff'] for c in b}
 check('two rotors set alike on one driver are NOT sure of M5 (%.1f N m), four are (%.1f): two motors need two drivers' % (alike[2], alike[4]), alike[2] < 6.0 < alike[4])
 e = O.every_s(b[2]['t']['M5']['seconds'], 2)
-check('HEAT: two motors drive an M5 every %.0f s for ever, at 3 A all the time; four: not known' % e, 26 < e < 28 and O.every_s(9.0, 4) is None)
+check('HEAT: two motors drive an M5 every %.0f s for ever, at 3 A all the time; six: not known' % e, 26 < e < 28 and O.every_s(9.0, 6) is None)
 n = O.solenoid(10.0, 6.0, 16.0)
 check('a solenoid for 10 N over 6 mm, 16 across: %.0f ampere-turns; half the gap, half of it' % n, abs(4e-7 * math.pi * n ** 2 * math.pi * 0.008 ** 2 / (2 * 0.006 ** 2) - 10) < 1e-9 and abs(O.solenoid(10.0, 3.0, 16.0) * 2 - n) < 1e-9)
 print('%d/%d checks passed' % (sum(ok), len(ok)))
