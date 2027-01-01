@@ -45,7 +45,7 @@ def cap(front):
         c=c.fuse(cyl(15,2,-2)).removeSplitter().cut(cyl(11.01,7.02,2.98)).cut(cyl(5.5,16,-3)); c=holes(c,6,ROD,2.5,2,9,30); return rim(holes(c,6,64.,2.5,-.01,9.01,0))
     c=c.cut(cyl(11.03,7.52,-.01)).cut(cyl(6.5,12,-1)); return rim(holes(c,6,ROD,3.3,-1,12,30))
 dist=ring(DISC/2,IN,P['distance ring']['long']); btw=ring(DISC/2,IN,4.)
-for a in(0,180): btw=btw.cut(Part.makeBox(10,8,2.5,V(DISC/2-6,-4,1.5)) if a==0 else Part.makeBox(10,8,2.5,V(-DISC/2-4,-4,1.5)))
+_h=P['distance ring']['long']/2; _q=Part.makeBox(6,8,4,V(DISC/2-4,-4,_h-2)); _q.rotate(V(0,0,0),Z,75); dist=dist.cut(_q)
 A=[]; put=lambda n,s,z,rot=0,who='':A.append((n,who,(lambda q:(q.rotate(V(0,0,0),Z,rot),q.translate(V(0,0,z)),q)[2])(s.copy())))
 put('front cap',cap(True),0); put('back cap',cap(False),L-10); put('ball bearing',ring(11,4.01,7),3); put('ball bearing',ring(11,4.01,6.98),L-9.99,0,'b'); put('shaft',sh,0); put('wave washer',ring(10.75,7.5,.5),L-3); put('back nut',ring(5,3.02,4.8),L-2.8)
 for q in range(6): put('tie rod',cyl(1.5,L-2+4,2,ROD/2*math.cos(math.radians(30+60*q)),ROD/2*math.sin(math.radians(30+60*q))),0,0,str(q))

@@ -12,13 +12,13 @@ WHY THE HOLES: rotors set apart by stroke / count pull evenly (srm_standstill.ga
 ORDER OF BUILDING: from the front cap back: shaft with its collar in the front bearing, then ring, disc, rotor on its hub, disc, motor after motor, each rotor reached from the side before its second disc goes on. The back nut draws hubs and back bearing against the collar: that sets every rotor along the
 shaft. Six tie rods between the coils, screwed into the front cap, clamp discs and rings: that sets every air gap. The back bearing slides in its cap; the wave washer behind it pushes the whole shaft forward, harder than rotors off the middle can pull it back (spring_n).
 THE FRONT FACE (isle's gear case, 2027-01-01): a round shoulder centres it, six M3 on their own circle clamp it; the shaft ends 7 before the cap, room for the first sun. Two M3 in the rim of each cap hold the grip.
-CLOSED ALL ROUND: discs, rings and caps are the outside; only the slots for the wires are open.
+CLOSED ALL ROUND: discs, rings and caps are the outside; only one slot a motor for its wires is open: in the middle of the distance ring, where past the rotor's rim there is room all round to lead them.
 mm, N, N m, kg. Pure. What is chosen is a knob; nothing is made or measured.
 """
 import math
 
 MU0, E_STEEL = 4e-7 * math.pi, 2.0e11
-KNOBS = dict(shaft_mm=8.0, flat_mm=0.7, end_mm=5.0, end_long_mm=7.0, hub_mm=20.0, flange_mm=29.0, flange_thick_mm=2.6, hub_holes=16, rotor_holes=12, circle_mm=24.0, screw_mm=2.5, between_mm=4.0, ring_wall_mm=2.0, cap_mm=10.0, rods=6, rod_mm=3.0, rod_air_mm=0.55, collar_mm=12.0, back_thread_mm=6.0, back_long_mm=9.0, shoulder_mm=(30.0, 2.0), face_screws=(6, 3.0, 64.0, 7.0), face_hole_mm=9.0, rim_screws=(3.0, 8.0, (255.0, 285.0)), spring_over_pull=1.3, bearing_mm=(8.0, 22.0, 7.0), lip_mm=1.2, sensor_mm=12.0, former_mm=0.42)
+KNOBS = dict(shaft_mm=8.0, flat_mm=0.7, end_mm=5.0, end_long_mm=7.0, hub_mm=20.0, flange_mm=29.0, flange_thick_mm=2.6, hub_holes=16, rotor_holes=12, circle_mm=24.0, screw_mm=2.5, between_mm=4.0, ring_wall_mm=2.0, cap_mm=10.0, rods=6, rod_mm=3.0, rod_air_mm=0.55, collar_mm=12.0, back_thread_mm=6.0, back_long_mm=9.0, shoulder_mm=(30.0, 2.0), face_screws=(6, 3.0, 64.0, 7.0), face_hole_mm=9.0, rim_screws=(3.0, 8.0, (255.0, 285.0)), wire_slot=(8.0, 4.0, 75.0), spring_over_pull=1.3, bearing_mm=(8.0, 22.0, 7.0), lip_mm=1.2, sensor_mm=12.0, former_mm=0.42)
 RHO = dict(steel=7850.0, aluminium=2700.0, copper=8960.0)
 
 
@@ -57,9 +57,9 @@ dict(part='back nut M%g' % k['back_thread_mm'], count=1, made='standard part', o
         dict(part='stator disc', count=2 * count, made='electrical steel strip wound to a ring', od=disc_od, bore=2 * (g['ri'] - g['cw'] - 0.6), long=g['tb'], at=sorted([m - one / 2 for m in mid] + [m + one / 2 - g['tb'] for m in mid])),
         dict(part='stator tooth', count=2 * count * g['ns'], made='electrical steel strip 0.5 mm, glued', long=g['ht'], at=sorted([m - one / 2 + g['tb'] for m in mid] + [m + one / 2 - g['tb'] - g['ht'] for m in mid])),
         dict(part='coil', count=2 * count * g['ns'], made='%d turns AWG %d on a former' % (g['turns'], g['awg']), long=g['ch'], at=sorted([m - one / 2 + g['tb'] for m in mid] + [m + one / 2 - g['tb'] - g['ch'] for m in mid])),
-        dict(part='distance ring', count=count, made='aluminium, turned: its length sets both air gaps', od=disc_od, bore=2 * inside, long=ring, at=[m - ring / 2 for m in mid])]
+        dict(part='distance ring', count=count, made='aluminium, turned: its length sets both air gaps; a slot %g x %g in its middle for the wires' % k['wire_slot'][:2], od=disc_od, bore=2 * inside, long=ring, at=[m - ring / 2 for m in mid])]
     if count > 1:
-        parts.append(dict(part='ring between motors', count=count - 1, made='aluminium, turned, two slots for wires', od=disc_od, bore=2 * inside, long=k['between_mm'], at=[m + one / 2 for m in mid[:-1]]))
+        parts.append(dict(part='ring between motors', count=count - 1, made='aluminium, turned', od=disc_od, bore=2 * inside, long=k['between_mm'], at=[m + one / 2 for m in mid[:-1]]))
     seg = math.radians(g['segment_arc']) / 2 * (g['ro'] ** 2 - g['ri'] ** 2)
     tooth = math.radians(g['tooth_arc']) / 2 * (g['ro'] ** 2 - g['ri'] ** 2)
     ann = lambda p: math.pi / 4 * (p['od'] ** 2 - p.get('bore', 0.0) ** 2) * p['long']
@@ -81,12 +81,15 @@ def checks(b, g, current_a, rpm, torque_nm, off_mm=0.1, k=KNOBS):
     pull = lambda gap: (MU0 * g['turns'] * current_a / (gap / 1e3)) ** 2 * b['tooth_mm2'] * 1e-6 / (2 * MU0) * 2       # two teeth a phase on each side; steel takes nothing: too much rather than too little
     net = pull(g['gap'] - off_mm) - pull(g['gap'] + off_mm)
     throw = b['segment_kg'] * w * w * (g['ri'] + g['ro']) / 2e3
+    # the spider's rim alone, glue not counted: a strip between two spokes, held at both ends
+    span = 2 * g['ro'] * math.sin(math.radians(g['segment_arc']) / 2)
+    rim = throw * span / 12.0 / (g['tr'] * k['lip_mm'] ** 2 / 6.0)
     chord = 2 * math.sqrt((d / 2) ** 2 - (d / 2 - k['flat_mm'] / 1e3) ** 2)
     flat = torque_nm / b['count'] / (chord ** 2 / 6 * 8e-3) / 1e6                                     # on 8 mm of each hub's flat, pressed like a wedge at its edges
     n_, d_, circle, deep = k['face_screws']
     held = 0.15 * n_ * 0.7 * 640.0 * 5.03 * circle / 2e3                                              # M3, class 8.8, drawn to 0.7 of yield; friction 0.15 (ASSUMED) alone carries the torque
     strip = math.pi * 2.5 * deep * 0.75 * 100.0                                                       # thread in plain aluminium, 100 MPa in shear (ASSUMED)
-    return dict(stiff_n_per_mm=net * b['count'] / off_mm, spring_n=k['spring_over_pull'] * net * b['count'], face_holds_nm=held, thread_margin=strip / (0.7 * 640.0 * 5.03), whirl_rpm=whirl, whirl_margin=whirl / rpm, pull_one_side_n=pull(g['gap']), pull_off_middle_n=net, pull_all_n=net * b['count'], segment_thrown_n=throw, flat_pressed_mpa=flat)
+    return dict(stiff_n_per_mm=net * b['count'] / off_mm, spring_n=k['spring_over_pull'] * net * b['count'], face_holds_nm=held, thread_margin=strip / (0.7 * 640.0 * 5.03), whirl_rpm=whirl, whirl_margin=whirl / rpm, pull_one_side_n=pull(g['gap']), pull_off_middle_n=net, pull_all_n=net * b['count'], segment_thrown_n=throw, rim_mpa=rim, flat_pressed_mpa=flat)
 
 
 def geo(P, turns_kg):
@@ -105,3 +108,12 @@ def cooling(b, g, loss_w, h_w_m2k=10.0, coil_k_w=2.06, rise_k=60.0, across_mm=71
         r = lambda share: 1.0 / (h_w_m2k * (rim + 2 * face) * 1e-6 * share) + coil_k_w
         out.append(dict(motor=i + 1, area_share=a, loss_w=min(loss_w, rise_k / r(a)), torque_share=min(1.0, rise_k / r(a) / loss_w)))
     return out
+
+
+def winding(g, count, turn_mm=61.92, lead_mm=300.0, bare_mm=0.5106, over_mm=0.5356, per_layer=11):
+    """what winding a block takes: each coil in layers on a mandrel the shape of a tooth, the whole no wider than half the room between two teeth. Two coils a phase on each disc, four in series; six ends a motor"""
+    coils = 2 * count * g['ns']
+    one = g['turns'] * turn_mm + lead_mm
+    layers = math.ceil(g['turns'] / per_layer)
+    half = g['ri'] * math.sin(math.radians((360.0 / g['ns'] - g['tooth_arc']) / 2))
+    return dict(coils=coils, turns=g['turns'], layers=layers, per_layer=per_layer, build_mm=layers * over_mm, room_mm=half, left_for_insulation_mm=half - layers * over_mm, wire_m_each=one / 1e3, wire_m=coils * one / 1e3, copper_kg=coils * one * math.pi / 4 * bare_mm ** 2 * 8.96e-6, ends_a_motor=6, high_mm=per_layer * over_mm)
