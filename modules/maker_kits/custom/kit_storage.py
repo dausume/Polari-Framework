@@ -1029,6 +1029,8 @@ def storage_search(manager=None, parts_list='', parts_json='', kits='', form='',
                     break
             reach, best = max(tried_, key=lambda q: (q[0]['served'] / q[0]['drawers'], q[0]['taken'] / max(q[0]['asked'], 1)))          # the first of equals: the cheapest
             reach = dict(reach, judged=True, benches_judged=[dict(sheet_usd=g['sheet_usd'], outer_mm=g['boxes'][0]['outer_mm'], served='%d of %d' % (q['served'], q['drawers'])) for q, g in tried_])
+            if reach['taken']:
+                reach['rounds'] = KR.rounds(best['boxes'][0], P_, car, reach, k['arms'][arm]['lifts_kg'], weigh, KR.speeds_of(lambda c: _rows(manager, c), car), no_way)
     used = []
     if best and tray is not None:
         H = next(d['high'] for u in best['boxes'] for c in u['drawers'] for d in c if d['needs'] == ['part kits'])

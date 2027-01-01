@@ -11,7 +11,7 @@ class KitArmCarriage(treeObject):
     and from no other. What carries it is a MechGantryFrame; a fixed arm is a carriage that never moves."""
 
     @treeObjectInit
-    def __init__(self, name='', display_name='', frame_ref='', before_edge_mm=0.0, heights_from='floor', heights_mm_json='[]', along_step_mm=0.0, over_end_mm=0.0, runs='up', mountings_json='[]', cabinets_level=False, basis='', is_prior=True, provenance_id='', notes='', manager=None):
+    def __init__(self, name='', display_name='', frame_ref='', before_edge_mm=0.0, heights_from='floor', heights_mm_json='[]', along_step_mm=0.0, over_end_mm=0.0, runs='up', mountings_json='[]', cabinets_level=False, tray_json='{}', along_spec_ref='', lift_spec_ref='', lock_s=1.0, basis='', is_prior=True, provenance_id='', notes='', manager=None):
         self.name = name
         self.display_name = display_name
         #: MechGantryFrame (mech_axis_specs) that carries it; empty = none worked out
@@ -32,6 +32,13 @@ class KitArmCarriage(treeObject):
         self.mountings_json = mountings_json
         #: the cabinets stand level with the top's front edge; the bench is then fastened to the floor against open drawers
         self.cabinets_level = cabinets_level
+        #: JSON: a tray that rides with the arm: at_mm = its nearest corner from the plate's middle [the way the plate faces, away from the bench, up], size_mm = [along, across, wall]; {} = none, things are put down on the top
+        self.tray_json = tray_json
+        #: MechAxisSpec rows whose speed and acceleration the carriage runs at; empty = its way is not timed
+        self.along_spec_ref = along_spec_ref
+        self.lift_spec_ref = lift_spec_ref
+        #: unlocking and locking again, both pins together, s
+        self.lock_s = lock_s
         self.basis = basis
         self.is_prior = is_prior
         self.provenance_id = provenance_id

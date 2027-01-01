@@ -93,6 +93,8 @@ therefore raised on strips until all tops are level, and drawer heights go in fi
 then judges the best benches by the arm's real poses (`arm_poses.py`, its shape in the row KitStorageKnobs `poses:<build>`): every drawer pulled open, everything lifted out upright, each step from one
 locked place. The first bench served whole is taken, else the one served most; `reach` names every drawer missed and what is left to a person or a hoist. Only arms with a `poses:` row are judged:
 today our own four-joint one. Computed; no gantry, arm or bench has been built.
+`reach.rounds` then empties every drawer once from the FEWEST lock places (every place tried, smallest set proven), pushes it shut again, and says where each thing is put down: with the shoulder under 1200 the top is out of reach, so the row
+`front-gantry-tray` carries a tray beside the arm (one Voron: 18 locks against 172 without). Times are estimates; changing a full tray is not in them.
 
 `kit-storage-keep` runs the same search under a title and keeps the answer: one `KitStorageDesign`, and a `KitStoragePlace` for every place a part has (box, column, drawer from the bottom, tray, corner). The page `/display/kit-storage`
 runs it and shows both. Asked again under the same title the design gets a new revision; older places are not deleted, only no longer shown.

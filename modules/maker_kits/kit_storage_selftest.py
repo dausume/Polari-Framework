@@ -331,7 +331,7 @@ KW.call_analysis = real_call
 print('\n== an arm on a carriage ==')
 from maker_kits.custom import kit_reach as KR  # noqa: E402
 cars = K.rows_held(None, 'KitArmCarriage')
-check('carriages are rows, each with its basis; the gantry locks every 100 from 800 to 1300', set(cars) == {'front-gantry-level', 'front-gantry', 'rail-on-top', 'fixed-on-top'} and all(c['basis'] and c['mountings'] for c in cars.values()) and cars['front-gantry']['heights_mm'] == [800, 900, 1000, 1100, 1200, 1300])
+check('carriages are rows, each with its basis; the gantry locks every 100 from 800 to 1300', set(cars) == {'front-gantry-tray', 'front-gantry-level', 'front-gantry', 'rail-on-top', 'fixed-on-top'} and all(c['basis'] and c['mountings'] for c in cars.values()) and cars['front-gantry']['heights_mm'] == [800, 900, 1000, 1100, 1200, 1300])
 check('refused: an unknown one, one without an arm, one that asks for hands only', not any(K.storage_search(JW, parts_list='voron-0.2', **q)['ok'] for q in (dict(arms=1, carriage='crane'), dict(carriage='front-gantry'), dict(arms=1, carriage='front-gantry', access='hand'))))
 from mech_pulleys import mech_pulleys_seed as _PS  # noqa: E402
 _arm_rows = {'MechArmBuild': _PS.SEEDS['MechArmBuild'], 'MechArmDefinition': _PS.SEED_ARMS}
@@ -346,6 +346,47 @@ check('two drawers under a top: the gantry before the bench serves both from its
 check('what is heavier than the arm lifts is left to others and named', _f['left_to_others'] == ['drive'])
 _tall = json.loads(json.dumps(_un)); _tall['drawers'][0][1]['high'] = 120.0
 check('the same bar at the foot of a wall of 120 beside it is not reached', KR.judge(dict(_tall, drawers=[[dict(_tall['drawers'][0][1], cells=[[2, 2, 15, 100, [['bar', 1]], .1]], grabs=[[9.5, 52, 15, 15, 'bar']])]]), P_, cars['front-gantry-level'], 1.1, _w)['taken'] == 0)
+
+print('\n== the fewest stops, and where things are put down ==')
+_can = {(0, 1): 0b0011, (1, 1): 0b0110, (2, 1): 0b1100, (3, 1): 0b1001, (4, 1): 0b0010}
+check('the fewest places: four things in two places, where taking the first that helps could need more', len(KR.fewest(_can)[0]) == 2 and KR.fewest(_can)[1] and KR.fewest({}) == ([], True))
+import itertools as _it, random as _rnd  # noqa: E401, E402
+_rn = _rnd.Random(7)
+
+
+def _by_hand(can):
+    whole = 0
+    for b in can.values():
+        whole |= b
+    for n in range(0, len(can) + 1):
+        for c in _it.combinations(can.values(), n):
+            t = 0
+            for b in c:
+                t |= b
+            if t == whole:
+                return n
+
+
+def _agrees(can):
+    f, sure = KR.fewest(can)
+    t = whole = 0
+    for p in f:
+        t |= can[p]
+    for b in can.values():
+        whole |= b
+    return sure and t == whole and len(f) == _by_hand(can)
+
+
+check('against every combination tried by hand on 200 random cases: the same number, nothing left out', all(_agrees({(i, 0): _rn.randrange(1, 512) & _rn.randrange(1, 512) for i in range(8)}) for _ in range(200)))
+check('way from rest to rest: 2 s over 0.5 m at 0.5 m/s2 never reaching speed; 300 mm/s over 2400 takes 8 s and 0.6 s more', abs(KR.moving_s(500, 1e9, 0.5) - 2.0) < 1e-9 and abs(KR.moving_s(2400, 300, 0.5) - 8.6) < 1e-9 and KR.moving_s(0, 300, 0.5) == 0)
+from mech_axis_specs import mech_axis_specs_seed as _AS  # noqa: E402
+_sp = KR.speeds_of(lambda c: _AS.SEED_MAS_SPECS if c == 'MechMotionSpec' else [], cars['front-gantry-tray'])
+check('the gantry runs at the speeds of its own rows; a carriage that names none is not timed', _sp == dict(along=(300.0, 0.5), up=(100.0, 0.5)) and KR.speeds_of(lambda c: _AS.SEED_MAS_SPECS, cars['rail-on-top']) is None, _sp)
+_ro = {c: KR.rounds(_un, P_, cars[c], _f, 1.1, _w, _sp) for c in ('front-gantry-tray', 'front-gantry-level')}
+_t, _o = _ro['front-gantry-tray'], _ro['front-gantry-level']
+check('never more places than were enough before; every drawer emptied and pushed shut again', all(len(d['places']) <= g['locks'] and d['closes'] and d['grips'] == g['asked'] for q in _ro.values() for d, g in zip(q['each'], _f['each'])), _t['each'])
+check('with a tray beside the arm nothing costs a trip; from these low places the top is out of reach, and each thing put there costs one or finds no place', _t['trips_to_put_down'] == _t['no_place_to_put'] == 0 and _o['trips_to_put_down'] + _o['no_place_to_put'] > 0 and _t['locks_all'] < _o['locks_all'] and _t['gantry_min'] <= _o['gantry_min'], (_t['locks_all'], _o['locks_all'], _o['trips_to_put_down']))
+check('without speeds: counted, not timed; a tray says how often it fills at least', 'gantry_min' not in KR.rounds(_un, P_, cars['front-gantry-tray'], _f, 1.1, _w) and _t['trayfuls_at_least'] == 1 and 'trayfuls_at_least' not in _o)
 
 print('\n%d/%d checks passed' % (sum(_r), len(_r)))
 sys.exit(0 if all(_r) else 1)
