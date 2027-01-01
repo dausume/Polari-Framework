@@ -4,6 +4,7 @@
 GROUPS = ('1', '2A', '2B', '3', '')
 #: how an agent can reach a person from a product in use
 PATHS = ('wear', 'cut', 'burn', 'touch', 'breakage', 'vapor')
-#: none = nothing harmful is left in the product | sealed = held inside, no surface that wears | open = can get out
-HELD = ('none', 'sealed', 'open')
+#: none = nothing harmful is left in the product | sealed = held inside, no surface that wears | locked = bonded into grains
+#: of another material, so that wear frees whole grains | open = can get out. Soap, wax and oil do not lock: they melt, wash off
+HELD = ('none', 'sealed', 'locked', 'open')
 CONTROLS = ('automated and enclosed', 'open')

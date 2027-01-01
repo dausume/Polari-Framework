@@ -39,12 +39,15 @@ def main():
     check('everything that fails or must be sealed says what to change', all(p['change'] for p in P))
     s = product_screen(m)
     v = {k.split(':')[1]: x['verdict'] for k, x in s['products'].items()}
-    for k in ('change', 'seal and test', 'passes'):
+    for k in ('change', 'lock and test', 'seal and test', 'passes'):
         print('     %s: %s' % (k, ', '.join(sorted(n for n, y in v.items() if y == k))))
     worn = [dict(p, held='open') if p['agent_ref'] == 'nanotubes' and p['held'] == 'none' else p for p in P]
     f = product_screen(N(objectTables=dict(tables, ProductHazard={i: N(**r) for i, r in enumerate(worn)})))['products']
     check('with nanotubes, everything that wears or is touched would fail; as now designed none of it does', all(
         f[LOOP + ':' + x]['verdict'] == 'change' and v[x] != 'change' for x in ('esdfloor', 'abelt', 'crope', 'lagging', 'cpaper', 'cpla', 'carbpaint')))
+    lock = lambda test: product_screen(N(objectTables=dict(tables, ProductHazard={0: N(**dict(next(
+        p for p in P if p['name'] == 'lockcarb:nanotubes'), proven=test))})))['products'][LOOP + ':lockcarb']['verdict']
+    check('tubes locked in silica: allowed only after a wear test', lock('') == 'lock and test' and lock('wear test x') == 'passes')
     check('raw carbon is never a product', v['rawcarb'] == 'change')
     check('linoleum with charcoal: seal and test; rubber seals cured with sulfur pass', v['lino'] == 'seal and test' and v['seals'] == 'passes')
     check('with charcoal and quartz-free sand the floor needs only its seal and test', s['products'][LOOP + ':esdfloor']['verdict'] == 'seal and test')

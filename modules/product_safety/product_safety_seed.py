@@ -88,6 +88,9 @@ SEED_PRODUCT_HAZARDS = [
     _p('penning', 'nickel', 'sealed', ['breakage'], 'plates inside the gauge'), _p('battery', 'sulfur-dioxide', 'sealed', ['breakage'],
        'outdoors or vented steel case; a cracked cell must not burn'),
     _p('cnt', 'nanotubes', 'open', ['wear', 'vapor'], 'never sold as powder: wet, and only into closed processes'),
+    _p('lockcarb', 'nanotubes', 'locked', ['wear', 'cut', 'burn', 'breakage'], 'short tubes, silica bonded round them, coarse granules; wear test with '
+       'air sampling and electron microscope, new and weathered', 'No source found tested silica-bonded tubes for release. In one study of an '
+       'epoxy floor coating airborne tubes stayed below what could be measured (PMC10780583, search extract).'),
     _p('rawcarb', 'nanotubes', 'open', ['wear', 'vapor'], 'never a product: back into the carbide and chromium furnaces as their carbon, or into sealed parts'),
 ]
 
