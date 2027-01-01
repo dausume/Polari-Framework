@@ -106,6 +106,14 @@ SEED_GEARBOXES.append(dict(
     notes='Lowest gear as it stands here. Stage 1 always reduces; the ring of stage 2, of stage 3, slid back onto its carrier makes that stage 1:1: 24 and 6 : 1. Ring: 13.5 long, stroke 6.0, 2.5 deep in the case, 3.0 free of the carrier, 3.0 on it (mech_gearbox.custom.slide_ring). '
               'Eight dogs 4 wide on the outside. No profile shift anywhere, sun bores of 5, all three rings about 49 across. For four motors srx6-srm-axial-torque-s1 at scale 0.7: 0.071 N m sure in, 6.5 N m out. isle laid out the first set (12 / 24 / 60 in stage 1, undercut without a shift). TEETH ARE TO BE JUDGED AT THE MOTORS\' HIGHEST TORQUE, not the surest: at 3 A with two phases on 0.109 N m from two motors (least margin 3.4), 0.219 from four (1.7: under the 2 asked, so four motors are held below 3 A in the lowest gear). Nothing made.'))
 
+SEED_GEARBOXES.append(dict(
+    name='gbx-driver-switched-384', display_name='Screwdriver to M8: 6, 24, 96 or 384 : 1, three sliding rings', is_prior=True, provenance_id=PROV,
+    stages_json=json.dumps(_DRV + [dict(_DRV[1], planets=4, face_width_mm=14.0)]),
+    source_json=json.dumps(dict(ours=True, read='worked out here and by isle, 2027-01-01; M8 and one slower gear: Dustin; teeth generated')),
+    notes='gbx-driver-switched-96 and one more switched stage behind it, of the same teeth: suns and planets two at a time, four planets. For TWO motors srx6-srm-axial-torque-s1 at scale 0.7 at 3 A, two phases on: 0.092 N m sure in, 33 N m out at 14 a minute; 0.109 at most, 39 N m, least tooth '
+          'margin 2.3. That margin takes the load as shared evenly by four planets: let the last sun float (no bearing, a loose toothed coupling) and the ring too; with three bearing it is about 1.7. 96 : 1 is to be had with the new stage and one old one: shift the front ring first. Its dogs stand in a '
+          'steel ring, not in the aluminium case (slide_ring.dog_ring). The tool needs a side handle. Nothing made.'))
+
 SEED_GEARBOX_SPACES = [
     dict(name='mgs-planetary-small', display_name='Small ring-fixed planetary stages, modules 0.3 to 1',
          description='The neighbourhood of the two published YHorizon-JM gearboxes: joint actuators of a few newton '

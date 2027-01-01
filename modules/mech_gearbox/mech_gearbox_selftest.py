@@ -342,6 +342,12 @@ _da, _dw = G.answer(None, json.loads(_drv['stages_json']), 0.0711, 565.0)
 check('the screwdriver: 96 : 1, 6.5 N m from the four motors\' surest torque, every tooth with margin 5, no tooth undercut', _da['status'] == 'ok' and abs(_da['ratio'] - 96) < 1e-9 and 6.4 < _da['check']['output_torque_nm'] < 6.6 and _da['check']['min_bending_margin'] > 5, (_da['status'], _da['check'].get('output_torque_nm'), _dw))
 _pk = {n: G.answer(None, json.loads(_drv['stages_json']), t, 565.0)[0]['check']['min_bending_margin'] for n, t in ((2, 0.109), (4, 0.219))}
 check('at the highest torque of a short burst: two motors leave the teeth a margin of 3.4, four only 1.7', abs(_pk[2] - 3.4) < 0.1 and abs(_pk[4] - 1.7) < 0.1, _pk)
+_m8 = json.loads(next(r for r in S.SEED_GEARBOXES if r['name'] == 'gbx-driver-switched-384')['stages_json'])
+_a8 = {t: G.answer(None, _m8, t, 565.0)[0] for t in (0.092, 0.109)}
+check('the M8 gear: 384 : 1, 33 N m sure from two motors, 39 at most with a tooth margin over 2; the added teeth are those of the stages before it', abs(_a8[0.092]['ratio'] - 384) < 1e-9 and 32 < _a8[0.092]['check']['output_torque_nm'] < 34 and 38 < _a8[0.109]['check']['output_torque_nm'] < 40
+      and _a8[0.109]['check']['min_bending_margin'] > 2.2 and all(_m8[3][k] == _m8[2][k] for k in ('sun_teeth', 'planet_teeth', 'ring_teeth', 'module_mm')), (_a8[0.109]['status'], _a8[0.109]['check'].get('min_bending_margin')))
+_rg = SR.dog_ring(39.0 * 0.75, 49.2, 2.5, 3.0, 2.5, 6, 4.0, 6.0)
+check('the steel ring for its dogs: six pins of 4 press the aluminium case with under 15 MPa', _rg['pressed_on_case_mpa'] < 15 and abs(_rg['od_mm'] - 60.8) < 1e-9, _rg)
 _dg = SR.dogs(7.4 * 0.75, 25.5, 8, 4.0, 2.0, 2.5)
 check('its dogs carry what the case takes at the rotors\' strongest angle: 11 MPa pressed, 5 sheared', 10 < _dg['pressed_mpa'] < 12 and 5 < _dg['sheared_mpa'] < 6, _dg)
 

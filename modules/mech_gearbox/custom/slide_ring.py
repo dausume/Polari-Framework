@@ -9,6 +9,7 @@ difference is a free stretch in which the ring holds nothing. The stroke is then
 
   layout(...)   lengths along the axis, 0 = back face of the planets, + toward the front (the bit)
   dogs(...)     what presses and shears the dogs, from the torque the case takes
+  dog_ring(...) a steel ring with the slots for them, set in an aluminium case and kept from turning by pins lying half in the one, half in the other
 """
 
 
@@ -32,3 +33,12 @@ def dogs(case_torque_nm, radius_mm, count, wide_mm, high_mm, grip_mm, bearing_sh
     """bearing_share: how many of them really bear (ASSUMED half, for none is cut exactly)"""
     each = case_torque_nm * 1000.0 / radius_mm / (count * bearing_share)
     return dict(force_each_n=each, pressed_mpa=each / (grip_mm * high_mm), sheared_mpa=each / (wide_mm * grip_mm))
+
+
+def dog_ring(case_torque_nm, ring_od_mm, dog_high_mm, wall_mm, grip_mm, pins, pin_mm, long_mm, air_mm=0.3):
+    """-> sizes of the ring and what its pins press on the case. long_mm: of ring and pins; only grip_mm of it takes the dogs"""
+    bore = ring_od_mm + 2 * air_mm
+    slots = bore + 2 * dog_high_mm
+    od = slots + 2 * wall_mm
+    each = case_torque_nm * 1000.0 / (od / 2.0) / pins
+    return dict(bore_mm=bore, slots_mm=slots, od_mm=od, long_mm=long_mm, grip_mm=grip_mm, pins=pins, pin_mm=pin_mm, pin_circle_mm=od, force_a_pin_n=each, pressed_on_case_mpa=each / (pin_mm / 2.0 * long_mm), pin_sheared_mpa=each / (pin_mm * long_mm))
