@@ -62,8 +62,8 @@ def _slug(s):
 
 
 def _cls(name):
-    from maker_kits.maker_kits_basis import KitStorageDesign, KitStoragePlace, MakerKit, MakerKitContainerPart, MakerKitLine
-    return {'KitStorageDesign': KitStorageDesign, 'KitStoragePlace': KitStoragePlace, 'MakerKit': MakerKit, 'MakerKitLine': MakerKitLine, 'MakerKitContainerPart': MakerKitContainerPart}[name]
+    from maker_kits.maker_kits_basis import MAKER_KITS_CLASSES
+    return next(c for c in MAKER_KITS_CLASSES if c.__name__ == name)
 
 
 def _put(manager, cls_name, fields, written):

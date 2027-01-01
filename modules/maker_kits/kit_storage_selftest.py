@@ -435,5 +435,10 @@ check('without a marked place nothing is set on the top; storage only asks for n
 _wp = _wk('bench', '', 'a person carries it', '', None, _pl, [934, 665], dict(size_mm=[243, 265, 351]))
 check('no gantry: the same place, a person carries the tray, and the product finds room beside it', _wp['tray_place']['name'] == 'tray-place-a' and _wp['handover'] == 'a person carries it' and _wp['tray_place']['product_finds_room'] is True and _wp['tray_place']['left_beside_mm'] == [624.0, 665], _wp)
 
+import inspect as _in, re as _re  # noqa: E401, E402
+from maker_kits.custom import kit_derive as _KD, kit_storage_keep as _KK  # noqa: E402
+_named = set(_re.findall(r"_put\(manager, '(\w+)'", _in.getsource(_KK) + _in.getsource(_KD)))
+check('every row class the keeping writes can be made in a live tree, not only in a stub', 'KitTrayLoad' in _named and all(_KD._cls(n).__name__ == n for n in _named), _named)
+
 print('\n%d/%d checks passed' % (sum(_r), len(_r)))
 sys.exit(0 if all(_r) else 1)
