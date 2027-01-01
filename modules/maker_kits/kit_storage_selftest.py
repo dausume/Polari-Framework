@@ -429,7 +429,8 @@ for _c in ('overhead-gantry', 'bench-gantry'):
     _one = all((a[:2] == b[:2]) or (a[2] == b[2]) for x in _dl for a, b in zip(x['steps'], x['steps'][1:]))
     check(_c + ': every tray comes onto the top, the last too; the arm folds clear and the lift goes high enough', len(_dl) == _d['trayfuls'] == _d['on_the_top']['delivered'] >= 2 and _d['on_the_top']['arm_folds_clear'] and _d['on_the_top']['stays_on_the_lift'] and max(x[1] for x in _steps) == 1500, _d['on_the_top'])
     check(_c + ': fork and carriage never move together; the emptied tray leaves before the full one comes', _one and len(_dl[0]['steps']) < len(_dl[1]['steps']), _dl[1]['steps'])
-    check(_c + ': the tray lies exactly on the marked place', all(abs(x[0] + 75 - 624 + (934 - _big['top']['size_mm'][0]) ) < 1e-6 or x[1] < 1400 for x in _steps) if _q['mounting'][0][0] > 0 else True, _q['mounting'])
+    _x0 = _big['top']['size_mm'][0] - sum(KR.place_on(_pl, _big['top']['size_mm'])[::2])                  # x runs from the right end
+    check(_c + ': the tray lies exactly on the marked place, at the right end as one stands before the bench', abs(_x0 - 10) < 1e-6 and all(abs(x[0] + _q['mounting'][0][0] * 75 - (_x0 if _q['mounting'][0][0] > 0 else _x0 + 300)) < 1e-6 for x in _steps if x[1] > 1400), _q['mounting'])
     check(_c + ': every thing in a tray has its spot written down, inside the tray', sum(len(f['contents']) for f in _d['each_trayful']) == _d['grips'] and all(0 < c['from_left_mm'] < 300 and 0 < c['from_front_mm'] < 250 and c['from_drawer'] for f in _d['each_trayful'] for c in f['contents']))
 check('without a marked place nothing is set on the top; storage only asks for none', 'on_the_top' not in KR.rounds(_big, P_, cars['overhead-gantry'], _q, 1.1, _w, None))
 _wp = _wk('bench', '', 'a person carries it', '', None, _pl, [934, 665], dict(size_mm=[243, 265, 351]))

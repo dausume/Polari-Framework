@@ -11,7 +11,7 @@ that ONE place (or, counted apart, from two: one to open the drawer, one to take
   Poses.at(...)                  every sampled pose with the tip at a point, the hand's direction allowed, nothing struck
   serve(poses, base, turn, job)  can the arm at this place open the drawer and take every tray?
 
-World: x along the bench, y out of the fronts (0 = front edge of the top), z up from the floor, mm.
+World: x along the bench from its right end as seen from the front, y out of the fronts (0 = front edge of the top), z up from the floor, mm.
 @consumers maker_kits.custom.kit_reach (kit-storage-search); maker_kits.arm_poses_selftest. KNOBS is the seed of the row KitStorageKnobs 'poses:arm-openarm-a-rods'
 """
 import json
@@ -21,7 +21,7 @@ import numpy as np
 
 from maker_kits.custom.arm_pose_knobs import BASIS, KNOBS  # noqa: F401
 
-NOT_CHECKED = ['which way the jaws close against each tray (the arm has no last wrist joint)', 'what the carriage, its rails and its lock look like: only a column behind the arm\'s plate is kept clear', 'cables', 'the arm against itself', 'a gripper on any drawer front: the grip is assumed',
+NOT_CHECKED = ['which way the jaws close against each tray (the arm has no last wrist joint)', 'what the carriage, its rails and its lock look like: only a column behind the arm\'s plate is kept clear', 'cables', 'the arm against itself but for what Poses.self_clear looks at: brackets and rods by their outlines only', 'a gripper on any drawer front: the grip is assumed',
                'whether the arm can hold the load in these poses: weight and pull are judged apart', 'parts too large or heavy for one arm', 'the way of the arm between opening, taking and folding away', 'a tray against the walls round it']
 
 
@@ -73,11 +73,27 @@ class Poses:
             add(at[e] + f * (at[w] - at[e]), k['fore_r_mm'])
         for h in np.arange(k['hand_from_mm'], k['tip_mm'], 40.0):                                        # how far above the tip
             add(self.tip - self.dir * h, k['hand_r_mm'], h)
-        a2, a4 = np.asarray(J[s]['axis'], float), turn[e] @ np.asarray(J[e]['axis'], float)
-        for v in np.linspace(k['drive2_mm'][0] + k['drive_r_mm'] / 2, k['drive2_mm'][1] - k['drive_r_mm'] / 2, 3):
-            add(at[s] + a2 * v, k['drive_r_mm'])
-        for v in np.linspace(k['drive4_mm'][0] + k['drive_r_mm'] / 2, k['drive4_mm'][1] - k['drive_r_mm'] / 2, 3):
-            add(at[e] + a4 * v, k['drive_r_mm'])
+        # the drives as they are drawn: joint 2's stays with the shoulder, joint 4's with the upper arm, joint 6's rides on the back of the forearm
+        a2, a4 = np.repeat(np.asarray(J[s]['axis'], float)[None], n, 0), turn[e] @ np.asarray(J[e]['axis'], float)
+        back, down = turn[e][:, :, 0], -turn[e][:, :, 2]                                            # the elbow bends toward +x of the forearm
+        six = at[e] + back * k['drive6_at_mm'][0] + down * k['drive6_at_mm'][1]
+        shoulder = np.repeat(np.asarray(at[s], float)[:1], n, 0) if np.ptp(at[s], 0).max() < 1e-9 else at[s]
+        self.drives = dict(two=(shoulder, a2, k['drive2_mm'], k['drive_r_mm']), four=(at[e], a4, k['drive4_mm'], k['drive_r_mm']), six=(six, a4, [-k['drive6_mm'][1], -k['drive6_mm'][0]], k['drive_r_mm']), crank=(six, a4, [-k['crank_mm'][1], -k['crank_mm'][0]], k['crank_r_mm']))
+        for o, d, (v0, v1), r in self.drives.values():
+            for v in np.linspace(v0 + min(r / 2, (v1 - v0) / 2), v1 - min(r / 2, (v1 - v0) / 2), 3 if v1 - v0 > r else 1):
+                add(o + d * v, min(r, (v1 - v0) / 2 if v1 - v0 < r else r))
+            for q in self._rims(o, d, (v0, v1), r, 8):
+                add(q, 0.0)
+        self._limbs = dict(upper=[at[s] + f * (at[e] - at[s]) for f in (0.3, 0.5, 0.7, 0.9)], fore=[at[e] + f * (six - at[e]) for f in (0.35, 0.7)] + [six + f * (at[w] - six) for f in (0.5, 0.75)] + [at[w]],
+                           hand=[self.tip - self.dir * h for h in np.arange(k['hand_from_mm'], k['tip_mm'], 20.0)])
+        ok = self.self_clear()
+        self.left_out = float(1.0 - ok.mean())
+        for x in ('q', 'dir', 'tip'):
+            setattr(self, x, getattr(self, x)[ok])
+        pts, hands = [q[ok] for q in pts], hand
+        at = [q[ok] if len(q) == n else q for q in at]
+        self.drives = {x: (o[ok], d[ok], v, r) for x, (o, d, v, r) in self.drives.items()}
+        del self._limbs
         self.pts, self.rad, self.hand = np.stack(pts, 1), np.array(rad), np.array(hand)
         # a frame round the first joint: along its axis, and round it
         u = np.array([0.0, 0, 1.0]) if abs(self.axis[2]) < 0.9 else np.array([1.0, 0, 0])
@@ -88,6 +104,44 @@ class Poses:
         self.angle, self.round, self.along = np.arctan2(b, a), np.hypot(a, b), d @ self.axis
         self.tree = cKDTree(np.stack([self.round, self.along], 1))
         self.reach = float(np.linalg.norm(self.tip - at[s], axis=1).max())
+
+    @staticmethod
+    def _rims(o, d, span, r, n):
+        """points on both edges of a round box round o + v d"""
+        u = np.cross(d, np.array([0.0, 0, 1.0]))
+        flat = np.linalg.norm(u, axis=1) < 1e-6
+        u[flat] = np.cross(d[flat], np.array([1.0, 0, 0]))
+        u /= np.linalg.norm(u, axis=1)[:, None]
+        w = np.cross(d, u)
+        return [o + d * v + r * (math.cos(a) * u + math.sin(a) * w) for v in span for a in np.arange(n) * 2 * math.pi / n]
+
+    def self_clear(self):
+        """which sampled poses keep the arm off itself: forearm, joint 6's drive with its crank, and the hand against the drives of joints 2 and 4; the hand against the upper arm. Drives are round boxes, exactly; limbs are balls along them.
+        Not looked at, for isle's solids showed them free over the whole turn (shelving upper_arm_solids, forearm_solids): forearm and joint 6's drive against the upper arm and joint 4's drive, the upper arm with joint 4's drive against the shoulder"""
+        k, air = self.k, self.k['self_air_mm']
+
+        def off(p, name):
+            """how far points lie off a round box"""
+            o, d, (v0, v1), r = self.drives[name]
+            q = p - o
+            v = np.einsum('ij,ij->i', q, d)
+            side = np.sqrt(np.maximum((q ** 2).sum(1) - v ** 2, 0.0)) - r
+            end = np.maximum(v0 - v, v - v1)
+            return np.where((side < 0) & (end < 0), np.maximum(side, end), np.hypot(np.maximum(side, 0), np.maximum(end, 0)))
+        ok = np.ones(len(self.q), bool)
+        for p in self._limbs['fore']:
+            ok &= off(p, 'two') > k['fore_r_mm'] + air
+        for p in self._limbs['hand']:
+            for name in ('two', 'four'):
+                ok &= off(p, name) > k['hand_r_mm'] + air
+            for q in self._limbs['upper']:
+                ok &= np.linalg.norm(p - q, axis=1) > k['hand_r_mm'] + k['upper_r_mm'] + air
+        for name in ('six', 'crank'):                                                                # two round boxes: the edges and the middle line of each against the other
+            for a, b in ((name, 'two'), ('two', name)):
+                o, d, span, r = self.drives[a]
+                for p in self._rims(o, d, span, r, 12) + self._rims(o, d, [sum(span) / 2.0], r, 12) + [o + d * v for v in np.linspace(*span, 5)]:
+                    ok &= off(p, b) > air
+        return ok
 
     def at(self, base, turn, point, allowed, struck):
         """every sampled pose with its tip within near_mm of the point -> joint angles (m, joints). base: where joint 1's plate stands; turn: 3 x 3, the arm's frame in the world;
@@ -107,9 +161,11 @@ class Poses:
         ok = allowed(np.einsum('nij,nj->ni', W, self.dir[i]))
         i, q1, W = i[ok], q1[ok], W[ok]
         if len(i):
-            p = np.einsum('nij,nkj->nki', W, self.pts[i] - self.origin) + turn @ self.origin + base
-            ok = ~struck(p, self.rad, self.hand)
-            i, q1 = i[ok], q1[ok]
+            for k in (np.nonzero(self.rad > 0)[0], np.nonzero(self.rad == 0)[0]):                     # the balls first; the edges of the drives only for what is left
+                if len(i) and len(k):
+                    p = np.einsum('nij,nkj->nki', W, self.pts[i][:, k] - self.origin) + turn @ self.origin + base
+                    ok = ~struck(p, self.rad[k], self.hand[k])
+                    i, q1, W = i[ok], q1[ok], W[ok]
         return np.concatenate([q1[:, None], self.q[i]], 1)
 
 

@@ -1,0 +1,232 @@
+{
+ "name": "sub:voron-0.2:a-idler",
+ "display_name": "Voron 0.2: A idler",
+ "of": "Voron 0.2",
+ "licence": "GPL-3.0",
+ "source": "VoronDesign/Voron-0 CAD, commit a4d02db92a7dd71e8f2c72d6f74f6bc3b9d020c8, GPL-3.0; positions and shapes read with FreeCAD 1.1.4 (meshed to 0.15 mm)",
+ "frame": "mm; 0, 0, 0 = middle of the lower part, on its foot; z up as it is built and as it sits in the printer",
+ "pieces": [
+  {
+   "piece": "lower",
+   "part": "A Idler Lower",
+   "g": 4.81,
+   "box_mm": [
+    [
+     -7.5,
+     7.5
+    ],
+    [
+     -17.0,
+     17.01
+    ],
+    [
+     0.0,
+     16.5
+    ]
+   ],
+   "least_gap_coming_down_mm": null
+  },
+  {
+   "piece": "washer 1",
+   "part": "M3 Washer",
+   "g": 0.12,
+   "box_mm": [
+    [
+     -3.5,
+     3.5
+    ],
+    [
+     -13.0,
+     -6.0
+    ],
+    [
+     7.5,
+     8.0
+    ]
+   ],
+   "least_gap_coming_down_mm": 0.0
+  },
+  {
+   "piece": "bearing 1",
+   "part": "F623 bearing",
+   "g": 1.9,
+   "box_mm": [
+    [
+     -5.85,
+     5.85
+    ],
+    [
+     -15.35,
+     -3.65
+    ],
+    [
+     8.0,
+     12.0
+    ]
+   ],
+   "least_gap_coming_down_mm": -0.0
+  },
+  {
+   "piece": "bearing 2",
+   "part": "F623 bearing",
+   "g": 1.9,
+   "box_mm": [
+    [
+     -5.85,
+     5.85
+    ],
+    [
+     -15.35,
+     -3.65
+    ],
+    [
+     12.0,
+     16.0
+    ]
+   ],
+   "least_gap_coming_down_mm": 0.0
+  },
+  {
+   "piece": "washer 2",
+   "part": "M3 Washer",
+   "g": 0.12,
+   "box_mm": [
+    [
+     -3.5,
+     3.5
+    ],
+    [
+     -13.0,
+     -6.0
+    ],
+    [
+     16.0,
+     16.5
+    ]
+   ],
+   "least_gap_coming_down_mm": -0.0
+  },
+  {
+   "piece": "upper",
+   "part": "A Idler Upper",
+   "g": 9.8,
+   "box_mm": [
+    [
+     -7.5,
+     7.5
+    ],
+    [
+     -17.0,
+     17.01
+    ],
+    [
+     16.5,
+     48.0
+    ]
+   ],
+   "least_gap_coming_down_mm": -0.0
+  },
+  {
+   "piece": "screw 1",
+   "part": "M3x35 BHCS",
+   "g": 2.15,
+   "box_mm": [
+    [
+     -2.85,
+     2.85
+    ],
+    [
+     -12.35,
+     -6.65
+    ],
+    [
+     -4.0,
+     32.65
+    ]
+   ],
+   "least_gap_coming_down_mm": -19.63
+  },
+  {
+   "piece": "screw 2",
+   "part": "M3x35 BHCS",
+   "g": 2.15,
+   "box_mm": [
+    [
+     -2.85,
+     2.85
+    ],
+    [
+     1.85,
+     7.55
+    ],
+    [
+     -4.0,
+     32.65
+    ]
+   ],
+   "least_gap_coming_down_mm": 0.0
+  }
+ ],
+ "holes": [
+  {
+   "screw_at_mm": [
+    0.0,
+    -9.5
+   ],
+   "through": "lower",
+   "hole_radius_mm": 1.7,
+   "screw_radius_mm": 1.5
+  },
+  {
+   "screw_at_mm": [
+    0.0,
+    -9.5
+   ],
+   "through": "bearings",
+   "hole_radius_mm": 1.5,
+   "screw_radius_mm": 1.5
+  },
+  {
+   "screw_at_mm": [
+    0.0,
+    -9.5
+   ],
+   "through": "washers",
+   "hole_radius_mm": 1.6,
+   "screw_radius_mm": 1.5
+  },
+  {
+   "screw_at_mm": [
+    0.0,
+    -9.5
+   ],
+   "through": "upper",
+   "hole_radius_mm": 1.7,
+   "screw_radius_mm": 1.5
+  },
+  {
+   "screw_at_mm": [
+    0.0,
+    4.7
+   ],
+   "through": "lower",
+   "hole_radius_mm": 1.7,
+   "screw_radius_mm": 1.5
+  },
+  {
+   "screw_at_mm": [
+    0.0,
+    4.7
+   ],
+   "through": "upper",
+   "hole_radius_mm": 1.7,
+   "screw_radius_mm": 1.5
+  }
+ ],
+ "not_in_it": [
+  "cam lock and its M3x10 screw: they come with the belts (maker's manual)",
+  "the M3 nut: it waits in the frame's slot"
+ ],
+ "basis": "order chosen here: right way up, so that every screw hangs by its head as it stands in our trays. The maker advises upside down for a person, whose fingers hold the stack; here pins in the holder do",
+ "straight_down": "least_gap_coming_down_mm: over a grid of 0.1 mm the lowest surface of the piece less the highest surface of all before it, in its final place. The outermost 0.1 mm of the piece is left out, or a screw in a bearing of its own size (both 3.0 in the CAD) would count as blocked. 0 = it lands on them and meets nothing on its way straight down"
+}

@@ -85,5 +85,13 @@ check('from a bay beside a cabinet this wide not every tray is reached', bay[1] 
 check('from a rail over the top this drawer is not served', over == (False, 0), over)
 check('every knob states its basis', set(AP.KNOBS) == set(AP.BASIS), set(AP.KNOBS) ^ set(AP.BASIS))
 
+# THE ARM AND ITS OWN MOTOR BOXES (Dustin 2027-01-01, watching the video: the arm seemed to pass through them)
+check('no pose the elbow and wrist can take puts forearm, hand or the box on the forearm into the boxes at shoulder and elbow: %.2f %% left out' % (100 * P.left_out), P.left_out < 0.01 and {'two', 'four', 'six', 'crank'} == set(P.drives))
+_near = AP.Poses(ARM, tuple(json.loads(BUILD['fixed_joints_json'])), dict(drive2_mm=[-250.0, 200.0], step_deg=10.0, wrist_step_deg=15.0))
+check('and that look does see it: a shoulder box that also reached over to the forearm\'s side would forbid poses', _near.left_out > 0.02, _near.left_out)
+_o, _d, _v, _r = P.drives['six']
+_i = int(np.abs(P.q).sum(1).argmin())
+check('the box of joint 6 lies where it is drawn: 70 behind the forearm and 100 down it, 129 long, 117 across', np.allclose(_o[_i] - P.drives['four'][0][_i], [-70, 0, -100], atol=6) and abs(_v[1] - _v[0]) == 129 and _r == 58.5, _o[_i] - P.drives['four'][0][_i])
+
 print('%d/%d' % (sum(RESULTS), len(RESULTS)))
 sys.exit(0 if all(RESULTS) else 1)

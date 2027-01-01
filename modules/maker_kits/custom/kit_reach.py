@@ -7,7 +7,7 @@ CAN THE ARM REALLY SERVE THIS BENCH? (Dustin 2026-12-31: arms ride purpose-made 
   judge(unit, arm poses, carriage, ...)  every drawer: can it be pulled open, and everything in it that an arm is to take be lifted out upright, each step from a place where the carriage of a KitArmCarriage row can be locked
 
 A drawer counts as served when all of that holds; the carriage may lock anew between two steps (locks: how many places were enough, not the fewest there may be). Left to a person or a hoist, and named: what is heavier than the arm lifts and
-what no way of keeping makes reachable. The numbers of the arm's shape are the row KitStorageKnobs 'poses:<build>'; an arm without such a row is not judged. World as in arm_poses: y = 0 at the front edge of the top, x from the bench's left end.
+what no way of keeping makes reachable. The numbers of the arm's shape are the row KitStorageKnobs 'poses:<build>'; an arm without such a row is not judged. World as in arm_poses: y = 0 at the front edge of the top and out of it, z up, so x runs from the bench's RIGHT end as one stands before it (until 2027-01-01 drawers were laid out from the left along x: a mirrored bench).
 """
 import json
 import math
@@ -79,12 +79,13 @@ def jobs_of(u, car, lifts_kg, weigh, no_way=(), behind=None):
     every = [L / 2.0] if not step else [i * step for i in range(int(-car['over_end_mm'] // step), int((L + car['over_end_mm']) // step) + 1) if -car['over_end_mm'] <= i * step <= L + car['over_end_mm']]
     jobs = []
     for c, col in enumerate(u['drawers']):
-        x, z = L * (c + 0.5) / n, lift + gap
+        x, z = L - L * (c + 0.5) / n, lift + gap                                                        # columns count from the left, x from the right
         for i, d in enumerate(col):
             want, left, full, feet = asks(d, lifts_kg, weigh, no_way)
             # the search lays a drawer with its long side along x; a deep narrow one is turned
             want = [((a[1], a[0]) if W < D else (a[0], a[1])) + tuple(a[2:]) for a in want]
-            jobs.append(dict(x_mm=x, wide_mm=W, deep_mm=D, front_y=-behind, floor_z=z, rim_z=z + d['high'], lies=full and [(b, a, b1, a1, h) if W < D else (a, b, a1, b1, h) for a, b, a1, b1, h in full], trays=want, solid=solid, column=car.get('column'), where=(c + 1, i + 1), left=left, holds=d['needs'], feet=[((b, a) if W < D else (a, b)) + (kg, what, '%d.%d' % (c + 1, i + 1)) for a, b, kg, what in feet]))
+            want = [(W - a[0],) + tuple(a[1:]) for a in want]                                        # from the left as seen from the front -> along x
+            jobs.append(dict(x_mm=x, wide_mm=W, deep_mm=D, front_y=-behind, floor_z=z, rim_z=z + d['high'], lies=full and [(W - b1, a, W - b, a1, h) if W < D else (W - a1, b, W - a, b1, h) for a, b, a1, b1, h in full], trays=want, solid=solid, column=car.get('column'), where=(c + 1, i + 1), left=left, holds=d['needs'], feet=[((b, a) if W < D else (a, b)) + (kg, what, '%d.%d' % (c + 1, i + 1)) for a, b, kg, what in feet]))
             z += d['high'] + gap
     return jobs, every, heights, behind
 
@@ -195,7 +196,8 @@ def folds(P, T, stand, base_z, y0, tray, high_mm, slide_mm, beam=None):
     """a pose of the whole arm that keeps clear of the riding tray, what stands in it, its way in over the top, the column and the beam, the plate standing at height base_z -> joint angles, or None. Of those, the one that sticks out least"""
     import numpy as np
     from maker_kits.custom import arm_poses as AP
-    k, pts, best = P.k, P.pts - P.origin, None
+    some = np.arange(0, len(P.q), 11)                                                                # one pose in eleven is plenty to find a good one
+    k, pts, best = P.k, P.pts[some] - P.origin, None
     (a, b, c), (w, d, _) = tray['at_mm'], tray['size_mm']
     x = sorted((stand[0] * a, stand[0] * (a + w)))
     lane = (np.array([x[0], b + d - slide_mm - d, c - 30.0]), np.array([x[1], b + d, c + high_mm]))
@@ -209,7 +211,7 @@ def folds(P, T, stand, base_z, y0, tray, high_mm, slide_mm, beam=None):
             out = np.abs(p).max(1).sum(1)
             i = np.nonzero(~bad)[0][np.argmin(out[~bad])]
             if best is None or out[i] < best[0]:
-                best = (out[i], [float(q1)] + [float(v) for v in P.q[i]])
+                best = (out[i], [float(q1)] + [float(v) for v in P.q[some[i]]])
     return best and best[1]
 
 
@@ -260,7 +262,10 @@ def rounds(u, P, car, judged, lifts_kg, weigh, speeds=None, no_way=(), keep_move
             return []
         (a, b, c), (w, d, h) = tray['at_mm'], tray['size_mm']
         x = sorted((base[0] + stand[0] * a, base[0] + stand[0] * (a + w)))
-        return [((x[0], base[1] + b, base[2] + c - 10.0), (x[1], base[1] + b + d, base[2] + c + (h if high else 0.0)))]
+        # the post it hangs from, at the plate's outer edge, and the rail its fork slides on, beside the tray
+        post = sorted((base[0] - stand[0] * 10.0, base[0] + stand[0] * 6.0))
+        rail = sorted((base[0] - stand[0] * 10.0, base[0] + stand[0] * (a - 2.0)))
+        return [((x[0], base[1] + b, base[2] + c - 10.0), (x[1], base[1] + b + d, base[2] + c + (h if high else 0.0))), ((post[0], base[1] + 105.0, base[2] + c), (post[1], base[1] + 145.0, base[2])), ((rail[0], base[1] + 105.0, base[2] + c - 15.0), (rail[1], base[1] + b + d, base[2] + c + 23.0))]
 
     def reached(j, h, grip, where):
         """where the tips can come straight down and up again with a thing held `grip` over its foot. where: tray -> [(along, across)] in the riding tray; top -> places on the top"""
@@ -296,7 +301,8 @@ def rounds(u, P, car, judged, lifts_kg, weigh, speeds=None, no_way=(), keep_move
         L_, D_ = u['top']['size_mm'][:2]
         w_, d_ = tray['size_mm'][:2]
         # the one place on the top where a tray is set; from_end: how far from that end of the bench the plate faces
-        sx = place_on(place, u['top']['size_mm'])[0]
+        left, _, along, _ = place_on(place, u['top']['size_mm'])
+        sx = L_ - left - along                                                                      # as x runs
         over = lambda x_left: x_left - tray['at_mm'][0] if stand[0] > 0 else x_left + w_ + tray['at_mm'][0]
         spot_x, park_x = over(sx), over(L_ + drop['park_beyond_end_mm'] if stand[0] > 0 else -drop['park_beyond_end_mm'] - w_)
         level_of = lambda z: z + drop['feet_mm'] - tray['at_mm'][2]
@@ -329,9 +335,9 @@ def rounds(u, P, car, judged, lifts_kg, weigh, speeds=None, no_way=(), keep_move
 
     def full_one():
         w, d = tray['size_mm'][:2]
-        # seen from the front of the bench: left is the low end of x, front is away from the bench
+        # seen from the front of the bench: left is the high end of x, front is away from the bench
         fulls.append(dict(things=len(room.held), kg=round(room.kg, 3), floor_used=round(sum(4 * q[2] * q[3] for q in room.held) / (w * d), 2),
-                          contents=[dict(thing=q[5], from_drawer=q[6], from_left_mm=round(float(q[0] if stand[0] > 0 else w - q[0]), 1), from_front_mm=round(float(d - q[1]), 1), room_mm=[round(float(2 * q[2]), 1), round(float(2 * q[3]), 1)], grip_over_floor_mm=round(float(q[4] - 10.0), 1)) for q in room.held]))
+                          contents=[dict(thing=q[5], from_drawer=q[6], from_left_mm=round(float(w - q[0] if stand[0] > 0 else q[0]), 1), from_front_mm=round(float(d - q[1]), 1), room_mm=[round(float(2 * q[2]), 1), round(float(2 * q[3]), 1)], grip_over_floor_mm=round(float(q[4] - 10.0), 1)) for q in room.held]))
 
     def change(do, here):
         """the full tray onto one shelf of the stand, an empty one from the other: the gantry does it, the arm keeps still -> where the carriage is then"""
