@@ -97,6 +97,15 @@ SEED_GEAR_TOOTH_GENERATORS = [
          source='named by mathshapes.custom.gear_geometry as the answer for low tooth counts',
          gaps_json=json.dumps(['the whole generator']), basis='A named seam, not built.', provenance_id=PROV),
 ]
+# the screwdriver's gears (Dustin 2027-01-01): three speeds by two sliding rings; stages 2 and 3 are the same parts
+_DRV = [dict(kind='planetary', configuration='ring-fixed', sun_teeth=18, planet_teeth=36, ring_teeth=90, planets=3, module_mm=0.5, face_width_mm=4.0, sun_shift=0.0, planet_shift=0.0, ring_shift=0.0)] + 2 * [
+    dict(kind='planetary', configuration='ring-fixed', sun_teeth=18, planet_teeth=18, ring_teeth=54, planets=3, module_mm=0.8, face_width_mm=7.0, sun_shift=0.0, planet_shift=0.0, ring_shift=0.0)]
+SEED_GEARBOXES.append(dict(
+    name='gbx-driver-switched-96', display_name='Screwdriver, 6, 24 or 96 : 1, two sliding rings', stages_json=json.dumps(_DRV), is_prior=True, provenance_id=PROV,
+    source_json=json.dumps(dict(ours=True, read='worked out here and by isle, 2027-01-01; teeth generated')),
+    notes='Lowest gear as it stands here. Stage 1 always reduces; the ring of stage 2, of stage 3, slid back onto its carrier makes that stage 1:1: 24 and 6 : 1. Ring: 13.5 long, stroke 6.0, 2.5 deep in the case, 3.0 free of the carrier, 3.0 on it (mech_gearbox.custom.slide_ring). '
+              'Eight dogs 4 wide on the outside. No profile shift anywhere, sun bores of 5, all three rings about 49 across. For four motors srx6-srm-axial-torque-s1 at scale 0.7: 0.071 N m sure in, 6.5 N m out. isle laid out the first set (12 / 24 / 60 in stage 1, undercut without a shift). Nothing made.'))
+
 SEED_GEARBOX_SPACES = [
     dict(name='mgs-planetary-small', display_name='Small ring-fixed planetary stages, modules 0.3 to 1',
          description='The neighbourhood of the two published YHorizon-JM gearboxes: joint actuators of a few newton '

@@ -331,6 +331,18 @@ check('a reduction past what two stages make: none in the two-stage space; the t
               == [r_['stages'][1][k] for k in ('sun_teeth', 'planet_teeth', 'ring_teeth')] for r_ in _ok3),
       (_two.get('n'), _three.get('counts')))
 
+from mech_gearbox.custom import slide_ring as SR  # noqa: E402
+_sl = SR.layout(7.0, 6.0, 2.5, 3.0)
+check('a sliding ring of 6 mm stroke: 2.5 in the case, half a millimetre free, 3.0 on the carrier; it covers the planets in both places', _sl['ok'] and _sl['free_mm'] == 0.5 and _sl['carrier_grip_mm'] == 3.0 and _sl['ring_long_mm'] == 13.5
+      and _sl['ring_back_mm'][1] >= 7.0 and _sl['ring_forward_mm'][0] <= 0 and _sl['ring_back_mm'][0] <= _sl['carrier_teeth_mm'][0] and _sl['ring_forward_mm'][0] >= _sl['carrier_teeth_mm'][1], _sl)
+_jam = SR.layout(7.0, 6.0, 4.0, 1.0)
+check('held 4 deep in the case with the carrier 1 away it would be held by both: refused, it would jam', not _jam['ok'] and 'jam' in _jam['why'][0], _jam)
+_drv = next(r for r in S.SEED_GEARBOXES if r['name'] == 'gbx-driver-switched-96')
+_da, _dw = G.answer(None, json.loads(_drv['stages_json']), 0.0711, 565.0)
+check('the screwdriver: 96 : 1, 6.5 N m from the four motors\' surest torque, every tooth with margin 5, no tooth undercut', _da['status'] == 'ok' and abs(_da['ratio'] - 96) < 1e-9 and 6.4 < _da['check']['output_torque_nm'] < 6.6 and _da['check']['min_bending_margin'] > 5, (_da['status'], _da['check'].get('output_torque_nm'), _dw))
+_dg = SR.dogs(7.4 * 0.75, 25.5, 8, 4.0, 2.0, 2.5)
+check('its dogs carry what the case takes at the rotors\' strongest angle: 11 MPa pressed, 5 sheared', 10 < _dg['pressed_mpa'] < 12 and 5 < _dg['sheared_mpa'] < 6, _dg)
+
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))
 sys.exit(0 if n_ok == len(CHECKS) else 1)
