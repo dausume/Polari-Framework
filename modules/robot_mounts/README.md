@@ -287,11 +287,12 @@ A screw whose length nobody gives: run in only so fast that the tool can still s
 
 ### M8 and wood screws of 8 to 10 mm (Dustin 2027-01-01)
 
-What is above stops at M5; this is the target now. A THIRD SWITCHED STAGE (`STAGES_M8`, econ's sizing): same teeth, four planets, suns and planets those of the other stages two side by side. Gears 6, 24, 96, 384 to 1. Two motors: 33 N m sure (M8 class 8.8 asks 25), 14 a minute; M5 x 20, M6 x 25, M8 x 30 in 8, 10, 28 s; 2.9 kg, 222 mm with a side handle.
+What is above stops at M5; this is the target now. A THIRD SWITCHED STAGE (`STAGES_M8`, econ's sizing): same teeth, four planets, suns and planets those of the other stages two side by side. Gears 6, 24, 96, 384 to 1. Two motors: 33 N m sure (M8 class 8.8 asks 25), 14 a minute; M5 x 20, M6 x 25, M8 x 30 in 8, 10, 28 s; 3.0 kg, 222 mm with a side handle.
 - Wood screws: drive-in torque not known; at the most an approval allows (15 and 27 N m) a turn takes 4.3 s with two motors; with four 1.1 s for 8 mm, 4.3 for 10.
+- econ's row gbx-driver-switched-384; a steel ring in the case takes the third ring's dogs, the case is 68 across there.
 - Shift the FRONT ring first: then the small teeth of the stages before see less. Gear number = how many slides are forward.
 - The hand: 286 N at the grip alone for 25 N m, 83 N at a side handle 300 mm out. The side handle is part of the tool, clamped on the gear case; the top gear is given free only when asked for, with its own current limit.
-- Limits near: a 6 mm bit on a 1/4 inch shank takes 43 N m, the peak is 39. Four motors must be held to half the torque in the top gear. Not checked: threads of the grip's screws, dogs of the third ring beyond econ's estimate (steel, not aluminium), side handle, spindle.
+- Limits near: a 6 mm bit on a 1/4 inch shank takes 43 N m, the peak is 39. Four motors must be held to half the torque in the top gear. Not checked: threads of the grip's screws, side handle, spindle.
 
 ### Which screwdriver: variants to choose from (`custom/open_driver_split.py`)
 
@@ -300,13 +301,13 @@ Dustin 2027-01-01: one slower gear is fine; also four motors in two boxes, one e
 | | hand / robot kg | long mm | to the side mm | M5x20, M6x25, M8x30 s | 8, 10 mm wood s a turn | coils, drivers |
 |---|---|---|---|---|---|---|
 | two motors, to M5 | 2.4 / 2.5 | 196 | 38 | 8.4, no, no | no, no | 24, 2 |
-| two motors, to M8 | 2.9 / 2.7 | 222 | 38 | 8.4, 10.3, 28 | 4.3, 4.3 | 24, 2 |
-| four in line | 4.1 / 4.0 | 288 | 38 | 3.7, 8.5, 9.7 | 1.1, 4.3 | 48, 4 |
-| four, boxes beside | 4.6 / 4.5 | 134 | 110 | 4.7, 6.1, 15 | 2.1, 2.1 | 48, 4 |
-| four, boxes behind | 4.5 / 4.4 | 228 | 76 | 4.7, 6.1, 15 | 2.1, 2.1 | 48, 4 |
+| two motors, to M8 | 3.0 / 2.8 | 222 | 38 | 8.4, 10.3, 28 | 4.3, 4.3 | 24, 2 |
+| four in line | 4.2 / 4.0 | 288 | 38 | 3.7, 8.5, 9.7 | 1.1, 4.3 | 48, 4 |
+| four, boxes beside | 4.7 / 4.5 | 134 | 110 | 4.7, 6.1, 15 | 2.1, 2.1 | 48, 4 |
+| four, boxes behind | 4.6 / 4.4 | 228 | 76 | 4.7, 6.1, 15 | 2.1, 2.1 | 48, 4 |
 
-- The boxes drive one wheel by spur gears, 3 : 1 in place of the first stage's 6 : 1: every later stage sees what it sees with two motors, so four motors at full current cannot break them. Four in line have to be held to half the torque in the top gear. Each box cools like the two-motor block: no inner motors.
+- The boxes drive one wheel by spur gears, 3 : 1 in place of the first stage's 6 : 1: every later stage sees what it sees with two motors, so four motors at full current cannot break them. Four in line have to be held to half the torque in the top gear. Cooling is OPEN: a box cools like the two-motor block only with a few cm of air round it; here the gear case is 6 mm away.
 - Boxes BESIDE: 38 % easier to swing than four in line, three times harder to jerk round by the screw, but 221 wide. The slides must sit on top (60 and 120 degrees), the boxes cover 30 and 150. Boxes BEHIND gain little.
 - Robot weights: solenoids and coupling ASSUMED 0.5 kg. NONE can hang on the arms compared in assembly_orchestrator, which are sized for 0.5 kg at the hand: there the motors must stay in the base and drive by cord, or the arm be bigger.
-- Not done: housing, strength and noise of the spur gears beyond a first tooth stress, cooling of boxes, how evenly two boxes share the load.
+- Not done: housing, noise of the spur gears (econ expects more than from planetary ones), cooling of boxes. econ checked the spur teeth in steel: margins of 15 and more.
 - econ's caution: if only three of the last stage's four planets share the load, its margin of 2.3 falls to about 1.7; the last sun floats on a loose toothed coupling.

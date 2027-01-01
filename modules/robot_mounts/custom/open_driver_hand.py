@@ -30,6 +30,18 @@ WIRES = dict(behind_mm=(24.5, 57.5), deg=75.0, wide_mm=8.0, along_mm=4.0)
 SLIDES_DEG = (30.0, 150.0)
 
 
+#: the steel ring in the case that takes the third ring's dogs (econ, slide_ring.dog_ring, 2027-01-01): bore, outside, long; the case swells to case_d there, over ring and a wall before and behind (COLLAR_MM, ours)
+DOG_RING = dict(bore=49.8, out=60.8, long_mm=6.0, case_d=68.0)
+COLLAR_MM = 10.0
+GRIP_HALF_MM = 18.0                                                 # half the grip along the axis: nearer than this to the wide flange it meets the flange, not the slimmer gear case
+
+
+def dog_ring_kg(case_d_out):
+    """ring (slots not taken off) and the swelling of the case round it"""
+    d = DOG_RING
+    return math.pi / 4.0 * (d['out'] ** 2 - d['bore'] ** 2) * d['long_mm'] * 7.85e-6 + tube(d['case_d'], case_d_out, COLLAR_MM)
+
+
 def head_clear_mm(slide_wide, head_d):
     """room between a slide (slide_wide round the case) and the nearest screw head of the flange, along the circle of the screws"""
     near = min(abs(a - s) for a in SLIDES_DEG for s in CAP['screws_deg'])
@@ -84,7 +96,7 @@ def tool(motors, ax, gears_kg, case, cover, parts, grip, grip_z):
     top = sum(p[1] for p in ps)
     bal = sum(p[1] * p[2] for p in ps) / top
     z = bal if grip_z is None else grip_z
-    arm = (D if z < 0 else case['d_out']) / 2.0 + grip['down_mm']
+    arm = (D if z < f + GRIP_HALF_MM else case['d_out']) / 2.0 + grip['down_mm']
     return dict(kg=top + grip['kg'], long_mm=ax['tip'] - back, d_mm=D, back=back, balance_z=bal, grip_z=z, arm_mm=arm, down_nm=top * G * arm / 1000.0, level_nm=top * G * abs(bal - z) / 1000.0, hand_n=1000.0 / arm, parts=ps + [('grip', grip['kg'], z)])
 
 

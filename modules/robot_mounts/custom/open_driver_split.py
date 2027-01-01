@@ -7,7 +7,8 @@ FOUR MOTORS IN TWO BOXES, one each side of our own screwdriver (Dustin 2027-01-0
   behind   the boxes lie side by side behind the gear case; pinion on wheel, no idler. Narrower; longer
 
 FOUR MOTORS NEED HALF THE RATIO: the spur gears give 3 : 1 in place of the first planetary stage's 6 : 1. Every switched stage then sees what it sees with two motors, so it is the same part with the same margin, and the bit turns twice as fast in every gear: 3, 12, 48, 192 to 1.
-Two boxes of two also stay cooler than four in one line, where the inner motors are boxed in.
+COOLING IS OPEN: a box cools like the two-motor block only if air gets round it, a few cm from the next warm thing (econ). Beside, the gear case is 6 mm away (1.5 at the dog ring); behind, the other box 2 mm. So no gain over four in line is claimed.
+At full speed four motors hold 16 J however they stand: the seating speeds for four apply. Each box gives what its current says, so the two share as evenly as the current is measured. econ checked the spur teeth in steel: margins of 15 and more.
 
   spur(...)     teeth, sizes, weight, tooth stress of the transfer      fast(...)   the gear list for four motors
   layout(...)   the parts of one layout in space                       feel(...)   weight, size, balance, how hard it is to swing
@@ -55,7 +56,8 @@ def layout(kind, case, small, grip, side_handle):
     ax = H.axis(9.0 if line else 2.0, 14.0, 40.0, 3.0, 0.3, O.LONG_M8_MM)
     end, L = ax['gears_end'], ax['clutch_end']
     kg = O.gears(O.STAGES_M8, O.MOTORS['block 2'], 2.0)['kg'] if line else fast(kind)['kg']
-    ps = [('gears', kg, 0.0, end / 2.0, 0.0, 0.0), ('gear case', H.tube(case['d_out'], case['d_in'], L) + (H.tube(H.CAP['d_mm'], case['d_out'], case['flange_mm']) if line else 0.0), 0.0, L / 2.0, 0.0, 0.0), ('side handle', side_handle[0], side_handle[1], end, 0.0, 0.0)]
+    ps = [('gears', kg, 0.0, end / 2.0, 0.0, 0.0), ('gear case', H.tube(case['d_out'], case['d_in'], L) + (H.tube(H.CAP['d_mm'], case['d_out'], case['flange_mm']) if line else 0.0), 0.0, L / 2.0, 0.0, 0.0), ('side handle', side_handle[0], side_handle[1], end, 0.0, 0.0),
+          ('dog ring', H.dog_ring_kg(case['d_out']), 0.0, end - H.DOG_RING['long_mm'] / 2.0, 0.0, 0.0)]
     ps += [(n, k, 0.0, end + z, 0.0, 0.0) for n, k, z in small]
     cover = H.tube(75.0, 73.0, H.SENSOR_MM) + math.pi / 4 * 75.0 ** 2 * H.AL_KG
     if line:
@@ -80,7 +82,7 @@ def feel(a):
     ps, g = a['parts'], a['grip']
     top = sum(p[1] for p in ps)
     z = sum(p[1] * p[3] for p in ps) / top
-    under = R_BOX if (a['kind'] != 'beside' and z < 0) else a['case']['d_out'] / 2.0
+    under = R_BOX if (a['kind'] != 'beside' and z < a['case']['flange_mm'] + H.GRIP_HALF_MM) else a['case']['d_out'] / 2.0
     arm = under + g['down_mm']
     swing = sum(k * ((zz - z) ** 2 + arm ** 2 + (3 * r * r + L * L) / 12.0) for _, k, _, zz, r, L in ps) * 1e-6
     roll = sum(k * (x * x + r * r / 2.0) for _, k, x, _, r, _ in ps) * 1e-6
@@ -88,9 +90,9 @@ def feel(a):
 
 
 def hand_room(a):
-    """'beside': room between the two boxes where the hand goes round the grip, just under the gear case; and between gear case and box at the axis, where the trigger's fork must pass"""
+    """'beside': room between the two boxes where the hand goes round the grip, just under the gear case; and between gear case and box at the axis, where the trigger's fork must pass; ring_mm: the same where the case swells round the dog ring"""
     c, y = a['half_mm'] - R_BOX, a['case']['d_out'] / 2.0
-    return dict(hand_mm=2 * (c - math.sqrt(R_BOX ** 2 - y * y)), fork_mm=c - R_BOX - y)
+    return dict(hand_mm=2 * (c - math.sqrt(R_BOX ** 2 - y * y)), fork_mm=c - R_BOX - y, ring_mm=c - R_BOX - H.DOG_RING['case_d'] / 2.0)
 
 
 #: what can be built from the same parts: kind, switched stages, motors, coils (24 a pair of motors), drivers
@@ -111,7 +113,7 @@ def variants(case, small, grip, side_handle, robot_parts_kg):
         less = long = 0.0
         if m5:
             long = O.LONG_M8_MM[2]
-            less = O.gears(O.STAGES_M8, O.MOTORS['block 2'], 2.0)['kg'] - gs['kg'] + H.tube(case['d_out'], case['d_in'], long)
+            less = O.gears(O.STAGES_M8, O.MOTORS['block 2'], 2.0)['kg'] - gs['kg'] + H.tube(case['d_out'], case['d_in'], long) + H.dog_ring_kg(case['d_out'])
         t = {s: O.screw(gs, s, L, 0.15, 0.5, O.seat_rpm(s, motors, 45.0)) for s, L in SCREWS}
         hand = grip['kg'] + sum(k for n, k, _ in small if n == 'slides') + (0.0 if m5 else side_handle[0])
         out[name] = dict(motors=motors, coils=12 * motors, drivers=motors, kg=f['kg'] - less, robot_kg=f['kg'] - less - hand + robot_parts_kg, long_mm=f['long_mm'] - long, half_mm=f['half_mm'], swing=None if m5 else f['swing'], down_nm=None if m5 else f['down_nm'],
