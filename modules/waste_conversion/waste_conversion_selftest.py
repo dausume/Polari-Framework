@@ -90,21 +90,22 @@ def main():
 
     print('composites')
     raw, clean, char = (composite_map(m, carbon=g) for g in ('raw', 'cleaned', 'char'))
-    check('raw carbon: floor first, no clear film; cleaned takes all; charcoal has three uses without a reactor',
-          raw['composites'][0]['composite'] == 'esdfloor' and 'solfilm' not in [c['composite'] for c in raw['composites']]
-          and len(clean['composites']) == len(K) and len(char['composites']) == 3 and not char['fromWaste'], raw)
+    check('charcoal: floor first, eight uses without a reactor; raw carbon only where nothing wears or is touched',
+          char['composites'][0]['composite'] == 'esdfloor' and len(char['composites']) == 8 and not char['fromWaste']
+          and {c['composite'] for c in raw['composites']} == {'nanowax', 'battery'}
+          and {c['composite'] for c in clean['composites']} == {'nanowax', 'battery', 'solfilm'}, (raw, char))
     check('raw carbon comes from the five furnaces that give off rich carbon monoxide', len(raw['fromWaste']['co-rich']) == 5
           and LOOP + ':coatmet' in raw['fromWaste']['co-rich'], raw['fromWaste'])
     check('charge classes: 15 ohm cm conducts, 2e7 ohm cm drains, 1e13 ohm cm does neither, unknown stays unknown',
           [charge_class(x) for x in (.15, 2e5, 1e11, None)] == ['conductive', 'dissipative', 'insulating', None])
     got = {(s['load_wt'], s['resistivity_ohm_m']) for s in P if s['source'].startswith('US 7,863,366') and s['load_wt'] == 4}
     check('soot left in against soot oxidized away, as in the patent: 15 and 2e7 ohm cm', {(4.0, .15), (4.0, 2e5)} <= got, got)
-    check('every composite with samples named finds some', all(c['samples'] for c in clean['composites'] if next(
+    check('every composite with samples named finds some', all(c['samples'] for c in clean['composites'] + char['composites'] if next(
         k for k in K if k['name'] == c['composite'])['sample_matrix']), [(c['composite'], c['samples']) for c in clean['composites']])
     use = composite_use(m, LOOP + ':coatmet', kg=.717)
     fill = {f['composite']: f['amount'] for f in use['fills']}
-    check('124 g of carbon: about 0.44 m2 of floor top, 83 m of rope skin; belts stay unknown', abs(fill['esdfloor'] - .4436) < .002
-          and abs(fill['crope'] - 82.8) < .3 and 'abelt' in use['amountUnknown'], fill)
+    check('raw carbon from one job: no worn part is offered, and the way back into the furnace is named', 'esdfloor' not in fill
+          and 'esdfloor' in use['charcoalOnly'] and 'battery' in use['amountUnknown'] and 'furnaces' in use['otherwise'], use)
     check('unknown grade refused', 'error' in composite_map(m, carbon='shiny') and _refused(lambda: WasteComposite(charge='lots')))
 
     try:

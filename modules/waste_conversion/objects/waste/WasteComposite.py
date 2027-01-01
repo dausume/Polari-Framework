@@ -12,14 +12,15 @@ class WasteComposite(treeObject):
     """What it is: one composite that uses up carbon won from waste gas: what it is mixed into, which quality of carbon is
     good enough, and what it is good for.
     Related concepts: product_ref and machines_json name things of the economic loop; WasteCompositeSample holds the
-    measured points behind it. A composite that takes raw carbon takes the cleaner grades too.
+    measured points behind it. A composite that takes raw carbon takes the cleaner grades
+    too, unless nanotubes_ok is False: then only charcoal may go in.
     How it is measured or derived: load and kg_carbon_per_unit are estimates with their basis named; charge says what the
     finished part is meant to do with static charge, by the limits in _shared.CHARGE_LIMITS, and is a goal until the part is
     measured dry."""
 
     @treeObjectInit
     def __init__(self, name: str = '', title: str = '', matrix: str = '', worst_carbon: str = 'raw', product_ref: str = '',
-                 charge: str = 'dissipative', stronger: str = '', load_wt_min: float = None, load_wt_max: float = None,
+                 nanotubes_ok: bool = False, charge: str = 'dissipative', stronger: str = '', load_wt_min: float = None, load_wt_max: float = None,
                  kg_carbon_per_unit: float = None, unit: str = '', load_basis: str = '', steps: str = '',
                  machines_json: str = '[]', used_for_json: str = '[]', sample_matrix: str = '', rank: int = 99,
                  rank_reason: str = '', state: str = 'idea', documents_json: str = '[]', gap: str = '',
@@ -32,6 +33,7 @@ class WasteComposite(treeObject):
         self.title = title
         self.matrix = matrix
         self.worst_carbon = worst_carbon            #: the least clean grade that will do
+        self.nanotubes_ok = nanotubes_ok            #: False: the part wears or is touched, so charcoal only (product_safety)
         self.product_ref = product_ref
         self.charge = charge
         self.stronger = stronger                    #: what the carbon does to strength and wear, in words, with source

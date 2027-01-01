@@ -108,8 +108,8 @@ def main():
 
     print('round 3 (draft): same answers as the JavaScript engine on the same data')
     for label, kw, n, mark in (('nothing held', {}, 30, 'a465aa5926985cfe'),
-                               ('bought things', dict(held='@bought'), 240, '147fb7ad00e28987'),
-                               ('bought and stand-ins', dict(held='@bought,@stand-in'), 253, 'd68400e2f7e3c658'),
+                               ('bought things', dict(held='@bought'), 241, '8a130a1c2aebcb6f'),
+                               ('bought and stand-ins', dict(held='@bought,@stand-in'), 254, '4be80fa0dc83ab5a'),
                                ('all research supposed', dict(held='@bought,@stand-in', suppose_research='yes'), 286,
                                 '0327963d7ada9884')):
         r = loop_closure(m, ROUND_3, **kw)

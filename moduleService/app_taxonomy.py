@@ -91,6 +91,8 @@ DEFAULTS = {
     'engineered_items': ('polari', ['making-mechanics'], ['item', 'facets', 'cross-discipline', 'coverage']),
     # material_standards: standards limiting which materials may be used where, with dated, sourced editions (arc msd)
     'material_standards': ('polari', ['making-mechanics'], ['materials', 'standards', 'food-contact', 'compliance']),
+    # product_safety: no cancer or breathing risk in a finished product; hazards of making behind automation
+    'product_safety': ('polari', ['making-mechanics'], ['safety', 'cancer', 'dust', 'products', 'automation']),
     # waste_conversion: waste gases, dusts, liquors as materials, and what each becomes on the spot
     'waste_conversion': ('polari', ['making-mechanics'], ['waste', 'gases', 'carbon', 'valorization', 'materials']),
     # source_library: patents, papers and reports behind the rows, and where their files are kept

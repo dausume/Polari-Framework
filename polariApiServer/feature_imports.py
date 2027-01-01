@@ -907,6 +907,11 @@ FEATURE_IMPORT_BLOCKS = (
         )),
         ('material_origami.material_origami_seed', ('MATERIAL_ORIGAMI_SEED_PAIRS',)),
     )),
+    # product_safety (Dustin 2027-01-01: products have no cancer causing risks and no breathing risks)
+    ('product_safety', (
+        ('product_safety.product_safety_basis', ('HazardAgent', 'ProductHazard', 'MakingHazard', 'PRODUCT_SAFETY_CLASSES')),
+        ('product_safety.product_safety_seed', ('PRODUCT_SAFETY_SEED_PAIRS',)),
+    )),
     # waste_conversion (Dustin 2027-01-01: waste gases as open materials, linked to what they are converted into)
     ('waste_conversion', (
         ('waste_conversion.waste_conversion_basis', (

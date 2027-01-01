@@ -157,8 +157,8 @@ SEED_WASTE_CONVERSIONS = [
     _c('oil-mist', 'oil', 'Oil', ['dustcol'], notes='runs back into the pump'),
     _c('metal-dust', 'bar', 'Metal', ['dustcol', 'sortb', 'coil'], notes='each metal apart; titanium goes into titanium blocks instead'),
     _c('mineral-dust', 'concrete', 'Filler in geopolymer', ['dustcol', 'powder']),
-    _c('nanotube-dust', 'carbslur', 'Carbon suspension, then bound in a part', ['dustcol', 'powder'], gap='whether tubes come loose again when the part wears '
-       'is not known'),
+    _c('nanotube-dust', 'tic', 'Carbon for the carbide furnace', ['dustcol', 'sinter'], 'TiO2 + 3 C -> TiC + 2 CO', 'C', 'TiC', leaves=[],
+       gap='not tried: raw carbon in place of charcoal', notes='the heat turns the tubes into carbide, none is left; the gas goes round again'),
     _c('iron-chloride-liquor', 'hclown', 'Acid again, and iron oxide', ['scrub', 'furnace'], '4 FeCl2 + 4 H2O + O2 -> 2 Fe2O3 + 8 HCl',
        'FeCl2', 'HCl', docs=['us-3825419'], gap='acid-proof hot parts'),
     _c('oxygen-rich', 'power', 'Hotter, cleaner burning', ['fumeburn']),

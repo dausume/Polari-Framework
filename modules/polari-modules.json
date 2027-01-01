@@ -973,6 +973,16 @@
    "description": "Maker projects (arc prj): a project people want to make, its members (each with their own sign-offs, worksites, memberships and calendar maker-time) and needs; maker-project-assess says whether it is viable and what to do - a member already has the tool, earn a sign-off, recruit someone with access, buy a kit of an open tool, buy it assembled, buy a commercial tool that runs open firmware (preferred), or a closed commercial tool that does more - with cited tool options, hours, weeks, cost and gaps. Page /display/projects; calendar maker-schedule.",
    "tier": "optional"
   },
+  "product_safety": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/product_safety",
+   "repo": "",
+   "requires": [],
+   "wave": 4,
+   "description": "Product safety: a finished product carries no cancer risk and no breathing risk; breathing risks in making only where automated. Harmful agents with their IARC group, where products could hold them, the change that takes them out, and what machines must keep people away from (safe-1)",
+   "tier": "optional"
+  },
   "waste_conversion": {
    "kind": "official",
    "downloaded": true,

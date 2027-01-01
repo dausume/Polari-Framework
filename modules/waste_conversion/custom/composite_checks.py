@@ -27,7 +27,8 @@ def charge_class(resistivity_ohm_m):
 
 @read_only
 def composite_map(manager, carbon='raw', charge='', product='', **_):
-    """analysis composite-map: each composite that can take this grade of carbon, first choice first, with the wastes the
+    """analysis composite-map: each composite that can take this grade of carbon, first choice first. Parts that wear or are touched take charcoal
+    only (product_safety). With the wastes the
     carbon comes from and the span measured on its samples. charge: '' all, 'dissipative', 'conductive' or 'none'."""
     if carbon not in CARBON_GRADES:
         return {'ok': False, 'error': "carbon '%s' is not one of %s" % (carbon, ', '.join(CARBON_GRADES))}
@@ -38,7 +39,7 @@ def composite_map(manager, carbon='raw', charge='', product='', **_):
     out = []
     for c in sorted(_rows(manager, 'WasteComposite'), key=lambda c: int(c.rank)):
         if CARBON_GRADES.index(carbon) < CARBON_GRADES.index(c.worst_carbon) or (charge and c.charge != charge) \
-                or (product and c.product_ref != product):
+                or (product and c.product_ref != product) or (carbon != 'char' and not c.nanotubes_ok):
             continue
         held = _samples(manager, c)
         r = [float(s.resistivity_ohm_m) for s in held if s.resistivity_ohm_m is not None]
@@ -62,7 +63,9 @@ def composite_use(manager, maker='', kg=1.0, recycle=0.0, **_):
     carbon = sum(v for k, v in p['products'].items() if k.endswith(':rawcarb'))
     fills = [dict(composite=c.name, title=c.title, amount=carbon / float(c.kg_carbon_per_unit), unit=c.unit,
                   basis=c.load_basis) for c in sorted(_rows(manager, 'WasteComposite'), key=lambda c: int(c.rank))
-             if c.kg_carbon_per_unit is not None]
+             if c.kg_carbon_per_unit is not None and c.nanotubes_ok]
     return {'ok': True, 'maker': maker, 'kg': p['kg'], 'carbonKg': carbon, 'fills': fills,
-            'amountUnknown': [c.name for c in _rows(manager, 'WasteComposite') if c.kg_carbon_per_unit is None],
+            'amountUnknown': [c.name for c in _rows(manager, 'WasteComposite') if c.kg_carbon_per_unit is None and c.nanotubes_ok],
+            'charcoalOnly': [c.name for c in _rows(manager, 'WasteComposite') if not c.nanotubes_ok],
+            'otherwise': 'back into the carbide and chromium furnaces as their carbon',
             'basis': 'upper limit: every carbon monoxide molecule converted, nothing lost'}

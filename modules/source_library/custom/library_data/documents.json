@@ -3419,6 +3419,36 @@
 "sha256": "",
 "size_bytes": 0,
 "object_key": ""
+},
+{
+"name": "iarc-list-1-123",
+"title": "Agents Classified by the IARC Monographs, Volumes 1-123",
+"kind": "report",
+"identifier": "Agents Classified by the IARC Monographs, Volumes 1-123",
+"url": "https://monographs.iarc.who.int/wp-content/uploads/2019/02/List_of_Classifications.pdf",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "not read",
+"store": "link only",
+"sha256": "6a7bf57e601a082ecd87be2ed704a492cd6e21e1c0d14a28bf3191d60852131b",
+"size_bytes": 195129,
+"object_key": ""
+},
+{
+"name": "ebc-10-3",
+"title": "European Biochar Certificate, guidelines version 10.3",
+"kind": "report",
+"identifier": "European Biochar Certificate, guidelines version 10.3",
+"url": "https://www.european-biochar.org/media/doc/2/version_en_10_3.pdf",
+"filed": "",
+"granted": "",
+"legal_status": "published-research",
+"licence": "not read",
+"store": "link only",
+"sha256": "9a312b084bf3087b1b6fa52e04a88cf48286a880697547e4eb3501f7f5a6316e",
+"size_bytes": 1995856,
+"object_key": ""
 }
 ],
 "uses": [
@@ -5305,6 +5335,36 @@
 "target": "crope",
 "finding": "",
 "what": "measured samples of banana-plantain stalk rope, 3-strand, 7983 tex"
+},
+{
+"document": "iarc-list-1-123",
+"target": "rawcarb",
+"finding": "",
+"what": "cancer classes"
+},
+{
+"document": "iarc-list-1-123",
+"target": "bits",
+"finding": "",
+"what": "cancer classes"
+},
+{
+"document": "iarc-list-1-123",
+"target": "concrete",
+"finding": "",
+"what": "cancer classes"
+},
+{
+"document": "ebc-10-3",
+"target": "char",
+"finding": "",
+"what": "tar limits and no dust released in use"
+},
+{
+"document": "ebc-10-3",
+"target": "lino",
+"finding": "",
+"what": "tar limits and no dust released in use"
 }
 ]
 }

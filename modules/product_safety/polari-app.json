@@ -1,0 +1,106 @@
+{
+ "schema": "polari-app/1",
+ "id": "product_safety",
+ "package": "product_safety",
+ "title": "Product safety",
+ "description": "Product safety: a finished product carries no cancer risk and no breathing risk; breathing risks in making only where automated. Harmful agents with their IARC group, where products could hold them, the change that takes them out, and what machines must keep people away from (safe-1)",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "safety",
+   "cancer",
+   "dust",
+   "products",
+   "automation"
+  ]
+ },
+ "requires": {
+  "modules": [],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/safety/HazardAgent",
+   "objects/safety/MakingHazard",
+   "objects/safety/ProductHazard",
+   "objects/safety/_shared"
+  ],
+  "basis": [
+   "product_safety_basis"
+  ],
+  "seed": [
+   "product_safety_seed"
+  ],
+  "selftests": [
+   "product_safety_selftest"
+  ],
+  "custom": [
+   "custom/safety_checks"
+  ]
+ },
+ "classes": [
+  "HazardAgent",
+  "ProductHazard",
+  "MakingHazard"
+ ],
+ "imports": [
+  [
+   "product_safety.product_safety_basis",
+   [
+    "HazardAgent",
+    "ProductHazard",
+    "MakingHazard",
+    "PRODUCT_SAFETY_CLASSES"
+   ]
+  ],
+  [
+   "product_safety.product_safety_seed",
+   [
+    "PRODUCT_SAFETY_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "endpoints": null,
+ "seedPairs": "product_safety.product_safety_seed:PRODUCT_SAFETY_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "product_safety_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [
+   "/data"
+  ],
+  "network": [
+   "isle"
+  ],
+  "capabilities": [],
+  "devices": [],
+  "ports": [],
+  "devVariant": [
+   "authz",
+   "content",
+   "trust-channel",
+   "certificate",
+   "peer-admission"
+  ]
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

@@ -51,6 +51,8 @@ FEATURE_MODULES = frozenset({
     'material_standards',
     # material_origami (arc mor, 2026-12-10): cut-and-fold sheets, fold-line patterns, joint types, each with its basis
     'material_origami',
+    # product_safety (Dustin 2027-01-01): products carry no cancer and no breathing risk
+    'product_safety',
     # waste_conversion (Dustin 2027-01-01): every harmful waste is a material with a use, a maker and machines
     'waste_conversion',
     # source_library (Dustin 2026-12-31): patents, papers and reports behind the rows; files stay in the file store
