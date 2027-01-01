@@ -104,7 +104,7 @@ SEED_GEARBOXES.append(dict(
     name='gbx-driver-switched-96', display_name='Screwdriver, 6, 24 or 96 : 1, two sliding rings', stages_json=json.dumps(_DRV), is_prior=True, provenance_id=PROV,
     source_json=json.dumps(dict(ours=True, read='worked out here and by isle, 2027-01-01; teeth generated')),
     notes='Lowest gear as it stands here. Stage 1 always reduces; the ring of stage 2, of stage 3, slid back onto its carrier makes that stage 1:1: 24 and 6 : 1. Ring: 13.5 long, stroke 6.0, 2.5 deep in the case, 3.0 free of the carrier, 3.0 on it (mech_gearbox.custom.slide_ring). '
-              'Eight dogs 4 wide on the outside. No profile shift anywhere, sun bores of 5, all three rings about 49 across. For four motors srx6-srm-axial-torque-s1 at scale 0.7: 0.071 N m sure in, 6.5 N m out. isle laid out the first set (12 / 24 / 60 in stage 1, undercut without a shift). Nothing made.'))
+              'Eight dogs 4 wide on the outside. No profile shift anywhere, sun bores of 5, all three rings about 49 across. For four motors srx6-srm-axial-torque-s1 at scale 0.7: 0.071 N m sure in, 6.5 N m out. isle laid out the first set (12 / 24 / 60 in stage 1, undercut without a shift). TEETH ARE TO BE JUDGED AT THE MOTORS\' HIGHEST TORQUE, not the surest: at 3 A with two phases on 0.109 N m from two motors (least margin 3.4), 0.219 from four (1.7: under the 2 asked, so four motors are held below 3 A in the lowest gear). Nothing made.'))
 
 SEED_GEARBOX_SPACES = [
     dict(name='mgs-planetary-small', display_name='Small ring-fixed planetary stages, modules 0.3 to 1',

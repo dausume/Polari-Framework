@@ -9,6 +9,7 @@ steel segments.
   checks(b, current_a, rpm)   shaft whirl, pull of a rotor that sits off the middle, what holds the segments, pressure on the flat
 
 COUNTERSUNK screws hold rotor to hub: the coils stand 1 mm before the rotor, and a head on top would rub on them.
+FOUR MOTORS: set them as two alike pairs 15 degrees apart (0, 15, 0, 15), not 7.5: isle's toothed disc has edges every 15 degrees only, and with two phases on at once that gives more (2027-01-01).
 WHY THE HOLES: rotors set apart by stroke / count pull evenly (srm_standstill.gang_hold, 'spread'); with the same parts turned back they are 'alike', and one driver can run them all. Both can be measured on one block, with two motors or with four.
 ORDER OF BUILDING: from the front cap back: shaft with its collar in the front bearing, then ring, disc, rotor on its hub, disc, motor after motor, each rotor reached from the side before its second disc goes on. The back nut draws hubs and back bearing against the collar: that sets every rotor along the
 shaft. Six tie rods between the coils, screwed into the front cap, clamp discs and rings: that sets every air gap. The back bearing slides in its cap; the wave washer behind it pushes the whole shaft forward, harder than rotors off the middle can pull it back (spring_n).

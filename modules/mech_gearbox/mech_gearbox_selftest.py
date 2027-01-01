@@ -340,6 +340,8 @@ check('held 4 deep in the case with the carrier 1 away it would be held by both:
 _drv = next(r for r in S.SEED_GEARBOXES if r['name'] == 'gbx-driver-switched-96')
 _da, _dw = G.answer(None, json.loads(_drv['stages_json']), 0.0711, 565.0)
 check('the screwdriver: 96 : 1, 6.5 N m from the four motors\' surest torque, every tooth with margin 5, no tooth undercut', _da['status'] == 'ok' and abs(_da['ratio'] - 96) < 1e-9 and 6.4 < _da['check']['output_torque_nm'] < 6.6 and _da['check']['min_bending_margin'] > 5, (_da['status'], _da['check'].get('output_torque_nm'), _dw))
+_pk = {n: G.answer(None, json.loads(_drv['stages_json']), t, 565.0)[0]['check']['min_bending_margin'] for n, t in ((2, 0.109), (4, 0.219))}
+check('at the highest torque of a short burst: two motors leave the teeth a margin of 3.4, four only 1.7', abs(_pk[2] - 3.4) < 0.1 and abs(_pk[4] - 1.7) < 0.1, _pk)
 _dg = SR.dogs(7.4 * 0.75, 25.5, 8, 4.0, 2.0, 2.5)
 check('its dogs carry what the case takes at the rotors\' strongest angle: 11 MPa pressed, 5 sheared', 10 < _dg['pressed_mpa'] < 12 and 5 < _dg['sheared_mpa'] < 6, _dg)
 
