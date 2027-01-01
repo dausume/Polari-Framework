@@ -324,13 +324,31 @@ LASER = dict(KNOBS, most=(281.0, 385.0), wall=4.0, hold=0.3, layers=3, board=6.0
 
 
 def build_laser(order, k):
-    """as build(), cut from plywood: the same order, the same places, jaws, reasons; at_mm and lift_mm for this tray. Also blanks and sheets, all trays cut as one lot"""
+    """as build(), cut from plywood: the same order, the same places, jaws, reasons; at_mm and lift_mm for this tray. Also blanks and sheets, all trays cut as one lot. A plywood tray weighs more than a printed one: where one comes out too
+    heavy to carry, the parts are shared out over more trays; the answer as first worked out stays when that does not help"""
+    first = a = _laser(order, k, order['carry_kg'])
+    parts_kg = order['carry_kg']
+    for _ in range(8):
+        over = max([t['full_kg'] for t in a['trays']] or [0.0]) - order['carry_kg']
+        if over <= 0:
+            break
+        parts_kg -= over + 0.005
+        if parts_kg <= 0:
+            break
+        a = _laser(order, k, parts_kg)
+        if a['fits']:
+            return a
+    return first
+
+
+def _laser(order, k, parts_kg):
+    """one try: parts_kg is what the printed tray is laid out for, the limit itself stays"""
     from shelving.custom import plywood_unit as W
     own = {n: v for n, v in k.items() if n in KNOBS}
     bk = PC.KNOBS
     thin, thick = bk['stock']['thin'][0], bk['stock']['thick'][0]
     high = order['drawer_mm'][2]
-    a = build(dict(order, drawer_mm=[*order['drawer_mm'][:2], 1e4]), own)                       # heights are judged here
+    a = build(dict(order, carry_kg=parts_kg, drawer_mm=[*order['drawer_mm'][:2], 1e4]), own)                       # heights are judged here
     why, pieces, out = [w for w in a['why_not']], [], []
     for n, t in enumerate(a['trays']):
         w, d = t['outer_mm'][:2]

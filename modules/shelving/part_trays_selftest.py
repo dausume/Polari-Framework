@@ -196,5 +196,10 @@ got = {n: T.build(many, dict(K, most=T.printer(n)[0])) for n in ('voron-0.2-fdm'
 check('EVERY VORON SIZE BY NAME: trays needed %s; the 0.2 cannot hold the panels and says so; a printer we do not have is refused' % ', '.join('%s %s' % (n[6:-4], len(x['trays']) if x['fits'] else 'no') for n, x in got.items()),
       not got['voron-0.2-fdm']['fits'] and all(got[n]['fits'] for n in list(got)[1:]) and len(got['voron-2.4-350-fdm']['trays']) <= len(got['voron-2.4-250-fdm']['trays'])
       and all(t['outer_mm'][0] <= 340 and t['outer_mm'][1] <= 340 for t in got['voron-2.4-350-fdm']['trays']) and refused(lambda: T.printer('ender-3')))
+lw = [T.build_laser(dict(lo, carry_kg=c), T.LASER) for c in (5.0, 0.9 * max(t['full_kg'] for t in lz['trays']))]
+n_of = lambda x: sorted(p['part'] for t in x['trays'] for p in t['places'])
+check('A PLYWOOD TRAY TOO HEAVY IS SHARED OUT: a tenth less than the heaviest may be carried: more trays, each light enough, no part lost', lw[1]['fits'] and len(lw[1]['trays']) > len(lw[0]['trays']) and all(t['full_kg'] <= 0.9 * max(q['full_kg'] for q in lz['trays']) + 1e-9 for t in lw[1]['trays']) and n_of(lw[1]) == n_of(lw[0]), lw[1]['why_not'])
+x = T.build_laser(dict(lo, carry_kg=0.01), T.LASER)
+check('a limit no tray can keep is said, not hidden', not x['fits'] and x['why_not'])
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

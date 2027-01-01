@@ -48,8 +48,8 @@ def _pack(items, wide, deep, most=float('inf')):
     floors = []
     for w, d, it in sorted(items, key=lambda i: -i[0] * i[1]):
         best = None
-        for n, f in enumerate(floors + [dict(free=[(0.0, 0.0, wide, deep)], put=[])]):
-            if f['put'] and sum(p['g'] for q in f['put'] + [(it,)] for p in q[-1]) > most:
+        for n, f in enumerate(floors + [dict(free=[(0.0, 0.0, wide, deep)], put=[], g=0.0)]):
+            if f['put'] and f['g'] + sum(p['g'] for p in it) > most:
                 continue
             for a, b, turned in ((w, d, 0), (d, w, 90)):
                 at = PC._place(f['free'], a, b)
@@ -61,49 +61,60 @@ def _pack(items, wide, deep, most=float('inf')):
             return None
         _, n, i, a, b, turned = best
         if n == len(floors):
-            floors.append(dict(free=[(0.0, 0.0, wide, deep)], put=[]))
+            floors.append(dict(free=[(0.0, 0.0, wide, deep)], put=[], g=0.0))
         (x, y), floors[n]['free'] = PC._take(floors[n]['free'], i, a, b)
         floors[n]['put'].append((x, y, a, b, turned, it))
+        floors[n]['g'] += sum(p['g'] for p in it)
     return [f['put'] for f in floors]
 
 
 def _rows(items, wide, deep, turned, most=float('inf')):
     """combs run straight, so all parts of a drawer stand the same way: items [(long, thick with its gap, item)] side by side in rows, the longest first"""
     along, across = (wide, deep) if turned else (deep, wide)       # along: the parts' long way
-    floors = []
+    floors = []                                                    # each with its rows, the length they use and the grams they bear, kept as it fills
     for long_, thick, it in sorted(items, key=lambda i: (-i[0], -i[1])):
         if long_ > along or thick > across:
             return None
-        bears = lambda f: sum(p['g'] for r in f for q in r['put'] for p in q[5]) + sum(p['g'] for p in it) <= most
-        row = next((r for f in floors if bears(f) for r in f if r['used'] + thick <= across + 1e-9), None)
+        g, row, f = sum(p['g'] for p in it), None, None
+        for f in floors:
+            if f['g'] + g <= most:
+                row = next((r for r in f['rows'] if r['used'] + thick <= across + 1e-9), None)
+                if row is not None:
+                    break
         if row is None:
-            f = next((f for f in floors if bears(f) and sum(r['long'] for r in f) + long_ <= along + 1e-9), None)
+            f = next((f for f in floors if f['g'] + g <= most and f['long'] + long_ <= along + 1e-9), None)
             if f is None:
-                floors.append([])
-                f = floors[-1]
-            row = dict(at=sum(r['long'] for r in f), long=long_, used=0.0, put=[])
-            f.append(row)
+                f = dict(rows=[], g=0.0, long=0)
+                floors.append(f)
+            row = dict(at=f['long'], long=long_, used=0.0, put=[])
+            f['rows'].append(row)
+            f['long'] += long_
         u, v = row['at'] + (row['long'] - long_) / 2.0, row['used']       # its middle over the row's middle
         row['put'].append((u, v, long_, thick, 90, it) if turned else (v, u, thick, long_, 0, it))
         row['used'] += thick
-    return [[q for r in f for q in r['put']] for f in floors]
+        f['g'] += g
+    return [[q for r in f['rows'] for q in r['put']] for f in floors]
 
 
 def _stood(row, wide, deep, gap, end, most=float('inf')):
     """parts of like height share a drawer: every way to cut the row, sorted by height, into up to three. end: standing on the end, not the edge"""
     dims = lambda p: (p['s'][1], p['s'][0]) if end else (p['s'][0], p['s'][1])          # (long way on the floor, height)
     row = sorted(row, key=lambda p: -dims(p)[1])
-    n, best = len(row), None
+    n, best, done = len(row), None, {}
     steps = [i for i in range(1, n) if dims(row[i])[1] < dims(row[i - 1])[1]]
     if len(steps) > 12:                                                                   # the largest steps matter
         steps = sorted(sorted(steps, key=lambda i: dims(row[i])[1] - dims(row[i - 1])[1])[:12])
     for c in [()] + [(i,) for i in steps] + [(i, j) for i in steps for j in steps if i < j]:
         got = []
         for a, b in zip((0,) + c, c + (n,)):
+            if (a, b) in done:                                                            # the same piece of the row in another cut
+                got += done[a, b]
+                continue
             fs = [f for f in (_rows([(dims(p)[0] + WEB, p['s'][2] + gap, [p]) for p in row[a:b]], wide - gap, deep - gap, t, most) for t in (0, 90)) if f]
             if not fs:
                 return None
-            got += min(fs, key=len)
+            done[a, b] = min(fs, key=len)
+            got += done[a, b]
         h = sum(max(OVER + PLY + max(dims(q[5][0])[1] for q in f), LEAST) + 8.0 for f in got)       # 8: about what floor and air add to a drawer
         if best is None or h < best[0]:
             best = (h, got)
@@ -137,10 +148,13 @@ def layout(way, parts, inside, o):
     drawers, first = [], {}
     for puts in got:
         out = []
+        level = max(high(p) for q in puts for p in q[5]) if stands and o.get('level_tops') else None      # low parts stand on strips in their comb, so that no taller neighbour keeps a hand off them
         for x, y, w, d, turned, u in puts:
             z = 0.0
+            if level is not None:
+                wood += 2 * w * (level - high(u[0])) * 1e-6 if not turned else 2 * d * (level - high(u[0])) * 1e-6
             for i, p in enumerate(u):
-                z = high(p) if stands else z + p['s'][2]
+                z = (level or high(p)) if stands else z + p['s'][2]
                 out.append(dict(part=p['name'], at_mm=(x, y), size_mm=(w, d), turned=turned, up_mm=z, before=len(u) - 1 - i))
                 first[p['name']] = min(first.get(p['name'], 99), len(u) - 1 - i)
         top = max(puts, key=lambda q: sum(p['g'] for p in q[5]))
@@ -219,12 +233,12 @@ def kinds_store(manager=None, order_json='', way=''):
 @read_only
 def kinds_layout(manager=None, order_json='', way=''):
     """the analysis shelving-storage-layout: the drawers alone, for a search that puts them into a cabinet of its own. order: parts, hand, jaw, pile_mm as in store(), and insides [[wide, deep], ...];
-    kg_most, if stated: the parts one drawer may hold, unless a single part or pile is heavier (combs come on top).
+    level_tops, if true: parts on edge or standing are raised on strips until their tops are level (the strips counted in own_m2); kg_most, if stated: the parts one drawer may hold, unless a single part or pile is heavier (combs come on top).
     -> dict(ok, ways {way: [one answer for each inside size, in the order given]}); an answer: dict(fits, inside_mm, why_not, and if it fits drawers, access, own_m2, own_kg (already in the drawers' kg))"""
     try:
         o = json.loads(order_json) if isinstance(order_json, str) else order_json
-        if set(o) - {'kg_most'} != {'parts', 'hand', 'jaw', 'pile_mm', 'insides'} or (o.get('kg_most') is not None and o['kg_most'] <= 0) or not o['parts'] or not o['insides']:
-            raise ValueError('an order states exactly parts, hand, jaw, pile_mm and insides [[wide, deep], ...], and kg_most (above 0) if drawers have a limit')
+        if set(o) - {'kg_most', 'level_tops'} != {'parts', 'hand', 'jaw', 'pile_mm', 'insides'} or (o.get('kg_most') is not None and o['kg_most'] <= 0) or not o['parts'] or not o['insides']:
+            raise ValueError('an order states exactly parts, hand, jaw, pile_mm and insides [[wide, deep], ...], kg_most (above 0) if drawers have a limit, and level_tops if wanted')
         if any(len(i) != 2 or min(i) <= 0 for i in o['insides']):
             raise ValueError('an inside size is [wide, deep], above 0')
         _parts(o['parts'])

@@ -87,6 +87,10 @@ check('THE DRAWERS ALONE, BY NAME: an answer for each inside size in the order g
 z = T.kinds_layout(order_json=json.dumps(dict(lo, kg_most=0.45)))
 check('A LIMIT FOR ONE DRAWER: none holds more than 450 g of parts unless one pile does alone, no part lost, never fewer drawers, and two at least where one held all', z['ok'] and all(not faults(ARM, (320, 320), v[2], w, 6.0) and len(v[2]['drawers']) >= max(2, len(y['ways'][w][2]['drawers']))
       and all(sum(p['g'] for q in d['puts'] for p in ARM if p['name'] == q['part']) <= 450 or len({tuple(q['at_mm']) for q in d['puts']}) == 1 for d in v[2]['drawers']) for w, v in z['ways'].items()) and not T.kinds_layout(order_json=json.dumps(dict(lo, kg_most=0)))['ok'], z.get('error'))
+v, w = (T.kinds_layout(order_json=json.dumps(dict(lo, level_tops=q)), way='on edge')['ways']['on edge'][2] for q in (False, True))
+need = sum(2 * (p['size_mm'][2] + T._need(dict(hand=None, jaw=JAW)) + 2 * T.LEAN) * (142.7 - sorted(p['size_mm'])[1]) * 1e-6 for p in ARM)
+check('LEVEL TOPS: every plate on edge reaches as high as the highest, none lost, and the strips under the low ones are counted', len({round(q['up_mm'], 6) for q in w['drawers'][0]['puts']}) == 1 and len({round(q['up_mm'], 6) for q in v['drawers'][0]['puts']}) > 1 and not faults(ARM, (320, 320), w, 'on edge', 6.0)
+      and len(w['drawers']) == 1 and abs(w['own_m2'] - v['own_m2'] - need) < 1e-9, (w['own_m2'] - v['own_m2'], need))
 a = y['ways']['on edge'][2]
 b = T.PC.cabinet_build(order_json=json.dumps(dict(inside_mm=a['inside_mm'], columns=[[{k: d[k] for k in ('high_mm', 'kg', 'heaviest')} for d in a['drawers']]], load_factor=2.0, tip_margin=2.5, open_rule='all', form='kit')))
 check('its drawers go into the cabinet builder as they are', b['ok'] and b['fits'], b.get('error') or b.get('why_not'))
