@@ -83,7 +83,10 @@ STAGES = (stage(18, 36, 90, 0.5, 4.0, 0.0, 0.85),) + 2 * (stage(18, 18, 54, 0.8,
 #: Even load on four planets needs a sun that finds its own middle
 STAGES_M8 = STAGES + (stage(18, 18, 54, 0.8, 14.0, 0.0, 0.85, 4),)
 #: how much of the axis each switched stage takes, sliding ring included
-LONG_MM, LONG_M8_MM = (19.5, 19.5), (19.5, 19.5, 26.5)
+#: M8: as econ drew it (2027-01-01): 20 from stage to stage, the last carrier ends 73.5 and the third ring forward 76.0 from the front cap's face; half a mm more kept
+LONG_MM, LONG_M8_MM = (19.5, 19.5), (20.0, 20.0, 27.5)
+#: the steel of all four stages drawn with pins, carriers, rings weighs 0.59 kg (econ), the gear tool's estimate 0.387: every estimate here is raised by that share
+DRAWN_KG = 0.59 / 0.387
 #: a bit for the 6 mm hexagon of an M8 cap screw on a 1/4 inch shank: most torque, N m (Atlas Copco's product page, seen only through search)
 BIT_6MM_NM = 43.0
 #: WOOD SCREWS, drive-in torque NOT known: at most what one approval (ETA-11/0024, seen only through search) allows, torsional strength 22 and 40 N m over 1.5
@@ -107,7 +110,7 @@ def gears(stages, motor, least_margin):
         n, e, m = a['ratio'], a['check']['efficiency'], a['check']['min_bending_margin']
         out.append(dict(rings=tuple('reduces' if k else 'locked' for k in down), ratio=n, efficiency=e, rpm=motor['run_rpm'] / n, run_nm=motor['run_nm'] * n * e, drive_nm=motor.get('drive_nm', motor['run_nm']) * n * e, hold_nm=motor['hold_nm'] * n * e, margin=m, ok=m >= least_margin))
     out.sort(key=lambda g: g['ratio'])
-    return dict(gears=out, kg=full['masses']['total_kg'], d_mm=full['dims']['outer_d_mm'], long_mm=full['dims']['length_mm'])
+    return dict(gears=out, kg=full['masses']['total_kg'] * DRAWN_KG, d_mm=full['dims']['outer_d_mm'], long_mm=full['dims']['length_mm'])
 
 
 def wood_s_per_turn(gearset, nm):

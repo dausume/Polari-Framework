@@ -121,7 +121,7 @@ def variants(case, small, grip, side_handle, robot_parts_kg):
         gs = O.gears(stages, O.MOTORS['block %d' % motors], 2.0) if kind in ('two', 'four') else fast(kind)
         less = long = 0.0
         if m5:
-            long = O.LONG_M8_MM[2]
+            long = sum(O.LONG_M8_MM) - sum(O.LONG_MM)
             less = O.gears(O.STAGES_M8, O.MOTORS['block 2'], 2.0)['kg'] - gs['kg'] + H.tube(case['d_out'], case['d_in'], long) + H.dog_ring_kg(case['d_out'])
         t = {s: O.screw(gs, s, L, 0.15, 0.5, O.seat_rpm(s, motors, 45.0)) for s, L in SCREWS}
         hand = grip['kg'] + sum(k for n, k, _ in small if n == 'slides') + (0.0 if m5 else side_handle[0])

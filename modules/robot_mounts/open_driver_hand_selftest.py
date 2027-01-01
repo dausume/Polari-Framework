@@ -44,7 +44,7 @@ for m in (2, 4):
     check('   grip under the gear case instead: %.1f N m pointing down, but it tips back with %.1f N m held level' % (f['down_nm'], f['level_nm']), f['down_nm'] < a[m]['down_nm'] and f['level_nm'] > 0.5)
 # M8: a third ring, a side handle
 a8 = H.axis(9.0, 14.0, 40.0, 3.0, 0.3, O.LONG_M8_MM)
-check('three rings follow each other, %.1f mm longer' % (a8['tip'] - ax['tip']), all(p['ring_forward'][1] <= q['ring_back'][0] for p, q in zip(a8['stages'], a8['stages'][1:])) and a8['tip'] - ax['tip'] == 26.5)
+check('three rings follow each other, %.1f mm longer' % (a8['tip'] - ax['tip']), all(p['ring_forward'][1] <= q['ring_back'][0] for p, q in zip(a8['stages'], a8['stages'][1:])) and a8['tip'] - ax['tip'] == 28.5 and a8['gears_end'] >= 76.0)
 v8 = H.slides(a8, 1.0, 2)
 check('the third slide goes on the side of the first, %.0f mm between them' % v8['gap_mm'], v8['one_side'])
 g8 = O.gears(O.STAGES_M8, O.MOTORS['block 2'], 2.0)

@@ -287,8 +287,9 @@ A screw whose length nobody gives: run in only so fast that the tool can still s
 
 ### M8 and wood screws of 8 to 10 mm (Dustin 2027-01-01)
 
-What is above stops at M5; this is the target now. A THIRD SWITCHED STAGE (`STAGES_M8`, econ's sizing): same teeth, four planets, suns and planets those of the other stages two side by side. Gears 6, 24, 96, 384 to 1. Two motors: 33 N m sure (M8 class 8.8 asks 25), 14 a minute; M5 x 20, M6 x 25, M8 x 30 in 8, 10, 28 s; 3.0 kg, 222 mm with a side handle.
+What is above stops at M5; this is the target now. A THIRD SWITCHED STAGE (`STAGES_M8`, econ's sizing): same teeth, four planets, suns and planets those of the other stages two side by side. Gears 6, 24, 96, 384 to 1. Two motors: 33 N m sure (M8 class 8.8 asks 25), 14 a minute; M5 x 20, M6 x 25, M8 x 30 in 8, 10, 28 s; 3.2 kg, 224 mm with a side handle.
 - Wood screws: drive-in torque not known; at the most an approval allows (15 and 27 N m) a turn takes 4.3 s with two motors; with four 1.1 s for 8 mm, 4.3 for 10.
+- econ has drawn all gears: 0.59 kg of steel, half as much again as the gear tool had estimated (every gear weight here is raised by that), 76.5 mm from the front cap to the clutch.
 - econ's row gbx-driver-switched-384; a steel ring in the case takes the third ring's dogs, the case is 68 across there.
 - Shift the FRONT ring first: then the small teeth of the stages before see less. Gear number = how many slides are forward.
 - The hand: 286 N at the grip alone for 25 N m, 83 N at a side handle 300 mm out. The side handle is part of the tool, clamped on the gear case; the top gear is given free only when asked for, with its own current limit.
@@ -300,11 +301,11 @@ Dustin 2027-01-01: one slower gear is fine; also four motors in two boxes, one e
 
 | | hand / robot kg | long mm | to the side mm | M5x20, M6x25, M8x30 s | 8, 10 mm wood s a turn | coils, drivers |
 |---|---|---|---|---|---|---|
-| two motors, to M5 | 2.4 / 2.5 | 196 | 38 | 8.4, no, no | no, no | 24, 2 |
-| two motors, to M8 | 3.0 / 2.8 | 222 | 38 | 8.4, 10.3, 28 | 4.3, 4.3 | 24, 2 |
-| four in line | 4.2 / 4.0 | 288 | 38 | 3.7, 8.5, 9.7 | 1.1, 4.3 | 48, 4 |
-| four, boxes beside | 4.7 / 4.5 | 134 | 110 | 4.7, 6.1, 15 | 2.1, 2.1 | 48, 4 |
-| four, boxes behind | 4.6 / 4.4 | 228 | 76 | 4.7, 6.1, 15 | 2.1, 2.1 | 48, 4 |
+| two motors, to M5 | 2.5 / 2.6 | 196 | 38 | 8.4, no, no | no, no | 24, 2 |
+| two motors, to M8 | 3.2 / 3.0 | 224 | 38 | 8.4, 10.3, 28 | 4.3, 4.3 | 24, 2 |
+| four in line | 4.4 / 4.2 | 290 | 38 | 3.7, 8.5, 9.7 | 1.1, 4.3 | 48, 4 |
+| four, boxes beside | 4.9 / 4.7 | 136 | 110 | 4.7, 6.1, 15 | 2.1, 2.1 | 48, 4 |
+| four, boxes behind | 4.8 / 4.6 | 230 | 76 | 4.7, 6.1, 15 | 2.1, 2.1 | 48, 4 |
 
 - The boxes drive one wheel by spur gears, 3 : 1 in place of the first stage's 6 : 1: every later stage sees what it sees with two motors, so four motors at full current cannot break them. Four in line have to be held to half the torque in the top gear. Cooling (econ, rough): 5.2 W a motor with air all round a box, 3.8 with half its rim covered, 3.4 for an inner motor in line: M8 x 30 about every 71 to 97 s for ever; a hot gear case is not counted.
 - Boxes BESIDE: 38 % easier to swing than four in line, three times harder to jerk round by the screw, but 221 wide. The slides must sit on top (60 and 120 degrees), the boxes cover 30 and 150. Boxes BEHIND gain little.
@@ -318,7 +319,7 @@ Dustin 2027-01-01: for the robot probably the tool with two motors in line; wher
 - Two upright posts on the jig, 16 mm, 120 mm apart, guide the tool and take its torque: 39 N m at the peak is 328 N and 73 MPa a post, 0.12 mm of give. The torque runs tool - posts - jig - work - screw and back, so plate, gantry and bench see none of it IF the work is held in the jig and the tool hangs free by about 2 mm and 2 degrees.
 - It finds the posts from 2 mm and 2 degrees off (4 mm at a post; the points catch 7). How well the plate really finds its place is NOT known.
 - The lift: one of our motors, 6 : 1, for 80 N. A Tr8x2 thread may run down without power (holds only from friction 0.09); Tr8x1.5 from 0.064. A brake or lock all the same where people reach in.
-- Height: M8 x 30 needs 422 mm from the top of the work to the plate. A screw every 26 s (M5 x 20), 28 (M6 x 25), 46 (M8 x 30) with the way down and up, without bringing the screw.
+- Height: M8 x 30 needs 424 mm from the top of the work to the plate. A screw every 26 s (M5 x 20), 28 (M6 x 25), 46 (M8 x 30) with the way down and up, without bringing the screw.
 - Only upright screws: others need the work turned (`shelving` turning cradle). Not done: how the screw gets there, a sensor for "in the dock", the play in a MuJoCo run like `dock_entry`, bending of plate and bars, clamps that hold the work against 39 N m.
 
 ### Big bolts from the gantry, 2 to 8 motors (`custom/open_driver_big.py`)
@@ -335,6 +336,6 @@ Dustin 2027-01-01: a moving robot arm takes two motors at most (`choose(carrier=
 | M24 | 675 | 3 | 25 | 547, 274, 183, 137 |
 | M30 | 1350 | 3 | 40 | 1892, 946, 631, 473 |
 
-- Seconds for a bolt screwed in three times its thickness at 15 % of the torque, ASSUMED; running the nut down first with a light tool saves most of it. Weights with 0, 1, 2, 3 heavy stages, gears alone: two motors 2.8, 3.5, 6.4, 17.9 kg, each pair of motors more about 1.7.
+- Seconds for a bolt screwed in three times its thickness at 15 % of the torque, ASSUMED; running the nut down first with a light tool saves most of it. Weights with 0, 1, 2, 3 heavy stages, gears alone: two motors 3.0, 3.8, 6.6, 18.2 kg, each pair of motors more about 1.7.
 - Examples (`EXAMPLES`): car wheel nut 205 N m, truck wheel nut 645, M30 class 10.9 1900, helicopter mast nut up to about 6800 (fourth heavy stage, some 46 kg of gears). None needs 16 motors; 16 only make it quicker.
 - Torque says little about a bolt's tension, most of it goes into friction; the largest bolts are pulled by hydraulic tensioners instead. The first heavy stage is reckoned by econ (77 across, 39 long, 0.75 kg, margin 2.5), close to the cube root; its square must be 12.5 mm, its sun and planets hardened. Posts stand 300 apart here, not the 120 of the M8 dock. Not done: the two larger stages (cube roots only), planet pins, cases, bearings, what holds work and nut against the torque.
