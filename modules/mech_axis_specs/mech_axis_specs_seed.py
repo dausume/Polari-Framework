@@ -273,6 +273,10 @@ SEED_MAS_LIMITERS = [dict(zip(_LM, (n, dn, k, sp, rt, mo, _j(ge), _j(dr), tg, nt
      'shorted-winding', 'mas-spec-bin-lift-25', 'mas-route-belt-counterweight', _LDO, {},
      {'pulley_radius_mm': _GT2, 'rotor_turns_per_pulley_turn': 6, 'mechanical_advantage': 2}, 50.0,
      'example: enough reduction'),
+    ('mas-limiter-arm-lift-short-6to1', 'Shorted LDO 42STH48 stepper, 6:1 to the GT2 20T pulley, 2:1 belt, under the arm\'s carriage',
+     'shorted-winding', 'mas-spec-arm-lift', 'mas-route-belt-counterweight', _LDO, {},
+     {'pulley_radius_mm': _GT2, 'rotor_turns_per_pulley_turn': 6, 'mechanical_advantage': 2}, 50.0,
+     'gan-2: as the 25 kg bin lift; a bought stepper stands in until one of ours has its shorted-winding data'),
     ('mas-limiter-picker-eddy-1to1', 'Hexaferrite eddy disc on the pulley shaft (1:1), 3 mm aluminium',
      'eddy-disc', 'mas-spec-fast-picker', 'mas-route-belt-eddy', '',
      {'magnet_material': 'opt-sintered-hexaferrite', 'disc_material': 'opt-aluminum-wire', 'magnet_thickness_mm': 5,
@@ -306,6 +310,21 @@ SEED_MAS_CONCEPTS.append(dict(
     name='mas-concept-arm-rail', display_name='Arm rail: two profile rails 200 apart, two carriages each, belt', spec_ref='mas-spec-arm-rail', guide_kind='mech-guide:profile-rail', rails=2, carriages_per_rail=2,
     carriage_spacing_mm=150.0, rail_spacing_mm=200.0, drive_kind='mech-drive:belt-linear', belt_layout='open-ends-clamped', drive_wrap_deg=180.0, idler_wrap_deg=180.0, pretension_factor=1.25, static_safety_factor=2.0,
     is_prior=True, provenance_id='oaf-3', notes='how it hangs on the post or the bench is open (isle)'))
+
+# the gantry before a storage bench (Dustin 2026-12-31: it "should be capable of locking in place ... so it only has to lift the arm and then the arm only has to lift the load, and both do not move at the same time")
+SEED_MAS_SPECS.append(dict(
+    name='mas-spec-arm-lift', display_name='OpenArm (own drives, four joints) up and down before a bench', what_moves='build arm-openarm-a-rods folded, its plate and carriage, at most one tray held still',
+    mass_kg_json=_j({'min': 18.8, 'max': 19.9}), process_force_N_json=_j({'min': 0, 'max': 0}), normal_force_N_json=_j({'min': 0, 'max': 0}), guide_friction_json=_j({'min': 0.005, 'max': 0.02}),
+    incline_deg=90.0, com_offset_mm_json=_j({'along': 0, 'lateral': 170, 'height': 170}), travel_mm=500.0, speed_max_mm_s=100.0, accel_max_m_s2=0.5, duty_json=_j({'strokes_per_min': 2, 'hours_per_day': 24}),
+    life_h=168.0, is_prior=True, provenance_id='gan-2',
+    notes='mass: arm 16.8 (parts list openarm-own-a) + 2.0 for plate and carriage (ESTIMATE) + at most 1.1 held; no process force: the arm works only while the carriage is locked; travel: shoulder 800 to 1300, by poses '
+          '(maker_kits.custom.arm_poses: 800 to 1200 serves the drawers of four benches, 1250 to 1350 sets a tray on the top); offsets: arm stretched out, 28 N m over 16.8 kg; speed, acceleration and duty chosen'))
+
+SEED_MAS_SPECS.append(dict(
+    name='mas-spec-arm-gantry-along', display_name='The arm\'s gantry along a bench, carriage locked', what_moves='column with its carriage on the lock, arm folded, counterweight',
+    mass_kg_json=_j({'min': 45, 'max': 65}), process_force_N_json=_j({'min': 0, 'max': 0}), normal_force_N_json=_j({'min': 0, 'max': 0}), guide_friction_json=_j({'min': 0.005, 'max': 0.02}),
+    incline_deg=0.0, com_offset_mm_json=_j({'along': 0, 'lateral': 170, 'height': 500}), travel_mm=2400.0, speed_max_mm_s=300.0, accel_max_m_s2=0.5, duty_json=_j({'strokes_per_min': 1, 'hours_per_day': 24}),
+    life_h=168.0, is_prior=True, provenance_id='gan-2', notes='mass: 19.9 lifted + 19.4 counterweight + column 6 to 26 (ESTIMATE, not designed); travel: the bench for ten Vorons; it locks here too before the arm works'))
 
 _WP = 'Wikipedia "Rolling resistance", coefficient table'
 _RP = ('name', 'display_name', 'wheel', 'surface', 'crr_min', 'crr_max', 'b_mm', 'source', 'notes')
@@ -376,6 +395,16 @@ SEED_MAS_LOCKS += [dict(zip(_L, ('mas-lock-shelf300-steel-pins', 'Four 8 mm stee
                                  'steel_carbon', 'steel_carbon', True, 'mas-8 shelf sequence lock')),
                         hold_load_N=-1.0, is_prior=True, provenance_id='mas-8')]
 
+# what the lock of the arm's carriage holds: 19.9 kg and an arm that sticks and pushes with all it has (115 N, row openarm-own-a), both downward
+_ARM_LOCK = 'hold load = 19.9 kg x 9.80665 + 115 N of a stuck arm; the arm works only against this lock, never against the lift drive (Dustin 2026-12-31). Holes every 100 mm: by poses no drawer is lost against every 50'
+SEED_MAS_LOCKS += [dict(zip(_L, (n, dn, k, 'mas-spec-arm-lift', _j(g), m, sm, sp, 2.0, _ARM_LOCK)), hold_load_N=310.2, is_prior=True, provenance_id='gan-2') for n, dn, k, g, m, sm, sp in [
+    ('mas-lock-arm-lift-steel-pins', 'Two 6 mm steel pins, double shear, into a 5 mm aluminium strip with holes every 100 mm', 'mas-lock-pin-index',
+     {'pins': 2, 'shear_planes': 2, 'pin_d_mm': 6, 'seat_thickness_mm': 5, 'hole_pitch_mm': 100, 'catch_stiffness_N_per_mm': 200, 'limiter_speed_mm_s': 50}, 'steel_carbon', 'al_6061', True),
+    ('mas-lock-arm-lift-plywood-brake', 'Spring-applied brake, birch plywood pads on a steel disc on the lift pulley: catches at any height', 'mas-lock-spring-brake',
+     {'friction_faces': 2, 'spring_force_N': 200, 'friction_radius_mm': 30, 'load_radius_mm': 6.366, 'engagement_travel_mm': 2, 'catch_stiffness_N_per_mm': 200, 'limiter_speed_mm_s': 50}, 'birch_plywood', 'steel_carbon', True),
+    ('mas-lock-arm-lift-tr8x2', 'TR8x2 single-start lead screw, brass nut: the lift holds itself', 'mas-lock-self-locking-screw',
+     {'lead_mm': 2, 'mean_d_mm': 7, 'flank_half_angle_deg': 15, 'major_d_mm': 8, 'minor_d_mm': 5.5, 'nut_length_mm': 10}, 'steel_carbon', 'brass_lead_free', False)]]
+
 _SQ = ('name', 'display_name', 'lift_spec_ref', 'lift_route_ref', 'lock_ref', 'limiter_ref', 'transfer_spec_ref',
        'transfer_route_ref', 'shaft_power_W', 'notes')
 SEED_MAS_SEQUENCES = [dict(zip(_SQ, row), is_prior=True, provenance_id='mas-8') for row in [
@@ -389,9 +418,34 @@ SEED_MAS_SEQUENCES = [dict(zip(_SQ, row), is_prior=True, provenance_id='mas-8') 
     ('mas-seq-shelf300-skids', '300 kg shelf unit on UHMWPE skids instead of wheels',
      'mas-spec-shelf-unit-lift', 'mas-route-lever-jack', 'mas-lock-shelf300-steel-pins', '',
      'mas-spec-shelf-unit-roll', 'mas-transfer-uhmwpe-skids', 10.0, 'example: sliding needs far more power'),
+    ('mas-seq-arm-gantry', 'Arm before a bench: belt 2:1 + counterweight, pin lock every 100 mm, shorted stepper limiter, steel wheels', 'mas-spec-arm-lift', 'mas-route-belt-counterweight',
+     'mas-lock-arm-lift-steel-pins', 'mas-limiter-arm-lift-short-6to1', 'mas-spec-arm-gantry-along', 'mas-transfer-steel-wheels-track', 40.0,
+     'Dustin 2026-12-31: gantry and arm never move at the same time; the arm works after step 3 or 4, each time on the lock'),
+    ('mas-seq-arm-gantry-screw', 'Arm before a bench: slow lead screw that holds itself, steel wheels', 'mas-spec-arm-lift', 'mas-route-screw-jack',
+     'mas-lock-arm-lift-tr8x2', '', 'mas-spec-arm-gantry-along', 'mas-transfer-steel-wheels-track', 40.0, 'the same rule with no counterweight and no pins: fewest parts, slow, about 30 times the work'),
 ]]
 
+_PLY = _j(dict(e_mpa=9844.0, g_mpa=620.0, bend_mpa=13.46, shear_mpa=3.2, kg_m3=680.0,
+               basis='birch plywood 6.5 mm (6.4 measured), Handbook of Finnish Plywood tables 3-2 and 3-7 (figures cited): pull and press 9844, panel shear 620; bend: as shelving bench_frame allows its glued bars, joints counted (13.46); shear: 9.5 x 0.9 (short load) x 0.75 / 2; '
+                     'weight ASSUMED. Walls glued of two sheets with staggered joints (a sheet is 590 long on our laser): ONE counts'))
+_ARM_WORK = _j(dict(pull_n=55.0, stuck_n=115.0, swing_nm=28.0, reach_mm=648.0, lifted_kg=19.9, counterweight_kg=19.35, basis='pull: what the arm can pull steadily by poses (maker_kits.custom.arm_poses, 2026-12-31); stuck: row openarm-own-a at full reach; swing: gravity on joint 1 stretched out; lift: mas-spec-arm-lift, mas-route-belt-counterweight'))
+
+
+def _side(outer):
+    return _j(dict(outer_mm=outer, wall_mm=6.4, made_wall_mm=12.8))
+
+
+#: give 3 mm: CHOSEN for fetching trays, half of the 6 mm the poses were told apart by; assembly asks 1 mm (KitStorageKnobs arm_place_mm)
+SEED_MAS_GANTRY_FRAMES = [dict(name=n, display_name=dn, layout=lay, lift_spec_ref='mas-spec-arm-lift', lock_ref='mas-lock-arm-lift-steel-pins', column_json=_side(c), beam_json=_side(b) if b else '{}', post_json=_side(b) if b else '{}',
+                               geometry_json=_j(g), material_json=_PLY, loads_json=_ARM_WORK, give_mm=3.0, is_prior=True, provenance_id='gan-2', notes=nt) for n, dn, lay, c, b, g, nt in [
+    ('mas-gantry-arm-hung', 'Arm gantry hung from a beam over the front of the bench, posts 2.4 m apart', 'hung', 200.0, 200.0,
+     dict(shoulder_low_mm=800, shoulder_high_mm=1300, beam_z_mm=1550, posts_apart_mm=2400, hand_below_mm=500, block_along_mm=150, block_across_mm=130), 'floor before the bench stays clear; beam centre 1550: shoulder 1300, half a carriage 100, half a beam 100, 50 of air; the lowest drawer is pulled some 500 below the shoulder'),
+    ('mas-gantry-arm-standing', 'Arm gantry standing on floor rails before the bench', 'standing', 200.0, 0.0,
+     dict(shoulder_low_mm=800, shoulder_high_mm=1300, block_along_mm=150, block_across_mm=130), 'its foot is taken as fixed: wheels and hold-down not worked out; rails on the floor where people walk')]]
+
 _A = [
+    ('mas-gantry-frame', 'gantry_frame:gantry_frame', {"frame": "MechGantryFrame name, e.g. mas-gantry-arm-hung", "sizes": "box sizes to try for the lightest that holds, mm, e.g. 120,160,200 ('' = only the row as it is)"},
+     'An arm\'s gantry, locked, with the arm working: how far the hand gives way when it pulls a drawer or swings its weight, whether column, beam and posts bear a stuck arm, the load on a guide block; writes status and result_json on the row.'),
     ('mas-derive', 'axis_derive:derive', {"concept": "MechAxisConcept name, e.g. mas-concept-tool-head-x-rail"},
      'Derive the load envelope of every element of an axis concept (belt, drive pulley, idler, guide) from its '
      'spec ranges, through equation rows; writes MechConceptElement rows.'),
@@ -542,7 +596,7 @@ def _pairs():
     from polariApiServer.equationDefinition import EquationDefinition
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
-    from mech_axis_specs.mech_axis_specs_basis import (MechAxisConcept, MechLiftRoute, MechLiftSequence,
+    from mech_axis_specs.mech_axis_specs_basis import (MechAxisConcept, MechGantryFrame, MechLiftRoute, MechLiftSequence,
                                                        MechLockDesign, MechLockKind, MechMotionSpec,
                                                        MechRollingPair, MechScaleStudy, MechSpeedLimiter,
                                                        MechTensionTest, MechTransferRoute)
@@ -559,6 +613,7 @@ def _pairs():
             ('MechLiftSequence', MechLiftSequence, SEED_MAS_SEQUENCES),
             ('MechScaleStudy', MechScaleStudy, SEED_MAS_STUDIES),
             ('MechTensionTest', MechTensionTest, []),
+            ('MechGantryFrame', MechGantryFrame, SEED_MAS_GANTRY_FRAMES),
             ('AnalysisDefinition', AnalysisDefinition, SEED_MAS_ANALYSES),
             ('SolutionDefinition', SolutionDefinition, SEED_MAS_SOLUTIONS),
             ('DisplayDefinition', DisplayDefinition, SEED_MAS_PAGE_DISPLAYS)]

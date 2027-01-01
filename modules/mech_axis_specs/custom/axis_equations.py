@@ -14,6 +14,18 @@ import json
 from mech_axis_specs.objects.axis._shared import PROV
 
 SEED_AXIS_EQUATIONS = [
+    {'name': 'eq-mech-box-second-moment', 'description': 'Second moment of area of a square closed box: I = (a^4 - (a - 2 t)^4) / 12.', 'latex': r'\frac{a^{4} - (a - 2 \cdot t)^{4}}{12}',
+     'symbols': {'a': 'outer side, mm', 't': 'wall, mm'}, 'returns': 'I, mm^4', 'basis': 'square less the square hollow'},
+    {'name': 'eq-mech-box-torsion-constant', 'description': 'Torsion constant of a thin-walled square closed box: J = t (a - t)^3 (Bredt: 4 A^2 t / perimeter on the middle line).', 'latex': r't \cdot (a - t)^{3}',
+     'symbols': {'a': 'outer side, mm', 't': 'wall, mm'}, 'returns': 'J, mm^4', 'basis': 'Bredt, thin closed section'},
+    {'name': 'eq-mech-cantilever-tip-force', 'description': 'Way of the free end of a beam fixed at the other, pushed there: F L^3 / (3 E I).', 'latex': r'\frac{F \cdot L^{3}}{3 \cdot E \cdot I}',
+     'symbols': {'F': 'force, N', 'L': 'length, mm', 'E': 'stiffness, MPa', 'I': 'second moment, mm^4'}, 'returns': 'mm', 'basis': 'Euler-Bernoulli beam'},
+    {'name': 'eq-mech-cantilever-tip-tilt-moment', 'description': 'Tilt of the free end of a beam fixed at the other, turned there by a moment: M L / (E I).', 'latex': r'\frac{M \cdot L}{E \cdot I}',
+     'symbols': {'M': 'moment, N mm', 'L': 'length, mm', 'E': 'stiffness, MPa', 'I': 'second moment, mm^4'}, 'returns': 'rad', 'basis': 'Euler-Bernoulli beam'},
+    {'name': 'eq-mech-shaft-twist', 'description': 'Twist of a bar over its length: T L / (G J).', 'latex': r'\frac{T \cdot L}{G \cdot J}',
+     'symbols': {'T': 'torque, N mm', 'L': 'length, mm', 'G': 'shear stiffness, MPa', 'J': 'torsion constant, mm^4'}, 'returns': 'rad', 'basis': 'Saint-Venant torsion'},
+    {'name': 'eq-mech-simple-beam-mid-force', 'description': 'Sag in the middle of a beam free to turn at both ends, loaded there: F L^3 / (48 E I).', 'latex': r'\frac{F \cdot L^{3}}{48 \cdot E \cdot I}',
+     'symbols': {'F': 'force, N', 'L': 'span, mm', 'E': 'stiffness, MPa', 'I': 'second moment, mm^4'}, 'returns': 'mm', 'basis': 'Euler-Bernoulli beam'},
     {'name': 'eq-mech-axis-drive-force',
      'description': 'Force the drive must put on the carriage along the axis: F_e = m (a + g s) + u mu (m g c + N) '
                     '+ F. s, c = sin, cos of the incline; u = +1 moving forward, -1 moving back (friction opposes '

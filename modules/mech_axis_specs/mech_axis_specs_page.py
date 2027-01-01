@@ -52,6 +52,7 @@ _F10 = _form('motors-run-axf-pm-card', [('design', 'Design (e.g. axf-v1909-n50-2
                                          ('bus_v', 'Drive bus voltage, V (blank = the design\'s)'),
                                          ('h_w_m2k', 'Cooling coefficient, W/m2K (blank = the design\'s)')],
              'Compute the motor card', 'Model card written; see the model motors table.')
+_F11 = _form('mas-run-gantry-frame', [('frame', 'Gantry (e.g. mas-gantry-arm-hung)'), ('sizes', 'Box sizes to try, mm (e.g. 160,200,240)')], 'Check the gantry', 'status and result_json written on the gantry row.')
 _F2 = _form('mas-run-lock-check', [('lock', 'Lock (e.g. mas-lock-bin25-steel-pins)')], 'Check the lock',
             'status and result_json written on the lock row.')
 
@@ -125,6 +126,9 @@ SEED_MAS_PAGE_DISPLAYS = [_page(
                       description='D-mas-17: sideways only with the load on its lock and the lift drive unloaded.'),
                _component('mas-form-5', 1, 3, 'Plan sideways transfer', 'door-form', _F5),
                _component('mas-form-6', 2, 3, 'Check a sequence', 'door-form', _F6)], min_height=340),
+     _row(16, [_table('mas-gantry-frames', 0, 9, 'Gantries an arm rides on', 'MechGantryFrame', columns='name,display_name,layout,column_json,beam_json,geometry_json,give_mm,status,result_json',
+                      description='Judged locked, with the arm working: gantry and arm never move at the same time. Written by mas-gantry-frame.'),
+              _component('mas-form-11', 1, 3, 'Check a gantry', 'door-form', _F11)], min_height=260),
      _row(12, [_table('mas-drive-options', 0, 9, 'Drive options (motors x ganged x units x ratio)', 'MechDriveOption',
                       columns='name,route_ref,motor_ref,motors_ganged,units,gear_ratio,speed_mm_s,stroke_s,'
                               'meets_duty,rank,numbers_json',
