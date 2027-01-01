@@ -257,3 +257,11 @@ one unit's shaft as one axis: an arm is commanded in its loops' units (shaft ang
     cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.robot_mounts_selftest
     cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.mount_control_selftest
     cd modules && PYTHONPATH=.:.. python3 -m robot_mounts.arm_state_selftest
+
+## Our own screwdriver (`custom/open_driver.py`, 2027-01-01)
+
+One core (motor block, three planetary stages, clutch, spindle), two forms. In the second and third stage the ring slides: forward it stands in the case and the stage reduces, back it is held to the planet carrier and the stage turns as one. A spring
+ball keeps it there without power. The fork of each ring comes out of the case as one pin: a thumb slide moves it in the hand-held form, two solenoids (one up, one down) in the robotic one. Everything else is the same part. All four patents behind it have run out (named in the file).
+
+The datapoint asked for first, hand-held with four of our motors straight behind the gears (motor figures simulated by econ; clutch, spindle, grip, board ASSUMED weights): 3.6 kg, 266 mm long, 80 across; M3 x 10 in 2.0 s, M4 x 16 in 2.6 s, M5 x 20 in 7.7 s, half a second a
+change of gear and 15 % of the torque while running in being ASSUMED. Open: short-time torque, the turning rotors' energy at the end of a screw, rotor sensor, heat at the hand, clutch, the sliding teeth's strength, electrics.

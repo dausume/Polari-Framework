@@ -1,0 +1,35 @@
+"""Selftest of open_driver: our own screwdriver, one core for hand and robot. Pure, seconds. From modules/:  PYTHONPATH=.:.. python3 -m robot_mounts.open_driver_selftest"""
+import math
+import sys
+
+from robot_mounts.custom import open_driver as O
+
+ok = []
+
+
+def check(name, cond, info=''):
+    ok.append(bool(cond))
+    print('%s %s%s' % ('PASS' if cond else 'FAIL', name, '' if cond else '  -> %s' % (info,)))
+
+
+#: weights and lengths of what is not designed yet: guesses of this test
+EXTRAS = [('clutch', 0.08, 14.0), ('spindle, bearing, bit holder', 0.10, 40.0), ('encoder, shaft, bearings', 0.07, None), ('trigger and driver board', 0.10, None), ('wire', 0.05, None)]
+GRIP = dict(kg=0.12, down_mm=50.0)
+M = O.MOTORS['4 x 0.7']
+g = O.gears(O.STAGES, M, 2.0)
+r = [x['ratio'] for x in g['gears']]
+check('two like switched stages give three speeds: 6, 24 (twice), 96 to 1', all(abs(a - b) < 1e-9 for a, b in zip(r, (6, 24, 24, 96))), r)
+check('every gear holds its teeth with at least 2 to spare at the running torque', all(x['ok'] for x in g['gears']), g)
+check('torque is motor x ratio x efficiency, and never more than without loss', all(abs(x['hold_nm'] - M['hold_nm'] * x['ratio'] * x['efficiency']) < 1e-12 and 0.9 < x['efficiency'] < 1 for x in g['gears']))
+t = {n: O.screw(g, n, L, 0.15, 0.5) for n, L in (('M3', 10.0), ('M4', 16.0), ('M5', 20.0))}
+check('FOUR MOTORS TIGHTEN M3, M4 AND M5, from a standstill at the worst angle', all(x['ok'] for x in t.values()), t)
+check('CHANGING GEAR IS WORTH IT: ' + ', '.join('%s %.1f s, in one gear %.1f' % (n, x['seconds'], x['one_gear_s']) for n, x in t.items()), all(x['seconds'] < x['one_gear_s'] / 2 for x in t.values()))
+m5 = {k: O.screw(O.gears(O.STAGES if 'x' in k else O.STAGES_ONE, v, 2.0), 'M5', 20.0, 0.15, 0.5)['ok'] for k, v in O.MOTORS.items()}
+check('one motor, and three, are not sure of M5: said', m5 == {'0.7': False, '0.8': False, '3 x 0.7': False, '4 x 0.7': True, '6 x 0.7': True}, m5)
+h = O.handheld(M, g, EXTRAS, 2.0, 2.7e-6, 2.0, 12.0, GRIP)
+check('THE DATAPOINT: %.1f kg, %.0f mm long, %.0f across; pointing down the wrist holds %.1f N m' % (h['kg'], h['long_mm'], h['d_mm'], h['turned_nm']), abs(h['kg'] - sum(k for _, k in h['parts'])) < 0.005 and 3 < h['kg'] < 4.5 and 0 < h['balance_mm'] < h['long_mm'])
+check('the grip stands under the balance point, so the tool does not tip forward or back', h['balance_mm'] + h['tip_mm'] == h['long_mm'])
+n = O.solenoid(10.0, 6.0, 16.0)
+check('a solenoid for 10 N over 6 mm, 16 across: %.0f ampere-turns; half the gap, half of it' % n, abs(4e-7 * math.pi * n ** 2 * math.pi * 0.008 ** 2 / (2 * 0.006 ** 2) - 10) < 1e-9 and abs(O.solenoid(10.0, 3.0, 16.0) * 2 - n) < 1e-9)
+print('%d/%d checks passed' % (sum(ok), len(ok)))
+sys.exit(0 if all(ok) else 1)
