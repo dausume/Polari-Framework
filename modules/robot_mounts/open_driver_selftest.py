@@ -21,12 +21,18 @@ r = [x['ratio'] for x in g['gears']]
 check('two like switched stages give three speeds: 6, 24 (twice), 96 to 1', all(abs(a - b) < 1e-9 for a, b in zip(r, (6, 24, 24, 96))), r)
 check('every gear holds its teeth with at least 2 to spare at the running torque', all(x['ok'] for x in g['gears']), g)
 check('torque is motor x ratio x efficiency, and never more than without loss', all(abs(x['hold_nm'] - M['hold_nm'] * x['ratio'] * x['efficiency']) < 1e-12 and 0.9 < x['efficiency'] < 1 for x in g['gears']))
-t = {n: O.screw(g, n, L, 0.15, 0.5) for n, L in (('M3', 10.0), ('M4', 16.0), ('M5', 20.0))}
+t = {n: O.screw(g, n, L, 0.15, 0.5, O.seat_rpm(n, 4, 45.0)) for n, L in (('M3', 10.0), ('M4', 16.0), ('M5', 20.0))}
 check('FOUR MOTORS TIGHTEN M3, M4 AND M5, from a standstill at the worst angle', all(x['ok'] for x in t.values()), t)
-check('CHANGING GEAR IS WORTH IT: ' + ', '.join('%s %.1f s, in one gear %.1f' % (n, x['seconds'], x['one_gear_s']) for n, x in t.items()), all(x['seconds'] < x['one_gear_s'] / 2 for x in t.values()))
-m5 = {k: O.screw(O.gears(O.STAGES if 'x' in k else O.STAGES_ONE, v, 2.0), 'M5', 20.0, 0.15, 0.5)['ok'] for k, v in O.MOTORS.items()}
+check('CHANGING GEAR IS WORTH IT: ' + ', '.join('%s %.1f s, in one gear %.1f' % (n, x['seconds'], x['one_gear_s']) for n, x in t.items()), all(x['seconds'] < x['one_gear_s'] * 0.6 for x in t.values()))
+m5 = {k: O.screw(O.gears(O.STAGES if 'x' in k else O.STAGES_ONE, v, 2.0), 'M5', 20.0, 0.15, 0.5, 2000.0)['ok'] for k, v in O.MOTORS.items()}
+q = {k: O.seat_rpm(k, 4, 45.0) for k in ('M3', 'M4', 'M5')}
+check('the motor must be slow when the head comes down: ' + ', '.join('%s %.0f a minute' % i for i in q.items()), all(abs(0.5 * 1e-4 * (v * math.pi / 30) ** 2 - 0.5 * nm * math.pi / 4) < 1e-9 for v, nm in zip(q.values(), (1.2, 3.0, 6.0))), q)
+R = O.RING
+check('the sliding ring lets go of the case before it meets the carrier', R['stroke_mm'] == R['case_mm'] + R['free_mm'] + R['carrier_mm'] and R['free_mm'] > 0, R)
+fits, need = O.solenoids_fit(R['stage_mm'], 16.0, 3.0, R['stroke_mm'])
+check('four solenoids of 16 mm do not go on one side: %.0f mm asked between the pins, %.1f there' % (need, R['stage_mm']), not fits and need == 41.0 and O.solenoids_fit(41.0, 16.0, 3.0, 6.0)[0])
 check('one motor, and three, are not sure of M5: said', m5 == {'0.7': False, '0.8': False, '3 x 0.7': False, '4 x 0.7': True, '6 x 0.7': True}, m5)
-h = O.handheld(M, g, EXTRAS, 2.0, 2.7e-6, 2.0, 12.0, GRIP)
+h = O.handheld(M, g, EXTRAS, 2.0, 2.7e-6, 2.0, 2 * O.RING['stage_mm'] + 9.0 - g['long_mm'], GRIP)
 check('THE DATAPOINT: %.1f kg, %.0f mm long, %.0f across; pointing down the wrist holds %.1f N m' % (h['kg'], h['long_mm'], h['d_mm'], h['turned_nm']), abs(h['kg'] - sum(k for _, k in h['parts'])) < 0.005 and 3 < h['kg'] < 4.5 and 0 < h['balance_mm'] < h['long_mm'])
 check('the grip stands under the balance point, so the tool does not tip forward or back', h['balance_mm'] + h['tip_mm'] == h['long_mm'])
 n = O.solenoid(10.0, 6.0, 16.0)

@@ -7,7 +7,7 @@ switched gear, one to go up, one to go down. Both forms share designs and parts.
 THE CORE (both forms): motor, three planetary stages, clutch, spindle. The first stage always reduces. In each of the other two the RING slides along the axis between two places: forward its outside teeth sit in the case, it stands still and the
 stage reduces; back its inside teeth also hold the planet carrier, and the stage turns as one piece, 1 : 1. A spring ball holds it in either place, so nothing needs power to stay. Two rings, two places each: four gears, three where the two stages are alike.
 THE SHIFT WINDOW (the one place where the forms differ): a fork in a groove round the ring comes out through a slot in the case as one pin. Hand-held: a thumb slide on the pin. Robotic: a frame with a solenoid before and one behind the pin. Same slot,
-same screws, same fork. The two rings stand about 16 mm apart, less than two solenoids need side by side, so the robotic form turns its second window to the other side of the case: the case has windows on both sides.
+same screws, same fork. The two rings stand 19.5 mm apart, less than two solenoids need side by side (solenoids_fit), so the robotic form turns its second window to the other side of the case: the case has windows on both sides.
   Sources, both expired: US 4,791,833 (filed from 1984: sliding ring gear, locked to the case or to the planet carrier, moved by a half-round lever in its groove); US 6,431,289 (2001: two such rings, three speeds or more). Clutch: US 4,721,169 (1986: a
   sprung gear that gives way at a set torque). US 5,897,454 (1996: shifts by itself as torque rises) is a later variant.
 
@@ -33,14 +33,31 @@ for _n, _hold, _kg, _long in ((3, 0.0533, 2.0, 126.0), (4, 0.0711, 2.6, 160.0), 
     MOTORS['%d x 0.7' % _n] = dict(MOTORS['0.7'], name='%d of our axial reluctance motors, scale 0.7, rotors spread' % _n, kg=_kg, long_mm=_long, run_nm=_n * 0.0201, hold_nm=_hold, basis='econ, simulated; block estimated')
 
 
+#: the sliding ring as econ settled it (its slide_ring.py): it lets go of the case BEFORE it meets the carrier, or the tool stops dead. stroke; deep in the case; on the carrier; holding nothing between; ring long; a switched stage takes so much of the axis
+RING = dict(stroke_mm=6.0, case_mm=2.5, carrier_mm=3.0, free_mm=0.5, long_mm=13.5, stage_mm=19.5)
+ROTOR_KGM2 = 2.5e-5                                                  # one 0.7 rotor, econ
+
+
+def seat_rpm(name, rotors, angle_deg):
+    """the fastest the MOTOR may turn, in any gear, when the screw's head comes down: what the rotors hold, 1/2 J w^2, must not be more than what tightening takes, half the torque times the angle from loose to tight (angle_deg: ASSUMED, 45 by econ).
+    The motor must then no longer push; the gears' own small share is left out"""
+    return math.sqrt(AL.TIGHTEN_NM[name] * math.radians(angle_deg) / (rotors * ROTOR_KGM2)) * 60.0 / (2 * math.pi)
+
+
+def solenoids_fit(between_pins_mm, solenoid_mm, pin_mm, stroke_mm):
+    """do the solenoids of two neighbouring rings, one before and one behind each pin, go side by side on one side of the case? Each pin needs half its travel and its own half width free both ways -> (fits, mm asked between the pins)"""
+    need = 2.0 * solenoid_mm + stroke_mm + pin_mm
+    return between_pins_mm >= need, need
+
+
 def stage(sun, planet, ring, module, face, shift, addendum):
     return dict(kind='planetary', configuration='ring-fixed', module_mm=module, face_width_mm=face, sun_teeth=sun, planet_teeth=planet, ring_teeth=ring, planets=3, sun_shift=shift, planet_shift=-shift, ring_shift=shift,
                 tooth_generator='mgt-involute-clear', ring_addendum_coeff=addendum)
 
 
 #: 6 : 1 always, then twice the SAME switched stage of 4 : 1, so that ring, fork, planets and slide are one design made twice; the two single rings give the same gear, so there are three speeds.
-#: Tooth counts from mech_gearbox's own search, modules kept at 0.5 and more so that we can cut them
-STAGES = (stage(12, 24, 60, 0.5, 4.0, 0.3, 0.77),) + 2 * (stage(18, 18, 54, 0.8, 7.0, 0.0, 0.85),)
+#: econ's row gbx-driver-switched-96 (2027-01-01): no tooth undercut, all three rings about 49 across, so one bore takes them
+STAGES = (stage(18, 36, 90, 0.5, 4.0, 0.0, 0.85),) + 2 * (stage(18, 18, 54, 0.8, 7.0, 0.0, 0.85),)
 #: for one motor alone: more reduction, two different rings, four speeds
 STAGES_ONE = (stage(12, 24, 60, 0.5, 4.0, 0.3, 0.77), stage(18, 18, 54, 0.5, 4.0, 0.0, 0.85), stage(10, 38, 86, 0.6, 6.0, 0.42, 0.81))
 
@@ -65,17 +82,18 @@ def gears(stages, motor, least_margin):
     return dict(gears=out, kg=full['masses']['total_kg'], d_mm=full['dims']['outer_d_mm'], long_mm=full['dims']['length_mm'])
 
 
-def screw(gearset, name, long_mm, turn_share, shift_s):
-    """Run in with the fastest gear that gives turn_share of the tightening torque, tighten with the fastest that gives all of it AT A STANDSTILL at the rotor's worst angle, for a screw is tight as it stops. turn_share: ASSUMED by the caller. shift_s: one change of gear.
-    last_turn: the tightening itself is counted as half a turn. one_gear_s: the same screw without changing"""
-    nm = AL.TIGHTEN_NM[name]
-    fast = next((g for g in sorted(gearset['gears'], key=lambda g: -g['rpm']) if g['ok'] and g['run_nm'] >= nm * turn_share), None)
-    slow = next((g for g in sorted(gearset['gears'], key=lambda g: -g['rpm']) if g['ok'] and g['hold_nm'] >= nm), None)
+def screw(gearset, name, long_mm, turn_share, shift_s, seat):
+    """Run in with the fastest gear that gives turn_share of the tightening torque; the last turn slowly, so that the head comes down with the motor at `seat` a minute (seat_rpm); change; tighten half a turn at no more than that, with the fastest gear
+    that gives all the torque AT A STANDSTILL at the rotor's worst angle, for a screw is tight as it stops. turn_share, shift_s (one change of gear): ASSUMED by the caller. one_gear_s: the same screw in the tightening gear alone"""
+    nm, by = AL.TIGHTEN_NM[name], sorted(gearset['gears'], key=lambda g: -g['rpm'])
+    fast = next((g for g in by if g['ok'] and g['run_nm'] >= nm * turn_share), None)
+    slow = next((g for g in by if g['ok'] and g['hold_nm'] >= nm), None)
     if slow is None:
-        return dict(ok=False, why='%s asks %g N m, the lowest gear is sure of %.2f' % (name, nm, max(g['hold_nm'] for g in gearset['gears'])))
+        return dict(ok=False, why='%s asks %g N m, the lowest gear is sure of %.2f' % (name, nm, max(g['hold_nm'] for g in by)))
     turns = long_mm / AL.PITCH_MM[name]
-    return dict(ok=True, run_in=fast['ratio'], tighten=slow['ratio'], seconds=turns / fast['rpm'] * 60 + (shift_s if fast is not slow else 0.0) + 0.5 / slow['rpm'] * 60, 
-                one_gear_s=(turns + 0.5) / slow['rpm'] * 60, tighten_rpm=slow['rpm'])
+    slowly = lambda g: min(g['rpm'], seat / g['ratio'])
+    run = lambda g: (turns - 1.0) / g['rpm'] * 60.0 + 60.0 / slowly(g)
+    return dict(ok=True, run_in=fast['ratio'], tighten=slow['ratio'], seconds=run(fast) + (shift_s if fast is not slow else 0.0) + 30.0 / slowly(slow), one_gear_s=run(slow) + 30.0 / slowly(slow), tighten_rpm=slowly(slow))
 
 
 def handheld(motor, gearset, extras, shell_mm, shell_rho, air_mm, shift_mm, grip):
