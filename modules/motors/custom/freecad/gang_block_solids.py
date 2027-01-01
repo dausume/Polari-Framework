@@ -18,7 +18,7 @@ def holes(s,n,circle,d,z,h,at=0):
     return s
 CASE,DISC=b['across_mm'],P['stator disc']['od']; L=b['long_mm']; one,step=b['one_mm'],b['step_mm']
 # parts at their own zero
-sh=cyl(4,L-3.3-0).fuse(cyl(2.5,16,-16)).fuse(cyl(6,P['shaft']['collar'][1],10)).fuse(cyl(3,5.3,L-3.3)).removeSplitter(); z1=10+P['shaft']['collar'][1]; sh=sh.cut(Part.makeBox(10,10,L-10-z1,V(4-.7,-5,z1)))
+sh=cyl(4,L-3.3-0).fuse(cyl(2.5,7,-7)).fuse(cyl(6,P['shaft']['collar'][1],10)).fuse(cyl(3,5.3,L-3.3)).removeSplitter(); z1=10+P['shaft']['collar'][1]; sh=sh.cut(Part.makeBox(10,10,L-10-z1,V(4-.7,-5,z1)))
 IN,ROD=b['inside_mm']/2,b['rod_circle_mm']
 hubl=P['hub']['long']; fl=2.6
 def hub():
@@ -35,11 +35,15 @@ def coil(i,z):
     # wound round the tooth with round corners, as wire lies
     t=sector(g['ro'],g['ri'],g['tooth_arc'],1.,z,0); w=max((f for f in t.Faces if abs(f.CenterOfMass.z-z)<1e-6),key=lambda f:f.Area).OuterWire
     a,o=Part.Face(w.makeOffset2D(.42,0)),Part.Face(w.makeOffset2D(4.02,0)); h=V(0,0,g['ch']); c=o.extrude(h).cut(a.extrude(h)); c.rotate(V(0,0,0),Z,60*i); return c
+def rim(c):
+    for a in (255,285):
+        q=math.radians(a); c=c.cut(Part.makeCylinder(1.25,9,V((DISC/2+1)*math.cos(q),(DISC/2+1)*math.sin(q),5),V(-math.cos(q),-math.sin(q),0)))
+    return c
 def cap(front):
     c=cyl(DISC/2,10)
     if front:
-        c=c.fuse(cyl(15,2,-2)).removeSplitter().cut(cyl(11.01,7.02,2.98)).cut(cyl(5.5,16,-3)); c=holes(c,6,ROD,2.5,2,9,30); return holes(c,6,64.,2.5,-.01,8.01,0)
-    c=c.cut(cyl(11.03,7.52,-.01)).cut(cyl(6.5,12,-1)); return holes(c,6,ROD,3.3,-1,12,30)
+        c=c.fuse(cyl(15,2,-2)).removeSplitter().cut(cyl(11.01,7.02,2.98)).cut(cyl(5.5,16,-3)); c=holes(c,6,ROD,2.5,2,9,30); return rim(holes(c,6,64.,2.5,-.01,9.01,0))
+    c=c.cut(cyl(11.03,7.52,-.01)).cut(cyl(6.5,12,-1)); return rim(holes(c,6,ROD,3.3,-1,12,30))
 dist=ring(DISC/2,IN,P['distance ring']['long']); btw=ring(DISC/2,IN,4.)
 for a in(0,180): btw=btw.cut(Part.makeBox(10,8,2.5,V(DISC/2-6,-4,1.5)) if a==0 else Part.makeBox(10,8,2.5,V(-DISC/2-4,-4,1.5)))
 A=[]; put=lambda n,s,z,rot=0,who='':A.append((n,who,(lambda q:(q.rotate(V(0,0,0),Z,rot),q.translate(V(0,0,z)),q)[2])(s.copy())))

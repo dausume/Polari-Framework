@@ -11,13 +11,14 @@ steel segments.
 WHY THE HOLES: rotors set apart by stroke / count pull evenly (srm_standstill.gang_hold, 'spread'); with the same parts turned back they are 'alike', and one driver can run them all. Both can be measured on one block, with two motors or with four.
 ORDER OF BUILDING: from the front cap back: shaft with its collar in the front bearing, then ring, disc, rotor on its hub, disc, motor after motor, each rotor reached from the side before its second disc goes on. The back nut draws hubs and back bearing against the collar: that sets every rotor along the
 shaft. Six tie rods between the coils, screwed into the front cap, clamp discs and rings: that sets every air gap. The back bearing slides in its cap; the wave washer behind it pushes the whole shaft forward, harder than rotors off the middle can pull it back (spring_n).
-THE FRONT FACE (isle's gear case, 2027-01-01): a round shoulder centres it, six M3 on their own circle clamp it.
+THE FRONT FACE (isle's gear case, 2027-01-01): a round shoulder centres it, six M3 on their own circle clamp it; the shaft ends 7 before the cap, room for the first sun. Two M3 in the rim of each cap hold the grip.
+CLOSED ALL ROUND: discs, rings and caps are the outside; only the slots for the wires are open.
 mm, N, N m, kg. Pure. What is chosen is a knob; nothing is made or measured.
 """
 import math
 
 MU0, E_STEEL = 4e-7 * math.pi, 2.0e11
-KNOBS = dict(shaft_mm=8.0, flat_mm=0.7, end_mm=5.0, end_long_mm=16.0, hub_mm=20.0, flange_mm=29.0, flange_thick_mm=2.6, hub_holes=16, rotor_holes=12, circle_mm=24.0, screw_mm=2.5, between_mm=4.0, ring_wall_mm=2.0, cap_mm=10.0, rods=6, rod_mm=3.0, rod_air_mm=0.55, collar_mm=12.0, back_thread_mm=6.0, back_long_mm=9.0, shoulder_mm=(30.0, 2.0), face_screws=(6, 3.0, 64.0, 7.0), spring_over_pull=1.3, bearing_mm=(8.0, 22.0, 7.0), lip_mm=1.2, sensor_mm=12.0, former_mm=0.42)
+KNOBS = dict(shaft_mm=8.0, flat_mm=0.7, end_mm=5.0, end_long_mm=7.0, hub_mm=20.0, flange_mm=29.0, flange_thick_mm=2.6, hub_holes=16, rotor_holes=12, circle_mm=24.0, screw_mm=2.5, between_mm=4.0, ring_wall_mm=2.0, cap_mm=10.0, rods=6, rod_mm=3.0, rod_air_mm=0.55, collar_mm=12.0, back_thread_mm=6.0, back_long_mm=9.0, shoulder_mm=(30.0, 2.0), face_screws=(6, 3.0, 64.0, 7.0), face_hole_mm=9.0, rim_screws=(3.0, 8.0, (255.0, 285.0)), spring_over_pull=1.3, bearing_mm=(8.0, 22.0, 7.0), lip_mm=1.2, sensor_mm=12.0, former_mm=0.42)
 RHO = dict(steel=7850.0, aluminium=2700.0, copper=8960.0)
 
 
@@ -91,3 +92,16 @@ def checks(b, g, current_a, rpm, torque_nm, off_mm=0.1, k=KNOBS):
 def geo(P, turns_kg):
     """the dict block() wants from a campaign's derived params"""
     return dict(ri=P['tooth_ri_mm'], ro=P['tooth_ro_mm'], ht=P['tooth_axial_mm'], tb=P['back_disc_mm'], gap=P['gap_mm'], tr=P['segment_axial_mm'], ns=P['stator_teeth'], nr=P['rotor_segments'], tooth_arc=P['tooth_arc_deg'], segment_arc=P['segment_arc_deg'], steel_share=P['steel_stacking_factor'], turns=P['coil_turns'], awg=P['wire_awg'], coil_kg=turns_kg, cw=3.63, ch=6.5)
+
+
+def cooling(b, g, loss_w, h_w_m2k=10.0, coil_k_w=2.06, rise_k=60.0, across_mm=71.5):
+    """HOW MUCH LESS A MOTOR MAY DO WITHOUT END WHEN IT STANDS IN A BLOCK. The simulation cools one motor by its two faces and its rim in still air; in a block a face toward a neighbour gives nothing off, and only the outermost ones have a cap to do it.
+    loss_w: what one motor alone may lose at a standstill; coil_k_w: from its coils to its steel. Torque goes as the loss (current squared; the steel is far from full). -> [dict(motor, area_share, loss_w, torque_share)] front to back.
+    Heat from motor to motor and into gear case and grip: NOT counted. Short bursts hardly change: there the heat stays in the copper"""
+    one, out = b['one_mm'], []
+    face, rim = math.pi / 4 * across_mm ** 2, math.pi * across_mm * one
+    for i in range(b['count']):
+        a = (rim + face * ((i == 0) + (i == b['count'] - 1))) / (rim + 2 * face)
+        r = lambda share: 1.0 / (h_w_m2k * (rim + 2 * face) * 1e-6 * share) + coil_k_w
+        out.append(dict(motor=i + 1, area_share=a, loss_w=min(loss_w, rise_k / r(a)), torque_share=min(1.0, rise_k / r(a) / loss_w)))
+    return out
