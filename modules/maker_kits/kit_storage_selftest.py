@@ -334,7 +334,7 @@ from maker_kits.custom import kit_reach as KR  # noqa: E402
 import numpy as _np  # noqa: E402
 from maker_kits.custom import arm_poses as AP_  # noqa: E402
 cars = K.rows_held(None, 'KitArmCarriage')
-check('carriages are rows, each with its basis; the gantry locks every 100 from 800 to 1300', set(cars) == {'front-gantry-tray', 'front-gantry-level', 'front-gantry', 'rail-on-top', 'fixed-on-top'} and all(c['basis'] and c['mountings'] for c in cars.values()) and cars['front-gantry']['heights_mm'] == [800, 900, 1000, 1100, 1200, 1300])
+check('carriages are rows, each with its basis; the gantry locks every 100 from 800 to 1300', set(cars) == {'overhead-gantry', 'bench-gantry', 'front-gantry-tray', 'front-gantry-level', 'front-gantry', 'rail-on-top', 'fixed-on-top'} and all(c['basis'] and c['mountings'] for c in cars.values()) and cars['front-gantry']['heights_mm'] == [800, 900, 1000, 1100, 1200, 1300])
 check('refused: an unknown one, one without an arm, one that asks for hands only', not any(K.storage_search(JW, parts_list='voron-0.2', **q)['ok'] for q in (dict(arms=1, carriage='crane'), dict(carriage='front-gantry'), dict(arms=1, carriage='front-gantry', access='hand'))))
 from mech_pulleys import mech_pulleys_seed as _PS  # noqa: E402
 _arm_rows = {'MechArmBuild': _PS.SEEDS['MechArmBuild'], 'MechArmDefinition': _PS.SEED_ARMS}
@@ -417,6 +417,23 @@ _wk = K.place_of_work
 check('the data says what the top is for and how parts get to the assembly; what nobody stated is called so', _wk('bench', '', '', '')['top_use'] == 'workspace' and _wk('bench', '', '', '')['top_use_by'] != 'stated' and _wk('bench', 'storage only', 'a person carries it', '')['handover'] == 'a person carries it' and _wk('kit', '', '', '')['handover'] == 'not settled' and _wk('bench', '', '', '')['assembly_note'] and not K.storage_search(JW, parts_list='voron-0.2', top_use='table')['ok'])
 check('whether the fetching arm could also work on the top is worked out for every lock height', [q['height_mm'] for q in _t['top_reach']] == [800, 900, 1000, 1100, 1200, 1300] and _t['top_reach'][0]['spots'] == 0, _t['top_reach'])
 check('the two shelves lie where the lift gets to', all(800 <= q[1] <= 1300 for a in _mv if a['do'] == 'swap' for q in a['way']))
+
+print('\n== the top is the workspace: trays onto one marked place ==')
+_pl = K.rows_held(None, 'KitTrayPlace')['tray-place-a']
+check('the place belongs to the bench: front right corner, a person may set a tray there as well as a gantry', KR.place_on(_pl, [934, 665]) == (624.0, 10.0, 300, 250) and {'person', 'overhead-gantry'} <= set(_pl['set_by']))
+for _c in ('overhead-gantry', 'bench-gantry'):
+    _q = KR.judge(_big, P_, cars[_c], 1.1, _w)
+    _d = KR.rounds(_big, P_, cars[_c], _q, 1.1, _w, None, keep_moves=True, place=_pl)
+    _dl = [a for d in _d['each'] for a in d['moves'] if a['do'] == 'deliver']
+    _steps = [x for a in _dl for x in a['steps']]
+    _one = all((a[:2] == b[:2]) or (a[2] == b[2]) for x in _dl for a, b in zip(x['steps'], x['steps'][1:]))
+    check(_c + ': every tray comes onto the top, the last too; the arm folds clear and the lift goes high enough', len(_dl) == _d['trayfuls'] == _d['on_the_top']['delivered'] >= 2 and _d['on_the_top']['arm_folds_clear'] and _d['on_the_top']['stays_on_the_lift'] and max(x[1] for x in _steps) == 1500, _d['on_the_top'])
+    check(_c + ': fork and carriage never move together; the emptied tray leaves before the full one comes', _one and len(_dl[0]['steps']) < len(_dl[1]['steps']), _dl[1]['steps'])
+    check(_c + ': the tray lies exactly on the marked place', all(abs(x[0] + 75 - 624 + (934 - _big['top']['size_mm'][0]) ) < 1e-6 or x[1] < 1400 for x in _steps) if _q['mounting'][0][0] > 0 else True, _q['mounting'])
+    check(_c + ': every thing in a tray has its spot written down, inside the tray', sum(len(f['contents']) for f in _d['each_trayful']) == _d['grips'] and all(0 < c['from_left_mm'] < 300 and 0 < c['from_front_mm'] < 250 and c['from_drawer'] for f in _d['each_trayful'] for c in f['contents']))
+check('without a marked place nothing is set on the top; storage only asks for none', 'on_the_top' not in KR.rounds(_big, P_, cars['overhead-gantry'], _q, 1.1, _w, None))
+_wp = _wk('bench', '', 'a person carries it', '', None, _pl, [934, 665], dict(size_mm=[243, 265, 351]))
+check('no gantry: the same place, a person carries the tray, and the product finds room beside it', _wp['tray_place']['name'] == 'tray-place-a' and _wp['handover'] == 'a person carries it' and _wp['tray_place']['product_finds_room'] is True and _wp['tray_place']['left_beside_mm'] == [624.0, 665], _wp)
 
 print('\n%d/%d checks passed' % (sum(_r), len(_r)))
 sys.exit(0 if all(_r) else 1)

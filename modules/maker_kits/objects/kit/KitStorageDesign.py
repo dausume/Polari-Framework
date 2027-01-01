@@ -10,7 +10,7 @@ class KitStorageDesign(treeObject):
     """ONE STORE WORKED OUT BY kit-storage-search AND KEPT: what was asked, what came out, what it costs and what nobody has checked. Computed; whether it was built is for the maker to say in notes."""
 
     @treeObjectInit
-    def __init__(self, name='', current_ref='', title='', asked_json='{}', verdict='', form='', why_this_form='', arrangement='', material='', boxes=None, drawers=None, wide_mm=None, deep_mm=None, high_mm=None, empty_and_full_kg='', kinds=None, pieces=None, total_usd=None, sheet_usd=None, trays_usd=None, drawers_opened='', built_by='', refused_json='{}', not_checked_json='[]', result_json='{}', reached='', top_use='', handover='', assembly_ref='', is_prior=False, provenance_id='', notes='', manager=None):
+    def __init__(self, name='', current_ref='', title='', asked_json='{}', verdict='', form='', why_this_form='', arrangement='', material='', boxes=None, drawers=None, wide_mm=None, deep_mm=None, high_mm=None, empty_and_full_kg='', kinds=None, pieces=None, total_usd=None, sheet_usd=None, trays_usd=None, drawers_opened='', built_by='', refused_json='{}', not_checked_json='[]', result_json='{}', reached='', top_use='', handover='', assembly_ref='', tray_place_ref='', is_prior=False, provenance_id='', notes='', manager=None):
         #: 'store:<title>'
         self.name = name
         #: <name>@r<revision>: what its KitStoragePlace rows point to; older places stay behind an older revision
@@ -56,6 +56,8 @@ class KitStorageDesign(treeObject):
         self.handover = handover
         #: the assembly plan or simulation that starts from what this store hands out; blank = there is none
         self.assembly_ref = assembly_ref
+        #: KitTrayPlace on its top; what comes there: KitTrayLoad rows with this design's current_ref
+        self.tray_place_ref = tray_place_ref
         self.is_prior = is_prior
         self.provenance_id = provenance_id
         self.notes = notes

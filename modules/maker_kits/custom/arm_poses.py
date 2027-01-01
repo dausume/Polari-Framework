@@ -141,7 +141,7 @@ def way(sets, jump):
 
 
 def serve(P, base, turn, job, stand, column):
-    """What the arm can do at one drawer from one locked place. job: dict(x_mm middle of the drawer, wide_mm, deep_mm, front_y, floor_z, rim_z, trays [(x from the left, y from the front) or (x, y, tip over the drawer's floor when it grips, when the part is clear)], lies [(x0, y0, x1, y1, top over the floor)] what lies in the drawer, from its left and front, when the hand may dip below the rim (None: the drawer counts as solid to its rim), solid [(lo, hi)] what stands still, feet [(along, across, ...)] how wide each of the trays is, to keep it off the column (None: not looked at), pull: False when only the trays are asked).
+    """What the arm can do at one drawer from one locked place. job: dict(x_mm middle of the drawer, wide_mm, deep_mm, front_y, floor_z, rim_z, trays [(x from the left, y from the front) or (x, y, tip over the drawer's floor when it grips, when the part is clear)], lies [(x0, y0, x1, y1, top over the floor)] what lies in the drawer, from its left and front, when the hand may dip below the rim (None: the drawer counts as solid to its rim), solid [(lo, hi)] what stands still, column [((x, x), (y, y) from the plate's middle, x the way it faces, (z, z) from the floor)] the gantry's own column, which a drawer pulled out must miss, feet [(along, across, ...)] how wide each of the trays is, to keep it off the column (None: not looked at), pull: False when only the trays are asked).
     column: the direction the arm's column runs in. -> dict(opens, trays [bool])"""
     k = P.k
     j, air = job, k['air_mm']
@@ -175,6 +175,12 @@ def serve(P, base, turn, job, stand, column):
     def hook(d):                                                                             # from straight down to straight at the front, 15 degrees past either
         a = np.degrees(np.arctan2(-d[:, 1], -d[:, 2]))
         return (np.abs(d[:, 0]) <= side) & (a >= -k['tilt_deg']) & (a <= 90 + k['tilt_deg'])
+    # the gantry's own column against the drawer pulled out: then nothing can be done from here
+    d_lo, d_hi = (j['x_mm'] - j['wide_mm'] / 2.0 - air, j['front_y'], j['floor_z'] - air), (j['x_mm'] + j['wide_mm'] / 2.0 + air, j['front_y'] + j['deep_mm'] + air, j['rim_z'] + air)
+    for (x0, x1), (y0, y1), (z0, z1) in j.get('column') or ():
+        xs = sorted((base[0] + stand[0] * x0, base[0] + stand[0] * x1))
+        if xs[0] < d_hi[0] and xs[1] > d_lo[0] and base[1] + y0 < d_hi[1] and base[1] + y1 > d_lo[1] and z0 < d_hi[2] and z1 > d_lo[2]:
+            return dict(opens=False, trays=[False] * len(j['trays']))
     trays = []
     hit = struck(j['deep_mm'], j.get('lies') is not None)
     def column_hit(p, foot, low, high):

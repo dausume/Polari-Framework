@@ -794,22 +794,31 @@ def nearer(old, u, why, short):
 
 #: what happens on top of the store, and how what was taken out comes to where it is put together (Dustin 2027-01-01: either way is fine, but the data says which)
 TOP_USES = ('workspace', 'storage only')
-HANDOVERS = ('on the same top', 'a person carries it', 'a machine carries it')
+HANDOVERS = ('the gantry sets trays on the top', 'on the same top', 'a person carries it', 'a machine carries it')
 
 
-def place_of_work(form, top_use, handover, assembly_ref, reach=None):
+def place_of_work(form, top_use, handover, assembly_ref, reach=None, place=None, top_mm=None, product=None):
     """where the product is put together, said plainly; what nobody stated stays 'not settled'"""
+    onto = ((reach or {}).get('rounds') or {}).get('on_the_top')
     use = top_use or ('workspace' if form == 'bench' else 'storage only')
-    out = dict(top_use=use, top_use_by='stated' if top_use else 'default: a bench is sized with its top as the workspace, a box has none', handover=handover or 'not settled', assembly_ref=assembly_ref or '',
+    out = dict(top_use=use, top_use_by='stated' if top_use else 'default: a bench is sized with its top as the workspace, a box has none', handover=handover or ('the gantry sets trays on the top' if onto else 'not settled'), assembly_ref=assembly_ref or '',
                assembly_note='' if assembly_ref else 'nothing held takes what this store hands out as its input and builds from it')
     at = ((reach or {}).get('rounds') or {}).get('top_reach')
     if use == 'workspace' and at is not None:
         out['fetching_arm_on_top'] = at
+    if onto:
+        out['brought_by_gantry'] = onto
+    if use == 'workspace' and place and top_mm:
+        from maker_kits.custom.kit_reach import place_on
+        x, y, w, d = place_on(place, top_mm)
+        beside, behind, size = [round(top_mm[0] - w - place['from_end_mm'], 1), top_mm[1]], [top_mm[0], round(top_mm[1] - d - y, 1)], sorted((product or {}).get('size_mm', [])[:2])
+        out['tray_place'] = dict(name=place['name'], on_the_top_mm=[round(x, 1), y, w, d], measured='from the left end, back from the front edge, along, across; one tray at a time', set_by=place['set_by'], left_beside_mm=beside, left_behind_mm=behind,
+                                 product_finds_room=any(size[0] <= min(r) and size[1] <= max(r) for r in (beside, behind)) if len(size) == 2 else None)
     return out
 
 
 @read_only
-def storage_search(manager=None, parts_list='', parts_json='', kits='', form='', product_json='', materials_json='', knobs_json='', arrangement='', products_json='', rank='', arms='', arm='', robot_ready='', trays_made='', cradle='', access='', carriage='', top_use='', handover='', assembly_ref=''):
+def storage_search(manager=None, parts_list='', parts_json='', kits='', form='', product_json='', materials_json='', knobs_json='', arrangement='', products_json='', rank='', arms='', arm='', robot_ready='', trays_made='', cradle='', access='', carriage='', tray_place='', top_use='', handover='', assembly_ref=''):
     """analysis kit-storage-search"""
     try:
         parts, product, several = _load(parts_json, None), _load(product_json, None), _load(products_json, None)
@@ -825,6 +834,10 @@ def storage_search(manager=None, parts_list='', parts_json='', kits='', form='',
         return dict(ok=False, error='no such knob: %s' % unknown)
     # what the shop holds and which arms there are: rows, KitSheetMaterial and KitBenchArm
     k['materials'], k['arms'] = rows_held(manager, 'KitSheetMaterial'), rows_held(manager, 'KitBenchArm')
+    held_places = rows_held(manager, 'KitTrayPlace')
+    if tray_place and tray_place not in held_places:
+        return dict(ok=False, error='tray_place is one of %s, or left out' % ', '.join(sorted(held_places)))
+    place = None if top_use == 'storage only' else held_places[tray_place] if tray_place else next((p for p in held_places.values() if p['is_default']), None)
     car = None
     if carriage:
         cars = rows_held(manager, 'KitArmCarriage')
@@ -1046,7 +1059,7 @@ def storage_search(manager=None, parts_list='', parts_json='', kits='', form='',
             reach, best = max(tried_, key=lambda q: (q[0]['served'] / q[0]['drawers'], q[0]['taken'] / max(q[0]['asked'], 1)))          # the first of equals: the cheapest
             reach = dict(reach, judged=True, benches_judged=[dict(sheet_usd=g['sheet_usd'], outer_mm=g['boxes'][0]['outer_mm'], served='%d of %d' % (q['served'], q['drawers'])) for q, g in tried_])
             if reach['taken']:
-                reach['rounds'] = KR.rounds(best['boxes'][0], P_, car, reach, k['arms'][arm]['lifts_kg'], weigh, KR.speeds_of(lambda c: _rows(manager, c), car), no_way)
+                reach['rounds'] = KR.rounds(best['boxes'][0], P_, car, reach, k['arms'][arm]['lifts_kg'], weigh, KR.speeds_of(lambda c: _rows(manager, c), car), no_way, place=place)
     used = []
     if best and tray is not None:
         H = next(d['high'] for u in best['boxes'] for c in u['drawers'] for d in c if d['needs'] == ['part kits'])
@@ -1076,7 +1089,7 @@ def storage_search(manager=None, parts_list='', parts_json='', kits='', form='',
                 best_by_material={m: brief(next(u for u in forms[chosen] if u['material'] == m)) for m in mats if chosen and any(u['material'] == m for u in forms[chosen])},
                 built_by='shelving-cabinet-build, plywood-cabinet' if judge else 'the quick panel model only', judged=judged, arm=dict({x: v for x, v in k['arms'][arm].items() if x not in ('not_yet', 'is_default', 'is_prior', 'provenance_id', 'notes', 'id', 'manager', 'branch', 'inTree') or (x == 'not_yet' and v)}, name=arm, how_many=int(n_arms), too_heavy=sorted(({'part': p['name'], 'g': p['g']} for p in rows if p['g'] > k['arms'][arm]['lifts_kg'] * 1000), key=lambda q: -q['g']), borne_by='the frame' if framed else 'NOT CHECKED: no bench frame analysis here', reaches=drawers_reached(best['boxes'][0], k['arms'][arm], int(n_arms), k) if best else None) if n_arms else None, best_quick_usd=(best or {}).get('quick_usd'),
                 easiest=brief(min(pool[chosen], key=lambda u: (u['foot_mm'] > k['foot_most_mm'], u['opened'], u['sheet_usd']))) if chosen else None,
-                reach=reach, work=place_of_work(chosen, top_use, handover, assembly_ref, reach), access=dict(asked=access, no_way=sorted(no_way), moved_first_most=k['moved_first_most'], combs_usd=(best or {}).get('combs_usd'), kept={h['part']: d.get('way') for u in (best or {}).get('boxes', []) for c in u['drawers'] for d in c if d.get('way') for q in d['cells'] for h in [dict(part=a) for a, _ in q[4]]},
+                reach=reach, work=place_of_work(chosen, top_use, handover, assembly_ref, reach, place, best['boxes'][0]['top']['size_mm'] if best and chosen == 'bench' else None, product), access=dict(asked=access, no_way=sorted(no_way), moved_first_most=k['moved_first_most'], combs_usd=(best or {}).get('combs_usd'), kept={h['part']: d.get('way') for u in (best or {}).get('boxes', []) for c in u['drawers'] for d in c if d.get('way') for q in d['cells'] for h in [dict(part=a) for a, _ in q[4]]},
                             not_judged='small parts poured together, trays; the arm\'s reach and load; the combs\' strength and fastening; whether a part bears standing on its edge') if access else None,
                 part_kits=used, tray_print_kg=kg, tray_usd=trays_usd, trays_made=made if ready else None, total_usd=round(best['sheet_usd'] + trays_usd, 1) if best else None, tried=tried, passed=sum(len(v) for v in forms.values()), refused=dict(refused.most_common(8)), decided=decided, knobs={x: v for x, v in k.items() if x not in ('materials', 'arms')}, knob_basis=KNOB_BASIS,
                 material_basis={m: k['materials'][m]['basis'] for m in mats},

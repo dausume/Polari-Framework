@@ -48,6 +48,8 @@
    "objects/kit/KitArmCarriage",
    "objects/kit/KitStorageDesign",
    "objects/kit/KitStoragePlace",
+   "objects/kit/KitTrayLoad",
+   "objects/kit/KitTrayPlace",
    "objects/kit/KitSheetMaterial",
    "objects/kit/KitBenchArm"
   ],
@@ -93,6 +95,8 @@
   "KitArmCarriage",
   "KitStorageDesign",
   "KitStoragePlace",
+  "KitTrayLoad",
+  "KitTrayPlace",
   "KitSheetMaterial",
   "KitBenchArm"
  ],

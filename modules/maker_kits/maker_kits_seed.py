@@ -33,7 +33,8 @@ _STORE_PARAMS = {
         'access': 'who must get hold of every larger part: hand | gripper | both; they are then piled, in lanes, lying, on edge or standing, whichever keeps all in reach and stacks lowest (left out: piled tight, not judged)',
         'carriage': 'a KitArmCarriage by name: the arm that fetches rides on it, and the best benches are judged by its real poses (needs arms; access is then gripper unless both is said)',
         'top_use': 'workspace: the product is put together on its top (default for a bench) | storage only',
-        'handover': 'how what is taken out comes to where it is put together: on the same top | a person carries it | a machine carries it (left out: recorded as not settled)',
+        'tray_place': 'a KitTrayPlace by name: the one marked place on the top where trays are set, by a person or a gantry (default: the row marked so, when the top is the workspace)',
+        'handover': 'how what is taken out comes to where it is put together: the gantry sets trays on the top (found by itself when the carriage does) | on the same top | a person carries it | a machine carries it (left out: recorded as not settled)',
         'assembly_ref': 'the assembly plan or simulation that starts from what this store hands out (left out: recorded that there is none)',
         'rank': 'cost (default) | retrieval: fewest drawers opened for a build',
         'product_json': 'JSON {size_mm: [wide, deep, high]} of the finished thing, for a bench', 'materials_json': 'JSON list of plywood, steel (default both)',
@@ -127,7 +128,7 @@ def _pairs():
     from polariApiServer.displayDefinition import DisplayDefinition
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
-    from maker_kits.maker_kits_basis import (KitArmCarriage, KitBenchArm, KitGripOption, KitHandler, KitPartsList, KitSharedFeature, KitSheetMaterial, KitStorageDesign, KitStorageKnobs, KitStoragePlace, MakerKit,
+    from maker_kits.maker_kits_basis import (KitArmCarriage, KitBenchArm, KitGripOption, KitHandler, KitPartsList, KitSharedFeature, KitSheetMaterial, KitStorageDesign, KitStorageKnobs, KitStoragePlace, KitTrayLoad, KitTrayPlace, MakerKit,
                                              MakerKitContainerPart, MakerKitLine)
     from maker_kits.maker_kits_page import SEED_KITS_PAGE_DISPLAYS
     from maker_kits.maker_kits_storage_seed import ROWS as STORAGE_ROWS
@@ -136,8 +137,8 @@ def _pairs():
             ('KitHandler', KitHandler, SEED_KIT_HANDLERS), ('KitGripOption', KitGripOption, SEED_KIT_GRIP_OPTIONS),
             ('KitSharedFeature', KitSharedFeature, SEED_KIT_SHARED_FEATURES),
             ('KitPartsList', KitPartsList, SEED_KIT_PARTS_LISTS), ('KitStorageKnobs', KitStorageKnobs, SEED_KIT_STORAGE_KNOBS),
-            *((n, c, [dict(r, is_prior=True, provenance_id='kst-3', _converge=tuple(x for x in r if x != 'name')) for r in STORAGE_ROWS[n]]) for n, c in (('KitSheetMaterial', KitSheetMaterial), ('KitBenchArm', KitBenchArm), ('KitArmCarriage', KitArmCarriage))),
-            ('KitStorageDesign', KitStorageDesign, []), ('KitStoragePlace', KitStoragePlace, []),
+            *((n, c, [dict(r, is_prior=True, provenance_id='kst-3', _converge=tuple(x for x in r if x != 'name')) for r in STORAGE_ROWS[n]]) for n, c in (('KitSheetMaterial', KitSheetMaterial), ('KitBenchArm', KitBenchArm), ('KitArmCarriage', KitArmCarriage), ('KitTrayPlace', KitTrayPlace))),
+            ('KitStorageDesign', KitStorageDesign, []), ('KitStoragePlace', KitStoragePlace, []), ('KitTrayLoad', KitTrayLoad, []),
             ('AnalysisDefinition', AnalysisDefinition, SEED_KIT_ANALYSES),
             ('SolutionDefinition', SolutionDefinition, SEED_KIT_SOLUTIONS),
             ('DisplayDefinition', DisplayDefinition, SEED_KITS_PAGE_DISPLAYS)]
