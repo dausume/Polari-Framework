@@ -105,6 +105,7 @@ def hand_room(a):
 
 #: what can be built from the same parts: kind, switched stages, motors, coils (24 a pair of motors), drivers
 VARIANTS = {'two motors, to M5': ('two', O.STAGES, 2), 'two motors, to M8': ('two', O.STAGES_M8, 2), 'four in line, to M8': ('four', O.STAGES_M8, 4), 'four, boxes beside, to M8': ('beside', O.STAGES_M8, 4), 'four, boxes behind, to M8': ('behind', O.STAGES_M8, 4)}
+ARM_MOTORS = 2
 SCREWS = (('M5', 20.0), ('M6', 25.0), ('M8', 30.0))
 
 
@@ -129,12 +130,13 @@ def variants(case, small, grip, side_handle, robot_parts_kg):
     return out
 
 
-def choose(table, screw, robot_kg=None, half_mm=None, long_mm=None, motors=None):
-    """the variants that do the job, lightest first. screw: 'M5', 'M6', 'M8' or 8, 10 (wood); robot_kg: what the robot may carry besides the screw (None: hand-held); half_mm: free room from the screw's axis to the nearest wall; long_mm: free room behind the bit; motors: how many there are.
+def choose(table, screw, robot_kg=None, half_mm=None, long_mm=None, motors=None, carrier=None):
+    """the variants that do the job, lightest first. screw: 'M5', 'M6', 'M8' or 8, 10 (wood); robot_kg: what the robot may carry besides the screw (None: hand-held); half_mm: free room from the screw's axis to the nearest wall; long_mm: free room behind the bit; motors: how many there are;
+    carrier: 'arm' (a moving robot arm takes two motors at most, Dustin 2027-01-01), 'gantry' or None (by hand).
     -> (names that fit, {name: why not})"""
     fit, no = [], {}
     for n, v in table.items():
-        why = []
+        why = ['a robot arm takes %d motors at most, more goes on a gantry' % ARM_MOTORS] if carrier == 'arm' and v['motors'] > ARM_MOTORS else []
         if (v['seconds'] if isinstance(screw, str) else v['wood'])[screw] is None:
             why.append('not strong enough')
         if robot_kg is not None and v['robot_kg'] > robot_kg:

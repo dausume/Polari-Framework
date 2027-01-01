@@ -320,3 +320,21 @@ Dustin 2027-01-01: for the robot probably the tool with two motors in line; wher
 - The lift: one of our motors, 6 : 1, for 80 N. A Tr8x2 thread may run down without power (holds only from friction 0.09); Tr8x1.5 from 0.064. A brake or lock all the same where people reach in.
 - Height: M8 x 30 needs 422 mm from the top of the work to the plate. A screw every 26 s (M5 x 20), 28 (M6 x 25), 46 (M8 x 30) with the way down and up, without bringing the screw.
 - Only upright screws: others need the work turned (`shelving` turning cradle). Not done: how the screw gets there, a sensor for "in the dock", the play in a MuJoCo run like `dock_entry`, bending of plate and bars, clamps that hold the work against 39 N m.
+
+### Big bolts from the gantry, 2 to 8 motors (`custom/open_driver_big.py`)
+
+Dustin 2027-01-01: a moving robot arm takes two motors at most (`choose(carrier='arm')`), more hangs from the gantry; straight down also with 4, 6 and 8 motors for bolts of high tension.
+- MOTORS GIVE SPEED, THE HEAD GIVES TORQUE. First gears of 6, 3, 2, 1.5 to 1 for 2, 4, 6, 8 motors, so the switched gearbox stays the same part. Behind it none to three heavy planetary stages of 4 : 1, always working: 32, 125, 491, 1926 N m sure.
+
+| class 8.8 | N m | heavy stages | square mm | 2, 4, 6, 8 motors, s |
+|---|---|---|---|---|
+| M10 | 48 | 1 | 10 | 30, 15, 11, 9 |
+| M12 | 83 | 1 | 10 | 97, 49, 33, 25 |
+| M16 | 200 | 2 | 12.5 | 137, 69, 46, 35 |
+| M20 | 390 | 2 | 20 | 444, 222, 148, 111 |
+| M24 | 675 | 3 | 20 | 547, 274, 183, 137 |
+| M30 | 1350 | 3 | 25 | 1892, 946, 631, 473 |
+
+- Seconds for a bolt screwed in three times its thickness at 15 % of the torque, ASSUMED; running the nut down first with a light tool saves most of it. Weights with 0, 1, 2, 3 heavy stages, gears alone: two motors 2.8, 3.5, 6.4, 17.9 kg, each pair of motors more about 1.7.
+- Examples (`EXAMPLES`): car wheel nut 205 N m, truck wheel nut 645, M30 class 10.9 1900, helicopter mast nut up to about 6800 (fourth heavy stage, some 46 kg of gears). None needs 16 motors; 16 only make it quicker.
+- Torque says little about a bolt's tension, most of it goes into friction; the largest bolts are pulled by hydraulic tensioners instead. Not done: design of the heavy stages (sizes are cube roots from econ's M8 stage), cases, bearings, what holds work and nut against the torque.
