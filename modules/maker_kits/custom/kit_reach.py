@@ -98,14 +98,14 @@ def judge(u, P, car, lifts_kg, weigh, no_way=(), behind=None):
         for j in jobs:
             m = len(j['trays'])
             near = sorted((x for x in every if abs(x - j['x_mm']) <= P.reach), key=lambda x: abs(x - j['x_mm']))
-            key = json.dumps([[round(j['floor_z']), round(j['rim_z']), bool(j['lies']), [[round(v, 1) for v in q] for q in j['trays']]], sorted(round(x - j['x_mm']) for x in near)])
+            key = json.dumps([[round(j['floor_z']), round(j['rim_z']), bool(j['lies']), [[round(v, 1) for v in q] + [round(v) for v in f[:2]] for q, f in zip(j['trays'], j['feet'])]], sorted(round(x - j['x_mm']) for x in near)])
             if key not in seen:
                 need, used = set(range(m)) | {'pull'}, []
                 # the places over the drawer first; heights from the one nearest to a comfortable reach over its rim
                 for h in sorted(heights, key=lambda h: abs(h - j['rim_z'] - 450.0)):
                     for x in near:
                         idx = [i for i in range(m) if i in need]
-                        r = AP.serve(P, np.array([x, car['before_edge_mm'], h]), T, dict(j, trays=[j['trays'][i] for i in idx], pull='pull' in need), stand, column)
+                        r = AP.serve(P, np.array([x, car['before_edge_mm'], h]), T, dict(j, trays=[j['trays'][i] for i in idx], feet=[j['feet'][i] for i in idx], pull='pull' in need), stand, column)
                         new = {i for i, ok in zip(idx, r['trays']) if ok} | ({'pull'} if r['opens'] else set())
                         if new:
                             need -= new
@@ -245,7 +245,7 @@ def rounds(u, P, car, judged, lifts_kg, weigh, speeds=None, no_way=(), keep_move
                 z, up = top, 30.0
             # serve() counts from a drawer's left and back
             ask = [(dx + j['wide_mm'] / 2.0, j['front_y'] + j['deep_mm'] - (y0 + dy), z + grip - j['floor_z'], z + grip + up - j['floor_z']) for dx, dy in at]
-            ok = AP.serve(P, base, T, dict(j, trays=ask, lies=None, pull=False, solid=j['solid'] + (riding(base, False) if where == 'tray' else [])), stand, column)['trays']
+            ok = AP.serve(P, base, T, dict(j, trays=ask, feet=None, lies=None, pull=False, solid=j['solid'] + (riding(base, False) if where == 'tray' else [])), stand, column)['trays']
             spots[key] = [q for q, v in zip(names, ok) if v]
         return spots[key]
     far = lambda p, q: 0.0 if p is None or q is None else sum(moving_s(a - b, *s) for a, b, s in zip(p, q, (speeds['along'], speeds['up']))) if speeds else abs(p[0] - q[0]) + abs(p[1] - q[1])
@@ -268,7 +268,7 @@ def rounds(u, P, car, judged, lifts_kg, weigh, speeds=None, no_way=(), keep_move
     for j, g in zip(jobs, judged['each']):
         m = len(j['trays'])
         near = sorted((x for x in every if abs(x - j['x_mm']) <= P.reach), key=lambda x: abs(x - j['x_mm']))
-        key = json.dumps([[round(j['floor_z']), round(j['rim_z']), bool(j['lies']), [[round(v, 1) for v in q] for q in j['trays']]], sorted(round(x - j['x_mm']) for x in near)])
+        key = json.dumps([[round(j['floor_z']), round(j['rim_z']), bool(j['lies']), [[round(v, 1) for v in q] + [round(v) for v in f[:2]] for q, f in zip(j['trays'], j['feet'])]], sorted(round(x - j['x_mm']) for x in near)])
         if key not in seen:
             can = {}
             for h in sorted(heights, key=lambda h: abs(h - j['rim_z'] - 450.0)):
@@ -312,7 +312,9 @@ def rounds(u, P, car, judged, lifts_kg, weigh, speeds=None, no_way=(), keep_move
 
         def all_in(r):
             return all(r.put(j['feet'][i], grip, reached(j, p[1], grip, 'tray')) is not None for p, things in zip(few, mine) for i, grip in things)
-        if bay and room.held and not all_in(room.copy()) and all_in(Riding(tray, room.hand, room.free)):
+        ahead = next(((p, t) for p, things in zip(few, mine) for t in things), None)
+        fits = lambda r: ahead is None or r.put(j['feet'][ahead[1][0]], ahead[1][1], reached(j, ahead[0][1], ahead[1][1], 'tray')) is not None
+        if bay and room.held and not all_in(room.copy()) and (all_in(Riding(tray, room.hand, room.free)) or not fits(room.copy()) and fits(Riding(tray, room.hand, room.free))):
             here = change(do, here)                                                                  # better before the drawer is open than in the middle
         nowhere = trips = 0
 
@@ -377,6 +379,13 @@ def rounds(u, P, car, judged, lifts_kg, weigh, speeds=None, no_way=(), keep_move
              no_place_to_put=sum(d['no_place_to_put'] for d in out), grips=sum(d['grips'] for d in out), drawers_whole=sum(d['closes'] and d['grips'] == g['asked'] for d, g in zip(out, judged['each'])), each=out,
              not_checked=['the way from the drawer to the tray, pose to pose', 'which way round a thing comes to stand in the riding tray: the arm has no last wrist joint', 'how long the gantry shakes after it has stopped', 'combs or nests that keep high things standing in the riding tray',
                           'the stand for trays: who takes a full one away and puts an empty one there before the next comes, its strength, and whether the forks find the tray'])
+    # could this arm also work on the top? where its hand comes straight down there with a thing 60 high, all drawers shut
+    L, deep = u['top']['size_mm'][:2]
+    grid = [(x, y) for y in range(30, int(deep), 50) for x in range(-500, 501, 50)]
+    r['top_reach'] = []
+    for h in heights:
+        ok = AP.serve(P, np.array([0.0, y0, h]), T, dict(jobs[0], x_mm=0.0, wide_mm=0.0, deep_mm=0.0, front_y=0.0, lies=None, feet=None, pull=False, trays=[(x, y, top + 60.0 - jobs[0]['floor_z'], top + 90.0 - jobs[0]['floor_z']) for x, y in grid]), stand, column)['trays']
+        r['top_reach'].append(dict(height_mm=h, back_from_edge_mm=max((q[1] for q, v in zip(grid, ok) if v), default=0), spots=sum(ok), of=len(grid)))
     if tray:
         if room.held:
             fulls.append(dict(things=len(room.held), kg=round(room.kg, 3), floor_used=round(sum(4 * q[2] * q[3] for q in room.held) / (tray['size_mm'][0] * tray['size_mm'][1]), 2)))

@@ -141,7 +141,7 @@ def way(sets, jump):
 
 
 def serve(P, base, turn, job, stand, column):
-    """What the arm can do at one drawer from one locked place. job: dict(x_mm middle of the drawer, wide_mm, deep_mm, front_y, floor_z, rim_z, trays [(x from the left, y from the front) or (x, y, tip over the drawer's floor when it grips, when the part is clear)], lies [(x0, y0, x1, y1, top over the floor)] what lies in the drawer, from its left and front, when the hand may dip below the rim (None: the drawer counts as solid to its rim), solid [(lo, hi)] what stands still, pull: False when only the trays are asked).
+    """What the arm can do at one drawer from one locked place. job: dict(x_mm middle of the drawer, wide_mm, deep_mm, front_y, floor_z, rim_z, trays [(x from the left, y from the front) or (x, y, tip over the drawer's floor when it grips, when the part is clear)], lies [(x0, y0, x1, y1, top over the floor)] what lies in the drawer, from its left and front, when the hand may dip below the rim (None: the drawer counts as solid to its rim), solid [(lo, hi)] what stands still, feet [(along, across, ...)] how wide each of the trays is, to keep it off the column (None: not looked at), pull: False when only the trays are asked).
     column: the direction the arm's column runs in. -> dict(opens, trays [bool])"""
     k = P.k
     j, air = job, k['air_mm']
@@ -177,9 +177,16 @@ def serve(P, base, turn, job, stand, column):
         return (np.abs(d[:, 0]) <= side) & (a >= -k['tilt_deg']) & (a <= 90 + k['tilt_deg'])
     trays = []
     hit = struck(j['deep_mm'], j.get('lies') is not None)
-    for x, y, *tip in j['trays']:
+    def column_hit(p, foot, low, high):
+        """does the thing itself, as wide as the room it stands in, come against the column while it is lifted straight up at p?"""
+        q = np.array([[p[0] + foot[0] * f, p[1] + foot[1] * g, z] for f in (-0.5, -0.25, 0.0, 0.25, 0.5) for g in (-0.5, -0.25, 0.0, 0.25, 0.5) for z in (low, (low + high) / 2.0, high)]) - base
+        return bool(((q @ stand < air) & (np.abs(q @ third) < k['column_half_mm'] + air)).any())
+    for i, (x, y, *tip) in enumerate(j['trays']):
         p = np.array([j['x_mm'] - j['wide_mm'] / 2.0 + x, j['front_y'] + j['deep_mm'] - y, 0.0])
         a, b = (j['floor_z'] + v for v in tip) if tip else (j['rim_z'] - k['grip_below_rim_mm'], j['rim_z'] + k['lift_out_mm'])
+        if j.get('feet') and column_hit(p, j['feet'][i], j['floor_z'], b):
+            trays.append(False)
+            continue
         z = [a + f * (b - a) / max(2, math.ceil((b - a) / k['lift_step_mm'])) for f in range(max(2, math.ceil((b - a) / k['lift_step_mm'])) + 1)]
         trays.append(way([P.at(base, turn, p + up * v, down, hit) for v in z], k['jump_rad']))
     opens = False

@@ -331,6 +331,8 @@ KW.call_analysis = real_call
 
 print('\n== an arm on a carriage ==')
 from maker_kits.custom import kit_reach as KR  # noqa: E402
+import numpy as _np  # noqa: E402
+from maker_kits.custom import arm_poses as AP_  # noqa: E402
 cars = K.rows_held(None, 'KitArmCarriage')
 check('carriages are rows, each with its basis; the gantry locks every 100 from 800 to 1300', set(cars) == {'front-gantry-tray', 'front-gantry-level', 'front-gantry', 'rail-on-top', 'fixed-on-top'} and all(c['basis'] and c['mountings'] for c in cars.values()) and cars['front-gantry']['heights_mm'] == [800, 900, 1000, 1100, 1200, 1300])
 check('refused: an unknown one, one without an arm, one that asks for hands only', not any(K.storage_search(JW, parts_list='voron-0.2', **q)['ok'] for q in (dict(arms=1, carriage='crane'), dict(carriage='front-gantry'), dict(arms=1, carriage='front-gantry', access='hand'))))
@@ -407,6 +409,13 @@ for a in _mv:
     _ok &= not (a['do'] == 'swap' and _open) and not (a['do'] == 'take' and not _open)
     _open = {'pull': True, 'push': False}.get(a['do'], _open)
 check('sixteen wide bars fill more than one tray: it is changed by the gantry, never with a drawer open, and every bar is taken once', _br['tray_changes'] >= 2 and _br['trayfuls'] == _br['tray_changes'] + 1 and sum(f['things'] for f in _br['each_trayful']) == _br['grips'] == _bj['taken'] and _ok and not _open and _br['no_place_to_put'] == 0, (_br['tray_changes'], _br['trayfuls'], _br['grips'], _bj['taken']))
+check('no drawer is opened only to be shut again', not any(a['do'] == 'pull' and b['do'] == 'push' for a, b in zip(_mv, _mv[1:])))
+_jb = KR.jobs_of(_un, cars['front-gantry-tray'], 1.1, _w)[0][0]
+_sv = lambda feet: [AP_.serve(P_, _np.array([x, 350.0, h]), AP_.turns(_np.array([1.0, 0, 0]))[1], dict(_jb, feet=[feet] * len(_jb['trays']), pull=False), _np.array([1.0, 0, 0]), _np.array([0, 0, 1.0]))['trays'].count(True) for h in (800.0, 900.0, 1000.0) for x in range(-200, 401, 75)]
+check('what the arm carries must miss the gantry\'s column too: a narrow thing is lifted from some place, one 1200 wide from none', max(_sv((15.0, 100.0))) > 0 and max(_sv((1200.0, 600.0))) == 0, (max(_sv((15.0, 100.0))), max(_sv((1200.0, 600.0)))))
+_wk = K.place_of_work
+check('the data says what the top is for and how parts get to the assembly; what nobody stated is called so', _wk('bench', '', '', '')['top_use'] == 'workspace' and _wk('bench', '', '', '')['top_use_by'] != 'stated' and _wk('bench', 'storage only', 'a person carries it', '')['handover'] == 'a person carries it' and _wk('kit', '', '', '')['handover'] == 'not settled' and _wk('bench', '', '', '')['assembly_note'] and not K.storage_search(JW, parts_list='voron-0.2', top_use='table')['ok'])
+check('whether the fetching arm could also work on the top is worked out for every lock height', [q['height_mm'] for q in _t['top_reach']] == [800, 900, 1000, 1100, 1200, 1300] and _t['top_reach'][0]['spots'] == 0, _t['top_reach'])
 check('the two shelves lie where the lift gets to', all(800 <= q[1] <= 1300 for a in _mv if a['do'] == 'swap' for q in a['way']))
 
 print('\n%d/%d checks passed' % (sum(_r), len(_r)))

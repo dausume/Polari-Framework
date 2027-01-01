@@ -32,6 +32,9 @@ _STORE_PARAMS = {
         'trays_made': 'laser (default): trays for a robot from plywood layers | printed',
         'access': 'who must get hold of every larger part: hand | gripper | both; they are then piled, in lanes, lying, on edge or standing, whichever keeps all in reach and stacks lowest (left out: piled tight, not judged)',
         'carriage': 'a KitArmCarriage by name: the arm that fetches rides on it, and the best benches are judged by its real poses (needs arms; access is then gripper unless both is said)',
+        'top_use': 'workspace: the product is put together on its top (default for a bench) | storage only',
+        'handover': 'how what is taken out comes to where it is put together: on the same top | a person carries it | a machine carries it (left out: recorded as not settled)',
+        'assembly_ref': 'the assembly plan or simulation that starts from what this store hands out (left out: recorded that there is none)',
         'rank': 'cost (default) | retrieval: fewest drawers opened for a build',
         'product_json': 'JSON {size_mm: [wide, deep, high]} of the finished thing, for a bench', 'materials_json': 'JSON list of plywood, steel (default both)',
         'knobs_json': 'JSON of any knob of KitStorageKnobs to use other than the row says'}

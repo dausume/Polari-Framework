@@ -93,6 +93,7 @@ _KEEP = _form('kit-run-storage-keep', [
     ('robot_ready', 'For how many products parts are set out for a robot (blank = 1 with an arm)'), ('cradle', 'Room for a turning cradle: yes (blank = none)'), ('rank', 'cost | retrieval (fewest drawers opened)'),
     ('access', 'Who must get hold of the larger parts: hand | gripper | both (blank = packed tight, not judged)'),
     ('carriage', 'What carries the arm that fetches: front-gantry-tray | front-gantry-level | front-gantry | fixed-on-top | rail-on-top (blank = not judged)'),
+    ('top_use', 'What its top is for: workspace | storage only (blank = workspace for a bench)'), ('handover', 'How parts get to the assembly: on the same top | a person carries it | a machine carries it (blank = not settled)'),
     ('materials_json', 'Materials, JSON: ["plywood", "steel"] (blank = both)'), ('knobs_json', 'Other choices, JSON, e.g. {"bench_height_mm": 850} (optional)')],
     'Search and keep', 'Kept - pick it in the table. Nothing passes? The row says why.')
 
@@ -102,7 +103,7 @@ SEED_KITS_PAGE_DISPLAYS.append(_page(
     'Calculated from sheet prices and simple strength rules; none has been built yet. A bench with arms takes a few minutes to search.',
     'KitStorageDesign',
     [_row(0, [_table('stores', 0, 8, 'Stores - click one', 'KitStorageDesign',
-                     columns='title,verdict,form,material,boxes,drawers,wide_mm,deep_mm,high_mm,empty_and_full_kg,kinds,pieces,total_usd,sheet_usd,trays_usd,drawers_opened,reached',
+                     columns='title,verdict,form,top_use,handover,assembly_ref,material,boxes,drawers,wide_mm,deep_mm,high_mm,empty_and_full_kg,kinds,pieces,total_usd,sheet_usd,trays_usd,drawers_opened,reached',
                      select_field='current_ref', select_scope='store', selected_value=_S,
                      description='One row = one store that was asked for. Prices are sheet and trays only: no screws, no slides, no work.'),
               _component('store-search', 1, 4, 'Search a store', 'door-form', _KEEP, description='The cheapest store that passes every limit is kept under its name.')], min_height=320),
