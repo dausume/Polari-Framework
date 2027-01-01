@@ -2800,45 +2800,49 @@ class managerObject:
     #Will go through every dictionary in the object tree and return branching depth of the tuple
     #if the tuple exists within the tree.
     def getTuplePathInObjTree(self, instanceTuple, traversalList=[]):
-        #if(traversalList==[]):
-        #    print('Trying to find Tuple match in Object Tree for tuple: ')
-        #    print(instanceTuple)
+        """Where an instance hangs in the object tree: the path of tuples to
+        it, the stored path when the node found is a pointer to a duplicate,
+        None when it is nowhere.
+
+        The search order is the one it always had: every child of a node is
+        checked before any of their branches is entered, and a node with the
+        right key but another instance is passed by. It used to walk down
+        again from the root (getBranchNode, hashing every tuple on the way)
+        and to build a new path list at EVERY node it looked at; every object
+        made during a boot is searched for several times, mostly in vain, so
+        that was most of the boot. It now carries the branch along and builds
+        a path only for the node it found.
+        """
+        className, identifiers, instance = instanceTuple[0], instanceTuple[1], instanceTuple[2]
+
+        def search(branch):
+            # (stored path of a duplicate, None) or (None, path below here,
+            # deepest node first); None when it is not under this branch
+            for branchTuple in branch.keys():
+                if branchTuple[0] == className and branchTuple[1] == identifiers:
+                    third = branchTuple[2]
+                    if type(third) == tuple:
+                        return third, None
+                    if third == instance:
+                        return None, [branchTuple]
+            for branchTuple, below in branch.items():
+                if below:
+                    found = search(below)
+                    if found is not None:
+                        if found[1] is not None:
+                            found[1].append(branchTuple)
+                        return found
+            return None
+
         branch = self.getBranchNode(traversalList = traversalList)
-        #Handles the case where no further branches exist, meaning, it is currently on a duplicate Node.
         if(branch == None):
             return None
-        path = None
-        #print('Branch to be searched: ', branch)
-        for branchTuple in branch.keys():
-            if branchTuple[0] == instanceTuple[0] and branchTuple[1] == instanceTuple[1]:
-                #Case of a dup;icate match, where the path to the original is in the third position.
-                if(type(branchTuple[2]) == tuple):
-                    #print('Found tuple match!')
-                    #if(branchTuple[2] != [] and branchTuple[2] != None):
-                    #    print("Returning non-empty path! - ", branchTuple[2])
-                    return branchTuple[2]
-                #Case of an exact match.
-                elif(branchTuple[2] == instanceTuple[2]):
-                    #print("Found an exact match in the tree for instance: ", instanceTuple[2])
-                    #if(traversalList != [] and traversalList != None):
-                    #    print("Returning non-empty path! - ", traversalList)
-                    traversalList = traversalList + [branchTuple]
-                    return traversalList
-                #print('Found tuple match!')
-                #print(traversalList)
-                #return traversalList
-        for branchTuple in branch.keys():
-            path = self.getTuplePathInObjTree(traversalList=traversalList+[branchTuple],instanceTuple=instanceTuple)
-            if(path != None):
-                #if(path != [] and path != None):
-                #    print("Returning non-empty path! - ", path)
-                return path
-        #if(traversalList == []):
-        #    print('Tuple not found in tree!')
-        #    print(instanceTuple)
-        #if(path != [] and path != None):
-        #    print("Returning non-empty path! - ", path)
-        return path
+        found = search(branch)
+        if found is None:
+            return None
+        if found[1] is None:
+            return found[0]
+        return list(traversalList) + found[1][::-1]
 
     #Will go through every dictionary in the object tree and return branching depth of the tuple
     #if the tuple exists within the tree.
