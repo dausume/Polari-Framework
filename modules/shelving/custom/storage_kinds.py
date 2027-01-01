@@ -43,12 +43,14 @@ def _need(o):
     return max(([o['hand']['finger_mm']] if o['hand'] else []) + ([o['jaw']['thick_mm'] + JAW_PLAY] if o['jaw'] else []))
 
 
-def _pack(items, wide, deep):
-    """items [(w, d, item)] onto as few floors as this simple laying takes -> [[(x, y, w, d, turned, item)]] or None"""
+def _pack(items, wide, deep, most=float('inf')):
+    """most: grams one floor may carry, unless a single item is heavier. items [(w, d, item)] onto as few floors as this simple laying takes -> [[(x, y, w, d, turned, item)]] or None"""
     floors = []
     for w, d, it in sorted(items, key=lambda i: -i[0] * i[1]):
         best = None
         for n, f in enumerate(floors + [dict(free=[(0.0, 0.0, wide, deep)], put=[])]):
+            if f['put'] and sum(p['g'] for q in f['put'] + [(it,)] for p in q[-1]) > most:
+                continue
             for a, b, turned in ((w, d, 0), (d, w, 90)):
                 at = PC._place(f['free'], a, b)
                 if at and (best is None or at[:2] < best[0]):
@@ -65,16 +67,17 @@ def _pack(items, wide, deep):
     return [f['put'] for f in floors]
 
 
-def _rows(items, wide, deep, turned):
+def _rows(items, wide, deep, turned, most=float('inf')):
     """combs run straight, so all parts of a drawer stand the same way: items [(long, thick with its gap, item)] side by side in rows, the longest first"""
     along, across = (wide, deep) if turned else (deep, wide)       # along: the parts' long way
     floors = []
     for long_, thick, it in sorted(items, key=lambda i: (-i[0], -i[1])):
         if long_ > along or thick > across:
             return None
-        row = next((r for f in floors for r in f if r['used'] + thick <= across + 1e-9), None)
+        bears = lambda f: sum(p['g'] for r in f for q in r['put'] for p in q[5]) + sum(p['g'] for p in it) <= most
+        row = next((r for f in floors if bears(f) for r in f if r['used'] + thick <= across + 1e-9), None)
         if row is None:
-            f = next((f for f in floors if sum(r['long'] for r in f) + long_ <= along + 1e-9), None)
+            f = next((f for f in floors if bears(f) and sum(r['long'] for r in f) + long_ <= along + 1e-9), None)
             if f is None:
                 floors.append([])
                 f = floors[-1]
@@ -86,7 +89,7 @@ def _rows(items, wide, deep, turned):
     return [[q for r in f for q in r['put']] for f in floors]
 
 
-def _stood(row, wide, deep, gap, end):
+def _stood(row, wide, deep, gap, end, most=float('inf')):
     """parts of like height share a drawer: every way to cut the row, sorted by height, into up to three. end: standing on the end, not the edge"""
     dims = lambda p: (p['s'][1], p['s'][0]) if end else (p['s'][0], p['s'][1])          # (long way on the floor, height)
     row = sorted(row, key=lambda p: -dims(p)[1])
@@ -97,7 +100,7 @@ def _stood(row, wide, deep, gap, end):
     for c in [()] + [(i,) for i in steps] + [(i, j) for i in steps for j in steps if i < j]:
         got = []
         for a, b in zip((0,) + c, c + (n,)):
-            fs = [f for f in (_rows([(dims(p)[0] + WEB, p['s'][2] + gap, [p]) for p in row[a:b]], wide - gap, deep - gap, t) for t in (0, 90)) if f]
+            fs = [f for f in (_rows([(dims(p)[0] + WEB, p['s'][2] + gap, [p]) for p in row[a:b]], wide - gap, deep - gap, t, most) for t in (0, 90)) if f]
             if not fs:
                 return None
             got += min(fs, key=len)
@@ -113,11 +116,11 @@ def layout(way, parts, inside, o):
     wide, deep = inside
     one = [dict(name=p['name'], g=p['g'], s=sorted((float(v) for v in p['size_mm']), reverse=True)) for p in parts for _ in range(p['count'])]
     stands = way in ('on edge', 'standing')
-    need = _need(o)
+    need, most = _need(o), 1000.0 * (o.get('kg_most') or float('inf'))
     gap, wood = need + (2.0 * LEAN if stands else 0.0), 0.0
     # each part has its gap on one side, and the wall's side keeps one more: air on both sides of every part
     if stands:
-        got = _stood(one, wide, deep, gap, way == 'standing')
+        got = _stood(one, wide, deep, gap, way == 'standing', most)
         high = lambda p: PLY + p['s'][0 if way == 'standing' else 1]
         for p in one:
             a, b, c = p['s']
@@ -128,7 +131,7 @@ def layout(way, parts, inside, o):
             may = lambda u: way != 'lying' and sum(q['s'][2] for q in u) + p['s'][2] <= o['pile_mm'] and (way == 'piled' and u[-1]['s'][0] >= p['s'][0] and u[-1]['s'][1] >= p['s'][1] or u[0]['name'] == p['name'] and u[0]['s'] == p['s'])
             u = next((u for u in piles if may(u)), None)
             u.append(p) if u else piles.append([p])
-        got = _pack([(u[0]['s'][0], u[0]['s'][1] + gap, u) for u in piles], wide - gap, deep - gap)
+        got = _pack([(u[0]['s'][0], u[0]['s'][1] + gap, u) for u in piles], wide - gap, deep - gap, most)
     if got is None:
         return dict(why='a part does not go into %g x %g mm %s' % (wide, deep, way))
     drawers, first = [], {}
@@ -215,12 +218,13 @@ def kinds_store(manager=None, order_json='', way=''):
 
 @read_only
 def kinds_layout(manager=None, order_json='', way=''):
-    """the analysis shelving-storage-layout: the drawers alone, for a search that puts them into a cabinet of its own. order: parts, hand, jaw, pile_mm as in store(), and insides [[wide, deep], ...].
+    """the analysis shelving-storage-layout: the drawers alone, for a search that puts them into a cabinet of its own. order: parts, hand, jaw, pile_mm as in store(), and insides [[wide, deep], ...];
+    kg_most, if stated: the parts one drawer may hold, unless a single part or pile is heavier (combs come on top).
     -> dict(ok, ways {way: [one answer for each inside size, in the order given]}); an answer: dict(fits, inside_mm, why_not, and if it fits drawers, access, own_m2, own_kg (already in the drawers' kg))"""
     try:
         o = json.loads(order_json) if isinstance(order_json, str) else order_json
-        if set(o) != {'parts', 'hand', 'jaw', 'pile_mm', 'insides'} or not o['parts'] or not o['insides']:
-            raise ValueError('an order states exactly parts, hand, jaw, pile_mm and insides [[wide, deep], ...]')
+        if set(o) - {'kg_most'} != {'parts', 'hand', 'jaw', 'pile_mm', 'insides'} or (o.get('kg_most') is not None and o['kg_most'] <= 0) or not o['parts'] or not o['insides']:
+            raise ValueError('an order states exactly parts, hand, jaw, pile_mm and insides [[wide, deep], ...], and kg_most (above 0) if drawers have a limit')
         if any(len(i) != 2 or min(i) <= 0 for i in o['insides']):
             raise ValueError('an inside size is [wide, deep], above 0')
         _parts(o['parts'])

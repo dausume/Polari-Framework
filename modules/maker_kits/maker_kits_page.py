@@ -91,6 +91,7 @@ _KEEP = _form('kit-run-storage-keep', [
     ('products_json', 'Or several products, JSON: [{"parts_list": "voron-0.2", "kits": 5}, {"parts_list": "openarm-own-b7", "kits": 2}]'),
     ('form', 'auto | kit (carried boxes) | bench (drawers under the work top)'), ('arms', 'Robot arms on the bench (blank = none)'),
     ('robot_ready', 'For how many products parts are set out for a robot (blank = 1 with an arm)'), ('cradle', 'Room for a turning cradle: yes (blank = none)'), ('rank', 'cost | retrieval (fewest drawers opened)'),
+    ('access', 'Who must get hold of the larger parts: hand | gripper | both (blank = packed tight, not judged)'),
     ('materials_json', 'Materials, JSON: ["plywood", "steel"] (blank = both)'), ('knobs_json', 'Other choices, JSON, e.g. {"bench_height_mm": 850} (optional)')],
     'Search and keep', 'Kept - pick it in the table. Nothing passes? The row says why.')
 

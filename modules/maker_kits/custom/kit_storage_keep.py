@@ -39,7 +39,7 @@ def places(r):
     for b, u in enumerate((r.get('best') or {}).get('units') or [], 1):
         for c, col in enumerate(u['drawers'], 1):
             for d, dr in enumerate(col, 1):
-                put(dr['cells'], dict(box=b, column=c, drawer=d, high_mm=dr['high_mm']))
+                put(dr['cells'], dict(box=b, column=c, drawer=d, high_mm=dr['high_mm'], way=dr.get('kept') or ''))
     return out
 
 
@@ -68,6 +68,6 @@ def keep(manager=None, title='', **asked):
     for i, p in enumerate(P):
         n = '%s|%04d' % (cur, i)
         if _find(manager, 'KitStoragePlace', n) is None:
-            _put(manager, 'KitStoragePlace', dict(p, name=n, design_ref=cur, is_prior=False, provenance_id=PROV, words='box %d, column %d, drawer %d from the bottom%s' % (p['box'], p['column'], p['drawer'], ', tray ' + p['tray'] if p['tray'] else '')), written)
+            _put(manager, 'KitStoragePlace', dict({a: b for a, b in p.items() if a != 'way'}, name=n, design_ref=cur, is_prior=False, provenance_id=PROV, words='box %d, column %d, drawer %d from the bottom%s' % (p['box'], p['column'], p['drawer'], (', tray ' + p['tray'] if p['tray'] else '') + (', ' + p['way'] if p['way'] and not p['tray'] else ''))), written)
     _persist(manager, 'kit-storage-keep')
     return dict(ok=True, design=name, current_ref=cur, verdict='found' if best else 'nothing passes', form=r['form'], total_usd=r.get('total_usd'), places=len(P), rows_written=len(written), refused=r.get('refused') if not best else None)

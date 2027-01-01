@@ -71,6 +71,7 @@
    "custom/shared_features",
    "custom/kit_storage",
    "custom/arm_poses",
+   "custom/kit_ways",
    "custom/kit_storage_keep"
   ],
   "page": [

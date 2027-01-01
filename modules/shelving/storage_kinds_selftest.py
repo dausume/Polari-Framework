@@ -84,6 +84,9 @@ lo = dict(parts=ARM, hand=None, jaw=JAW, pile_mm=30.0, insides=[[100, 100], [220
 y = T.kinds_layout(order_json=json.dumps(lo))
 check('THE DRAWERS ALONE, BY NAME: an answer for each inside size in the order given, the same as layout() gives, the misfit with its reason', y['ok'] and set(y['ways']) == set(T.WAYS) and all([q['inside_mm'] for q in v] == lo['insides'] and not v[0]['fits'] and v[0]['why_not'] for v in y['ways'].values())
       and all(json.dumps(y['ways'][w][2]['drawers']) == json.dumps(T.layout(w, ARM, (320, 320), order())['drawers']) for w in T.WAYS) and any(q['name'] == 'shelving-storage-layout' for q in SEED.SEED_STRUCTURAL_SHELVING_ANALYSES), y.get('error'))
+z = T.kinds_layout(order_json=json.dumps(dict(lo, kg_most=0.45)))
+check('A LIMIT FOR ONE DRAWER: none holds more than 450 g of parts unless one pile does alone, no part lost, never fewer drawers, and two at least where one held all', z['ok'] and all(not faults(ARM, (320, 320), v[2], w, 6.0) and len(v[2]['drawers']) >= max(2, len(y['ways'][w][2]['drawers']))
+      and all(sum(p['g'] for q in d['puts'] for p in ARM if p['name'] == q['part']) <= 450 or len({tuple(q['at_mm']) for q in d['puts']}) == 1 for d in v[2]['drawers']) for w, v in z['ways'].items()) and not T.kinds_layout(order_json=json.dumps(dict(lo, kg_most=0)))['ok'], z.get('error'))
 a = y['ways']['on edge'][2]
 b = T.PC.cabinet_build(order_json=json.dumps(dict(inside_mm=a['inside_mm'], columns=[[{k: d[k] for k in ('high_mm', 'kg', 'heaviest')} for d in a['drawers']]], load_factor=2.0, tip_margin=2.5, open_rule='all', form='kit')))
 check('its drawers go into the cabinet builder as they are', b['ok'] and b['fits'], b.get('error') or b.get('why_not'))

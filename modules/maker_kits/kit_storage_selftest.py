@@ -285,5 +285,28 @@ no = KK.keep(W, title='Too heavy', parts_json=json.dumps([dict(name='block', siz
 check('a store that cannot be is kept with its reasons; no title or an unknown list: refused', no.get('ok') and no['verdict'] == 'nothing passes' and json.loads(W.objectTables['KitStorageDesign']['store:too-heavy']['refused_json'])
       and not KK.keep(W, parts_list='voron-0.2')['ok'] and not KK.keep(W, title='x', parts_list='nothing')['ok'], no)
 
+print('\n== the larger parts kept within reach ==')
+from maker_kits.custom import kit_ways as KW  # noqa: E402
+from shelving.custom import storage_kinds as SK  # noqa: E402
+check('the search is marked as one that only reads, its helper is not', getattr(K.storage_search, 'polari_read_only', False) is True and not getattr(K.drawers_reached, 'polari_read_only', False))
+JW = SimpleNamespace(objectTables=dict(M.objectTables, AnalysisDefinition={'a': dict(name=KW.LAYOUT)}))
+KW.call_analysis = lambda m, n, p: SK.kinds_layout(m, **p)
+acc = {a: K.storage_search(JW, parts_list='voron-0.2', form='bench', access=a) for a in ('hand', 'gripper', 'both')}
+plain = K.storage_search(JW, parts_list='voron-0.2', form='bench')
+check('each found, every piece in its place once, nothing in another', all(r.get('best') and count(r) == asked(V, 1) and all(apart(d['cells']) for d, _, _ in drawers(r)) for r in acc.values()), {a: r.get('error') or r.get('refused') for a, r in acc.items()})
+size_ = {p['name']: sorted(p['size_mm'], reverse=True) for p in V}
+spans = [(a, h['part'], d['kept'], size_[h['part']][2 if d['kept'] in ('on edge', 'standing') else 1]) for a in ('gripper', 'both') for d, _, _ in drawers(acc[a]) if d['kept'] for c in d['cells'] for h in c['holds']]
+check('BY HAND: every larger part lies so that what the jaw closes over, its thickness on edge or its width lying, and 1 mm of play go into the 66 it opens', spans and all(q[3] + 1 <= 66 for q in spans if q[1] not in acc[q[0]]['access']['no_way']), [q for q in spans if q[3] + 1 > 66][:5])
+check('a panel of 212 is gripped on its edge, so its drawer is taller than those tried without access', any(d['high_mm'] in K.KNOBS['reach_heights_mm'] and any(h['part'] == 'Bottom Panel' for c in d['cells'] for h in c['holds']) for d, _, _ in drawers(acc['gripper'])))
+check('without access nothing changes: no way is named, no taller drawer', plain['access'] is None and not any(d['kept'] for d, _, _ in drawers(plain)) and all(d['high_mm'] in K.KNOBS['heights_mm'] for d, _, _ in drawers(plain)))
+big = [dict(name='block', size_mm=[120, 110, 100], g=900, count=2, need='body'), dict(name='bar', size_mm=[200, 15, 15], g=100, count=3, need='long')]
+r = K.storage_search(JW, parts_json=json.dumps(big), form='kit', access='gripper')
+check('what no way makes reachable is named and still gets its place', r.get('best') and r['access']['no_way'] == ['block'] and count(r) == {'block': 2, 'bar': 3}, r.get('error') or r.get('refused'))
+two = [dict(name='plate', size_mm=[150, 100, 3], g=80, count=1, need='flat'), dict(name='plate', size_mm=[120, 90, 3], g=60, count=1, need='flat')]
+r = K.storage_search(JW, parts_json=json.dumps(two), form='kit', access='both')
+check('two parts of one name and different sizes both get a place', r.get('best') and count(r) == {'plate': 2}, r.get('error') or r.get('refused'))
+check('refused: an unknown one, mixed drawers, and access where shelving is not there', not any(q['ok'] for q in (K.storage_search(JW, parts_list='voron-0.2', access='foot'), K.storage_search(JW, parts_list='voron-0.2', access='hand', arrangement='mixed'), K.storage_search(M, parts_list='voron-0.2', access='hand'))))
+KW.call_analysis = real_call
+
 print('\n%d/%d checks passed' % (sum(_r), len(_r)))
 sys.exit(0 if all(_r) else 1)

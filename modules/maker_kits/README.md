@@ -82,6 +82,10 @@ many products, and any `KitStorageKnobs` to change, and gives drawers in which e
 
     PYTHONPATH=.:modules python3 -m maker_kits.kit_storage_selftest
 
+`access` = hand | gripper | both (Dustin 2026-12-31: access by hand and by gripper is a requirement): the larger parts are then kept in one of the five ways shelving works out
+(`shelving-storage-layout`: piled, in lanes, lying, on edge, standing), whichever keeps every part in reach and stacks lowest; two ways may share a lot. What no way makes reachable is named in
+`access.no_way`. Left out, parts are packed tight and nobody asks how they are got hold of. Judged from boxes and grips only: not the arm's reach, its load, or the combs' strength (`custom/kit_ways.py`).
+
 `kit-storage-keep` runs the same search under a title and keeps the answer: one `KitStorageDesign`, and a `KitStoragePlace` for every place a part has (box, column, drawer from the bottom, tray, corner). The page `/display/kit-storage`
 runs it and shows both. Asked again under the same title the design gets a new revision; older places are not deleted, only no longer shown.
 
