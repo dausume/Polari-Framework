@@ -7,7 +7,7 @@ FOUR MOTORS IN TWO BOXES, one each side of our own screwdriver (Dustin 2027-01-0
   behind   the boxes lie side by side behind the gear case; pinion on wheel, no idler. Narrower; longer
 
 FOUR MOTORS NEED HALF THE RATIO: the spur gears give 3 : 1 in place of the first planetary stage's 6 : 1. Every switched stage then sees what it sees with two motors, so it is the same part with the same margin, and the bit turns twice as fast in every gear: 3, 12, 48, 192 to 1.
-COOLING IS OPEN: a box cools like the two-motor block only if air gets round it, a few cm from the next warm thing (econ). Beside, the gear case is 6 mm away (1.5 at the dog ring); behind, the other box 2 mm. So no gain over four in line is claimed.
+COOLING IS OPEN: a box cools like the two-motor block only if air gets round it, a few cm from the next warm thing (econ). Beside, the gear case is 6 mm away (1.5 at the dog ring); behind, the other box 2 mm. So LOSS_W by the share of a box's rim that a near neighbour covers: half covered still beats an inner motor of four in line, 3.4 W, unless the gear case is hot itself, which is not in it.
 At full speed four motors hold 16 J however they stand: the seating speeds for four apply. Each box gives what its current says, so the two share as evenly as the current is measured. econ checked the spur teeth in steel: margins of 15 and more.
 
   spur(...)     teeth, sizes, weight, tooth stress of the transfer      fast(...)   the gear list for four motors
@@ -24,6 +24,8 @@ R_BOX = H.CAP['d_mm'] / 2.0
 #: spur gears: module, teeth of pinion, idler (0: none), wheel
 SPUR = {'beside': dict(module=0.5, pinion=36, idler=74, wheel=108), 'behind': dict(module=0.6, pinion=32, idler=0, wheel=96)}
 MESH = 0.98                                                          # one spur mesh, ASSUMED
+#: what one motor of a box may lose without end, W, by the covered share of the rim (econ, rough, 2027-01-01)
+LOSS_W = {0.0: 5.2, 0.25: 4.5, 0.5: 3.8}
 FACE_MM, CASE_MM, WALL_MM = 4.0, 12.0, 2.0                           # width of the spur gears; the flat case, outside; its wall
 
 
@@ -37,6 +39,12 @@ def spur(kind, box_peak_nm):
     rim = (2 * math.pi * R_BOX + 4 * centre) * (CASE_MM - 2 * WALL_MM) * WALL_MM
     return dict(ratio=s['wheel'] / s['pinion'], efficiency=MESH ** (2 if s['idler'] else 1), centre_mm=centre, gears_kg=2 * disc(d['pinion']) + 2 * disc(d['idler']) + disc(d['wheel']), case_kg=(2 * WALL_MM * area + rim) * H.AL_KG,
                 mpa=2000.0 * box_peak_nm / d['pinion'] / (FACE_MM * s['module'] * 0.3), rim_m_s=math.pi * d['pinion'] / 1000.0 * O.MOTORS['block 2']['run_rpm'] / 60.0)
+
+
+
+def pause_s(seconds, loss_w):
+    """seconds from one screw to the next, for ever, when each takes `seconds` at full current all the time (more than it takes)"""
+    return seconds * O.BURST_W * O.PHASES_ON / loss_w
 
 
 def fast(kind):

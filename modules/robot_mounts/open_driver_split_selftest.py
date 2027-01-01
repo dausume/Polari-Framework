@@ -39,6 +39,8 @@ for n, v in V.items():
     print('     %-26s hand %.1f kg, robot %.1f kg, %.0f long, %.0f to the side, %s, wood %s' % (n, v['kg'], v['robot_kg'], v['long_mm'], v['half_mm'], v['seconds'], v['wood']))
 check('the M5 tool is the lightest and cannot do M8', min(V, key=lambda n: V[n]['kg']) == 'two motors, to M5' and V['two motors, to M5']['seconds']['M8'] is None and all(v['seconds']['M8'] for n, v in V.items() if n != 'two motors, to M5'))
 check('CHOOSING: M5 takes the small tool, M8 the two-motor one', S.choose(V, 'M5')[0][0] == 'two motors, to M5' and S.choose(V, 'M8')[0][0] == 'two motors, to M8')
+p = {w: S.pause_s(V['four, boxes beside, to M8']['seconds']['M8'], w) for w in (S.LOSS_W[0.0], S.LOSS_W[0.5], O.ENDLESS[4]['loss_w'])}
+check('HEAT: M8 x 30 from the boxes every %.0f s with air all round, %.0f half covered, %.0f if they cooled like inner motors in line' % tuple(p.values()), list(p.values()) == sorted(p.values()) and p[3.8] < 100)
 c, no = S.choose(V, 'M8', long_mm=150.0)
 check('little room behind the bit: only the boxes beside', c == ['four, boxes beside, to M8'], (c, no))
 c, no = S.choose(V, 10, robot_kg=3.0, half_mm=50.0, motors=2)

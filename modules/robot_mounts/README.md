@@ -306,7 +306,7 @@ Dustin 2027-01-01: one slower gear is fine; also four motors in two boxes, one e
 | four, boxes beside | 4.7 / 4.5 | 134 | 110 | 4.7, 6.1, 15 | 2.1, 2.1 | 48, 4 |
 | four, boxes behind | 4.6 / 4.4 | 228 | 76 | 4.7, 6.1, 15 | 2.1, 2.1 | 48, 4 |
 
-- The boxes drive one wheel by spur gears, 3 : 1 in place of the first stage's 6 : 1: every later stage sees what it sees with two motors, so four motors at full current cannot break them. Four in line have to be held to half the torque in the top gear. Cooling is OPEN: a box cools like the two-motor block only with a few cm of air round it; here the gear case is 6 mm away.
+- The boxes drive one wheel by spur gears, 3 : 1 in place of the first stage's 6 : 1: every later stage sees what it sees with two motors, so four motors at full current cannot break them. Four in line have to be held to half the torque in the top gear. Cooling (econ, rough): 5.2 W a motor with air all round a box, 3.8 with half its rim covered, 3.4 for an inner motor in line: M8 x 30 about every 71 to 97 s for ever; a hot gear case is not counted.
 - Boxes BESIDE: 38 % easier to swing than four in line, three times harder to jerk round by the screw, but 221 wide. The slides must sit on top (60 and 120 degrees), the boxes cover 30 and 150. Boxes BEHIND gain little.
 - Robot weights: solenoids and coupling ASSUMED 0.5 kg. NONE can hang on the arms compared in assembly_orchestrator, which are sized for 0.5 kg at the hand: there the motors must stay in the base and drive by cord, or the arm be bigger.
 - Not done: housing, noise of the spur gears (econ expects more than from planetary ones), cooling of boxes. econ checked the spur teeth in steel: margins of 15 and more.
