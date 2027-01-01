@@ -3449,6 +3449,36 @@
 "sha256": "9a312b084bf3087b1b6fa52e04a88cf48286a880697547e4eb3501f7f5a6316e",
 "size_bytes": 1995856,
 "object_key": ""
+},
+{
+"name": "us-2385217",
+"title": "",
+"kind": "patent",
+"identifier": "US 2,385,217",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/2385217",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "1f41cdc5a3a2cde2573391a9a0e271401e31ff7656e58ca15aa293e27404cdb1",
+"size_bytes": 483701,
+"object_key": "patents/us/2385217.pdf"
+},
+{
+"name": "us-2384946",
+"title": "",
+"kind": "patent",
+"identifier": "US 2,384,946",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/2384946",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "4b01764fc3edf5d15cfb51af56e987468999917aa065b513f270204093a1c033",
+"size_bytes": 1157819,
+"object_key": "patents/us/2384946.pdf"
 }
 ],
 "uses": [
@@ -5365,6 +5395,42 @@
 "target": "lino",
 "finding": "",
 "what": "tar limits and no dust released in use"
+},
+{
+"document": "us-2385217",
+"target": "beadcol",
+"finding": "waste-9",
+"what": "Coarse gel beads without crushing"
+},
+{
+"document": "us-2385217",
+"target": "sgbead",
+"finding": "waste-9",
+"what": "Coarse gel beads without crushing"
+},
+{
+"document": "us-2385217",
+"target": "sicntbead",
+"finding": "waste-9",
+"what": "Coarse gel beads without crushing"
+},
+{
+"document": "us-2384946",
+"target": "beadcol",
+"finding": "waste-9",
+"what": "Coarse gel beads without crushing"
+},
+{
+"document": "us-2384946",
+"target": "sgbead",
+"finding": "waste-9",
+"what": "Coarse gel beads without crushing"
+},
+{
+"document": "us-2384946",
+"target": "sicntbead",
+"finding": "waste-9",
+"what": "Coarse gel beads without crushing"
 }
 ]
 }

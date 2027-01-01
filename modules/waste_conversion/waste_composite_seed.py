@@ -76,12 +76,14 @@ SEED_WASTE_COMPOSITES = [
     _k(11, 'battery', 'Sulfur electrode of the sodium-sulfur battery', 'sulfur', 'raw', 'conductive', None, None, None, 'kg', '', ['furnace'],
        ['batteries'], '', [], 'sealed for life', 'sulfur soaked into carbon felt or powder, sealed in the cell', 'no source read; load unknown',
        tubes=True, notes='Sealed steel case; opened only in a closed machine.'),
-    _k(12, 'sicnt', 'Silica-bonded nanotubes', 'sol-gel silica', 'raw', 'none', None, None, None, 'kg', '', ['chem', 'powder', 'airkiln'],
+    _k(12, 'sicntbead', 'Coarse silica-bonded nanotube beads', 'sol-gel silica', 'raw', 'none', None, None, None, 'kg', '', ['beadcol', 'airkiln'],
        ['belts', 'pulley linings', 'floors', 'seals', 'other parts that wear'], '', [], 'the candidate for parts that wear, once a wear test is '
-       'passed', 'short tubes, silica grown and bonded on, set to coarse grains, dried, fired low', 'load, tube length, grain size, release in '
-       'wear: nothing measured', stronger='bonded tubes strengthened silica glass more than loose ones in one paper (10.1039/b612317a, search '
+       'passed', 'silica-bonded nanotubes in silica sol, dropped through oil, plain silica skin, slow drying, low firing', 'load, tube length, grain size, release in '
+       'wear: nothing measured; US 2,385,217 and 2,384,946 cover plain silica beads only', stronger='bonded tubes strengthened silica glass more than loose ones in one paper (10.1039/b612317a, search '
        'extract)', tubes=True, wears=True, notes='A material of its own from sol-gel and nanotubes (Dustin 2027-01-01), then mixed into rubber or '
        'mineral. The glass round the tubes may keep them from conducting: strength first, static second.'),
+    _k(15, 'sicnt', 'Silica-bonded nanotubes, fine', 'sol-gel silica', 'raw', 'none', None, None, None, 'kg', '', ['chem', 'airkiln'], ['coarse beads'],
+       '', [], 'step before the beads', 'silica grown on soap-bound tubes, rinsed', 'bond and shell thickness', tubes=True, stage='intermediate'),
     _k(13, 'soapcnt', 'Soap-bound nanotubes, in water', 'plant soap and water', 'raw', 'none', None, None, None, 'kg', '', ['powder'],
        ['LASiS liquid', 'growing silica on nanotubes', 'other reactions in water'], '', [], 'first step to silica-bonded nanotubes', 'mill tubes '
        'in soap water, keep wet', 'soap amount, water hardness, shelf life, what the laser does to the soap', tubes=True, stage='intermediate',

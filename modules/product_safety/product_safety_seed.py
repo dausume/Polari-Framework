@@ -94,8 +94,10 @@ SEED_PRODUCT_HAZARDS = [
     _p('waxcnt', 'nanotubes', 'factory', ['wear', 'burn'], 'feed for the BLCNC; cut, melted and reclaimed only in the closed machine'),
     _p('nanowax', 'nanotubes', 'factory', ['wear', 'burn'], 'BLCNC feed; no wax residue on finished parts'),
     _p('cnt', 'nanotubes', 'factory', ['wear', 'vapor'], 'never sold as powder: wet, and only into closed processes'),
-    _p('sicnt', 'glassy-silica', 'sealed', ['wear'], 'fired low enough to stay glassy; coarse grains'),
-    _p('sicnt', 'nanotubes', 'locked', ['wear', 'cut', 'burn', 'breakage'], 'short tubes, silica bonded round them, coarse grains; wear test with '
+    _p('sgbead', 'glassy-silica', 'sealed', ['wear', 'breakage'], 'sieved free of fines; do not crush'),
+    _p('sicnt', 'nanotubes', 'factory', ['wear', 'vapor'], 'fine enough to breathe: set into coarse beads before it leaves'),
+    _p('sicntbead', 'glassy-silica', 'sealed', ['wear'], 'fired low enough to stay glassy; coarse grains'),
+    _p('sicntbead', 'nanotubes', 'locked', ['wear', 'cut', 'burn', 'breakage'], 'short tubes, silica bonded round them, coarse grains; wear test with '
        'air sampling and electron microscope, new and weathered', 'No source found tested silica-bonded tubes for release. In one study of an '
        'epoxy floor coating airborne tubes stayed below what could be measured (PMC10780583, search extract).'),
     _p('rawcarb', 'nanotubes', 'factory', ['wear', 'vapor'], 'never a product: back into the carbide and chromium furnaces as their carbon, or into sealed parts'),
@@ -132,9 +134,11 @@ SEED_SAFETY_ANALYSES = [dict(
 
 def _pairs():
     from polariNoCode.analysis_calls import AnalysisDefinition
-    from product_safety.product_safety_basis import HazardAgent, MakingHazard, ProductHazard
+    from product_safety.material_health_seed import SEED_HEALTH_ANALYSES, SEED_MATERIAL_FORMS, SEED_MATERIAL_RISKS
+    from product_safety.product_safety_basis import HazardAgent, MakingHazard, MaterialForm, MaterialRisk, ProductHazard
     return [('HazardAgent', HazardAgent, SEED_HAZARD_AGENTS), ('ProductHazard', ProductHazard, SEED_PRODUCT_HAZARDS),
-            ('MakingHazard', MakingHazard, SEED_MAKING_HAZARDS), ('AnalysisDefinition', AnalysisDefinition, SEED_SAFETY_ANALYSES)]
+            ('MakingHazard', MakingHazard, SEED_MAKING_HAZARDS), ('AnalysisDefinition', AnalysisDefinition, SEED_SAFETY_ANALYSES + SEED_HEALTH_ANALYSES),
+            ('MaterialForm', MaterialForm, SEED_MATERIAL_FORMS), ('MaterialRisk', MaterialRisk, SEED_MATERIAL_RISKS)]
 
 
 PRODUCT_SAFETY_SEED_PAIRS = _pairs()

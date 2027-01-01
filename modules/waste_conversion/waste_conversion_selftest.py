@@ -92,12 +92,12 @@ def main():
     raw, clean, char = (composite_map(m, carbon=g) for g in ('raw', 'cleaned', 'char'))
     check('charcoal: floor first, eight uses without a reactor; raw carbon only where nothing wears or is touched',
           char['composites'][0]['composite'] == 'esdfloor' and len(char['composites']) == 8 and not char['fromWaste']
-          and {c['composite'] for c in raw['composites']} == {'nanowax', 'battery', 'sicnt', 'soapcnt', 'waxcnt'}
-          and {c['composite'] for c in clean['composites']} == {'nanowax', 'battery', 'solfilm', 'sicnt', 'soapcnt', 'waxcnt'}, (raw, char))
-    check('silica-bonded nanotubes are the one candidate for parts that wear', [c['composite'] for c in clean['composites'] if c['wearCandidate']]
-          == ['sicnt'])
+          and {c['composite'] for c in raw['composites']} == {'nanowax', 'battery', 'sicnt', 'sicntbead', 'soapcnt', 'waxcnt'}
+          and {c['composite'] for c in clean['composites']} == {'nanowax', 'battery', 'solfilm', 'sicnt', 'sicntbead', 'soapcnt', 'waxcnt'}, (raw, char))
+    check('coarse silica-bonded nanotube beads are the one candidate for parts that wear', [c['composite'] for c in clean['composites'] if c['wearCandidate']]
+          == ['sicntbead'])
     check('wax and soap bind nanotubes for making things, not as products', {c['composite'] for c in clean['composites'] if c['stage']
-          == 'intermediate'} == {'nanowax', 'soapcnt', 'waxcnt'})
+          == 'intermediate'} == {'nanowax', 'sicnt', 'soapcnt', 'waxcnt'})
     check('raw carbon comes from the five furnaces that give off rich carbon monoxide', len(raw['fromWaste']['co-rich']) == 5
           and LOOP + ':coatmet' in raw['fromWaste']['co-rich'], raw['fromWaste'])
     check('charge classes: 15 ohm cm conducts, 2e7 ohm cm drains, 1e13 ohm cm does neither, unknown stays unknown',

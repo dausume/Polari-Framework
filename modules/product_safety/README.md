@@ -8,7 +8,10 @@ Rule (Dustin 2027-01-01): a finished product carries no cancer risk and no breat
 - `ProductHazard`: an agent a product could hold as designed now, how it is held, how it could get out, and the change that removes it.
 - `MakingHazard`: an agent set free in a process, the control, and what hands still do.
 
-Questions: `product-safety-screen` (change / factory only / lock and test / seal and test / passes), `product-safety-missing` (nobody has looked: not a pass), `making-hazards`.
+- `MaterialForm`: one material in the form people meet it (block, powder, beads, liquid, gas), with grain size.
+- `MaterialRisk`: one rating by one route (breathing, cancer, skin, eyes, swallowing, fire, environment) with its standing: sourced, expected from prior data, judged, or confirmed by a named person. A legal air limit is kept apart and is not a safe level.
+
+Questions: `material-health`, `material-health-gaps`, `product-safety-screen` (change / factory only / lock and test / seal and test / passes), `product-safety-missing` (nobody has looked: not a pass), `making-hazards`.
 
 Limits: a first screen from hazard classes and judgement. No release test has been done, so nothing counts as proven. Skin allergy, fire, food contact and end of life are not covered. Not medical or legal advice.
 

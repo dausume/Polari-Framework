@@ -8,7 +8,9 @@ from types import SimpleNamespace as N
 
 from polariNoCode.analysis_calls import is_read_only, resolve_callable
 from product_safety.custom.safety_checks import making_hazards, not_screened, product_screen
-from product_safety.product_safety_basis import HazardAgent, ProductHazard
+from product_safety.custom.health_checks import health_gaps, material_health
+from product_safety.material_health_seed import SEED_HEALTH_ANALYSES, SEED_MATERIAL_FORMS, SEED_MATERIAL_RISKS
+from product_safety.product_safety_basis import HazardAgent, MaterialRisk, ProductHazard, size_class
 from product_safety.product_safety_seed import (LOOP, SEED_HAZARD_AGENTS, SEED_MAKING_HAZARDS, SEED_PRODUCT_HAZARDS,
                                                 SEED_SAFETY_ANALYSES)
 
@@ -46,10 +48,10 @@ def main():
     check('with nanotubes, everything that wears or is touched would fail; as now designed none of it does', all(
         f[LOOP + ':' + x]['verdict'] == 'change' and v[x] != 'change' for x in ('esdfloor', 'abelt', 'crope', 'lagging', 'cpaper', 'cpla', 'carbpaint')))
     lock = lambda test: product_screen(N(objectTables=dict(tables, ProductHazard={0: N(**dict(next(
-        p for p in P if p['name'] == 'sicnt:nanotubes'), proven=test))})))['products'][LOOP + ':sicnt']['verdict']
+        p for p in P if p['name'] == 'sicntbead:nanotubes'), proven=test))})))['products'][LOOP + ':sicntbead']['verdict']
     check('tubes locked in silica: allowed only after a wear test', lock('') == 'lock and test' and lock('wear test x') == 'passes')
     check('raw, cleaned, soap-bound and wax-bound nanotubes never leave the factory', all(v[x] == 'factory only' for x in (
-        'rawcarb', 'cnt', 'soapcnt', 'waxcnt', 'nanowax')))
+        'rawcarb', 'cnt', 'soapcnt', 'waxcnt', 'nanowax', 'sicnt')))
     check('linoleum with charcoal: seal and test; rubber seals cured with sulfur pass', v['lino'] == 'seal and test' and v['seals'] == 'passes')
     check('with charcoal and quartz-free sand the floor needs only its seal and test', s['products'][LOOP + ':esdfloor']['verdict'] == 'seal and test')
     proved = [dict(p, proven='test x') for p in P]
@@ -60,13 +62,40 @@ def main():
     check('not looked at is not a pass', product_screen(m, product=LOOP + ':gears')['verdict'] == 'not screened')
     w = making_hazards(m)
     check('every hazard of making is automated, and says what hands still do', not w['open'] and all(r['byHand'] for r in w['rows']), w['open'])
+    print('health of materials')
+    F, R = SEED_MATERIAL_FORMS, SEED_MATERIAL_RISKS
+    m.objectTables.update(MaterialForm={i: N(**r) for i, r in enumerate(F)}, MaterialRisk={i: N(**r) for i, r in enumerate(R)})
+    check('no form and no rating twice, every rating has its form', len({f['name'] for f in F}) == len(F) and len({r['name'] for r in R}) == len(R)
+          and {r['form_ref'] for r in R} == {f['name'] for f in F})
+    check('every rating says why; sourced ones name a source, confirmed ones a person', all(r['why'] and (r['standing'] != 'sourced' or r['source'])
+          and (r['standing'] == 'confirmed') == bool(r['confirmed_by']) for r in R))
+    check('grain size and air: powder below 4, 10, 100 micrometers and beads above', [size_class(x) for x in (1, 7, 50, 100, None)] == [
+        'reaches the deep lung', 'reaches the airways of the chest', 'can be breathed in', 'too coarse to breathe in', 'unknown'])
+    sol = {x['form']: x for x in material_health(m, LOOP + ':solgel')['materials'].values()}
+    bead = list(material_health(m, LOOP + ':sgbead')['materials'].values())[0]
+    check('sol-gel: powder is worse to breathe than beads, beads are too coarse', sol['powder']['routes']['breathing']['level'] == 'moderate'
+          and bead['routes']['breathing']['level'] == 'low' and bead['inAir'] == 'too coarse to breathe in', (sol, bead))
+    tube = list(material_health(m, LOOP + ':sicntbead')['materials'].values())[0]
+    check('nanotube beads keep the cancer question open and say what is unknown', tube['routes']['cancer']['level'] == 'moderate'
+          and 'swallowing' in tube['unknown'], tube)
+    check('a material nobody rated is not called safe', 'not safe' in material_health(m, LOOP + ':gears')['note'])
+    g = health_gaps(m)
+    print('     %d materials and forms, %d ratings: %s; %d routes not rated; %d serious ones to confirm' % (
+        len(F), g['ratings'], g['byStanding'], g['notRated'], len(g['toConfirm'])))
+    check('a rating without source or person is refused', _refused(lambda: MaterialRisk(route='skin', standing='sourced')) and _refused(
+        lambda: MaterialRisk(route='skin', standing='confirmed')))
+
     try:
         from supplychain.loop_seed import SEED_LOOP_CHAINS, SEED_LOOP_NODES_R3
     except ImportError:
         print('SKIP loop: supplychain is not present')
     else:
         have = {o['resource'] for n in SEED_LOOP_NODES_R3 for o in json.loads(n['outputs_json'])}
-        lost = sorted({r.split(':', 1)[1] for r in [p['product_ref'] for p in P] + [x['maker_ref'] for x in W]} - have)
+        lost = sorted({r.split(':', 1)[1] for r in [p['product_ref'] for p in P] + [x['maker_ref'] for x in W] + [
+            f['material_ref'] for f in F if not f['material_ref'].startswith('waste:')]} - have)
+        from waste_conversion.waste_conversion_seed import SEED_WASTE_MATERIALS
+        check('every waste material has a health sheet', {w['name'] for w in SEED_WASTE_MATERIALS} == {
+            f['material_ref'][6:] for f in F if f['material_ref'].startswith('waste:')})
         check('every product and maker is a thing of the loop', not lost, lost)
         m.objectTables['SupplyNode'] = {i: N(**r) for i, r in enumerate(SEED_LOOP_NODES_R3)}
         m.objectTables['SupplyChainDefinition'] = {i: N(**r) for i, r in enumerate(SEED_LOOP_CHAINS)}
@@ -75,7 +104,7 @@ def main():
         print('     %d things not screened yet' % g['count'])
     check('unknown group, hold and path are refused', _refused(lambda: HazardAgent(iarc_group='9')) and _refused(
         lambda: ProductHazard(held='maybe')) and _refused(lambda: ProductHazard(paths_json='["luck"]')))
-    check('every analysis row names a read-only function', all(is_read_only(resolve_callable(a['callable_ref'])) for a in SEED_SAFETY_ANALYSES))
+    check('every analysis row names a read-only function', all(is_read_only(resolve_callable(a['callable_ref'])) for a in SEED_SAFETY_ANALYSES + SEED_HEALTH_ANALYSES))
     print('\n%d/%d passed' % (sum(_r), len(_r)))
     return 0 if all(_r) else 1
 

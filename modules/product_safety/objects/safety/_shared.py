@@ -9,3 +9,18 @@ PATHS = ('wear', 'cut', 'burn', 'touch', 'breakage', 'vapor')
 #: factory = not a product: an intermediate or tool that never leaves closed machines
 HELD = ('none', 'sealed', 'locked', 'factory', 'open')
 CONTROLS = ('automated and enclosed', 'open')
+ROUTES = ('breathing', 'cancer', 'skin', 'eyes', 'swallowing', 'fire', 'environment')
+LEVELS = ('none', 'low', 'moderate', 'high', 'unknown')
+#: how far a rating can be trusted (Dustin 2027-01-01). sourced = read in an official list, rule or paper | expected = carried over
+#: from prior data on the same or a like material | judged = our judgment, nobody has confirmed it | confirmed = a judgment that
+#: the person in confirmed_by has confirmed
+STANDINGS = ('sourced', 'expected', 'judged', 'confirmed')
+#: upper grain size in micrometers, ISO 7708 conventions (general knowledge, text not opened)
+SIZE_CLASSES = ((4, 'reaches the deep lung'), (10, 'reaches the airways of the chest'), (100, 'can be breathed in'))
+
+
+def size_class(finest_um):
+    """what the finest grains can do in air; 'unknown' without a size"""
+    if finest_um is None or finest_um == '':
+        return 'unknown'
+    return next((w for top, w in SIZE_CLASSES if float(finest_um) < top), 'too coarse to breathe in')

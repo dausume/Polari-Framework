@@ -35,6 +35,8 @@
   "objects": [
    "objects/safety/HazardAgent",
    "objects/safety/MakingHazard",
+   "objects/safety/MaterialForm",
+   "objects/safety/MaterialRisk",
    "objects/safety/ProductHazard",
    "objects/safety/_shared"
   ],
@@ -42,19 +44,23 @@
    "product_safety_basis"
   ],
   "seed": [
+   "material_health_seed",
    "product_safety_seed"
   ],
   "selftests": [
    "product_safety_selftest"
   ],
   "custom": [
+   "custom/health_checks",
    "custom/safety_checks"
   ]
  },
  "classes": [
   "HazardAgent",
   "ProductHazard",
-  "MakingHazard"
+  "MakingHazard",
+  "MaterialForm",
+  "MaterialRisk"
  ],
  "imports": [
   [
@@ -63,6 +69,8 @@
     "HazardAgent",
     "ProductHazard",
     "MakingHazard",
+    "MaterialForm",
+    "MaterialRisk",
     "PRODUCT_SAFETY_CLASSES"
    ]
   ],
