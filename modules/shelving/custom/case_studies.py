@@ -106,6 +106,61 @@ def compare(row):
     return dict(ratio=m / p if p else None, off_percent=100.0 * (m / p - 1) if p else None, passed=None if need is None else m >= need)
 
 
+#: the load every shelf here is planned for: a drawer filled solid with steel; nothing usual weighs more in that room
+PLANNED = dict(kg=7850.0 * 82.4 * 69.0 * 44.0 * 1e-9, inside_mm=(82.4, 69.0, 44.0), columns=2, levels=2)
+
+
+def capacity(predicted, size_mm, material, unproven):
+    """what a case shelf holds at the most, from its computed figures. Stress and sag grow in step with the load, and so does the pull that tips it, so each figure says how many times the planned load it allows.
+    unproven: words, the part that gives first if no strength of it is held ('' = none such). PLA's limit is what BROKE it, so three quarters of it here.
+    -> dict(planned_kg, times: {what: times the planned load}, first (what allows least), each_kg by strength or None, each_all_out_kg, total_all_out_kg, total_one_out_kg (None = not known), drawers, inside_l, outside_l,
+    share, unproven)"""
+    n, kg = PLANNED['columns'] * PLANNED['levels'], PLANNED['kg']
+    times, tips = {}, None
+    for q in predicted:
+        if q['value'] is None or not q['limit']:
+            continue
+        if q['what'].startswith('stands, all four full and out'):
+            tips = q['value'] / q['limit']
+        elif q['what'].startswith(('stress in', 'sag of')):
+            times[q['what']] = q['limit'] * (USE if material == 'pla' and q['unit'] == 'MPa' else 1.0) / q['value']
+    first = min(times, key=times.get) if times else None
+    each = kg * times[first] if first else None
+    together = lambda many: None if tips is None else n * min([kg * tips * many] + ([each] if each else []))      # with one drawer out only a quarter of the pull is there
+    vol = lambda v: v[0] * v[1] * v[2] * 1e-6
+    inside, outside = n * vol(PLANNED['inside_mm']), vol(size_mm) if size_mm else None
+    return dict(planned_kg=kg, times=times, first=first, each_kg=each, tips_times=tips, each_all_out_kg=None if tips is None else together(1) / n, total_all_out_kg=together(1), total_one_out_kg=together(n) if each else None,
+                drawers=n, inside_l=inside, outside_l=outside, share=inside / outside if outside else None, unproven=unproven)
+
+
+#: the part that gives first, where nobody has measured it yet
+UNPROVEN = {'case-shelf-printed-solid': 'PLA sags on under a load that stays', 'case-shelf-printed-hollow': 'PLA sags on under a load that stays', 'case-shelf-printed-hollow-foot': 'PLA sags on under a load that stays', 'case-shelf-plywood-layers': 'the drawers\' corner joints',
+            'case-shelf-plywood-folded': 'the glued folds', 'case-shelf-aluminium-bent': 'the rivets', 'case-shelf-steel-bent': 'the rivets', 'case-shelf-steel-wire': 'the wire joints', 'case-shelf-t-slot-metal': 'the slot nuts',
+            'case-shelf-t-slot-printed': 'the slot nuts', 'case-shelf-v-slot-metal': 'the slot nuts', 'case-shelf-v-slot-printed': 'the slot nuts', 'case-shelf-angle-printed': 'PLA sags on under a load that stays',
+            'case-floor-ferrocement': 'a knock'}
+
+
+def in_words(row):
+    """capacity() as the page shows it"""
+    pred, shelf = json.loads(row['predicted_json']), row['name'].startswith('case-shelf')
+    if not pred:
+        return dict(stress_text='not worked out yet', holds_each='not known', holds_all='not known', compartments='planned: 4 drawers, 2 columns of 2', storage_text='planned: %.1f l inside' % (4 * 0.0824 * 0.069 * 0.044 * 1000))
+    c = capacity(pred, json.loads(row['size_mm_json']), row['material_ref'], UNPROVEN.get(row['name'], ''))
+    rest = '; not proven: %s' % c['unproven'] if c['unproven'] else ''
+    of = next((q for q in pred if q['what'] == c['first']), None)
+    slots = 'slot' in row['name']                                   # its bars are hardly loaded: what counts are nuts nobody has pulled yet
+    stress = '%s: %.3g of %.3g %s, %.1f times the planned load' % (c['first'], of['value'], of['value'] * c['times'][c['first']], of['unit'], c['times'][c['first']]) if of else 'not known%s' % rest
+    each = 'not known%s' % rest if slots or not of else '%.1f kg%s (planned %.1f)%s' % (c['each_kg'], ' by sag alone' if c['first'].startswith('sag') else '', c['planned_kg'], rest)
+    if not shelf:
+        return dict(stress_text=stress, holds_each=each, holds_all='one floor, no shelf', compartments='1 drawer floor', storage_text='one drawer: %.2f l' % (c['inside_l'] / c['drawers']))
+    if c['tips_times'] is None:
+        whole = 'not known: its feet are sized, not weighed'
+    else:
+        whole = '%.1f kg with all four full and out at once%s' % (c['total_all_out_kg'], '' if c['tips_times'] >= 1 else ', LESS THAN PLANNED: it tips')
+        whole += '' if c['unproven'] or not of or c['total_one_out_kg'] <= c['total_all_out_kg'] + 0.05 else '; %.1f kg with one out at a time' % c['total_one_out_kg']
+    return dict(stress_text=stress, holds_each=each, holds_all=whole, compartments='4 drawers, 2 columns of 2', storage_text='%.1f l inside%s' % (c['inside_l'], '' if c['outside_l'] is None else ' of %.1f l taken up, %.0f %%' % (c['outside_l'], 100 * c['share'])))
+
+
 def _p(what, value, unit, limit=None, basis='computed'):
     return dict(what=what, value=None if value is None else round(value, 3), unit=unit, limit=limit, basis=basis)
 
@@ -170,6 +225,10 @@ def _printed(foot, share=None):
 
 
 def case_rows():
+    return [dict(r, **in_words(r)) for r in _case_rows()]
+
+
+def _case_rows():
     out = []
     u, margin, kg = _printed(P.FIRST['foot'])
     s = P.sizes(u)
@@ -182,7 +241,15 @@ def case_rows():
     out.append(_case('case-shelf-printed-hollow', 'Printed PLA shelf, hollow fill', 'pla', 'PLA filament', ['3D printed', 'hollow fill'], 'sized', 'shelving.custom.printed_unit:FIRST',
                      'weight is part of the structure: a lighter print saves plastic and falls over sooner. Kept although it fails', 'tipping',
                      [_p('stands, all four full and out, if every part kept half its weight', _printed(P.FIRST['foot'], left)[1], 'times', P.STANDS, 'computed for a stated half; the slicer\'s own shares differ')],
-                     ['a longer foot for it is not solved'], True, None, ('failed design', 'infill')))
+                     ['its twin with a longer foot stands: case-shelf-printed-hollow-foot'], True, None, ('failed design', 'infill')))
+    longer = next(f for f in range(int(P.FIRST['foot']), 80) if _printed(f, left)[1] >= P.STANDS)
+    v, stands_, own = _printed(longer, left)
+    z = P.sizes(v)
+    out.append(_case('case-shelf-printed-hollow-foot', 'Printed PLA shelf, hollow fill, longer foot', 'pla', 'PLA filament', ['3D printed', 'hollow fill'], 'sized', 'shelving.custom.printed_unit:FIRST',
+                     'reach against weight: %d mm more foot make up for half the plastic taken out' % (longer - P.FIRST['foot']), 'creep of the drawer floors and grooves',
+                     [_p('weight', own, 'kg', None, 'computed for a stated half; the slicer\'s own shares differ'), _p('stands, all four full and out', stands_, 'times', P.STANDS, 'computed for a stated half; the slicer\'s own shares differ'),
+                      _p('foot', longer, 'mm')],
+                     ['stiffness of printed PLA after months under load'], True, (z['width'] + z['box_w'] + 2 * v['play_side'], z['depth'] + longer, z['height']), ('infill', 'creep', 'pair'), '', 'case-shelf-printed-hollow', 'the same shelf with the short foot, which tips'))
     d = W.design(dict(W.FIRST))
     q, lo, hi = D.demands(d['u'], W.FIRST['drawer_t'], STOCK['plywood along']['e']), *[W.stands(d, dict(body=k, drawer=k)) for k in (600.0, 700.0)]
     size = (d['width'], d['depth'] + W.FIRST['foot'], d['height'])
@@ -204,15 +271,17 @@ def case_rows():
                          [_p('weight', st['kg'], 'kg'), _p('stands, all four full and out', st['margin'], 'times', P.STANDS), _p('sag of a drawer floor', dm['floor_sag_mm'], 'mm', 0.6),
                           _p('stress in the ledge', dm['ledge_mpa'], 'MPa', USE * m['limit']), _p('stress in the foot', dm['foot_mpa'], 'MPa', USE * m['limit']), _p('load on a ledge end', dm['front_n'] / 2.0, 'N')],
                          ['springback', 'K factor', 'strength of a 3.2 mm blind rivet in this sheet'], True, (e['width'], e['depth'] + foot, e['height']), ('sheet metal', 'bending', 'ductile', 'isotropic'), '~/work/metal-shelf'))
-    k = S.need(55.0, 4)
-    r = S.search(k, (1.6, 2.0, 2.5, 3.0, 4.0, 5.0), (5.0, 8.0, 10.0, 15.0, 20.0), STOCK['steel']['e'], USE * STOCK['steel']['limit'])
+    basket = S.search(S.need(55.0, 4), (1.6, 2.0, 2.5, 3.0, 4.0, 5.0), (5.0, 8.0, 10.0, 15.0, 20.0), STOCK['steel']['e'], USE * STOCK['steel']['limit'])['floor']['kg']
+    long_, fr, _, _ = S.solve_foot(P.STANDS, 4, basket, (1.6, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0), 3.0, STOCK['steel']['e'], USE * STOCK['steel']['limit'])
+    k = S.need(float(long_), 4)
+    r = S.search(k, (1.6, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0), (5.0, 8.0, 10.0, 15.0, 20.0), STOCK['steel']['e'], USE * STOCK['steel']['limit'])
     out.append(_case('case-shelf-steel-wire', 'Shelf of nothing but steel wire', 'steel-low-carbon-wire', 'low-carbon steel wire', ['wire bending', 'hooked and wrapped joints'], 'sized', 'shelving.custom.wire_unit:search',
                      'a frame: thin bars where the load is and nothing between them; wire size and spacing are traded against one another', 'the joints, and the feet',
-                     [_p('floor wire', r['floor']['d'], 'mm'), _p('floor wire spacing', r['floor']['pitch'], 'mm'), _p('sag of a floor wire', r['floor']['sag'], 'mm', 0.6), _p('stress in a floor wire', r['floor']['mpa'], 'MPa', USE * 140.0),
-                      _p('one basket', r['floor']['kg'], 'kg'), _p('rail wire', r['rail'] and r['rail']['d'], 'mm'), _p('foot wire, four feet of 55 mm', r['foot'] and r['foot']['d'], 'mm'),
+                     [_p('weight', fr['kg'], 'kg', None, 'computed, joints not weighed'), _p('stands, all four full and out', fr['margin'], 'times', P.STANDS), _p('floor wire', r['floor']['d'], 'mm'), _p('floor wire spacing', r['floor']['pitch'], 'mm'), _p('sag of a floor wire', r['floor']['sag'], 'mm', 0.6), _p('stress in a floor wire', r['floor']['mpa'], 'MPa', USE * 140.0),
+                      _p('one basket', r['floor']['kg'], 'kg'), _p('rail wire', r['rail'] and r['rail']['d'], 'mm'), _p('foot wire, four feet of %d mm' % long_, r['foot'] and r['foot']['d'], 'mm'),
                       _p('or a rail of two 2 mm wires 10 mm apart: pull in each', S.pair(S.moments(k)['rail'], 2.0, 10.0)['pull_n'], 'N'), _p('or a foot bent as a triangle of 2 mm wire, 15 mm high: pull in it', S.pair(S.moments(k)['foot'], 2.0, 15.0)['pull_n'], 'N')],
                      ['strength of a joint of two wires', 'how the joints are made: hooks and wraps first, no open spot welder is held', 'an open wire bender exists as drawings (desktop-wire-bender, CERN-OHL-S-2.0, not built); it suits 2 to 2.5 mm wire, so thick rails and feet become pairs or triangles of thin wire', 'yield point of the wire: that of soft DC01 sheet is used, drawn wire is stronger', 'its foot: not solved until it is drawn'],
-                     False, None, ('frame', 'wire', 'mesh', 'basket')))
+                     False, fr['size_mm'], ('frame', 'wire', 'mesh', 'basket')))
     out += _bars()
     load = P.loads(P.unit(**P.FIRST))
     q, t = load['contents_n'] / (P.FIRST['inside_w'] * P.FIRST['inside_d']), T.least_thickness(STOCK['geopolymer']['grain'])

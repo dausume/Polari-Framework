@@ -7,9 +7,9 @@ in mech/custom/registry/ (materials_registry.json, part_material_roles.json
 EDIT BY HAND: change the registry and rerun build_seed.py.
 
 mxc-1 seeds: SEED_MECH_MATERIAL_OPTIONS (one MechMaterialOption per
-registry material: 53 = 51 from the econ-core collab registry + 2
-wood rows mech added) and SEED_MECH_MATERIAL_PREFERENCES (one
-MechMaterialPreference per registry part category: 35).
+registry material: 55 = 51 from the econ-core collab registry + 2
+wood rows mech added + 2 cutting materials) and SEED_MECH_MATERIAL_PREFERENCES (one
+MechMaterialPreference per registry part category: 36).
 
 Every property value is a textbook prior or a plan knob (its
 provenance says which); the IARC rows are not yet checked against the
@@ -1653,6 +1653,75 @@ SEED_MECH_MATERIAL_OPTIONS = [{'name': 'tpu_mdi',
   'source': 'collab-mech-parts',
   'provenance_id': 'mxc-1',
   'notes': ''},
+ {'name': 'tic_fecrmn',
+  'display_name': 'Titanium carbide bonded with iron, chromium and manganese '
+                  '(no cobalt, tungsten, nickel)',
+  'material_class': 'composite',
+  'realization_level': 'literature-demonstrated',
+  'item_ref': '',
+  'msci_material_ref': 'titanium-carbide-fecrmn',
+  'forms_json': '[]',
+  'properties_json': '{"hardness_hv": {"note": "about, HV30, of TiC-FeCrMn '
+                     'sintered in manganese-rich gas; toughness about 12 MPa '
+                     'm^0.5 by indentation: '
+                     'https://kirj.ee/wp-content/plugins/kirj/pub/proc-4-2021-533-539_20211112172155.pdf '
+                     '(read as an extract)", "provenance": "cited", "unit": '
+                     '"HV", "value": 1150.0}}',
+  'role_overrides_json': '{}',
+  'is_reference_only': False,
+  'is_prior': True,
+  'status': 'polari_acceptable',
+  'feedstocks_json': '[{"name": "titanium dioxide powder (reduced with '
+                     'carbon)", "iarc": "2B", "note": "as inhaled dust when '
+                     'making the carbide; bound in the tool"}, {"name": '
+                     '"carbon black", "iarc": "2B", "note": "as inhalable '
+                     'dust; bound in the tool"}, {"name": "iron, chromium '
+                     '(metal), manganese powder", "iarc": "check", "note": '
+                     '"fume and dust of manganese harm the nerves"}]',
+  'worst_feedstock_iarc': '2B',
+  'end_of_life': 're-grind to a smaller tool; then dissolve the iron binder '
+                 'in acid and use the carbide grains again (shown for other '
+                 'titanium-bearing hard metals, NOT for this one); last the '
+                 'steel melt, where the titanium is expected to go into the '
+                 'slag',
+  'bio_option': False,
+  'caveats_json': '["wears faster than tungsten carbide with cobalt", "no '
+                  'cutting test of ours yet", "grind wet, with extraction", '
+                  '"sintering loses manganese in vacuum: a little argon"]',
+  'replaced_by_json': '[]',
+  'confidence': 'check',
+  'source': 'mech-isle-2026-12-31',
+  'provenance_id': 'mxc-1',
+  'notes': 'PRIORITY for cutters of soft steel (Dustin 2026-12-31: "set it as '
+           'our priority for that use case"; chosen for good the same day, '
+           'with powder handled closed and automatic); hardness and toughness '
+           'of TiC-FeCrMn from kirj.ee proc-4-2021-533-539'},
+ {'name': 'wc_co',
+  'display_name': 'Tungsten carbide with cobalt (cemented carbide)',
+  'material_class': 'composite',
+  'realization_level': 'literature-demonstrated',
+  'item_ref': '',
+  'msci_material_ref': 'tungsten-carbide-cobalt',
+  'forms_json': '[]',
+  'properties_json': '{}',
+  'role_overrides_json': '{}',
+  'is_reference_only': True,
+  'is_prior': True,
+  'status': 'legacy_harmful',
+  'feedstocks_json': '[{"name": "cobalt metal with tungsten carbide", "iarc": '
+                     '"2A", "note": "IARC volume 131 left the group of 2006 '
+                     'as it was"}]',
+  'worst_feedstock_iarc': '2A',
+  'end_of_life': 're-grind; reclaimed with molten zinc',
+  'bio_option': False,
+  'caveats_json': '[]',
+  'replaced_by_json': '["tic_fecrmn"]',
+  'confidence': 'good',
+  'source': 'mech-isle-2026-12-31',
+  'provenance_id': 'mxc-1',
+  'notes': 'also ruled out as scarce (Dustin 2026-12-31): tungsten 1.25 ppm '
+           'of the crust, 79 % mined in China; cobalt 73 % in Congo (USGS '
+           '2026)'},
  {'name': 'zinc_trivalent',
   'display_name': 'Zinc plating, trivalent (Cr III) passivation',
   'material_class': 'coating',
@@ -2434,6 +2503,21 @@ SEED_MECH_MATERIAL_PREFERENCES = [{'name': 't_slot_v_slot_extrusion',
   'legacy_harmful_json': '["neoprene_cr", "nbr_hnbr", "fkm"]',
   'role_refs_json': '["sliding"]',
   'notes': 'oil-exposed: aem',
+  'is_prior': True,
+  'provenance_id': 'mxc-1'},
+ {'name': 'cutter_for_soft_steel_end_mill_thread_mill_form_cutter',
+  'category': 'cutting_tool',
+  'part': 'cutter for soft steel (end mill, thread mill, form cutter)',
+  'display_name': 'cutter for soft steel (end mill, thread mill, form cutter)',
+  'default_ids_json': '["tic_fecrmn"]',
+  'alternative_ids_json': '[]',
+  'legacy_ids_json': '["wc_co"]',
+  'polari_default_json': '["tic_fecrmn"]',
+  'polari_alternatives_json': '[]',
+  'legacy_harmful_json': '["wc_co"]',
+  'role_refs_json': '["colliding"]',
+  'notes': 'steel BEFORE hardening. Hardened steel is ground with aluminium '
+           'oxide wheels; diamond only shapes the cutters and wheels',
   'is_prior': True,
   'provenance_id': 'mxc-1'},
  {'name': 'printed_bracket_mount',

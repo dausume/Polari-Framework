@@ -157,5 +157,5 @@ SEED_CONTROL_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A]
 def analysis_pairs():
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
-    return [('AnalysisDefinition', AnalysisDefinition, SEED_CONTROL_ANALYSES),
-            ('SolutionDefinition', SolutionDefinition, SEED_CONTROL_SOLUTIONS)]
+    return [('AnalysisDefinition', AnalysisDefinition, [dict(r, _converge=('callable_ref', 'description', 'params_json')) for r in SEED_CONTROL_ANALYSES]),
+            ('SolutionDefinition', SolutionDefinition, [dict(r, _converge=('definition', 'contract_json')) for r in SEED_CONTROL_SOLUTIONS])]

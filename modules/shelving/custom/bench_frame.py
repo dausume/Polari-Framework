@@ -51,12 +51,16 @@ _OWN = ('econ 2026-12-31, from the MechArmJointDrive rows (arm-openarm-a-general
 #: held), any gantry (no weighed one is held), a blow at top speed (some 49 J with our
 #: drives), which no figure here covers. jam_n: at full reach, see arm(); of the two small arms rounded up from
 #: econ's 13 and 11 N
-ARMS = {'openarm-v2': dict(name='OpenArm v2 with the maker\'s bought drives, one arm, 2 kg held', kg=6.1, moving_kg=5.0, reach_mm=534.0, held_kg=2.0, jolt_n=round(math.hypot(89.0, 56.0), 1), jam_n=75.0, source=_HOW + ', and swinging at no more than 5 rad/s (openarm_description v2.urdf); sellers say 5.5 kg an arm'),
-        'so-arm-102': dict(name='SO-ARM-102, 0.3 kg held', kg=0.89, moving_kg=0.71, reach_mm=414.0, held_kg=0.3, jolt_n=15.0, jam_n=15.0, source=_HOW + ' (so_arm_102.urdf); its second joint gives the larger push'),
-        'openmanipulator-x': dict(name='OpenMANIPULATOR-X, 0.5 kg held', kg=0.70, moving_kg=0.52, reach_mm=380.0, held_kg=0.5, jolt_n=12.0, jam_n=12.0, source='weight by the maker; push with 4.1 N m, a figure still to be checked'),
+#: reach: to the tips of our narrow tray fingers, 212 below the wrist (the maker's own end at 172, measured in his CAD; 98 as first told was wrong: econ and isle, 2026-12-31): 220 + 216 + 212. jam_n is the same torque at
+#: the shoulder, so less at the longer reach
+#: held_kg is the load a bench is reckoned with, on the safe side; holds_kg is what the arm really holds in its WORST pose at margin 1.3 (econ 2026-12-31, whole drive weights; plan A holds 4 in half its poses); None = not held here. B7's weights are
+#: ESTIMATED like A's, and it is to be planned anew: draw and order nothing for B7 by these rows
+ARMS = {'openarm-v2': dict(holds_kg=3.6, name='OpenArm v2 with the maker\'s bought drives, one arm, 2 kg held', kg=6.1, moving_kg=5.0, reach_mm=648.0, held_kg=2.0, jolt_n=round(math.hypot(89.0, 56.0), 1), jam_n=61.8, source=_HOW + ', and swinging at no more than 5 rad/s (openarm_description v2.urdf); sellers say 5.5 kg an arm'),
+        'so-arm-102': dict(holds_kg=0.3, name='SO-ARM-102, 0.3 kg held', kg=0.89, moving_kg=0.71, reach_mm=414.0, held_kg=0.3, jolt_n=15.0, jam_n=15.0, source=_HOW + ' (so_arm_102.urdf); its second joint gives the larger push'),
+        'openmanipulator-x': dict(holds_kg=0.5, name='OpenMANIPULATOR-X, 0.5 kg held', kg=0.70, moving_kg=0.52, reach_mm=380.0, held_kg=0.5, jolt_n=12.0, jam_n=12.0, source='weight by the maker; push with 4.1 N m, a figure still to be checked'),
         # OUR bench uses these: open source drives of our own (Dustin 2026-12-31: an OpenArm with actual open source drives weighs more)
-        'openarm-own-a': dict(name='OpenArm with our own drives, plan A (4 joints), 2 kg held', kg=11.3, moving_kg=6.0, reach_mm=534.0, held_kg=2.0, jolt_n=5.0, jam_n=139.0, source=_OWN),
-        'openarm-own-b7': dict(name='OpenArm with our own drives, plan B7 (all 7 joints), 2 kg held', kg=19.7, moving_kg=13.0, reach_mm=534.0, held_kg=2.0, jolt_n=7.0, jam_n=235.0, source=_OWN)}
+        'openarm-own-a': dict(name='OpenArm with our own drives, plan A (4 joints), 2 kg held', holds_kg=1.1, kg=16.5, moving_kg=12.0, reach_mm=648.0, held_kg=2.0, jolt_n=5.0, jam_n=115.0, source=_OWN),
+        'openarm-own-b7': dict(name='OpenArm with our own drives, plan B7 (all 7 joints), 2 kg held', holds_kg=0.4, not_yet='NOT TO BE BUILT AS IT IS: planned with its true weights it wants 19 motors and 39 kg of drives to hold 1 kg (econ 2026-12-31); it waits for a light drive for joints 5 to 7', kg=26.5, moving_kg=19.2, reach_mm=648.0, held_kg=2.0, jolt_n=7.0, jam_n=193.7, source=_OWN)}
 
 
 def arm(name, shares_top, nearest_mm):
@@ -65,7 +69,7 @@ def arm(name, shares_top, nearest_mm):
     a = ARMS[name]
     if not 0 < nearest_mm <= a['reach_mm']:
         raise ValueError('bench_frame: the nearest contact lies between 0 and the reach, %g mm' % a['reach_mm'])
-    return dict({k: v for k, v in a.items() if k != 'source'}, jam_n=a['jam_n'] * a['reach_mm'] / nearest_mm, shares_top=shares_top)
+    return dict({k: v for k, v in a.items() if k not in ('source', 'holds_kg', 'not_yet')}, jam_n=a['jam_n'] * a['reach_mm'] / nearest_mm, shares_top=shares_top)
 
 
 #: birch plywood of 6.5 mm along its outer grain, in the plane of the sheet, characteristic: pulled, pressed, and the mean stiffness (Handbook of Finnish Plywood, table 3-2, as plywood_cabinet.SOURCE)
@@ -208,7 +212,7 @@ def judge(o, name, braced, st):
     c = most * G / 2.0 / wide
     lift_mpa = f * c * wide ** 2 / 8.0 / s['z']
     # a leg: its share of all that stands on it, the press beside it, and the bending of a push when nothing braces it
-    down = f * ((sum(o['cabinet_kg']) + o['top_kg'] + ask['kg'] + kg) * G / (2 * n if n > 1 else 4) + o['press_n'])
+    down = f * ((sum(o['cabinet_kg']) + o['top_kg'] + ask['kg'] + kg) * G / (2 * n if n > 1 else 4) + o['press_n'] + o.get('leg_n', 0.0))      # leg_n: what an arm's post hands to the leg beside it (arm_post)
     legs = 2 * (n + 1)
     each = 3 * e * s['i'] / leg ** 3
     wood = s['kind'] == 'plywood'
@@ -262,7 +266,7 @@ def judge(o, name, braced, st):
 def build(order, st):
     need = {'bays_mm', 'deep_mm', 'high_mm', 'lift_mm', 'cabinet_kg', 'top_kg', 'press_n', 'push_n', 'sway_mm', 'sag_mm', 'load_factor', 'machines', 'place_mm', 'hz_least'}
     parts = {'name', 'kg', 'moving_kg', 'reach_mm', 'held_kg', 'jolt_n', 'jam_n', 'shares_top'}
-    if set(order) - {'anchor_n'} != need or order.get('anchor_n', 0.0) < 0 or not order['bays_mm'] or len(order['bays_mm']) != len(order['cabinet_kg']) or order['load_factor'] < 1 or min(order['bays_mm'] + [order['deep_mm'], order['high_mm'], order['sway_mm'], order['sag_mm']]) <= 0:
+    if set(order) - {'anchor_n', 'leg_n'} != need or order.get('leg_n', 0.0) < 0 or order.get('anchor_n', 0.0) < 0 or not order['bays_mm'] or len(order['bays_mm']) != len(order['cabinet_kg']) or order['load_factor'] < 1 or min(order['bays_mm'] + [order['deep_mm'], order['high_mm'], order['sway_mm'], order['sag_mm']]) <= 0:
         raise ValueError('bench_frame: an order states %s; a load for each bay; sizes above 0; a factor of 1 or more' % ', '.join(sorted(need)))
     if any(set(m) != parts or m['moving_kg'] > m['kg'] or min(m['kg'], m['moving_kg'], m['reach_mm'], m['held_kg'], m['jolt_n'], m['jam_n']) < 0 for m in order['machines']) or order['place_mm'] <= 0:
         raise ValueError('bench_frame: a machine states %s, none below 0, and moves no more than it weighs' % ', '.join(sorted(parts)))

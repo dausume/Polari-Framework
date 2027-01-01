@@ -8,6 +8,7 @@ Shelving section ... Case Studies for structures basically").
   samples           the test pieces, all of them, or those of the case picked
   measured a strip  weight, sag and sizes in, stiffness out
   published tests   what research on buildings and bridges teaches, and what of it does not carry over
+  size ladder       the same shelves grown wider, deeper, higher, one size at a time, and which limit takes over
   search ranges     where a search for a material has to look, per span
 
 Every table reads a row class through the generic CRUDE door. No custom door.
@@ -29,9 +30,10 @@ SEED_STRUCTURAL_SHELVING_PAGE_DISPLAYS = [_page(
     'Structural Shelving: small shelves of one size and one task, made in many materials and ways, as case studies. What each teaches, what is predicted, what limits it, and the test pieces that turn a '
     'prediction into a measurement. Predictions are models, not measurements.',
     'StructuralCaseStudy',
-    [_row(0, [_table('structural-cases', 0, 12, 'Case studies (click one)', 'StructuralCaseStudy', columns='display_name,material_ref,techniques_json,tags,twin_ref,twin_note,state,teaches,weakest,predicted_json,measured_json,open_json,our_tools_only',
+    [_row(0, [_table('structural-cases', 0, 12, 'Case studies (click one)', 'StructuralCaseStudy', columns='display_name,material_ref,stress_text,holds_each,holds_all,compartments,storage_text,techniques_json,tags,twin_ref,twin_note,state,teaches,weakest,predicted_json,measured_json,open_json,our_tools_only',
                      select_field='name', select_scope='case', selected_value=_C, searchable=True, search_placeholder='plywood, bent, wire, brittle, grain ...',
-                     description='One row = one shelf in one material and way of making; all of them have the same task: four drawers of 82 x 69 x 44 mm filled solid with steel. predicted_json: computed figures with '
+                     description='One row = one shelf in one material and way of making; all of them have the same task: four drawers of 82 x 69 x 44 mm filled solid with steel, about 2 kg each: nothing usual weighs more in that room, so what a drawer holds beyond it is reserve. '
+                                 'stress_text: how many times the planned load its hardest worked part allows. holds_all: tipping sets it, 2.5 times over. All computed, none measured. predicted_json: computed figures with '
                                  'their limits, null = open. measured_json: read from a real one. A case that fails is kept.')], min_height=420),
      _row(1, [_table('structural-samples-case', 0, 12, 'Test pieces of the case picked', 'StructuralSample', columns='display_name,technique,direction,size_mm_json,how,predicted_value,pass_value,measured_value,unit,gives,state',
                      filter_field='case_ref', filter_value=_C, empty_text='Pick a case study above.', description='The same rows as below, for one case.')], min_height=240),
@@ -45,7 +47,11 @@ SEED_STRUCTURAL_SHELVING_PAGE_DISPLAYS = [_page(
                      search_placeholder='aluminium, 150, strength ...',
                      description='One row = one parameter of one material at one size: low = the least that will do and what sets it, high = the most our tools can work (empty = not held). Measured pieces move both ends.')],
           min_height=420),
-     _row(4, [_table('structural-sources', 0, 12, 'Published tests', 'StructuralSourceStudy', columns='display_name,material,reinforcement,size_mm_json,loading,first_crack_mpa,most_mpa,scatter,teaches,differs_json,strength_usable,read,cite',
+     _row(4, [_table('structural-sizes', 0, 12, 'Growing the small shelves', 'StructuralSizePoint', columns='display_name,drawers,planned_each_kg,planned_all_kg,inside_l,stretched_holds,stretched_text,fitted_text,fitted_governs,weight_text,carries_text,space_text,push_text,unknown_text',
+                     searchable=True, search_placeholder='aluminium wider, sag, ledge, deeper 150 ...',
+                     description='One row = one shelf at one size. One size is changed at a time from the small shelf of 82 x 69 mm drawers on 2 levels; every drawer is planned full of solid steel, the feet are found anew. stretched: '
+                                 'with the small shelf\'s thickness, and which limit comes first (below 1.00 it fails). fitted: the lightest stock of ours that holds, with ribs under the drawers where a plain floor will not do. Computed, none built.')], min_height=420),
+     _row(5, [_table('structural-sources', 0, 12, 'Published tests', 'StructuralSourceStudy', columns='display_name,material,reinforcement,size_mm_json,loading,first_crack_mpa,most_mpa,scatter,teaches,differs_json,strength_usable,read,cite',
                      searchable=True, search_placeholder='geopolymer, basalt, carbon, size ...',
                      description='One row = one test from the literature. What it teaches holds at our size too; its strength figure only when strength_usable says so: differs_json names what is not alike. size: span, '
                                  'width, thickness.')], min_height=360)],

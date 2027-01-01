@@ -92,6 +92,9 @@ PROPERTIES = {
         'hardness_hv': (85.0, 'HV', TB, '~80 HB'),
         'fatigue_class': ('ductile-no-endurance-limit', '', TB),
     },
+    'tic_fecrmn': {
+        'hardness_hv': (1150.0, 'HV', 'cited', 'about, HV30, of TiC-FeCrMn sintered in manganese-rich gas; toughness about 12 MPa m^0.5 by indentation: https://kirj.ee/wp-content/plugins/kirj/pub/proc-4-2021-533-539_20211112172155.pdf (read as an extract)'),
+    },
     'steel_carbon': {
         'density_kg_m3': (7850.0, 'kg/m3', TB),
         'youngs_modulus_gpa': (200.0, 'GPa', TB),

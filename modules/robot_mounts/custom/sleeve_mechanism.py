@@ -53,7 +53,7 @@ def read(manager, mount_name):
     if len(rows) != 1:
         raise ValueError("mount '%s' has %d %s rows; it needs exactly one" % (mount_name, len(rows), CLASS))
     r = rows[0]
-    d = dict(r) if isinstance(r, dict) else {k: v for k, v in vars(r).items() if not k.startswith('_')}
+    d = MM.fields(r)
     name = d.get('name')
     for f in ('source', 'sleeve_material_ref', 'ring_material_ref', 'actuator_kind'):
         if not d.get(f):

@@ -12,9 +12,19 @@ class StructuralCaseStudy(treeObject):
 
     @treeObjectInit
     def __init__(self, name='', display_name='', structure='', requirement='', material_ref='', stock='', techniques_json='[]', state='planned', design_ref='',
-                 teaches='', weakest='', size_mm_json='null', predicted_json='[]', measured_json='[]', open_json='[]', our_tools_only=None, tags='', twin_ref='', twin_note='', files_ref='',
+                 teaches='', weakest='', size_mm_json='null', predicted_json='[]', measured_json='[]', open_json='[]', our_tools_only=None, stress_text='', holds_each='', holds_all='', compartments='', storage_text='', tags='', twin_ref='', twin_note='', files_ref='',
                  search_text='', is_prior=True, provenance_id='', notes='', manager=None):
         self.name = name
+        #: in words, by custom.case_studies.capacity: the hardest worked part against what is allowed, as `times the planned load`
+        self.stress_text = stress_text
+        #: the most one drawer may hold, and what sets it; `not known` where the part that gives first has no strength held
+        self.holds_each = holds_each
+        #: the most of all drawers together, with all of them full and out at once, and with one out at a time
+        self.holds_all = holds_all
+        #: how many places it has
+        self.compartments = compartments
+        #: room inside the drawers, room the shelf takes up, and the share of it
+        self.storage_text = storage_text
         self.display_name = display_name
         #: what it is, in words
         self.structure = structure

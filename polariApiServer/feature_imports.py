@@ -908,6 +908,11 @@ FEATURE_IMPORT_BLOCKS = (
         )),
         ('material_origami.material_origami_seed', ('MATERIAL_ORIGAMI_SEED_PAIRS',)),
     )),
+    # source_library (Dustin 2026-12-31: "modules specifically for storing these documents or at least links and sources")
+    ('source_library', (
+        ('source_library.source_library_basis', ('SourceDocument', 'SourceDocumentUse', 'SOURCE_LIBRARY_CLASSES')),
+        ('source_library.source_library_seed', ('SOURCE_LIBRARY_SEED_PAIRS',)),
+    )),
     # mech_protection (arc mpr, Dustin 2026-12-11: "make shear pins something in that as well and possibly account
     # for other machine fault systems"): guard kinds + fitted guards; guard, load-path and shear-pin checks.
     ('mech_protection', (
@@ -1155,6 +1160,7 @@ FEATURE_IMPORT_BLOCKS = (
         ('shelving.objects.shelving.StructuralSample', ('StructuralSample',)),
         ('shelving.objects.shelving.StructuralParameterRange', ('StructuralParameterRange',)),
         ('shelving.objects.shelving.StructuralSourceStudy', ('StructuralSourceStudy',)),
+        ('shelving.objects.shelving.StructuralSizePoint', ('StructuralSizePoint',)),
     )),
     ('climate', (
         ('climate.climate_basis', (
@@ -1248,6 +1254,8 @@ FEATURE_IMPORT_BLOCKS = (
         ('supplychain.chain_seed', (
             'SEED_SUPPLY_CHAINS', 'SEED_SUPPLY_FLOWS', 'SEED_SUPPLY_NODES',
         )),
+        # w-1/w-2: the economic loop, first wheel and round 3, with its read-only analyses
+        ('supplychain.loop_seed', ('SUPPLYCHAIN_SEED_PAIRS',)),
         ('supplychain.sourcing_basis', (
             'PriceCitation', 'ProductFormula', 'ProductInputRequirement',
             'SourcePreferencePolicy', 'SupplySourceProfile',

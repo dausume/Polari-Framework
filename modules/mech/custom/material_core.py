@@ -32,6 +32,7 @@ CORE_NAMES = {
     'brass_lead_free': 'brass-lead-free', 'brass_leaded': 'brass-leaded', 'zinc_alloy': 'zamak', 'ndfeb': 'ndfeb',
     'glass_fibre_cord': 'glass-fibre', 'aramid_cord': 'aramid-fibre', 'steel_cord': 'steel-cord',
     'zinc_trivalent': 'zinc-trivalent-plating', 'black_oxide': 'black-oxide', 'anodise': 'anodise', 'nitriding': 'nitriding',
+    'tic_fecrmn': 'titanium-carbide-fecrmn', 'wc_co': 'tungsten-carbide-cobalt',
     'nickel_plating': 'nickel-plating', 'zinc_hexavalent': 'zinc-hexavalent-plating', 'hard_chrome': 'hard-chrome',
     'cadmium_plating': 'cadmium-plating', 'accel_nitrosamine': 'accel-nitrosamine',
     'accel_nitrosamine_safe': 'accel-nitrosamine-safe', 'ppd6': 'ppd6', 'carbon_black': 'carbon-black',

@@ -77,6 +77,7 @@ PREFERENCE_ROLE_REFS = {
     'cable_insulation_tubing': [],
     'levelling_foot_pad_damper': ['static-structural'],
     'gasket_seal': ['sliding'],
+    'cutter_for_soft_steel_end_mill_thread_mill_form_cutter': ['colliding'],
     'printed_bracket_mount': ['static-structural'],
 }
 _bad = {r for rs in PREFERENCE_ROLE_REFS.values() for r in rs

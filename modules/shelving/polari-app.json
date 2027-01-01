@@ -51,7 +51,8 @@
    "objects/shelving/StructuralCaseStudy",
    "objects/shelving/StructuralSample",
    "objects/shelving/StructuralParameterRange",
-   "objects/shelving/StructuralSourceStudy"
+   "objects/shelving/StructuralSourceStudy",
+   "objects/shelving/StructuralSizePoint"
   ],
   "basis": [
    "shelving_basis"
@@ -92,7 +93,19 @@
    "support_net_selftest",
    "bench_frame_selftest",
    "part_trays_selftest",
-   "bench_top_selftest"
+   "bench_top_selftest",
+   "arm_post_selftest",
+   "arm_mounts_selftest",
+   "heavy_lift_selftest",
+   "motor_brake_selftest",
+   "brakes_selftest",
+   "arm_brackets_selftest",
+   "pad_brake_selftest",
+   "rope_drum_selftest",
+   "turning_cradle_selftest",
+   "storage_kinds_selftest",
+   "size_ladder_selftest",
+   "openarm_plan_a_selftest"
   ],
   "custom": [
    "custom/agent_curriculum",
@@ -126,12 +139,34 @@
    "custom/scale_transfer",
    "custom/bar_parts",
    "custom/freecad/printed_solids",
+   "custom/freecad/arm_bracket_solids",
+   "custom/freecad/upper_arm_solids",
+   "custom/freecad/forearm_solids",
+   "custom/freecad/measure_parts",
+   "custom/freecad/cradle_solids",
+   "custom/freecad/pad_brake_solids",
+   "custom/freecad/rope_drum_solids",
    "custom/builders",
    "custom/plywood_cabinet",
    "custom/support_net",
    "custom/bench_frame",
    "custom/part_trays",
-   "custom/bench_top"
+   "custom/bench_top",
+   "custom/arm_post",
+   "custom/arm_mounts",
+   "custom/heavy_lift",
+   "custom/motor_brake",
+   "custom/brakes",
+   "custom/arm_brackets",
+   "custom/pad_brake",
+   "custom/rope_drum",
+   "custom/turning_cradle",
+   "custom/storage_kinds",
+   "custom/size_ladder",
+   "custom/sway",
+   "custom/floors",
+   "custom/openarm_plan_a_joints",
+   "custom/structural_size_points"
   ],
   "page": [
    "structural_shelving_page"
@@ -153,7 +188,8 @@
   "StructuralCaseStudy",
   "StructuralSample",
   "StructuralParameterRange",
-  "StructuralSourceStudy"
+  "StructuralSourceStudy",
+  "StructuralSizePoint"
  ],
  "imports": [
   [
@@ -248,6 +284,12 @@
    "shelving.objects.shelving.StructuralSourceStudy",
    [
     "StructuralSourceStudy"
+   ]
+  ],
+  [
+   "shelving.objects.shelving.StructuralSizePoint",
+   [
+    "StructuralSizePoint"
    ]
   ]
  ],

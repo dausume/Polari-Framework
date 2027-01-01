@@ -45,7 +45,7 @@ def shelving_gridfinity_seed_pairs():
     from polariNoCode.analysis_calls import AnalysisDefinition
     from shelving.objects.shelving.ShelvingBinPlacement import ShelvingBinPlacement
     from shelving.objects.shelving.ShelvingGridLayout import ShelvingGridLayout
-    return [('AnalysisDefinition', AnalysisDefinition, SEED_SHELVING_GRIDFINITY_ANALYSES),
-            ('SolutionDefinition', SolutionDefinition, SEED_SHELVING_GRIDFINITY_SOLUTIONS),
+    return [('AnalysisDefinition', AnalysisDefinition, [dict(r, _converge=('callable_ref', 'description', 'params_json')) for r in SEED_SHELVING_GRIDFINITY_ANALYSES]),
+            ('SolutionDefinition', SolutionDefinition, [dict(r, _converge=('definition', 'contract_json')) for r in SEED_SHELVING_GRIDFINITY_SOLUTIONS]),
             ('ShelvingGridLayout', ShelvingGridLayout, []),
             ('ShelvingBinPlacement', ShelvingBinPlacement, [])]

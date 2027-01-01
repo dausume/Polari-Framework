@@ -82,18 +82,45 @@ check('TEN BARS TO A STRENGTH TO PLAN WITH: mean %.1f, spread %.2f gives %.1f MP
 from shelving import shelving_seed  # noqa: E402
 from shelving import structural_shelving_seed as SS  # noqa: E402
 pairs = {p[0]: p for p in shelving_seed.shelving_seed_pairs()}
-made = {n: [pairs[n][1](**{a: b for a, b in row.items() if a != '_converge'}) for row in pairs[n][2]] for n in ('StructuralCaseStudy', 'StructuralSample', 'StructuralParameterRange', 'StructuralSourceStudy')}
-check('seeded with the module, every class takes every field, and a boot never writes over what people entered', [len(v) for v in made.values()] == [len(cases), len(samples), len(ranges), len(C.source_rows())] and not [
+made = {n: [pairs[n][1](**{a: b for a, b in row.items() if a != '_converge'}) for row in pairs[n][2]] for n in ('StructuralCaseStudy', 'StructuralSample', 'StructuralParameterRange', 'StructuralSourceStudy', 'StructuralSizePoint')}
+check('seeded with the module, every class takes every field, and a boot never writes over what people entered', [len(v) for v in made.values()] == [len(cases), len(samples), len(ranges), len(C.source_rows()), len(pairs['StructuralSizePoint'][2])] and not [
     1 for n in ('StructuralCaseStudy', 'StructuralSample') for row in pairs[n][2] if {'measured_json', 'measured_value', 'state', 'notes'} & set(row['_converge'])] and made['StructuralSample'][0].how)
 page = json.loads(pairs['DisplayDefinition'][2][-1]['definition'])
 items = [i['componentProps'] for r_ in page['rows'] for i in r_['items']]
 tables, forms = ([i['inputs'] for i in items if i['componentName'] == n] for n in ('class-rows-table', 'door-form'))
 cols = lambda t: set((t.get('columns') or '').split(','))
-check('THE PAGE: every table reads one of the four classes and only columns they have; cases, pieces, ranges and sources have a search box; the form runs a seeded solution', len(tables) == 5 and all(
-    cols(t) <= set(vars(made[t['className']][0])) for t in tables) and sum(bool(t.get('searchable')) for t in tables) == 4 and forms[0]['action']['body_template']['solutionName'] in {s['name'] for s in SS.SEED_STRUCTURAL_SHELVING_SOLUTIONS}
+check('THE PAGE: every table reads one of the five classes and only columns they have; cases, pieces, ranges, sizes and sources have a search box; the form runs a seeded solution', len(tables) == 6 and all(
+    cols(t) <= set(vars(made[t['className']][0])) for t in tables) and sum(bool(t.get('searchable')) for t in tables) == 5 and forms[0]['action']['body_template']['solutionName'] in {s['name'] for s in SS.SEED_STRUCTURAL_SHELVING_SOLUTIONS}
     and set(forms[0]['action']['body_template']['inputParams']) == set(json.loads(SS.SEED_STRUCTURAL_SHELVING_ANALYSES[0]['params_json'])), (len(tables), [t.get('className') for t in tables], [t.get('columns') for t in tables], forms))
 shown = next(t for t in tables if t.get('selectScope') == 'case' or 'techniques_json' in t['columns'])['columns'].split(',')
 box = lambda text: {c['name'] for c in cases if all(any(w in str(c[k]).lower() for k in shown) for w in text.split())}      # what the page's search box does: words in the columns shown
 check('the search box on the page finds the same cases', all(box(q) == f(q) for q in ('al-5052 bent', 'die formed', 'origami', 'anisotropic', 'brittle', 'infill', 'wire', 'creep')), [(q, box(q) ^ f(q)) for q in ('al-5052 bent', 'die formed', 'origami', 'anisotropic', 'brittle', 'infill', 'wire', 'creep')])
+rows_ = {r['name']: r for r in C.case_rows()}
+cap = {n: C.capacity(json.loads(r['predicted_json']), json.loads(r['size_mm_json']), r['material_ref'], '') for n, r in rows_.items()}
+al, st_ = cap['case-shelf-aluminium-bent'], cap['case-shelf-steel-bent']
+print('\n'.join('  %s | %s | %s | %s | %s' % (n, r['stress_text'], r['holds_each'], r['holds_all'], r['storage_text']) for n, r in rows_.items()))
+check('WHAT A SHELF HOLDS, by hand: a ledge of aluminium at 104.8 of 144.75 MPa takes %.2f times 1.96 kg, tipping lets all four together carry %.1f kg' % (al['times']['stress in the ledge'], al['total_all_out_kg']),
+      abs(al['each_kg'] - 1.9638 * 144.75 / 104.82) < 0.01 and abs(al['total_all_out_kg'] - 4 * 1.9638 * 2.512 / 2.5) < 0.01 and abs(st_['each_kg'] - 1.967) < 0.005 and abs(al['inside_l'] - 1.0007) < 1e-3)
+wk = S.need(60.0, 4)
+fr_ = S.frame(wk, 0.039, 3.0, 5.0, 3.0)
+rod = lambda d_, l_: 3.141592653589793 / 4 * d_ ** 2 * l_ * 7850e-9
+L_ = wk['rail']
+hand_kg = 6 * rod(3, fr_['size_mm'][2]) + 8 * rod(3, L_) + 4 * rod(3, 184.8) + 4 * rod(5, 80) + 3 * rod(3, L_ - 20) + 4 * 0.039
+load_ = 4 * 1.9638 * (72 - 60) ** 2 / (2 * 69)                      # contents heaped before the feet's tips: only what lies past 60 of 72 pulls
+hold_ = 3 * rod(3, fr_['size_mm'][2]) * (60 + 60 + L_) + 8 * rod(3, L_) * (60 + L_ / 2) + 2 * rod(3, 184.8) * (60 + 60 + L_) + 4 * rod(5, 80) * 40 + 3 * rod(3, L_ - 20) * (60 + (L_ + 20) / 2) + 4 * 0.039 * (60 - 36)
+check('THE WIRE SHELF, every wire weighed by hand: %.3f kg, stands %.2f times; feet a centimetre shorter and it does not' % (hand_kg, hold_ / load_), abs(fr_['kg'] - hand_kg) < 1e-6 and abs(fr_['margin'] - hold_ / load_) < 0.01 and S.frame(S.need(50.0, 4), 0.039, 3.0, 5.0, 3.0)['margin'] < 2.5,
+      (fr_['kg'], hand_kg, fr_['margin'], hold_ / load_))
+check('A HOLLOW PRINT STANDS with a few millimetres more foot; the short one is kept beside it', cap['case-shelf-printed-hollow-foot']['tips_times'] >= 1 > cap['case-shelf-printed-hollow']['tips_times'])
+check('the hollow print fails and says so; what nobody has measured is called not proven, slot nuts not known; nothing is 0', 'LESS THAN PLANNED' in rows_['case-shelf-printed-hollow']['holds_all'] and 'not known' in rows_['case-shelf-t-slot-metal']['holds_each']
+      and all(r[k] for r in rows_.values() for k in ('stress_text', 'holds_each', 'holds_all', 'compartments', 'storage_text')) and all('not proven' in rows_[n]['holds_each'] for n in C.UNPROVEN))
+from controlspace import control_analysis_seed as CAS  # noqa: E402
+from robot_mounts import robot_mounts_seed as RMS  # noqa: E402
+from shelving import shelving_seed as SHS  # noqa: E402
+
+told = [p for m in (CAS, RMS, SHS) for k, v in vars(m).items() if k.endswith('PAIRS') and isinstance(v, list) for p in v] + [p for k, v in vars(CAS).items() if k.endswith('pairs') and callable(v) for p in v()] + list(pairs.values())
+stays = [(p[0], r['name']) for p in told if p[0] in ('AnalysisDefinition', 'SolutionDefinition') for r in p[2] if not {'params_json', 'callable_ref'} <= set(r.get('_converge', ())) and 'definition' not in r.get('_converge', ())]
+count = sum(len(p[2]) for p in told if p[0] in ('AnalysisDefinition', 'SolutionDefinition'))
+check('A STORED ANALYSIS FOLLOWS THE CODE: all %d analyses and solutions of shelving, robot_mounts and controlspace say which fields an old database takes over; what a person switched off stays off' % count,
+      count > 80 and not stays and not any('enabled' in r.get('_converge', ()) for p in told for r in p[2]), stays[:4])
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

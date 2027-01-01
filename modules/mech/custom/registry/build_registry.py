@@ -176,6 +176,16 @@ MATERIALS = [
  dict(id='steel_cord', name='Steel cord', cls='fibre', status='polari_preferred', feedstocks=[F('steel', 'none')],
       end_of_life='recoverable from shredded belts', confidence='good'),
 
+ # ---------------- cutting materials (isle, 2026-12-31) ----------------
+ dict(id='tic_fecrmn', name='Titanium carbide bonded with iron, chromium and manganese (no cobalt, tungsten, nickel)', cls='composite', status='polari_acceptable',
+      feedstocks=[F('titanium dioxide powder (reduced with carbon)', '2B', 'as inhaled dust when making the carbide; bound in the tool'),
+                  F('carbon black', '2B', 'as inhalable dust; bound in the tool'), F('iron, chromium (metal), manganese powder', 'check', 'fume and dust of manganese harm the nerves')],
+      end_of_life='re-grind to a smaller tool; then dissolve the iron binder in acid and use the carbide grains again (shown for other titanium-bearing hard metals, NOT for this one); last the steel melt, where the titanium is expected to go into the slag', caveats=['wears faster than tungsten carbide with cobalt', 'no cutting test of ours yet', 'grind wet, with extraction', 'sintering loses manganese in vacuum: a little argon'],
+      note='PRIORITY for cutters of soft steel (Dustin 2026-12-31: "set it as our priority for that use case"; chosen for good the same day, with powder handled closed and automatic); hardness and toughness of TiC-FeCrMn from kirj.ee proc-4-2021-533-539', confidence='check', source='mech-isle-2026-12-31'),
+ dict(id='wc_co', name='Tungsten carbide with cobalt (cemented carbide)', cls='composite', status='legacy_harmful',
+      feedstocks=[F('cobalt metal with tungsten carbide', '2A', 'IARC volume 131 left the group of 2006 as it was')], end_of_life='re-grind; reclaimed with molten zinc',
+      replaced_by=['tic_fecrmn'], note='also ruled out as scarce (Dustin 2026-12-31): tungsten 1.25 ppm of the crust, 79 % mined in China; cobalt 73 % in Congo (USGS 2026)', confidence='good', source='mech-isle-2026-12-31'),
+
  # ---------------- coatings / surface processes ----------------
  dict(id='zinc_trivalent', name='Zinc plating, trivalent (Cr III) passivation', cls='coating', status='polari_preferred',
       feedstocks=[F('zinc, Cr(III) passivate', 'none')], confidence='good'),
@@ -245,6 +255,7 @@ ROLES = [
  ('misc', 'cable insulation / tubing', ['tpu_mdi', 'pp'], ['silicone_vmq'], ['pvc', 'ptfe'], ''),
  ('misc', 'levelling-foot pad, damper', ['natural_rubber', 'epdm_peroxide'], ['tpu_mdi'], ['sbr', 'neoprene_cr'], ''),
  ('misc', 'gasket / seal', ['epdm_peroxide'], ['silicone_vmq', 'aem'], ['neoprene_cr', 'nbr_hnbr', 'fkm'], 'oil-exposed: aem'),
+ ('cutting_tool', 'cutter for soft steel (end mill, thread mill, form cutter)', ['tic_fecrmn'], [], ['wc_co'], 'steel BEFORE hardening. Hardened steel is ground with aluminium oxide wheels; diamond only shapes the cutters and wheels'),
  ('printed_part', 'printed bracket / mount', ['petg', 'pla'], ['pa66', 'pp'], ['abs'], ''),
 ]
 
@@ -293,7 +304,7 @@ provenance = dict(
     basis='IARC monograph group per feedstock row as the data states it; status by the rule in meta.rule; '
           'basis of each judgement is iarc (monograph class), regulation (EU/US rule) or assessment (engineering judgement)',
     not_yet_checked='iarc rows not yet checked against the monographs; AEM methyl acrylate marked check; '
-                    'the two wood rows (mech-mxc-1 additions) marked check',
+                    'the two wood rows (mech-mxc-1 additions) marked check; tic_fecrmn marked check',
     counts=dict(materials=len(MATERIALS), by_source=by_source,
                 by_status=dict(Counter(m['status'] for m in MATERIALS)), part_roles=len(roles)),
     files=['materials_registry.json', 'part_material_roles.json'],

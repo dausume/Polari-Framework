@@ -12,6 +12,8 @@ it is turned, and how it is taken.
           along 'x' | 'y', from 'above', reach_mm, lift_mm) or None)], cells [poured: dict(part, at_mm, size_mm, count)], solid dict(boxes, holes))
   solids(trays)       the parts file for custom/freecad/printed_solids.py
 
+FRAME: the tray's front left corner on the drawer's floor, seen from in front of the open drawer: x to the right, y from the front to the back, z up, as in the cabinets (plywood_unit). Not mirrored.
+
 HOW A PART LIES. On its largest face, in a pocket with `play` round it. It is gripped across its narrower way: beside it the pocket is wider by a jaw's thickness and play, over a jaw's width, so the fingers go
 down along the part and the pocket still holds it in place at its ends. Neighbours share that gap where they can stand side by side. A screw stands head up in a hole, its head on the tray.
 Every pocket has walls of its own, as high as it needs, on one thin floor: light, and quick to print. TRAYS STACK: a foot under each fits into the rim of the one below. A handle slot at each short end takes a

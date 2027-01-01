@@ -108,8 +108,11 @@ def export_rows(manager, binding_name):
     on a machine with no server. The binding, its design and nodes, this module's firmware variant and the two
     word-to-byte mappings of ControlLoopState (the wire the firmware and its model share)."""
     from controlspace import controlspace_seed as S
-    plain = lambda r: dict(r) if isinstance(r, dict) else {k: v for k, v in vars(r).items() if not k.startswith('_')
-                                                           and isinstance(v, (str, int, float, bool, type(None)))}
+    from controlspace.custom.control_sim import as_number
+
+    def plain(r):
+        d = dict(r) if isinstance(r, dict) else {k: v for k, v in vars(r).items() if not k.startswith('_') and isinstance(v, (str, int, float, bool, type(None)))}
+        return {k: as_number(v) if k in ('period_s', 'frac_bits', 'report_every') else v for k, v in d.items()}
     b = next((r for r in _table(manager, 'ControlBinding') if _g(r, 'name') == binding_name), None)
     if b is None:
         raise ValueError("no ControlBinding named '%s'" % binding_name)

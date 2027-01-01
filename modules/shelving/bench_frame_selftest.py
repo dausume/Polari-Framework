@@ -79,7 +79,7 @@ jam = F.judge(o(machines=[arm(jam_n=300.0, jolt_n=0.0, kg=0.0, moving_kg=0.0, he
 check('OUR OWN DRIVES: heavier, gentler in motion, stronger when they press. A jammed arm presses together with a person, one arm at a time: by hand %.1f MPa more in a leg' % (jam['leg_mpa'] - calm['leg_mpa']),
       abs((jam['leg_mpa'] - calm['leg_mpa']) - 2.0 * 300.0 / 6.0 * (880.0 - 96.0) / sec_['z']) < 1e-9 and wood[1] is not None and F.ARMS['openarm-own-b7']['jolt_n'] < F.ARMS['openarm-v2']['jolt_n'] < F.ARMS['openarm-own-b7']['jam_n'], own[1])
 near_ = F.arm('openarm-own-b7', True, 330.0)
-check('PRESSING NEARER IN IS HARDER: 235 N at full reach are %.0f at 330 mm; a contact beyond the reach is refused' % near_['jam_n'], abs(near_['jam_n'] - 235.0 * 534.0 / 330.0) < 1e-9 and refused(lambda: F.arm('openarm-own-b7', True, 600.0)))
+check('PRESSING NEARER IN IS HARDER: 194 N at full reach are %.0f at 330 mm; a contact beyond the reach is refused' % near_['jam_n'], abs(near_['jam_n'] - 193.7 * 648.0 / 330.0) < 1e-9 and refused(lambda: F.arm('openarm-own-b7', True, 700.0)))
 check('SHORT AND LASTING LOADS: a push or a jam may use %.1f MPa of the plywood bar, what stays for years %.1f (0.90 against 0.60); aluminium makes no difference' % (jam['brief_mpa'], jam['stays_mpa']), abs(jam['brief_mpa'] / jam['stays_mpa'] - 1.5) < 1e-9
       and F.judge(o(), '30-4', False, F.STOCK)['brief_mpa'] == F.judge(o(), '30-4', False, F.STOCK)['stays_mpa'])
 stay = F.judge(o(top_kg=3000.0, press_n=0.0, push_n=0.0), 'plywood-8', False, F.STOCK)
@@ -99,6 +99,9 @@ check('A PLYWOOD LEG IS LAPPED ONE WAY ONLY: front to back a sheet over each end
 c_ = w_['corner']
 weak = F.judge(o(push_n=1200.0), 'plywood-8', False, F.STOCK)
 check('ITS CORNERS: %.2f of %.2f MPa in the glue, %.1f of %.1f in the half of the layers that runs on; pushed with 1200 N they are named as too weak' % (c_['mpa'], c_['allow'], c_['wood_mpa'], c_['wood_allow']), c_['ok'] and any('corner' in q for q in weak['why']))
+bay = F.build(o(bays_mm=[460.0, 330.0, 460.0], cabinet_kg=[28.0, 0.0, 28.0]), F.STOCK)
+bw = next(r for r in [bay['best']] + bay['others'] if r['kind'] == 'plywood')
+check('A BAY WITHOUT A CABINET, for a cradle: the frame takes it; eight legs sway %.1f mm, less than six' % bw['sway_mm'], bay['fits'] and bw['sway_mm'] < w_['sway_mm'] and sum(c for w, c, _ in bw['cut'] if w == 'leg') == 8)
 no = F.build(o(press_n=60000.0), F.STOCK)
 check('what no bar holds is refused with the reason; so are a load missing and a lift above the top', not no['fits'] and no['why_not'] and refused(lambda: F.build(o(cabinet_kg=[28.0]), F.STOCK)) and refused(lambda: F.build(o(lift_mm=900.0), F.STOCK)), no)
 import json  # noqa: E402

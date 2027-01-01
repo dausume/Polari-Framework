@@ -3815,6 +3815,8 @@ class polariServer(treeObject):
           + (list(ENGINEERED_ITEMS_SEED_PAIRS or []) if _module_enabled('engineered_items') else []) \
           + (list(MATERIAL_STANDARDS_SEED_PAIRS or []) if _module_enabled('material_standards') else []) \
           + (list(MATERIAL_ORIGAMI_SEED_PAIRS or []) if _module_enabled('material_origami') else []) \
+          + (list(SUPPLYCHAIN_SEED_PAIRS or []) if _module_enabled('supplychain') else []) \
+          + (list(SOURCE_LIBRARY_SEED_PAIRS or []) if _module_enabled('source_library') else []) \
           + (list(MECH_SCREW_SEED_PAIRS or []) if _module_enabled('mech_screw') else []) \
           + (list(MECH_GEARBOX_SEED_PAIRS or []) if _module_enabled('mech_gearbox') else []) \
           + (list(MECH_ENCODERS_SEED_PAIRS or []) if _module_enabled('mech_encoders') else []) \

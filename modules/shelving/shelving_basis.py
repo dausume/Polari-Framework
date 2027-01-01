@@ -17,3 +17,4 @@ from shelving.objects.shelving.StructuralCaseStudy import StructuralCaseStudy
 from shelving.objects.shelving.StructuralSample import StructuralSample
 from shelving.objects.shelving.StructuralParameterRange import StructuralParameterRange
 from shelving.objects.shelving.StructuralSourceStudy import StructuralSourceStudy
+from shelving.objects.shelving.StructuralSizePoint import StructuralSizePoint

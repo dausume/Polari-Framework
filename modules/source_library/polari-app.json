@@ -1,0 +1,103 @@
+{
+ "schema": "polari-app/1",
+ "id": "source_library",
+ "package": "source_library",
+ "title": "Source library",
+ "description": "The documents rows are read from: patents, papers, reports, with number, link, legal status, licence and fingerprint, and what each is used for. The files themselves live in the file store, never in the repository (src-lib-1)",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "sources",
+   "patents",
+   "papers",
+   "citations",
+   "documents"
+  ]
+ },
+ "requires": {
+  "modules": [],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/document/SourceDocument",
+   "objects/document/SourceDocumentUse",
+   "objects/document/_shared"
+  ],
+  "basis": [
+   "source_library_basis"
+  ],
+  "seed": [
+   "source_library_seed"
+  ],
+  "selftests": [
+   "source_library_selftest"
+  ],
+  "custom": [
+   "custom/library_checks"
+  ]
+ },
+ "classes": [
+  "SourceDocument",
+  "SourceDocumentUse"
+ ],
+ "imports": [
+  [
+   "source_library.source_library_basis",
+   [
+    "SourceDocument",
+    "SourceDocumentUse",
+    "SOURCE_LIBRARY_CLASSES"
+   ]
+  ],
+  [
+   "source_library.source_library_seed",
+   [
+    "SOURCE_LIBRARY_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "endpoints": null,
+ "seedPairs": "source_library.source_library_seed:SOURCE_LIBRARY_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "source_library_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [
+   "/data"
+  ],
+  "network": [
+   "isle"
+  ],
+  "capabilities": [],
+  "devices": [],
+  "ports": [],
+  "devVariant": [
+   "authz",
+   "content",
+   "trust-channel",
+   "certificate",
+   "peer-admission"
+  ]
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}
