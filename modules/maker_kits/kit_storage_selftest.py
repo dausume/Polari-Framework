@@ -18,6 +18,7 @@ def check(what, ok, got=''):
     print('  [%s] %s%s' % ('PASS' if ok else 'FAIL', what, '' if ok else ' :: %s' % (got,)))
 
 
+_HK = dict(K.KNOBS, materials=K.rows_held(None, 'KitSheetMaterial'), arms=K.rows_held(None, 'KitBenchArm'))
 M = SimpleNamespace(objectTables={'KitPartsList': {r['name']: r for r in S.SEED_KIT_PARTS_LISTS}, 'KitStorageKnobs': {r['name']: r for r in S.SEED_KIT_STORAGE_KNOBS}})
 V = json.loads(S.SEED_KIT_PARTS_LISTS[0]['parts_json'])
 ORDER = json.loads(S.SEED_KIT_PARTS_LISTS[0]['order_json'])
@@ -82,7 +83,7 @@ check('trays are printed in one piece and there is one for every section and pri
 check('no floor passes its planning stress or sags more than 1/150', all(d['floor_sag_mm'] <= W / 150 + .01 for r in R.values() for d, L, W in drawers(r)))
 
 check('plywood keeps to what the laser cuts in one piece: 559 in one column, 267 in two, 336 deep, sides of 590', all(u['material'] != 'plywood' or u['inside_mm'][0] <= {1: 559, 2: 267}.get(u['columns'], 169.7) and u['inside_mm'][1] <= 336 for r in R.values() for u in r['best']['units'])
-      and not K.unit([dict(d) for d in K.fill(K.clean([dict(name='a', size_mm=[90, 50, 20], g=5, count=9)], 1)[0], 560., 300., K.KNOBS)[0]], 560., 300., 1, 'plywood', K.MATERIALS['plywood'], K.KNOBS, 'kit', {})['ok'])
+      and not K.unit([dict(d) for d in K.fill(K.clean([dict(name='a', size_mm=[90, 50, 20], g=5, count=9)], 1)[0], 560., 300., K.KNOBS)[0]], 560., 300., 1, 'plywood', _HK['materials']['plywood'], _HK, 'kit', {})['ok'])
 check('a bench says that it needs base rails as deep as its top, and that the cabinets alone fall over', 'falls over' in R[5]['best']['stands'] and R[5]['best']['units'][0]['top']['rails_mm'][2] == 665 and R[5]['best']['units'][0]['top']['margin_without_rails'] < 1, R[5]['best']['stands'])
 print('\n== 3. arrangement, retrieval, several products ==')
 mixed = K.storage_search(M, parts_list='voron-0.2', kits=5, arrangement='mixed')
@@ -100,6 +101,12 @@ print('\n== 4. refused, not guessed ==')
 check('a missing weight, size or count is named', 'g (weight of one)' in K.storage_search(None, parts_json=[dict(name='x', size_mm=[1, 2, 3], count=1)])['error'] and 'size_mm' in K.storage_search(None, parts_json=[dict(name='x', g=1, count=1)])['error'] and 'count' in K.storage_search(None, parts_json=[dict(name='x', g=1, size_mm=[1, 2, 3], count=1.5)])['error'])
 big = K.storage_search(None, parts_json=[dict(name='Voron 2.4 panel', size_mm=[503, 483, 3], g=870, count=1)], form='kit')
 check('a panel too large for our laser gives no answer and says why', big['verdict'] == 'none' and any('blank' in w or 'does not go' in w for w in big['refused']), big['refused'])
+check('it says which gate decided: the quick model, by the blank, and that this holds for the small bed only', [(d['form'], d['gate']) for d in big['decided']] == [('kit', 'the quick model')] and all('blank' in x for x in big['decided'][0]['reasons']) and '600 x 400' in big['decided'][0]['holds_only_for'], big['decided'])
+_lot = dict(parts_json=[dict(name='block', size_mm=[150, 150, 150], g=900, count=160)], product_json=dict(size_mm=[300, 300, 300]), form='bench', materials_json=['plywood'])
+_open, _cap = K.storage_search(None, **_lot), K.storage_search(None, **dict(_lot, knobs_json=dict(cabinets=[1, 2])))
+check('a bench takes as many cabinets as its parts need: no limit of our own', _open['verdict'] == 'found' and _open['best']['cabinets'] > 4 and _open['decided'] == [], (_open.get('error'), _open.get('decided')))
+_d = (_cap.get('decided') or [{}])[0]
+check('held to two it fails, says by how much, that the knob ended it, and does not call that proven', _cap['verdict'] == 'none' and _d['at_the_end_of_knobs'] == ['cabinets'] and not _d['proven'] and _d['nearest']['too_tall_mm'] > 0 and _d['nearest']['cabinets'] == 2 and '600 x 400' in _d['holds_only_for'], _cap.get('decided'))
 check('unknown list, knob, form, material, product count', not any(K.storage_search(M, **a)['ok'] for a in (dict(parts_list='no'), dict(parts_list='voron-0.2', knobs_json={'x': 1}), dict(parts_list='voron-0.2', form='x'), dict(parts_list='voron-0.2', materials_json=['gold']), dict(parts_list='voron-0.2', kits=0))))
 check('part kits without sections are refused', not K.storage_search(None, parts_json=[dict(name='b', size_mm=[9, 9, 9], g=1, count=3)], arrangement='part kits')['ok'])
 check('a knob row is what the search uses', K.storage_search(SimpleNamespace(objectTables={'KitStorageKnobs': {'a': dict(name='knobs:' + K.VERSION, knobs_json='{"drawer_kg_most": 7}')}}), parts_json=[bar])['knobs']['drawer_kg_most'] == 7)
@@ -133,10 +140,14 @@ check('a bench keeps 2.5 with every drawer out, its cabinets as far forward as t
 check('every piece still has its place', count(b5) == asked(V, 5) and count(b1) == asked(V, 1))
 
 print('\n== 6. a bench with arms, in shelving\'s frame ==')
-frames = []
+frames, tops = [], []
 
 
 def fake2(manager, name, params):
+    if name == 'shelving-bench-top':
+        o = json.loads(params['order_json'])
+        tops.append(o)
+        return dict(fits=True, why_not='', layers=5, thick_mm=30.0, kg=12.0, sheets_used={'6': dict(count=18, m2=4.32)}, not_checked=[])
     if name != 'shelving-bench-frame':
         return fake(manager, name, params)
     o = json.loads(params['order_json'])
@@ -148,21 +159,44 @@ def fake2(manager, name, params):
 
 JF = SimpleNamespace(objectTables=dict(M.objectTables, AnalysisDefinition={'a': dict(name='shelving-cabinet-build'), 'b': dict(name='shelving-bench-frame')}))
 K.call_analysis = fake2
-hand, own, sold = (K.storage_search(JF, parts_list='voron-0.2', kits=5, **a) for a in (dict(), dict(arms=1), dict(arms=1, arm='openarm-published')))
+hand, own, own_heavy, sold = (K.storage_search(JF, parts_list='voron-0.2', kits=5, **a) for a in (dict(), dict(arms=1), dict(arms=1, arm='openarm-own-b7'), dict(arms=1, arm='openarm-published')))
 small = K.storage_search(JF, parts_list='voron-0.2', kits=1, arms=1)
 K.call_analysis = lambda m, n, p: fake(m, n, p) if 'cabinet' in n else dict(ok=False, error='the order is not right')
 wrong = K.storage_search(JF, parts_list='voron-0.2', kits=5)
 K.call_analysis = real_call
 check('an order the frame cannot read is an error, not a bench that does not fit', not wrong['ok'] and 'shelving-bench-frame' in wrong['error'], wrong)
 check('every field of a frame order holds a number, but for hz_least', all(isinstance(o[x], (int, float)) for o in frames for x in ('deep_mm', 'high_mm', 'lift_mm', 'top_kg', 'press_n', 'push_n', 'sway_mm', 'sag_mm', 'load_factor', 'place_mm')))
-th, to = (r['best']['units'][0]['top'] for r in (hand, own))
-check('with arms and no name it is our own arm with our own drives; the bought one only when named', own['arm']['name'] == 'openarm-own-b7' and own['arm']['motors'] == 'our own' and sold['arm']['motors'].startswith('bought') and hand['arm'] is None)
+th, to = (r['best']['units'][0]['top'] for r in (hand, own_heavy))
+check('a bench with the seven-joint arm says that this arm is not ready; ours of four joints says nothing', '39 kg' in own_heavy['arm'].get('not_yet', '') and 'not_yet' not in own['arm'])
+check('with arms and no name it is our own arm with our own drives; the bought one only when named', own['arm']['name'] == 'openarm-own-a' and own['arm']['motors'] == 'our own' and sold['arm']['motors'].startswith('bought') and hand['arm'] is None)
 check('an arm asks for a bench even for one printer', small['form'] == 'bench' and small['best']['units'][0]['arms'])
-check('the frame is asked for person and arm; the stuck arm at the nearest contact: 235 x 534 / 330', all(o['press_n'] == 1000 and o['push_n'] == 200 for o in frames) and {m['jam_n'] for o in frames for m in o['machines'] if m['name'].startswith('openarm-own-b7')} == {380.3})
+check('the frame is asked for person and arm; the stuck arm at the nearest contact: 115 x 648 / 330', all(o['press_n'] == 1000 and o['push_n'] == 200 for o in frames) and {m['jam_n'] for o in frames for m in o['machines'] if m['name'].startswith('openarm-own-a')} == {225.8})
 check('only laser-cut bars are taken, though slotted ones were lighter', th['frame']['kind'] == 'plywood bar' and abs(th['frame']['usd'] - 8.16 * 12 / 1.3) < .1 and th['riser_mm'] == 0)
+JB = SimpleNamespace(objectTables=dict(M.objectTables, AnalysisDefinition={i: dict(name=n) for i, n in enumerate(('shelving-cabinet-build', 'shelving-bench-frame', 'shelving-bench-top'))}))
+K.call_analysis = fake2
+tb_ = K.storage_search(JB, parts_list='voron-0.2', kits=5)
+_nf, _nt = len(frames), len(tops)
+cr_ = K.storage_search(JB, parts_list='voron-0.2', kits=5, cradle='yes')
+_cf, _ct = frames[_nf:], tops[_nt:]
+cr_kit = K.storage_search(JB, parts_list='voron-0.2', kits=1, form='kit', cradle='yes')
+K.call_analysis = real_call
+tt = tb_['best']['units'][0]['top'] if tb_.get('best') else {}
+check('the top comes from its own builder: layers, thickness, sheets; the bay it spans is the one of the frame', tt.get('layers') == 5 and tt['size_mm'][2] == 30.0 and abs(tt['usd'] - 4.32 * 12 / 1.3) < .1 and tops and tops[_nt - 1]['press_n'] == 1000 and all(isinstance(v, (int, float)) for v in tops[_nt - 1].values()), tb_.get('error') or tt)
 check('higher top bars push the cabinets down: asked again with 80', to['frame']['top_bar_high_mm'] == 80 and to['frame']['lift_mm'] == th['frame']['lift_mm'] - 32, (to['frame'], th['frame']))
+_u = cr_['best']['units'][0] if cr_.get('best') else {}
+_o, _f = (_u.get('top') or {}).get('cradle') or {}, _cf[-1] if _cf else {}
+check('a cradle gets a bay of its own: 330 clear, no cabinet in it, only the cradle and the printer on the rails; bars and bays fill the top', _o and _f['bays_mm'].count(330.0) == 1 and _f['cabinet_kg'][_f['bays_mm'].index(330.0)] == 7.7
+      and len(_f['cabinet_kg']) == _u['cabinets'] + 1 and abs(sum(_f['bays_mm']) + (len(_f['bays_mm']) + 1) * 48 - _u['outer_mm'][0]) < 0.6, cr_.get('refused') or cr_.get('error') or _f)
+check('the top is asked for an opening right over that bay, a strip before and behind; it is not called judged by a builder that knows none', _ct[-1]['opening']['wide_mm'] == 330.0 and abs(_ct[-1]['opening']['x_mm'] - (sum(_f['bays_mm'][:_o['bay'] - 1]) + _o['bay'] * 48)) < 0.6
+      and _ct[-1]['opening']['y_mm'] * 2 + 485 == _u['outer_mm'][1] and str(_o['judged']).startswith('NOT judged') and all('opening' not in o for o in tops[:_nt]), _o)
+check('every drawer stays as it was, every piece in its place; the bench is longer by the bay; no cradle in a carried kit', count(cr_) == asked(V, 5) and _u['outer_mm'][0] > tb_['best']['units'][0]['outer_mm'][0] and not cr_kit['ok'])
 p_ = own['best']['units'][0]['pushed']
 check('with empty drawers a stuck arm of ours tips it, a person alone does not: it says fasten and with what', p_['by_a_person']['margin'] > 1 > p_['with_an_arm_stuck']['margin'] and p_['with_an_arm_stuck']['fasten'] and p_['with_an_arm_stuck']['pull_n'] > 0 and 'fastened to the floor' in own['best']['stands'], p_)
+h0, h4 = (K.held_down(64.0, 665.0, 900.0, 200.0, dict(K.KNOBS, arm_shoulder_mm=x), 380.0) for x in (0.0, 400.0))
+check('by hand: 64 kg on 665, 200 N at 900 and 380 at 1300: margin 0.31, and more pull on the anchors than with the arm at the top', abs(h4['margin'] - 64 * 9.81 * 332.5 / (200 * 900 + 380 * 1300)) < .006 and h4['pull_n'] > h0['pull_n'] * 1.3, (h0, h4))
+_u4 = dict(outer_mm=[2000, 600, 900], top=dict(size_mm=[2000, 600, 20]), drawers=[[dict(high=100), dict(high=100)] for _ in range(4)])
+_r4 = [K.drawers_reached(_u4, dict(reach_mm=x), n, K.KNOBS) for x, n in ((648, 1), (600, 1), (400, 1), (648, 2))]
+check('reach by hand: the top front lies hypot(300, 420) = 516 away, the next 612; 250 along the bench makes 574 and 661: one arm gets 2 of 8, on a rail 8; an arm of 600 gets 2 and 4, of 400 none; two arms get 4', [(q['at_best'], q['at_best_on_a_rail']) for q in _r4] == [(2, 8), (2, 4), (0, 0), (4, 8)], _r4)
 check('arms on a carried kit, half an arm and an unknown arm are refused', not any(K.storage_search(M, parts_list='voron-0.2', **a)['ok'] for a in (dict(arms=1, form='kit'), dict(arms=.5), dict(arms=1, arm='x'))))
 check('without the frame analysis the arm is said to be unchecked', 'NOT CHECKED' in K.storage_search(M, parts_list='voron-0.2', kits=5, arms=1)['arm']['borne_by'])
 
@@ -201,14 +235,55 @@ check('laser trays are priced by whole sheets: 1.92 m2 of 3 and of 6 mm at 12 / 
 print('\n== 8. a second real product: the OpenArm with our own drives ==')
 OA = json.loads(S.SEED_KIT_PARTS_LISTS[1]['parts_json'])
 heavy = [p for p in OA if p['need'] == 'heavy']
-check('seven drives of ours, no joint motor of the maker\'s; about 19 kg an arm', len(heavy) == 7 and all('MechArmJointDrive' in p['mass_basis'] or 'majd-openarm-b7' in p['mass_basis'] for p in heavy) and not any(p['name'].startswith('DM') for p in OA) and 18 < sum(p['g'] * p['count'] for p in OA) / 1000 < 20)
+check('seven drives of ours, no joint motor of the maker\'s; about 26 kg an arm, the units weighed whole', len(heavy) == 7 and all('MechArmJointDrive' in p['mass_basis'] or 'majd-openarm-b7' in p['mass_basis'] for p in heavy) and not any(p['name'].startswith('DM') for p in OA) and 25 < sum(p['g'] * p['count'] for p in OA) / 1000 < 28)
 both = K.storage_search(M, products_json=[dict(parts_list='voron-0.2', kits=2), dict(parts_list='openarm-own-b7', kits=1)], form='bench')
 held_ = [d for d, _, _ in drawers(both)] if both.get('best') else []
 both_n = asked(V, 2)
 for a, b in asked(OA, 1).items():
     both_n[a] = both_n.get(a, 0) + b
 check('both in one bench, every piece of both in its place', both.get('best') and count(both) == both_n, both.get('error') or both.get('refused'))
+al = {(a['thread_mm'], a['long_mm']): [k['head_high_mm'] for k in a['kinds']] for a in both['screws_alike']}
+check('screws of one length with other heads are pointed out, not merged: M3 x 6, 8 and 10, round heads of 2 mm against cap heads of 3', set(al) == {(3.0, 6.0), (3.0, 8.0), (3.0, 10.0)} and al[(3.0, 10.0)] == [2.0, 3.0] and not both['shared_stock'], (al, both['shared_stock']))
 check('heavy drives lie alone and below what is lighter', held_ and all(d['holds'] == ['heavy'] for d in held_ if 'heavy' in d['holds']) and all(c[i]['kg'] >= c[i + 1]['kg'] - 1e-9 for u in both['best']['units'] for c in u['drawers'] for i in range(len(c) - 1)))
+
+# the arm with four of our drives, no long cords
+_oa = next(r for r in S.SEED_KIT_PARTS_LISTS if r['name'] == 'openarm-own-a')
+_ap = json.loads(_oa['parts_json'])
+_kg = sum(p['g'] * p['count'] for p in _ap) / 1000
+check('the four-joint arm: four drives of ours with their ends, the bench carries the weight of its parts, the maker\'s motors only in the hand', sum(p['need'] == 'heavy' for p in _ap) == 4 and abs(_HK['arms']['openarm-own-a']['kg'] - _kg) < 0.2 and [p['name'] for p in _ap if 'DM4' in p['name']] == ['Hand motor DM4310'], _kg)
+_one = K.storage_search(M, parts_list='openarm-own-a')
+_lies = {}
+for q in __import__('maker_kits.custom.kit_storage_keep', fromlist=['places']).places(_one):
+    _lies[q['part']] = _lies.get(q['part'], 0) + q['pieces']
+check('its parts go into boxes one person carries, every piece in its place', _one['form'] == 'kit' and _lies == {p['name']: p['count'] for p in _ap}, _one.get('refused') if not _one.get('best') else {p['name']: (p['count'], _lies.get(p['name'])) for p in _ap if p['count'] != _lies.get(p['name'])})
+_hv = [K.storage_search(M, parts_list=l, arms='1', arm='openarm-own-a').get('arm') or {} for l in ('voron-0.2', 'openarm-own-a')]
+check('what one arm cannot lift is named: nothing of the Voron, the four drives of the arm itself', _hv[0].get('too_heavy') == [] and [x['part'] for x in _hv[1].get('too_heavy', [])] == ['Our drive for joint%d' % i for i in (2, 1, 4, 6)], _hv)
+_tn = json.loads(next(r for r in S.SEED_KIT_PARTS_LISTS if r['name'] == 'voron-0.2')['turning_json'])
+check('the printer is turned over three times while it is built, all about one axis and with little torque; it ends upright', len(_tn['turns']) == 3 and sum(t['turns_deg'] for t in _tn['turns']) == 360 and max(t['torque_nm'] for t in _tn['turns']) < 1.0 and _tn['turns'][-1]['to'] == 'upright', _tn)
+_cheap = [dict(r, usd_m2_mm=r['usd_m2_mm'] / 2) for r in __import__('maker_kits.maker_kits_storage_seed', fromlist=['ROWS']).ROWS['KitSheetMaterial']]
+_half, _full = (K.storage_search(SimpleNamespace(objectTables=dict(M.objectTables, **t)), parts_list='voron-0.2', materials_json='["plywood"]')['best']['sheet_usd'] for t in ({'KitSheetMaterial': {r['name']: r for r in _cheap}}, {}))
+check('materials and arms are rows: half the price in the row, half the cost of sheet; one arm is the default and every arm names its build', abs(_half * 2 - _full) < 0.3 and [a['is_default'] for a in _HK['arms'].values()].count(True) == 1 and all(a['build_ref'].startswith('arm-') for a in _HK['arms'].values()), (_half, _full))
+# a store kept as rows
+from maker_kits.custom import kit_storage_keep as KK  # noqa: E402
+W = SimpleNamespace(objectTables=dict(M.objectTables))
+kp = KK.keep(W, title='One Voron', parts_list='voron-0.2', kits='1', form='', arms='')
+rows_ = list(W.objectTables.get('KitStoragePlace', {}).values())
+lies = {}
+for q in rows_:
+    lies[q['part']] = lies.get(q['part'], 0) + q['pieces']
+check('a kept store has a place for every piece, trays opened up', kp.get('ok') and lies == asked(V, 1) and all(q['design_ref'] == kp['current_ref'] for q in rows_) and any(q['tray'] for q in rows_) and any(not q['tray'] for q in rows_), kp)
+kp2 = KK.keep(W, title='One Voron', parts_list='voron-0.2', kits='1')
+kp3 = KK.keep(W, title='One Voron', parts_list='voron-0.2', kits='1', materials_json='["steel"]')
+check('asked again: nothing doubled; asked otherwise under the same title: one design, a new revision, its own places', kp2['current_ref'] == kp['current_ref'] and len(W.objectTables['KitStorageDesign']) == 1 and kp3['current_ref'] != kp['current_ref']
+      and sum(q['design_ref'] == kp['current_ref'] for q in W.objectTables['KitStoragePlace'].values()) == len(rows_) and W.objectTables['KitStorageDesign']['store:one-voron']['material'] == 'steel')
+_posed = dict(part_kits=[dict(name='X: A posed', cells=[dict(holds=[dict(part='nut', pieces=1)])], places=[dict(part='nut', at_mm=(20.0, 10.0, 3.0), size_mm=(6.0, 4.0, 2.0), grip=dict(width_mm=4.0, along='y'))])],
+              best=dict(units=[dict(drawers=[[dict(high_mm=50, cells=[dict(holds=[dict(part='X: A posed #1', pieces=1)], at_mm=[0, 0], size_mm=[100, 80])])]])]))
+_pp = KK.places(_posed)
+check('a piece set out for a robot keeps its own corner and where the jaw closes', len(_pp) == 1 and (_pp[0]['from_left_mm'], _pp[0]['from_front_mm'], _pp[0]['drawer'], _pp[0]['tray']) == (17.0, 8.0, 1, 'X: A posed #1')
+      and json.loads(_pp[0]['robot_grip_json']) == dict(width_mm=4.0, along='y', middle_mm=[20.0, 10.0, 3.0]), _pp)
+no = KK.keep(W, title='Too heavy', parts_json=json.dumps([dict(name='block', size_mm=[100, 100, 100], g=60000, count=3)]), form='kit')
+check('a store that cannot be is kept with its reasons; no title or an unknown list: refused', no.get('ok') and no['verdict'] == 'nothing passes' and json.loads(W.objectTables['KitStorageDesign']['store:too-heavy']['refused_json'])
+      and not KK.keep(W, parts_list='voron-0.2')['ok'] and not KK.keep(W, title='x', parts_list='nothing')['ok'], no)
 
 print('\n%d/%d checks passed' % (sum(_r), len(_r)))
 sys.exit(0 if all(_r) else 1)

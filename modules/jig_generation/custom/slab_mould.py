@@ -5,7 +5,7 @@ A mould of wax composite for a plain slab of mortar or geopolymer with long stra
 the moulds milled or printed from the wax composites already defined).
 
 An open tray, milled from above by one flat cutter and one pass a groove, or printed as it stands. Rods of the same wax lie in grooves of the two end walls and leave the
-holes; saddles close the grooves above them. Rods are drawn or melted out first, then the slab comes out of the tray, or the tray is melted too. Wax goes back into the pot.
+holes; saddles close the grooves above them. Holes through the thickness (through_at) are loose pins of the same wax, each standing in a blind hole of the tray's floor and out of the pour above. Rods are drawn or melted out first, then the slab comes out of the tray, or the tray is melted too. Wax goes back into the pot.
 
 Which wax holds is judged by the casting module's own rows and its measured curing heat. Solids for the CAD worker, mm. MODEL, NOT CAST yet.
 """
@@ -16,7 +16,7 @@ from types import SimpleNamespace
 from polariNoCode.analysis_calls import read_only
 
 VERSION = 'jgn-slab-1'
-SLAB = dict(wall_mm=12.0, floor_mm=10.0, cutter_mm=6.0, bore_play_mm=0.15, rod_out_mm=10.0, grain_mm=2.0, grains_round_a_hole=2.5, grains_in_thickness=3.0, allow_mpa_share=0.25, margin_c=10.0, saddle_play_mm=0.2,
+SLAB = dict(wall_mm=12.0, floor_mm=10.0, cutter_mm=6.0, bore_play_mm=0.15, rod_out_mm=10.0, grain_mm=2.0, grains_round_a_hole=2.5, grains_in_thickness=3.0, allow_mpa_share=0.25, margin_c=10.0, saddle_play_mm=0.2, pin_foot_mm=5.0, pin_out_mm=5.0,
             routes={'cnc': ['cnc'], 'print': ['auger-pellet-print', 'fdm-voron']})
 
 
@@ -75,7 +75,7 @@ def waxes(manager, mix, cure_c, k):
 
 
 @read_only
-def slab_mould(manager=None, long_mm='', wide_mm='', thick_mm='', holes_at_mm='', hole_mm='', mix='', cure_c=''):
+def slab_mould(manager=None, long_mm='', wide_mm='', thick_mm='', holes_at_mm='', hole_mm='', mix='', cure_c='', through_at='', through_mm=''):
     """analysis jgn-slab-mould"""
     k = knobs(manager)
     L, W, T, d = _num(long_mm), _num(wide_mm), _num(thick_mm), _num(hole_mm) or 8.0
@@ -86,12 +86,20 @@ def slab_mould(manager=None, long_mm='', wide_mm='', thick_mm='', holes_at_mm=''
         ys = None
     if not L or not W or not T or ys is None or min(L, W, T) <= 0:
         return dict(ok=False, error='state long_mm (the way the holes run), wide_mm, thick_mm and holes_at_mm: [y, ...] from one long edge')
+    try:
+        thr = [(float(x), float(y)) for x, y in (json.loads(through_at) if isinstance(through_at, str) and through_at else through_at or [])]
+    except (ValueError, TypeError):
+        return dict(ok=False, error='through_at is [[x, y], ...]: holes through the thickness, from the corner where the long holes begin')
+    dt = _num(through_mm) or 8.0
     if mix not in ('geopolymer', 'mortar'):
         return dict(ok=False, error='mix is geopolymer or mortar')
     need = k['grain_mm'] * k['grains_round_a_hole']
     round_ = (T - d) / 2.0 if ys else min(T, W)
     beside = min([y - d / 2.0 for y in ys] + [W - y - d / 2.0 for y in ys] + [b - a - d for a, b in zip(sorted(ys), sorted(ys)[1:])] or [W])
     checks = dict(round_the_hole=dict(verdict='passes' if min(round_, beside) >= need - 1e-9 else 'fails', least_mm=min(round_, beside), need_mm=need, why='%g grains of %g mm must fit between a hole and the face' % (k['grains_round_a_hole'], k['grain_mm'])))
+    if thr:
+        gaps = [min(x, L - x, y, W - y) - dt / 2.0 for x, y in thr] + [abs(y - q) - (d + dt) / 2.0 for _, y in thr for q in ys] + [math.dist(p, q) - dt for i, p in enumerate(thr) for q in thr[:i]]
+        checks['round_the_pins'] = dict(verdict='passes' if min(gaps) >= need - 1e-9 else 'fails', least_mm=round(min(gaps), 2), need_mm=need, why='the same grains between a pin and an edge, a long hole or the next pin')
     # largest grain at most a third of a slab's depth: US Army engineer training manual EN5466 (public domain)
     deep = k['grain_mm'] * k['grains_in_thickness']
     checks['grains_in_thickness'] = dict(verdict='passes' if T >= deep - 1e-9 else 'fails', thick_mm=T, need_mm=deep, why='a slab is at least %g times its largest grain of %g mm (US Army training manual EN5466)' % (k['grains_in_thickness'], k['grain_mm']))
@@ -105,18 +113,22 @@ def slab_mould(manager=None, long_mm='', wide_mm='', thick_mm='', holes_at_mm=''
     # the pocket with the cutter's own corners: two crossing boxes and four round corners
     pocket = _fuse([_box(r, L - r, 0, W, 0, T + 1), _box(0, L, r, W - r, 0, T + 1)] + [_cyl(r, 0, T + 1, x, y) for x in (r, L - r) for y in (r, W - r)])
     slots = [_box(x0, x1, y - d / 2.0 - pl, y + d / 2.0 + pl, zc - d / 2.0 - pl, T + 1) for y in ys for x0, x1 in ((-a - 1, 0.5), (L - 0.5, L + a + 1))]
-    tray = dict(kind='cut', base=_box(-a, L + a, -a, W + a, -f, T), tool=_fuse([pocket] + slots))
+    ft, pout = k['pin_foot_mm'], k['pin_out_mm']
+    feet = [_cyl(dt / 2.0 + pl, -ft, ft + 1.0, x, y) for x, y in thr]
+    tray = dict(kind='cut', base=_box(-a, L + a, -a, W + a, -f, T), tool=_fuse([pocket] + slots + feet))
+    pin = _cyl(dt / 2.0, 0.0, ft + T + pout)
     rod = _cyl(d / 2.0, 0.0, L + 2 * a + k['rod_out_mm'])
     p = k['saddle_play_mm']
     saddle = dict(kind='cut', base=_box(-(d / 2.0 + pl - p / 2.0), d / 2.0 + pl - p / 2.0, 0.0, T - zc, 0.0, a), tool=_cyl(d / 2.0 + pl, -1.0, a + 2))
-    slab_l = (L * W * T - (4 - math.pi) * r * r * T - len(ys) * math.pi * d * d / 4.0 * L) * 1e-6
+    slab_l = (L * W * T - (4 - math.pi) * r * r * T - len(ys) * math.pi * d * d / 4.0 * L - len(thr) * math.pi * dt * dt / 4.0 * T) * 1e-6
     tray_l = ((L + 2 * a) * (W + 2 * a) * (T + f) - L * W * T) * 1e-6
+    pins = ['stand the pins in the floor, %g mm of each stays above the pour to draw it by' % pout] if thr else []
     fails = [n for n, c in checks.items() if c['verdict'] == 'fails']
     return dict(ok=True, version=VERSION, verdict='fails' if fails else 'open' if any(c['verdict'] == 'open' for c in checks.values()) else 'passes', fails=fails, checks=checks, waxes=w, mix=mix, cure_c=cure if mix == 'geopolymer' else None,
                 slab_litre=slab_l, tray_litre_at_most=tray_l, outer_mm=[L + 2 * a, W + 2 * a, T + f],
-                parts=dict(tray=dict(spec=tray, quantity=1), rod=dict(spec=rod, quantity=len(ys)), saddle=dict(spec=saddle, quantity=2 * len(ys))),
-                milling=dict(cutter_mm=k['cutter_mm'], reach_mm=T, set_ups=1, order=['pocket', 'grooves in the end walls'], unknown='speeds and feeds: none held for this wax'),
-                steps=['mill or print tray, rods and saddles', 'lay the rods in, press the saddles over them, smooth the joints with soft wax', 'pour, tap the air out, cover against drying', 'when set, turn and draw the rods; what stays is melted out',
+                parts=dict(tray=dict(spec=tray, quantity=1), rod=dict(spec=rod, quantity=len(ys)), saddle=dict(spec=saddle, quantity=2 * len(ys)), **(dict(pin=dict(spec=pin, quantity=len(thr))) if thr else {})),
+                milling=dict(cutter_mm=k['cutter_mm'], reach_mm=T, set_ups=1, order=['pocket', 'grooves in the end walls'] + (['%d blind holes %g deep in the floor' % (len(thr), ft)] if thr else []), unknown='speeds and feeds: none held for this wax'),
+                steps=['mill or print tray, rods and saddles', 'lay the rods in, press the saddles over them, smooth the joints with soft wax'] + pins + ['pour, tap the air out, cover against drying', 'when set, turn and draw the rods; what stays is melted out',
                        'lift the slab out, or melt the tray away', 'strain the wax and use it again'],
                 not_modelled=['shrinkage and cracks', 'how firmly the wax holds the slab', 'the melt-out bath cracking a wet slab: dry it slowly first',
                               'bare aluminium in contact with the alkaline mix: it gives off hydrogen, keep it out of the mould and its tools'])

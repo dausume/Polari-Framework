@@ -9,6 +9,7 @@ import importlib
 import json
 import math
 import sys
+import types
 
 import numpy as np
 
@@ -603,6 +604,9 @@ check('a joint that cannot hold the arm itself gives no load and says so; one wi
       'not a limit', _h2['load_everywhere_kg'] is None and _h2['holds_itself_everywhere'] is False
       and _h3['load_everywhere_kg'] is None and 'no hold torque for j1' in _h3['why'] and _h4['load_everywhere_kg'] == math.inf,
       (_h2, _h3, _h4))
+_sw = {b['build']: b for b in SU.arm_suite(None)['builds']}
+check('the build for making holds a kilogram in every pose with whole drives and its own pieces; the maker\'s motors are not counted beside ours', 1.0 < _sw['arm-openarm-a-rods']['load_everywhere_kg'] < 1.3 and abs(_sw['arm-openarm-a-rods']['drives_mass_kg'] - 13.16) < 0.1
+      and abs(_sw['arm-openarm-published']['link_mass_kg'] - _sw['arm-openarm-a-general']['link_mass_kg'] - 2.52) < 0.01, _sw['arm-openarm-a-rods'])
 _two, _ride = SU.with_drives(_rod, {'j1': dict(mounting='on-joint', mass_kg=2.0, units=1, com_m_json='[0.05, 0, 0]')})
 _l2 = json.loads(_two['links_json'])[0]
 check('a drive that rides on a joint adds its weight there: 2 kg at 0.25 and 2 kg at 0.05 m are 4 kg at 0.15 m',
@@ -610,9 +614,9 @@ check('a drive that rides on a joint adds its weight there: 2 kg at 0.25 and 2 k
 _su = SU.arm_suite(None, builds='arm-openarm-b-dock, arm-openarm-b7-dock, arm-parol6-published, arm-so-101-published')
 _sb = {b_['build']: b_ for b_ in _su['builds']}
 check('the suite: a build with rigid roll joints and drives on its base holds more than the seven-joint one that carries '
-      '10.7 kg of drives; an arm whose maker states no torques has no figure; none is fully open yet, and it says which parts',
+      '15.5 kg of drives, weighed whole; an arm whose maker states no torques has no figure; none is fully open yet, and it says which parts',
       _sb['arm-openarm-b-dock']['load_everywhere_kg'] > 2 * _sb['arm-openarm-b7-dock']['load_everywhere_kg']
-      and near(_sb['arm-openarm-b7-dock']['drives_riding_kg'], 10.70, 1e-2)
+      and near(_sb['arm-openarm-b7-dock']['drives_riding_kg'], 15.49, 1e-2)
       and _sb['arm-so-101-published']['load_everywhere_kg'] is None and not _su['fully_open']
       and _sb['arm-openarm-b-dock']['open']['not_known'] == ['encoder', 'motor driver', 'mounting']
       and _sb['arm-parol6-published']['open']['not_open'] == ['motors'], _su)
@@ -647,6 +651,69 @@ check('every arm build names an arm, drives that exist for its own joints (or no
      and (bool(ds) or not b_['drives_ref']) and set(json.loads(b_['fixed_joints_json'])) <= js - set(ds))(
          {j_['name'] for a_ in S.SEED_ARMS if a_['name'] == b_['arm_ref'] for j_ in json.loads(a_['joints_json'])},
          SU.drives_of(None, b_)) for b_ in S.SEED_ARM_BUILDS))
+
+# --- oaf-1: the output end of our drives on a maker's joint
+from mech_pulleys.custom import joint_seat as JS  # noqa: E402
+_js = {j_: JS.joint_seat(None, drive='majd-openarm-a-general-' + j_, hung_kg=kg_, hung_at_mm=at_) for j_, kg_, at_ in (('joint1', 7.5, 110), ('joint2', 4.2, 50), ('joint4', 3.2, 30), ('joint6', 2.9, 30))}
+_js['joint4'] = JS.joint_seat(None, drive='majd-openarm-a-general-joint4', hung_kg=3.2, hung_at_mm=30, knobs=dict(turn_thread_mm=4.0))
+check('the maker\'s M3 at the elbow do not hold our drive with a hand of 212 mm; M4 on the same circle do', JS.joint_seat(None, drive='majd-openarm-a-general-joint4', hung_kg=3.2, hung_at_mm=30)['verdict'] == 'none' and _js['joint4']['verdict'] == 'found', _js['joint4']['pins'])
+check('plan A: every joint gets a seat on the maker\'s own circle, with pins, for friction alone would ask more than strength 8.8', all(r_['verdict'] == 'found' and r_['grip'] == 'pins and screws' and r_['flange']['needs_yield_mpa'] > 640 for r_ in _js.values()),
+      {j_: (r_.get('verdict'), r_.get('grip'), r_.get('error')) for j_, r_ in _js.items()})
+check('the bearing housing at joint 1 is no longer than the bought drive it stands in for', _js['joint1']['seat']['long_mm'] <= 61.7, _js['joint1']['seat'])
+_l = _js['joint1']['loads']
+check('the tilt is what joint 2 can press at the finger tips, over the same reach, and the weight: 74.4 + 7.5 g x 0.11', abs(_l['side_n'] * .648 - 74.356) < .1 and abs(_l['tilt_nm'] - 74.356 - 7.5 * 9.80665 * .11) < .1, _l)
+check('by hand: 6 M5 on 32 mm against 74.4 N m, friction 0.15, margin 1.3: clamp 6713 N each', abs(_js['joint1']['flange']['clamp_n'] - 74.36434 * 1.3 / (.15 * 6 * .016)) < 1 and abs(JS.screw_area(5.0) - 14.18) < .01)
+check('Stribeck: a 6808 comes out near 4 kN', 3000 < JS.ring_c0(40, 52, JS.rule(None, 'mech-joint-seat')[0])[0] < 5000, JS.ring_c0(40, 52, JS.rule(None, 'mech-joint-seat')[0]))
+_b7 = JS.joint_seat(None, drive='majd-openarm-b7-dock-joint1', hung_kg=7.5, hung_at_mm=110)
+check('B7 at joint 1: the maker\'s circle does not hold it, and a wider one is named', _b7['verdict'] == 'none' and _b7['seat'] and 32 < _b7['friction_circle_mm'] < 100, (_b7['verdict'], _b7['friction_circle_mm']))
+check('refused: unknown drive, nothing said of the weight, unknown knob', not any(JS.joint_seat(None, **a_)['ok'] for a_ in (dict(drive='x'), dict(drive='majd-openarm-a-general-joint1'), dict(drive='majd-openarm-a-general-joint1', hung_kg=1, hung_at_mm=1, knobs='{"x": 1}'))))
+
+from mech_pulleys.custom import rod_pair as RP  # noqa: E402
+_jr = {r['name']: r for r in S.SEEDS['MechArmJointRule']}
+_soft = types.SimpleNamespace(objectTables={'MechArmJointRule': {'a': dict(_jr['mech-rod-pair'], rule_json=json.dumps(dict(json.loads(_jr['mech-rod-pair']['rule_json']), cranks_mm=[28.0])))}})
+check('the joint analyses go by their rows: another crank in the row, another crank in the answer', RP.rod_pair(_soft, torque_nm=8, apart_mm=135, angle_deg=45, hub_mm=30, room_mm=46, reach_mm=98)['best']['crank_mm'] == 28.0)
+_rp = RP.rod_pair(None, torque_nm=18.5, apart_mm=121, angle_deg=45, hub_mm=36, room_mm=45, reach_mm=98)
+check('two rods for the wrist bend of plan A: found, inside 45 mm, by hand T / (2 r cos 45)', _rp['verdict'] == 'found' and _rp['best']['out_to_mm'] <= 45
+      and abs(_rp['best']['rod_n'] - 18.5e3 / (2 * _rp['best']['crank_mm'] * math.cos(math.radians(45)))) < 1, _rp.get('best') or _rp.get('refused'))
+_r5 = RP.rod_pair(None, torque_nm=18.5, apart_mm=135, angle_deg=50, hub_mm=36, room_mm=46, reach_mm=98)['best']
+check('a pin held on one side bends: at 50 degrees each way it takes 6 mm, not 4 (400 N x 8 mm)', _r5['pin_mm'] == 6.0 and abs(_r5['pin_bends_mpa'] - 18.5e3 / (2 * 36 * math.cos(math.radians(50))) * 8 / (math.pi * 216 / 32)) < 1, _r5)
+check('a joint that turns 80 degrees each way is refused, and a hub too thick leaves no room', not RP.rod_pair(None, torque_nm=1, apart_mm=100, angle_deg=80, hub_mm=10, room_mm=40, reach_mm=100)['ok']
+      and RP.rod_pair(None, torque_nm=18.5, apart_mm=121, angle_deg=45, hub_mm=70, room_mm=45, reach_mm=98)['verdict'] == 'none')
+
+from mech_pulleys.custom import joint_end as JE  # noqa: E402
+_je = {r['name'][-6:]: JE.joint_end(None, end=r['name']) for r in S.SEEDS['MechArmJointEnd']}
+check('the four joint ends of the arm pass: carrier, thread, seat, the wall between flange and spindle', len(_je) == 4 and all(r.get('verdict') == 'passes' for r in _je.values()), {k: r.get('fails') or r.get('error') or r.get('why') for k, r in _je.items()})
+check('the bearings pass over every flange', all(r['seat']['bore_mm'] >= r['flange']['outside_mm'] for r in _je.values()))
+_c = _je['joint2']['carrier']
+check('a planet pin by hand: 74.4 N m on 4 planets at 25 mm, half as much again for the busiest = 1116 N; 10 mm presses its bush with 17.4', abs(_c['planet_n'] - 74.35643e3 / 100 * 1.5) < 2 and _c['pin']['size_mm'] == 10.0 and abs(_c['pin']['bush_mpa'] - 1115.3 / 64) < 0.1, _c)
+check('a unit weighs more than its magnetic parts and gears: plates, rods, shaft, bearings, end', all(0.8 < r['weighs']['adds_kg'] < 1.4 and abs(r['weighs']['whole_kg'] - r['weighs']['bare_kg'] - sum(r['weighs']['parts_kg'].values())) < 0.01 for r in _je.values()), {k: r['weighs'] for k, r in _je.items()})
+check('teeth too narrow for the pins\' bushes are refused with reasons; no stage is refused', JE.joint_end(None, end='maje-openarm-a-rods-joint4', stage=dict(sun_teeth=18, planet_teeth=18, planets=4, module_mm=1.0, face_width_mm=3.6))['verdict'] == 'fails'
+      and not JE.joint_end(None, drive='majd-openarm-a-rods-joint2', hung_kg=5, hung_at_mm=50)['ok'])
+import os as _os  # noqa: E402
+if _os.environ.get('POLARI_FREECAD_PYTHON'):
+    import itertools  # noqa: E402
+    import tempfile  # noqa: E402
+    from mech.custom.assembly_geometry import Worker  # noqa: E402
+    _sp = {}
+    for _j, _r in _je.items():
+        for _k, _v in _r['parts'].items():
+            _sp['%s--%s' % (_j, _k)] = _v['spec']
+        for _k, _l in _r['bodies'].items():
+            for _i, _v in enumerate(_l):
+                _sp['%s--%s%d' % (_j, _k, _i)] = _v
+    _w = Worker()
+    try:
+        with tempfile.TemporaryDirectory() as _t:
+            _b = _w('build', specs=_sp, cache_dir=_t)
+        _bad = [k for k, v in _b.items() if not v.get('valid') or v.get('solids') != 1]
+        check('all %d pieces are one valid solid each: nothing hangs together on a mere edge' % len(_sp), not _bad, _bad)
+        _w('place', bodies={k: dict(key=k, pos=[0, 0, 0], rot=[[1, 0, 0], [0, 1, 0], [0, 0, 1]]) for k in _sp})
+        _hit = [(a, c) for j in _je for a, c in itertools.combinations([k for k in _sp if k.startswith(j) and not k.endswith('planet_pin')], 2) if _w('pairs', pairs=[[a, c]])[0]['common_mm3'] > 0.05]
+        check('no piece of a joint end cuts into another: bearings, spacers, planets and pins in their places', not _hit, _hit)
+        check('the weights by measures are the solids\' weights within 8 percent, never the lighter by more than 4', all(abs(_b['%s--%s' % (j, p)]['volume_mm3'] * 2.7e-6 / r['weighs']['parts_kg'][p] - 0.97) < 0.07 for j, r in _je.items() for p in ('output', 'housing')),
+              {(j, p): round(_b['%s--%s' % (j, p)]['volume_mm3'] * 2.7e-6 / r['weighs']['parts_kg'][p], 3) for j, r in _je.items() for p in ('output', 'housing')})
+    finally:
+        _w.close()
 
 n_ok = sum(1 for _, ok in CHECKS if ok)
 print('%d/%d checks passed' % (n_ok, len(CHECKS)))

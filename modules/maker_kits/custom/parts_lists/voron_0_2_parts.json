@@ -2692,5 +2692,83 @@
 "Door",
 "Top hat"
 ],
-"order_basis": "a sensible build order, chosen here; not read from the assembly manual"
+"order_basis": "chosen here; the maker's manual (V0.2r1) builds in the same order of sections",
+"turning": {
+"turns": [
+{
+"before": "Electronics",
+"why": "for the mid panel: rear side up",
+"to": "on its front",
+"turns_deg": 90,
+"about": "left-right axis",
+"kg": 3.33,
+"middle_from_frame_middle_mm": [
+0,
+19,
+34
+],
+"outer_mm": [
+232,
+231,
+310
+],
+"torque_nm": 0.76,
+"manual_page": 191,
+"from": "upright"
+},
+{
+"before": "Electronics",
+"why": "for power supply, boards, wiring and skirts: feet up",
+"to": "on its head",
+"turns_deg": 90,
+"about": "left-right axis",
+"kg": 3.47,
+"middle_from_frame_middle_mm": [
+0,
+21,
+32
+],
+"outer_mm": [
+232,
+231,
+310
+],
+"torque_nm": 0.73,
+"manual_page": 198,
+"from": "on its front"
+},
+{
+"before": "Panels and clips",
+"why": "for the panels, door and top hat: upright again",
+"to": "upright",
+"turns_deg": 180,
+"about": "left-right axis",
+"kg": 4.51,
+"middle_from_frame_middle_mm": [
+2,
+12,
+-5
+],
+"outer_mm": [
+233,
+265,
+328
+],
+"torque_nm": 0.73,
+"manual_page": 229,
+"from": "on its head"
+}
+],
+"axis_from_frame_middle_mm": {
+"back": 16.0,
+"up": 11.0
+},
+"frame_mm": [
+230,
+230,
+248
+],
+"grip": "both side faces of the frame: 1515 extrusions, open slots, free until the side panels go on after the last turn",
+"basis": "turns: VORON V0.2r1 Assembly Manual (VoronDesign/Voron-0, GPL-3.0), text on page 191, the others read from its pictures; weights as in this list, middles from the CAD: middle of every part's box; before the last turn the deck panel is counted, wires are not; axis: isle, shelving-turning-cradle 2026-12-31"
+}
 }

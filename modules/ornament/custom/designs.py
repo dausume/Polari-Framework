@@ -162,7 +162,7 @@ def svg(manager=None, pattern='', width_mm='', height_mm='', line_mm='', repeat_
 @read_only
 def catalogue(manager=None, theme='', **_):
     """analysis orn-catalogue"""
-    T = sorted(_rows(manager, 'OrnamentTheme'), key=lambda t: _g(t, 'order', 0))
+    T = sorted(_rows(manager, 'OrnamentTheme'), key=lambda t: float(_g(t, 'order', 0) or 0))
     if theme and theme not in [_g(t, 'name') for t in T]:
         return dict(ok=False, refusal='no OrnamentTheme %r: %s' % (theme, ', '.join(_g(t, 'name') for t in T)))
     out, bad = [], []

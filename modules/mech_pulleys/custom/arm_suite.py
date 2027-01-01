@@ -15,7 +15,8 @@ import json
 
 import numpy as np
 
-from mech_pulleys.custom import arm_drive_plan as DP, arm_samples as A
+from polariNoCode.analysis_calls import read_only
+from mech_pulleys.custom import arm_arrangement as AR, arm_drive_plan as DP, arm_samples as A
 
 
 def _margin(manager, least_margin):
@@ -36,11 +37,12 @@ def with_drives(arm, drives):
     riding = 0.0
     for j in A._j(arm['joints_json']):
         d = drives.get(j['name'])
-        if d is None or d.get('mounting') != 'on-joint' or not d.get('mass_kg'):
+        if d is None or d.get('mounting') not in ('on-joint', 'on-link-by-rods') or not d.get('mass_kg'):
             continue
         com = A._j(d.get('com_m_json') or 'null')
         m = float(d['mass_kg']) * (d.get('units') or 1)
-        l = links[j['child']]
+        # a unit that turns its joint by rods rides on the link before it; its com_m_json is in that link's frame
+        l = links[j['parent'] if d['mounting'] == 'on-link-by-rods' else j['child']]
         m0 = l.get('mass_kg') or 0.0
         c0 = l.get('com_m') or [0.0, 0.0, 0.0]
         at = com or [0.0, 0.0, 0.0]
@@ -101,6 +103,7 @@ def holds(manager, arm, drives, margin, sampling='', fixed=None):
     return out, None
 
 
+@read_only
 def arm_suite(manager=None, builds='', least_margin='', sampling='', **_):
     """analysis mech-arm-suite"""
     B = A.rows(manager, 'MechArmBuild')
@@ -116,7 +119,7 @@ def arm_suite(manager=None, builds='', least_margin='', sampling='', **_):
             out.append(dict(build=b['name'], ok=False, why='no MechArmDefinition %r' % b['arm_ref']))
             continue
         D = drives_of(manager, b)
-        carried, riding = with_drives(arm, D)
+        carried, riding = with_drives(AR.fold(arm, A._j(b.get('swaps_json') or '[]')), D)               # the build's own pieces in place of the maker's
         fixed = A._j(b.get('fixed_joints_json') or '{}')
         h, why = holds(manager, carried, D, m, sampling, fixed)
         if why:
@@ -130,7 +133,7 @@ def arm_suite(manager=None, builds='', least_margin='', sampling='', **_):
             use = (None, 'it does not hold itself everywhere')
         out.append(dict(build=b['name'], ok=True, arm=b['arm_ref'], purpose=b.get('purpose'), drives=b.get('drives_kind'),
                         joints=len(A._j(arm['joints_json'])), driven=len(D), fixed=sorted(fixed),
-                        link_mass_kg=sum(l.get('mass_kg') or 0.0 for l in A._j(arm['links_json'])),
+                        link_mass_kg=sum(l.get('mass_kg') or 0.0 for l in A._j(arm['links_json'])) + sum(x['mass_kg'] for x in A._j(b.get('swaps_json') or '[]')),
                         drives_mass_kg=None if not masses or any(x is None for x in masses) else sum(
                             float(x) * (d.get('units') or 1) for x, d in zip(masses, D.values())),
                         drives_riding_kg=riding, open=openness(b), load_to_count_on_kg=use[0], load_from=use[1], stated=said, **h))

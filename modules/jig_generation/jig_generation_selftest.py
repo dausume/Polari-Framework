@@ -34,7 +34,8 @@ check('names unique per class', all(len(r) == len({x['name'] for x in r}) for _,
 from jig_generation.jig_generation_seed import STRATEGY_CONVERGE  # noqa: E402
 _bp = {c: r for c, _, r in JIG_GENERATION_SEED_PAIRS}
 check('boot strategy rows carry _converge', all(r.get('_converge') == STRATEGY_CONVERGE for r in _bp['JigStrategy']))
-check('only strategy rows converge', all('_converge' not in r for c, rows in _bp.items() if c != 'JigStrategy' for r in rows))
+_code = ('JigStrategy', 'AnalysisDefinition', 'SolutionDefinition')          # an analysis's callable and inputs are code: an old database must follow them
+check('only strategies and the analyses themselves converge, never a row people edit', all('_converge' not in r for c, rows in _bp.items() if c not in _code for r in rows) and all(r.get('_converge') for c in _code[1:] for r in _bp[c]))
 check('tables() rows stay plain', all('_converge' not in r for rows in tables().values() for r in rows))
 check('converged fields exist on every strategy row', all(k in r for r in _bp['JigStrategy'] for k in STRATEGY_CONVERGE))
 check('editable fields not converged', not set(STRATEGY_CONVERGE) & {'knob_set_ref', 'notes', 'default_enabled', 'registry_json'})
@@ -51,7 +52,7 @@ ks = {k['name'] for k in T['JigKnobSet']}
 check('knob-set refs resolve', all(not s['knob_set_ref'] or s['knob_set_ref'] in ks for s in T['JigStrategy']))
 check('a built / designed strategy names its generator', all(s['generator'] for s in T['JigStrategy']
                                                               if s['build_status'] in ('built', 'designed')))
-check('one solution per analysis', len(SEED_JGN_ANALYSES) == len(SEED_JGN_SOLUTIONS) == 25)
+check('one solution per analysis', len(SEED_JGN_ANALYSES) == len(SEED_JGN_SOLUTIONS) == 26)
 
 print('== migration step 1: rows equal mech.custom.assembly_jigs ==')
 from mech.custom import assembly_jigs as aj

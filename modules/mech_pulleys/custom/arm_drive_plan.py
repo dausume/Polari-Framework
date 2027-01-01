@@ -105,6 +105,13 @@ def ratio_with_own_inertia(res, duty, units, drum, speed_up, steps, loop=1.0):
     return best
 
 
+def whole_mass(bare_kg, motors, K):
+    """what a unit weighs on a scale: the drive box counts magnetic parts, copper and gears only; plates, rods, shaft, bearings, joint end and boards are added by the rule's knob"""
+    a = K.get('unit_adds_kg')
+    whole = bare_kg if bare_kg is None or not a else bare_kg + a['any'] + a['each_motor'] * motors
+    return dict(mass_kg=whole, bare_mass_kg=bare_kg)
+
+
 def one_joint(manager, solve, K, E, request, duty, kept, extra, speed_up_rad_s2=None):
     """the fewest motors that keep the margin, gears looked for in each space in turn -> (entry of the plan, tried).
     speed_up_rad_s2: how fast the task speeds the joint up. A unit must also speed up its OWN rotors and gears,
@@ -201,8 +208,8 @@ def one_joint(manager, solve, K, E, request, duty, kept, extra, speed_up_rad_s2=
                         for s in res['gearbox']['stages']],
                 gear_efficiency=res['gearbox'].get('efficiency'),
                 length_mm=res['box']['overall']['length_mm'], across_mm=res['box']['overall']['across_mm'],
-                mass_kg=next((x['given'] / 1000.0 for i in res['couplings']['interconnects']
-                              for x in i['items'] if x['quantity'] == 'mass_g'), None),
+                **whole_mass(next((x['given'] / 1000.0 for i in res['couplings']['interconnects']
+                                   for x in i['items'] if x['quantity'] == 'mass_g'), None), n, K),
                 electrical={k: v for k, v in (res.get('electrical') or {}).items() if k != 'basis'},
                 speed_limit_rad_s=None if hold is None else speed_limit(res, hold, E.get('units') or 1, drum),
                 open=[dict(interconnect=i['kind'], status=i['status'], why=i.get('why'))
@@ -306,7 +313,7 @@ def joint_drive(p, K, entry, joint, plan_name, arm):
         supply_v=K['supply_v'],
         supply_w_continuous=None if p['electrical'].get('most_continuous_input_w') is None else
         p['electrical']['most_continuous_input_w'] * p['units'], supply_w_peak=None,
-        mass_kg=p['mass_kg'], com_m_json=json.dumps(com),
+        mass_kg=p['mass_kg'], bare_mass_kg=p.get('bare_mass_kg'), com_m_json=json.dumps(com),
         box_json=json.dumps(dict(length_mm=p['length_mm'], across_mm=p['across_mm'])),
         rest_rule_json=json.dumps(at_rest(p, float(rho))),
         asked_json=json.dumps(dict(duty=p['duty'], least_margin=p['least_margin'], wanted=K['least_margin'],

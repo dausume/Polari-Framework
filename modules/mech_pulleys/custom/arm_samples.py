@@ -20,6 +20,8 @@ import math
 
 import numpy as np
 
+from polariNoCode.row_values import as_dict
+
 
 def _j(v):
     return json.loads(v) if isinstance(v, str) and v else (v or {})
@@ -29,13 +31,13 @@ def row(manager, cls, name):
     """a row as a dict: the live one, else the seed"""
     for r in ((getattr(manager, 'objectTables', {}) or {}).get(cls, {}) or {}).values() if manager is not None else ():
         if getattr(r, 'name', None) == name:
-            return {k: getattr(r, k) for k in dir(r) if not k.startswith('_') and not callable(getattr(r, k))}
+            return as_dict(r)
     from mech_pulleys import mech_pulleys_seed as S
     return next((dict(r) for r in S.SEEDS.get(cls, ()) if r['name'] == name), None)
 
 
 def rows(manager, cls):
-    live = [{k: getattr(r, k) for k in dir(r) if not k.startswith('_') and not callable(getattr(r, k))}
+    live = [as_dict(r)
             for r in ((getattr(manager, 'objectTables', {}) or {}).get(cls, {}) or {}).values()] if manager is not None else []
     from mech_pulleys import mech_pulleys_seed as S
     return live or [dict(r) for r in S.SEEDS.get(cls, ())]

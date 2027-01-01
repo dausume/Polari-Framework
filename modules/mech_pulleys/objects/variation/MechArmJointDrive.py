@@ -22,7 +22,7 @@ class MechArmJointDrive(treeObject):
                  peak_seconds=None, speed_limit_rad_s=None, reflected_inertia_kg_m2=None,
                  viscous_nm_s_per_rad=None, coulomb_nm=None, backlash_rad=None, stiffness_nm_per_rad=None,
                  command_json='{}', encoder_json='{}', supply_v=None, supply_w_continuous=None, supply_w_peak=None,
-                 mass_kg=None, com_m_json='null', box_json='{}', rest_rule_json='null', asked_json='{}',
+                 mass_kg=None, bare_mass_kg=None, com_m_json='null', box_json='{}', rest_rule_json='null', asked_json='{}',
                  not_stated_json='{}', status='', basis='', is_prior=False, provenance_id='', notes='',
                  manager=None):
         self.name = name
@@ -30,7 +30,7 @@ class MechArmJointDrive(treeObject):
         self.plan_ref = plan_ref
         self.arm_ref = arm_ref
         self.joint_ref = joint_ref
-        #: 'on-base' | 'on-joint' | 'by-cord' (mva-joint-mounting).
+        #: 'on-base' | 'on-joint' | 'by-cord' (mva-joint-mounting) | 'on-link-by-rods': the unit rides further up the same link and turns the joint by two rods, one to one.
         self.mounting = mounting
         #: equal units on the joint; torques below are of ALL of them together at the joint.
         self.units = units
@@ -66,7 +66,9 @@ class MechArmJointDrive(treeObject):
         self.supply_w_continuous = supply_w_continuous
         self.supply_w_peak = supply_w_peak
         #: of one unit.
+        #: the whole unit on a scale, without brake and cables; of that bare_mass_kg are magnetic parts, copper and gears, the rest plates, rods, shaft, bearings, joint end, boards
         self.mass_kg = mass_kg
+        self.bare_mass_kg = bare_mass_kg
         #: mass centre of one unit [x, y, z] m in the joint's frame.
         self.com_m_json = com_m_json
         #: {length_mm, across_mm}: one unit.

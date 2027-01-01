@@ -393,7 +393,7 @@ _A = (
 )
 SEED_EIT_ANALYSES = [dict(name=n, domain='engineered_items', callable_ref='engineered_items.custom.item_view:' + fn,
                           description=d, params_json=json.dumps(p), enabled=True, is_prior=True, provenance_id=PROV,
-                          notes='arc eit') for n, fn, p, d in _A]
+                          _converge=('callable_ref', 'description', 'params_json'), notes='arc eit') for n, fn, p, d in _A]
 
 
 from engineered_items import product_tests_seed as _pt  # noqa: E402
@@ -418,7 +418,7 @@ def _solution(analysis_name, params, description):
             'category': ''}
 
 
-SEED_EIT_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A + tuple(_pt.ANALYSES)]
+SEED_EIT_SOLUTIONS = [dict(_solution(n, p, d), _converge=('definition', 'contract_json')) for n, fn, p, d in _A + tuple(_pt.ANALYSES)]
 
 
 def _pairs():

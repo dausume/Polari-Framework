@@ -75,6 +75,7 @@ SEED_ARMS.append(dict(
     notes='The first row with the hand of the MuJoCo v2 model added past joint 7. Statics only.'))
 
 
+from mech_pulleys.mech_pulleys_joint_rules_seed import JOINT_RULES as _JOINT_RULES  # noqa: E402
 from mech_pulleys.mech_pulleys_arms_seed import ARMS as _ARMS, PLAN_DRIVES as _PLAN_DRIVES  # noqa: E402
 
 SEED_ARMS += [dict(name=a['name'], display_name=a['display_name'], description=a['description'],
@@ -95,7 +96,12 @@ def _published(plan, arm_ref, joints, armature, basis):
                  status='published', basis=basis, is_prior=True, provenance_id='mpl-11') for j in joints]
 
 
-SEED_JOINT_DRIVES = [dict(d, is_prior=True, provenance_id='mpl-10') for d in _PLAN_DRIVES] + _published(
+def _whole(d):
+    """the plans kept here were found before units were weighed whole: the bare weight stays, the whole one by the rule of unit_adds_kg (0.62 kg + 0.33 a motor)"""
+    return dict(d, bare_mass_kg=d['mass_kg'], mass_kg=round(d['mass_kg'] + 0.62 + 0.33 * d['motors_per_unit'], 4), is_prior=True, provenance_id='mpl-10', notes=((d.get('notes') or '') + ' found with bare weights on the arm unless its basis says WHOLE units').strip())
+
+
+SEED_JOINT_DRIVES = [_whole(d) for d in _PLAN_DRIVES] + _published(
     'openarm-published', 'mecharm-openarm-v2-with-hand', _OPENARM_JOINTS, None,
     'joint limits of enactic/openarm_description (Apache-2.0)')
 for _a in _ARMS:
@@ -130,9 +136,21 @@ _INSIDE = 'a bought servo: its inside is not published'
 _SURVEY = 'suite plan ROBOT_ARM_STANDARDS (2026-12-12)'
 
 
+def _w(what, link, at, kg):
+    return dict(what=what, link=link, at_m=at, mass_kg=kg)
+
+
+#: the bought motors in the maker's link masses, gone where our drives or plain parts stand (weights: their makers')
+_NO_MOTORS = [_w('bought motor of joint 2, gone', 'link1', [0, -.06, 0], -.896), _w('bought motor of joint 3, gone', 'link2', [0, 0, -.066], -.362), _w('bought motor of joint 4, gone', 'link3', [0, 0, -.15], -.362),
+              _w('bought motor of joint 5, gone', 'link4', [0, 0, -.07], -.3), _w('bought motor of joint 6, gone', 'link5', [0, 0, -.12], -.3), _w('bought motor of joint 7, gone', 'link6', [0, 0, 0], -.3)]
+_ROD_ARM = _NO_MOTORS + [_w('our upper arm less the maker\'s pieces, with screws', 'link3', [0, 0, -.05], .83), _w('our forearm less the maker\'s pieces, with screws', 'link4', [0, 0, -.1], .335), _w('two rods and cranks', 'link4', [0, 0, -.155], .12),
+                         _w('wrist block, shaft, bushes less the maker\'s joint 7 pieces', 'link5', [0, 0, -.12], .15)]
+
+
 def _arm_build(name, display, purpose, arm_ref, drives_ref, kind, parts, basis, notes='', fixed=(), stated=None):
     return dict(name=name, display_name=display, purpose=purpose, arm_ref=arm_ref, drives_ref=drives_ref, drives_kind=kind,
                 fixed_joints_json=json.dumps({j: 0.0 for j in fixed}), stated_json=json.dumps(stated or {}),
+                swaps_json=json.dumps(_ROD_ARM if name == 'arm-openarm-a-rods' else _NO_MOTORS if kind == 'own' else []),
                 open_parts_json=json.dumps(parts), basis=basis,
                 is_prior=True, provenance_id='mpl-11', notes=notes)
 
@@ -142,6 +160,9 @@ SEED_ARM_BUILDS = [
     _arm_build('arm-openarm-a-general', 'OpenArm, own drives, four joints, general moves', 'every driven joint to 1.3 rad/s in '
                '1.5 s with 1 kg', _OA, 'openarm-a-general', 'own', _own_parts(), 'mech-arm-drive-plan, task mat-assembly-move',
                'Joints 3, 5 and 7 are rigid: a step that turns them needs another build.', ('joint3', 'joint5', 'joint7')),
+    _arm_build('arm-openarm-a-rods', 'OpenArm, own drives, four joints, no long cords', 'every driven joint to 1.3 rad/s in 2.0 s with 1 kg', _OA, 'openarm-a-rods', 'own', _own_parts(), 'mech-arm-drive-plan, task '
+               'mat-assembly-move-gentle; joint seats by mech-joint-seat, wrist by mech-rod-pair', 'The build being designed for making (2026-12-31): joint 1 behind its plate, joint 2 on the shoulder, joint 4 at the elbow, joint 6 on the '
+               'back of the forearm. Joints 3, 5 and 7 are rigid, so its hand points straight down only in one plane: it wants a rail along joint 1\'s axis.', ('joint3', 'joint5', 'joint7')),
     _arm_build('arm-openarm-b-dock', 'OpenArm, own drives, four joints, docked screwdriving', 'the screwdriver task at the dock, '
                '1.5 s moves', _OA, 'openarm-b-dock', 'own', _own_parts(), 'mech-arm-drive-plan, task '
                'mat-openarm-driver-dock-1p5s-smooth', 'The lightest own-drive build; joints 3, 5 and 7 are rigid.',
@@ -632,6 +653,17 @@ SEED_ARM_TASKS = [dict(
     is_prior=True, provenance_id='mpl-9')]
 
 
+
+def _gentler(reach_s):
+    """the general task with more time to reach its speed: the arm without long cords, its brackets and joint ends weighed, keeps two motors a shoulder joint that way instead of three"""
+    base = SEED_ARM_TASKS[0]
+    K = json.loads(base['parameters_json'])
+    K['reach_time_s'] = _knob(reach_s, 'time to reach that speed from rest', 'chosen 2026-12-31 so that two motors a shoulder joint hold every margin: a move of 1 rad takes about 2.5 s instead of 2.15')
+    return dict(base, name='mat-assembly-move-gentle', label='Assembly moves, speeded up more gently (%g s)' % reach_s, parameters_json=json.dumps(K), is_default=False, provenance_id='oaf-4')
+
+
+SEED_ARM_TASKS.append(_gentler(2.0))
+
 def _measured_task(name, label, text, move_s, speeds, source):
     """a task as the movement side commands and measures it: every joint's own peak speed, reached in half a move"""
     base = SEED_ARM_TASKS[0]
@@ -724,6 +756,8 @@ SEED_DRIVE_PLAN_RULES = [dict(
         'gear_spaces': _knob(['mgs-planetary-small', 'mgs-planetary-small-three-stage'],
                              'MechanicalGearboxSpace rows looked in, in turn',
                              'two stages first (fewer parts), three where the reduction is past them'),
+        'unit_adds_kg': _knob({'any': 0.62, 'each_motor': 0.33}, 'what a unit weighs beyond its magnetic parts, copper and gears: plates, rods, shaft, bearings, joint end, boards; kg, + kg for each motor',
+                              'ESTIMATE through the four units of arm-openarm-a-rods as mech-joint-end weighs them (0.87 and 0.98 with one motor, 1.26 and 1.27 with two); no brake, no cables. Until 2026-12-31 nothing was added: earlier plans are too light'),
         'own_inertia_rounds': _knob(3, 'how many times a unit is solved again with the torque to speed up its own '
                                     'rotors and gears added to the peak', 'KNOB: the two agree within 2 % in two '
                                     'or three rounds; 0 leaves the unit\'s own inertia out'),
@@ -932,6 +966,19 @@ _A = [
       'clearance_mm': 'least gap asked between two pulleys (default 1)'},
      'Whether cord drives of one arm fit beside each other: every pair of pulleys, drums and eyelets fixed to the '
      'same link is checked for overlap. Pulleys on different links and cords crossing are not checked.'),
+    ('mech-joint-seat', 'mech_pulleys.custom.joint_seat:joint_seat',
+     {'drive': 'MechArmJointDrive: the unit', 'brake': 'yes when a spring-closed brake sits behind the motors', 'side_n': 'push on the finger tips along the joint\'s axis (default: what the joint square to it can press)',
+      'hung_kg': 'what hangs beyond the joint', 'hung_at_mm': 'how far along the axis its middle lies from the front bearing', 'knobs': 'JSON of knobs to change'},
+     'The output end of one of our drive units at a joint of a maker\'s arm: a flange on the maker\'s own screw circle, the spindle, two bearings, the screws on both sides and the length it adds. '
+     'Bearing loads ESTIMATED from ring sizes. MODEL, nothing made.'),
+    ('mech-rod-pair', 'mech_pulleys.custom.rod_pair:rod_pair',
+     {'torque_nm': 'the most the joint asks', 'apart_mm': 'between the two parallel axes', 'angle_deg': 'how far it turns to each side of the middle, at most 75', 'hub_mm': 'across the hub the rods must pass',
+      'room_mm': 'how far from the axis anything may reach', 'reach_mm': 'axis to finger tips', 'knobs': 'JSON of knobs to change'},
+     'A joint driven from further up its link by two parallel rods, one pulling while the other pushes: crank, rods, pins, play and give at the finger tips. For joints that turn less than 60 or so each way. MODEL.'),
+    ('mech-joint-end', 'mech_pulleys.custom.joint_end:joint_end',
+     {'end': 'a MechArmJointEnd, e.g. maje-openarm-a-rods-joint2', 'drive': 'or a MechArmJointDrive', 'stage': 'and JSON {sun_teeth, planet_teeth, planets, module_mm, face_width_mm} of its last gears', 'hung_kg': 'weight beyond the joint',
+      'hung_at_mm': 'how far along the axis it hangs', 'knobs': 'JSON of knobs to change'},
+     'The output end of a drive unit as pieces to make: flange, spindle and planet carrier in one, rear plate, housing with the unit\'s front plate, spacers, planet pins; solids, checks, order of assembly, and what the whole unit weighs. MODEL.'),
 ]
 
 
@@ -950,6 +997,28 @@ def _solution(name, params, desc):
                                           'executionRights': 'invoker'}))
 
 
+def _face(joint, bought, turn, body, size, reach, side, room, notes=''):
+    return dict(name='majf-openarm-v2-%s' % joint, arm_ref='mecharm-openarm-v2', joint_ref=joint, bought=bought, turn_circle_mm=turn[0], turn_screws=turn[1], turn_thread_mm=turn[2], body_circle_mm=body[0], body_screws=body[1],
+                body_thread_mm=body[2], bought_long_mm=size[0], bought_across_mm=size[1], reach_beyond_mm=reach, side_joint_ref=side, room_json=json.dumps(room),
+                source='measured in OpenArm_2.0.STEP of enactic/openarm_hardware 2.0.0 (sha256 0f97a5fb308d5b09...) with FreeCAD, 2026-12-31; reach: to the end of the narrow finger tips of jgn-tray-tips, 212 mm beyond the wrist axis (the maker\'s own fingers end at 170 in the same CAD); until 2026-12-31 06:00 a figure of 98 stood here, too short', licence='CERN-OHL-S-2.0', is_prior=True,
+                provenance_id='oaf-1', notes=notes)
+
+
+#: how the OpenArm 2.0 takes hold of its drives at the joints plan A drives
+SEED_JOINT_RULES = [dict(name=r['name'], rule_json=json.dumps(r['rule'], sort_keys=True), basis_json=json.dumps(r['basis'], sort_keys=True), is_prior=True, provenance_id='oaf-1') for r in _JOINT_RULES]
+_HUNG = 'whole units as mech-joint-end weighs them, isle\'s brackets, the maker\'s hand, 2 kg held; how far out: by the layout (2026-12-31)'
+SEED_JOINT_ENDS = [dict(name='maje-openarm-a-rods-' + j, drive_ref='majd-openarm-a-rods-' + j, stage_json=json.dumps(dict(sun_teeth=z[0], planet_teeth=z[1], planets=z[2], module_mm=z[3], face_width_mm=z[4])), stage_basis=how, hung_kg=kg, hung_at_mm=at,
+                        hung_basis=_HUNG, turn_thread_mm=4.0 if j == 'joint4' else None, is_prior=True, provenance_id='oaf-5') for j, z, kg, at, how in (
+    ('joint1', (25, 25, 4, 1.0, 6.4), 12.5, 95.0, 'teeth: the plan\'s; module and width: mech-gearbox-size at the unit\'s peak, bending margin 1.38'), ('joint2', (25, 25, 4, 1.0, 6.4), 8.2, 90.0, 'as joint 1'),
+    ('joint4', (18, 18, 4, 1.0, 4.6), 4.5, 40.0, 'teeth: the plan\'s; module: mech-gearbox-size; width 1 mm more than it asked, for the planets\' bushes'), ('joint6', (10, 38, 3, 0.8, 3.0), 3.2, 30.0, 'teeth: the plan\'s; module and width: mech-gearbox-size, bending margin 1.19'))]
+SEED_JOINT_FACES = [
+    _face('joint1', 'DM-J8009P-2EC', (32.0, 6, 5.0), (90.0, 5, 4.0), (61.7, 98.0), 648.0, 'joint2', {'free behind the mounting plate': None, 'from the plate to the bracket it turns (the bought drive\'s length)': 61.7}, 'its body is screwed to a 12 mm plate; behind that plate the arm has nothing: the drive may stand there'),
+    _face('joint2', 'DM-J8009P-2EC', (32.0, 6, 5.0), (90.0, 5, 4.0), (61.7, 98.0), 648.0, 'joint1', {'axis to the nearest part of the next link that lies beside the drive': 42.2, 'axis to the middle of the next motor': 94.5},
+          'the drive hangs on the shoulder and swings with joint 1'),
+    _face('joint4', 'DM-J4340-2EC', (27.0, 6, 3.0), (50.0, 6, 3.0), (53.2, 57.0), 428.0, 'joint2', {}, 'held on both sides: a second bearing FL6803ZZ opposite'),
+    _face('joint6', 'DM-J4310-2EC V1.1', (27.0, 6, 3.0), (38.0, 4, 3.0), (46.0, 57.0), 212.0, 'joint2', {}, 'held on both sides')]
+
+
 SEED_ANALYSES = [dict(name=n, domain='mech_pulleys', callable_ref=fn, description=d, params_json=json.dumps(p),
                       enabled=True, is_prior=True, provenance_id=PROV, notes='arc mpl',
                       _converge=('callable_ref', 'description', 'params_json')) for n, fn, p, d in _A]
@@ -960,7 +1029,7 @@ SEEDS = {'MechArmDefinition': SEED_ARMS, 'MechArmSampling': SEED_SAMPLINGS, 'Mec
          'MechDriveBayLayout': SEED_BAY_LAYOUTS, 'MechArmVariationAxis': SEED_VARIATION_AXES,
          'MechArmSupplyRule': SEED_SUPPLY_RULES, 'MechWireKind': SEED_WIRE_KINDS,
          'MechWireStation': SEED_WIRE_STATIONS, 'MechArmTask': SEED_ARM_TASKS, 'MechArmDrivePlanRule': SEED_DRIVE_PLAN_RULES,
-         'MechArmJointDrive': SEED_JOINT_DRIVES, 'MechArmBuild': SEED_ARM_BUILDS}
+         'MechArmJointDrive': SEED_JOINT_DRIVES, 'MechArmBuild': SEED_ARM_BUILDS, 'MechArmJointFace': SEED_JOINT_FACES, 'MechArmJointRule': SEED_JOINT_RULES, 'MechArmJointEnd': SEED_JOINT_ENDS}
 
 
 def _all(rows):
@@ -981,6 +1050,8 @@ def _pairs():
             ('MechArmDrivePlanRule', b.MechArmDrivePlanRule, _all(SEED_DRIVE_PLAN_RULES)),
             ('MechArmJointDrive', b.MechArmJointDrive, _all(SEED_JOINT_DRIVES)),
             ('MechArmBuild', b.MechArmBuild, _all(SEED_ARM_BUILDS)),
+            ('MechArmJointFace', b.MechArmJointFace, _all(SEED_JOINT_FACES)), ('MechArmJointRule', b.MechArmJointRule, _all(SEED_JOINT_RULES)),
+            ('MechArmJointEnd', b.MechArmJointEnd, _all(SEED_JOINT_ENDS)),
             ('MechWireKind', b.MechWireKind, _all(SEED_WIRE_KINDS)),
             ('MechWireStation', b.MechWireStation, _all(SEED_WIRE_STATIONS)),
             ('AnalysisDefinition', AnalysisDefinition, SEED_ANALYSES),

@@ -170,3 +170,15 @@ A maker's model file gives one torque limit and does not say whether it can be h
 maker's own stated payload stands beside it and **the smaller of the two counts** (`load_to_count_on_kg`); a step is passed for
 such an arm only with a `load_kg` its maker states it carries.
 Placeholder limits (1000 N m, 10 N m on every joint) are not taken: those arms have no load figure.
+
+## Our drives on the OpenArm (arc oaf, 2026-12-31)
+
+- `MechArmJointFace`: how the maker's arm takes hold of its drive at a joint: screw circles, size, reach beyond, measured in the maker's CAD (CERN-OHL-S-2.0).
+- `mech-joint-seat` (`custom/joint_seat.py`): the output end of one of our units there. The flange copies the maker's circle; on it friction alone does not hold our torque, so three dowel pins take the turning and the screws only
+  the tilt. Spindle, two bearings (static load estimated by Stribeck's rule), what it adds in length. Plan A holds on the maker's circles, B7 does not at joints 1, 2 and 4.
+- `mech-joint-end` (`custom/joint_end.py`, rows `MechArmJointEnd`): the same end drawn: flange, spindle and planet carrier in one piece, rear plate, housing with the unit's front plate, spacers, pins; and what the WHOLE unit
+  weighs. The drive rows' `mass_kg` holds magnetic parts, copper and gears only, about 1 kg less.
+- `mech-rod-pair` (`custom/rod_pair.py`): a joint driven from further up its link by two parallel rods, for joints that turn less than about 60 degrees each way. Used for the wrist bend in place of a cord.
+- Layout without long cords, build `arm-openarm-a-rods`: joint 1's drive behind the mounting plate, joint 2's on the shoulder, joint 4's at the elbow, joint 6's on the back of the forearm.
+
+Computed only. Bearings' life, housings, cables and collisions of the whole arm are not checked.

@@ -14,7 +14,7 @@
 175,
 107
 ],
-"kg": 19.7,
+"kg": 26.5,
 "basis": "one arm as it stands in the CAD"
 },
 "order": [
@@ -34,13 +34,13 @@
 117.0,
 117.0
 ],
-"g": 4173.0,
+"g": 5443.0,
 "count": 1,
 "need": "heavy",
 "sections": {
 "J3 to J5": 1
 },
-"mass_basis": "row majd-openarm-b7-dock-joint3: motors and gears SIMULATED, none built; without electronics, brake and cords"
+"mass_basis": "row majd-openarm-b7-dock-joint3: motors and gears SIMULATED, none built; whole unit: + 1.27 kg (joints 1 to 3) or 0.92 (4 to 7) for plates, rods, shaft, bearings, joint end and boards, as mech-joint-end finds at the four-joint arm: ESTIMATED; no brake, no cords"
 },
 {
 "name": "Our drive for joint2",
@@ -49,13 +49,13 @@
 143.2,
 143.2
 ],
-"g": 3935.0,
+"g": 5205.0,
 "count": 1,
 "need": "heavy",
 "sections": {
 "J1 and J2": 1
 },
-"mass_basis": "row majd-openarm-b7-dock-joint2: motors and gears SIMULATED, none built; without electronics, brake and cords"
+"mass_basis": "row majd-openarm-b7-dock-joint2: motors and gears SIMULATED, none built; whole unit: + 1.27 kg (joints 1 to 3) or 0.92 (4 to 7) for plates, rods, shaft, bearings, joint end and boards, as mech-joint-end finds at the four-joint arm: ESTIMATED; no brake, no cords"
 },
 {
 "name": "Our drive for joint1",
@@ -64,13 +64,13 @@
 131.2,
 131.2
 ],
-"g": 3667.0,
+"g": 4937.0,
 "count": 1,
 "need": "heavy",
 "sections": {
 "J1 and J2": 1
 },
-"mass_basis": "row majd-openarm-b7-dock-joint1: motors and gears SIMULATED, none built; without electronics, brake and cords"
+"mass_basis": "row majd-openarm-b7-dock-joint1: motors and gears SIMULATED, none built; whole unit: + 1.27 kg (joints 1 to 3) or 0.92 (4 to 7) for plates, rods, shaft, bearings, joint end and boards, as mech-joint-end finds at the four-joint arm: ESTIMATED; no brake, no cords"
 },
 {
 "name": "Our drive for joint4",
@@ -79,13 +79,13 @@
 117.0,
 109.3
 ],
-"g": 1371.0,
+"g": 2291.0,
 "count": 1,
 "need": "heavy",
 "sections": {
 "J3 to J5": 1
 },
-"mass_basis": "row majd-openarm-b7-dock-joint4: motors and gears SIMULATED, none built; without electronics, brake and cords"
+"mass_basis": "row majd-openarm-b7-dock-joint4: motors and gears SIMULATED, none built; whole unit: + 1.27 kg (joints 1 to 3) or 0.92 (4 to 7) for plates, rods, shaft, bearings, joint end and boards, as mech-joint-end finds at the four-joint arm: ESTIMATED; no brake, no cords"
 },
 {
 "name": "Our drive for joint5",
@@ -94,13 +94,13 @@
 117.0,
 107.1
 ],
-"g": 1307.0,
+"g": 2227.0,
 "count": 1,
 "need": "heavy",
 "sections": {
 "J3 to J5": 1
 },
-"mass_basis": "row majd-openarm-b7-dock-joint5: motors and gears SIMULATED, none built; without electronics, brake and cords"
+"mass_basis": "row majd-openarm-b7-dock-joint5: motors and gears SIMULATED, none built; whole unit: + 1.27 kg (joints 1 to 3) or 0.92 (4 to 7) for plates, rods, shaft, bearings, joint end and boards, as mech-joint-end finds at the four-joint arm: ESTIMATED; no brake, no cords"
 },
 {
 "name": "Our drive for joint7",
@@ -109,13 +109,13 @@
 117.0,
 100.8
 ],
-"g": 1285.0,
+"g": 2205.0,
 "count": 1,
 "need": "heavy",
 "sections": {
 "J7": 1
 },
-"mass_basis": "row majd-openarm-b7-dock-joint7: motors and gears SIMULATED, none built; without electronics, brake and cords"
+"mass_basis": "row majd-openarm-b7-dock-joint7: motors and gears SIMULATED, none built; whole unit: + 1.27 kg (joints 1 to 3) or 0.92 (4 to 7) for plates, rods, shaft, bearings, joint end and boards, as mech-joint-end finds at the four-joint arm: ESTIMATED; no brake, no cords"
 },
 {
 "name": "Our drive for joint6",
@@ -124,13 +124,13 @@
 117.0,
 98.6
 ],
-"g": 1269.0,
+"g": 2189.0,
 "count": 1,
 "need": "heavy",
 "sections": {
 "J6": 1
 },
-"mass_basis": "row majd-openarm-b7-dock-joint6: motors and gears SIMULATED, none built; without electronics, brake and cords"
+"mass_basis": "row majd-openarm-b7-dock-joint6: motors and gears SIMULATED, none built; whole unit: + 1.27 kg (joints 1 to 3) or 0.92 (4 to 7) for plates, rods, shaft, bearings, joint end and boards, as mech-joint-end finds at the four-joint arm: ESTIMATED; no brake, no cords"
 },
 {
 "name": "Hand motor DM4310",
@@ -898,7 +898,7 @@
 "need": "small"
 },
 {
-"name": "M5x10 button or cap bolt CBE",
+"name": "M5x10 cap bolt CBE",
 "size_mm": [
 15.0,
 8.5,
@@ -964,7 +964,7 @@
 "need": "board"
 },
 {
-"name": "M4x10 button or cap bolt CBE",
+"name": "M4x10 cap bolt CBE",
 "size_mm": [
 14.0,
 7.0,
@@ -985,7 +985,7 @@
 "need": "small"
 },
 {
-"name": "M4x8 button or cap bolt CBE",
+"name": "M4x8 cap bolt CBE",
 "size_mm": [
 12.0,
 7.0,
@@ -1005,7 +1005,7 @@
 "need": "small"
 },
 {
-"name": "M4x6 button or cap bolt CBE",
+"name": "M4x6 cap bolt CBE",
 "size_mm": [
 10.0,
 7.0,
@@ -1026,7 +1026,7 @@
 "need": "small"
 },
 {
-"name": "M3x20 button or cap bolt CBE",
+"name": "M3x20 cap bolt CBE",
 "size_mm": [
 23.0,
 5.5,
@@ -1046,7 +1046,7 @@
 "need": "small"
 },
 {
-"name": "M3x18 button or cap bolt CBE",
+"name": "M3x18 cap bolt CBE",
 "size_mm": [
 21.0,
 5.5,
@@ -1066,7 +1066,7 @@
 "need": "small"
 },
 {
-"name": "M3x15 button or cap bolt CBE",
+"name": "M3x15 cap bolt CBE",
 "size_mm": [
 18.0,
 5.5,
@@ -1101,7 +1101,7 @@
 "need": "small"
 },
 {
-"name": "M3x10 button or cap bolt CBE",
+"name": "M3x10 cap bolt CBE",
 "size_mm": [
 13.0,
 5.5,
@@ -1121,7 +1121,7 @@
 "need": "small"
 },
 {
-"name": "M3x8 button or cap bolt CBE",
+"name": "M3x8 cap bolt CBE",
 "size_mm": [
 11.0,
 5.5,
@@ -1143,7 +1143,7 @@
 "need": "small"
 },
 {
-"name": "M3x6 button or cap bolt CBE",
+"name": "M3x6 cap bolt CBE",
 "size_mm": [
 9.0,
 5.5,

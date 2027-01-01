@@ -18,6 +18,7 @@ import base64
 import hashlib
 import json
 import math
+from polariNoCode.row_values import value  # noqa: E402
 
 DRIVE_KINDS = ('hex', 'six-lobe', 'phillips')
 NEEDS = {'hex': ('across_flats_mm',), 'six-lobe': ('across_points_mm', 'across_valleys_mm', 'lobe_radius_mm'),
@@ -35,7 +36,7 @@ def _f(v):
 
 
 def _g(row, key, default=None):
-    v = row.get(key, default) if isinstance(row, dict) else getattr(row, key, default)
+    v = value(row, key, default)
     return default if v is None else v
 
 

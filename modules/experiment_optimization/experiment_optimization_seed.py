@@ -16,6 +16,7 @@ Not a parameter: press time - no held row states a range for it; add it when a r
 """
 import json
 
+from experiment_optimization import studies_seed as studies
 from polariNoCode import graph_builder as gb
 
 from experiment_optimization.objects.experiment._shared import PROV
@@ -91,11 +92,12 @@ SEED_EXO_ANALYSES = [dict(name=n, domain='experiment_optimization',
                      for n, fn, p, d in _A] + [
     dict(name=n, domain='experiment_optimization', callable_ref='experiment_optimization.custom.design_space:' + fn,
          description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV,
-         notes='task 2026-12-15: generated campaigns') for n, fn, p, d in _A_DESIGN]
+         notes='task 2026-12-15: generated campaigns') for n, fn, p, d in _A_DESIGN] + [
+    dict(name=n, domain='experiment_optimization', callable_ref='experiment_optimization.custom.studies:' + fn, description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id='std-1', notes='arc std') for n, fn, p, d in studies.ANALYSES]
 
 
 def _solution(analysis_name, params, description):
-    name = analysis_name.replace('exo-', 'exo-run-', 1)
+    name = analysis_name.replace('exo-', 'exo-run-', 1).replace('study-', 'study-do-', 1)
     graph = gb.solution(
         name,
         gb.node('Start', 'DirectInvocation', {}, outs=[['Call']]),
@@ -112,7 +114,7 @@ def _solution(analysis_name, params, description):
             'category': ''}
 
 
-SEED_EXO_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A + _A_DESIGN]
+SEED_EXO_SOLUTIONS = [_solution(n, p, d) for n, fn, p, d in _A + _A_DESIGN + studies.ANALYSES]
 
 
 def tables():
@@ -120,16 +122,19 @@ def tables():
                                                              SEED_MOTOR_TARGETS)
     return {'ExperimentCampaign': SEED_CAMPAIGNS + SEED_MOTOR_CAMPAIGNS,
             'ExperimentParameter': SEED_PARAMETERS + SEED_MOTOR_PARAMETERS,
-            'ExperimentTarget': SEED_TARGETS + SEED_MOTOR_TARGETS, 'ExperimentMeasurement': SEED_MEASUREMENTS}
+            'ExperimentTarget': SEED_TARGETS + SEED_MOTOR_TARGETS, 'ExperimentMeasurement': SEED_MEASUREMENTS, **{c: [dict(r, _converge=tuple(k for k in r if k != 'name' and k not in studies.KEEPS.get(c, ()))) for r in rows] for c, rows in studies.ROWS.items()}}
 
 
 def _pairs():
     import experiment_optimization.experiment_optimization_basis as b
+    from experiment_optimization.studies_page import SEED_STUDIES_PAGE_DISPLAYS
+    from polariApiServer.displayDefinition import DisplayDefinition
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
     return ([(c, getattr(b, c), rows) for c, rows in tables().items()]
             + [('AnalysisDefinition', AnalysisDefinition, SEED_EXO_ANALYSES),
-               ('SolutionDefinition', SolutionDefinition, SEED_EXO_SOLUTIONS)])
+               ('SolutionDefinition', SolutionDefinition, SEED_EXO_SOLUTIONS),
+               ('DisplayDefinition', DisplayDefinition, SEED_STUDIES_PAGE_DISPLAYS)])
 
 
 EXPERIMENT_OPTIMIZATION_SEED_PAIRS = _pairs()

@@ -10,3 +10,6 @@ from mech_pulleys.objects.variation.MechArmTask import MechArmTask  # noqa: F401
 from mech_pulleys.objects.variation.MechArmDrivePlanRule import MechArmDrivePlanRule  # noqa: F401
 from mech_pulleys.objects.variation.MechArmJointDrive import MechArmJointDrive  # noqa: F401
 from mech_pulleys.objects.variation.MechArmBuild import MechArmBuild  # noqa: F401
+from mech_pulleys.objects.variation.MechArmJointFace import MechArmJointFace  # noqa: F401
+from mech_pulleys.objects.variation.MechArmJointRule import MechArmJointRule  # noqa: F401
+from mech_pulleys.objects.variation.MechArmJointEnd import MechArmJointEnd  # noqa: F401

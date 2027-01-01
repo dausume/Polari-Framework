@@ -19,3 +19,4 @@ from mech_fasteners.objects.fastener.MechScrewAdvice import MechScrewAdvice  # n
 from mech_fasteners.objects.fastener.MechThreadKind import MechThreadKind  # noqa: F401
 from mech_fasteners.objects.fastener.MechJointCase import MechJointCase  # noqa: F401
 from mech_fasteners.objects.fastener.MechSlotProfile import MechSlotProfile  # noqa: F401
+from mech_fasteners.objects.fastener.MechMillStart import MechMillStart  # noqa: F401

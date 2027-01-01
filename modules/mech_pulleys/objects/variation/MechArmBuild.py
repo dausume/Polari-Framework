@@ -17,7 +17,7 @@ class MechArmBuild(treeObject):
 
     @treeObjectInit
     def __init__(self, name='', display_name='', purpose='', arm_ref='', drives_ref='', drives_kind='', fixed_joints_json='{}',
-                 stated_json='{}', open_parts_json='[]',
+                 stated_json='{}', swaps_json='[]', open_parts_json='[]',
                  basis='', is_prior=True, provenance_id='', notes='', manager=None):
         self.name = name
         self.display_name = display_name
@@ -34,6 +34,8 @@ class MechArmBuild(treeObject):
         #: what the maker states of the whole arm: {payload_kg (the lower figure of a range), payload_for_s (empty = no time
         #: named), reach_m, basis}; the smaller of this and the worked-out load counts
         self.stated_json = stated_json
+        #: what this build has in place of the maker's pieces, weights only: [{what, link, at_m (link frame), mass_kg}], less than nothing for a piece taken out. The drives of its own rows are not in it
+        self.swaps_json = swaps_json
         #: [{part, what, open: yes | no | unknown, licence, basis}]
         self.open_parts_json = open_parts_json
         self.basis = basis

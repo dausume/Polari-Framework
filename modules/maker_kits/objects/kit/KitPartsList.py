@@ -12,7 +12,7 @@ class KitPartsList(treeObject):
     says so in mass_basis."""
 
     @treeObjectInit
-    def __init__(self, name='', display_name='', parts_json='[]', product_json='{}', order_json='[]', order_basis='', left_out_json='[]', shapes_json='{}', source='', licence='',
+    def __init__(self, name='', display_name='', parts_json='[]', product_json='{}', order_json='[]', order_basis='', left_out_json='[]', shapes_json='{}', turning_json='{}', source='', licence='',
                  is_prior=True, provenance_id='', notes='', manager=None):
         self.name = name
         self.display_name = display_name
@@ -29,6 +29,8 @@ class KitPartsList(treeObject):
         #: JSON {licence, made, jaw_wide_mm, shapes: [{name, size_mm, high_mm, outline_mm, middle_high_mm, tips_at_deg, grips: [{opens_mm, along_deg, touch_mm}]}]}: how a part lies at rest, what it looks
         #: like from above and where a jaw closes on it. Its licence is its own: shapes read from a CAD keep that CAD's
         self.shapes_json = shapes_json
+        #: JSON {turns: [{before: section, from, to, turns_deg, about, kg, middle_from_frame_middle_mm, torque_nm}], axis_from_frame_middle_mm, grip, basis}: how often the half-made product is turned over while it is built; empty = not known
+        self.turning_json = turning_json
         self.source = source
         self.licence = licence
         self.is_prior = is_prior

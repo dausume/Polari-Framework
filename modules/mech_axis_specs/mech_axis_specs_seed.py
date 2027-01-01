@@ -294,6 +294,19 @@ SEED_MAS_SPECS += [dict(_spec('mas-spec-bin-transfer', 'Bin transfer, horizontal
                               'unit rolled to its new place', (40.0, 300.0), 3000.0, 100.0, 0.1, 2 / 60.0,
                               'scenario: mas-8 shelf'), incline_deg=0.0, provenance_id='mas-9')]
 
+#: arc oaf (2026-12-31): the four-joint OpenArm on our own drives holds its hand straight down along one line only, so it rides on a rail along joint 1's axis
+SEED_MAS_SPECS.append(dict(
+    name='mas-spec-arm-rail', display_name='OpenArm (own drives, four joints) along a bench', what_moves='build arm-openarm-a-rods with its base plate, hand and up to 2 kg',
+    mass_kg_json=_j({'min': 14, 'max': 18}), process_force_N_json=_j({'min': -100, 'max': 100}), normal_force_N_json=_j({'min': 0, 'max': 0}), guide_friction_json=_j({'min': 0.005, 'max': 0.02}),
+    incline_deg=0.0, com_offset_mm_json=_j({'along': 0, 'lateral': 150, 'height': 170}), travel_mm=1000.0, speed_max_mm_s=300.0, accel_max_m_s2=1.0, duty_json=_j({'strokes_per_min': 4, 'hours_per_day': 24}),
+    life_h=168.0, is_prior=True, provenance_id='oaf-3',
+    notes='mass: drives 8.9, own brackets 2.1, the rest (seats, base plate, hand, load) ESTIMATED; 100 N along the rail: a push of the hand, chosen; offsets: arm stretched forward, about 22 N m at rest over 15 kg; travel, speed '
+          'and duty chosen. NOT in the derived loads: joint 1 turning with its peak of 74 N m about the rail, 74 / rail spacing shared by the carriages of one rail: 186 N each more at 200 mm and two carriages'))
+SEED_MAS_CONCEPTS.append(dict(
+    name='mas-concept-arm-rail', display_name='Arm rail: two profile rails 200 apart, two carriages each, belt', spec_ref='mas-spec-arm-rail', guide_kind='mech-guide:profile-rail', rails=2, carriages_per_rail=2,
+    carriage_spacing_mm=150.0, rail_spacing_mm=200.0, drive_kind='mech-drive:belt-linear', belt_layout='open-ends-clamped', drive_wrap_deg=180.0, idler_wrap_deg=180.0, pretension_factor=1.25, static_safety_factor=2.0,
+    is_prior=True, provenance_id='oaf-3', notes='how it hangs on the post or the bench is open (isle)'))
+
 _WP = 'Wikipedia "Rolling resistance", coefficient table'
 _RP = ('name', 'display_name', 'wheel', 'surface', 'crr_min', 'crr_max', 'b_mm', 'source', 'notes')
 SEED_MAS_ROLLING = [dict(zip(_RP, row), licence='CC BY-SA 4.0' if row[7] else '', is_prior=True,
