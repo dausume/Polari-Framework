@@ -39,7 +39,7 @@ ROWS = {'KitSheetMaterial': [{'name': 'plywood',
                   'held_kg': 2.0,
                   'jolt_n': 7.0,
                   'jam_n': 194.0,
-                  'motors': 'our own',
+                  'motors': 'our own in the joints; the HAND still has a bought one (DM4310): not allowed (Dustin 2027-01-01), to be replaced by one of ours',
                   'not_yet': 'planned with drives a third too light: weighed whole it holds 0.4 kg in its worst pose, and a plan for 1 kg wants 19 motors and 39 kg of '
                              'drives (2026-12-31); kept as a variant, not to be built like this',
                   'basis': "OpenArm links, our drives in all seven joints: rows MechArmJointDrive (mech_pulleys), maker's links less the seven bought motors; motors "
@@ -55,7 +55,7 @@ ROWS = {'KitSheetMaterial': [{'name': 'plywood',
                   'held_kg': 2.0,
                   'jolt_n': 5.0,
                   'jam_n': 115.0,
-                  'motors': 'our own',
+                  'motors': 'our own in the joints; the HAND still has a bought one (DM4310): not allowed (Dustin 2027-01-01), to be replaced by one of ours',
                   'not_yet': '',
                   'basis': 'build arm-openarm-a-rods, no long cords: weight from the parts list openarm-own-a (2026-12-31), without brakes, cables and rail; the rest: '
                            "rows MechArmJointDrive (mech_pulleys), maker's links less the seven bought motors; motors SIMULATED, none built; whole units since "

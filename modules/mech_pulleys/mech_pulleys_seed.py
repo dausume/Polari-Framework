@@ -118,6 +118,7 @@ def _part(part, what, is_open, licence, basis):
 def _own_parts():
     return [_part('structure', 'OpenArm 2.0 links and joints', 'yes', 'Apache-2.0 / CERN-OHL-S-2.0', 'OPENARM_SOURCE; the '
                   'maker\'s hardware repository'),
+            _part('hand motor', 'Damiao DM4310, bought, in the maker\'s gripper', 'no', '', 'NOT ALLOWED (Dustin 2027-01-01: only our own fully open motors, nowhere a closed one): a unit of ours for the gripper is owed'),
             _part('motors', 'our axial reluctance motor srx6-srm-axial-torque-s1', 'yes', 'ours', 'motors module; SIMULATED, '
                   'none built'),
             _part('gears', 'planetary stages of mech_gearbox', 'yes', 'ours', 'teeth from rows; none made'),

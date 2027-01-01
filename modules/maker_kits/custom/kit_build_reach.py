@@ -26,7 +26,6 @@ class Builder:
         self.arm = A.load(arm, root, spare_boxes=60)
         self.hand = BR.Hand(self.arm, [0, 1, 0], seed, longer_mm=BR.TIPS['longer_mm'], aside_mm=sg * BR.TIPS['aside_mm'])
         self.around = BR.Around(self.arm, 'openarm_%s_' % self.side, {'openarm_%s_finger_joint%d' % (self.side, i): sg * 0.35 for i in (1, 2)})
-        self.rated = np.asarray(A.RATINGS['openarm-right']['Nm'])
         self.rng = np.random.default_rng(seed)
         a = np.radians(base['faces_deg'])
         self.R = np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1.0]])
@@ -109,7 +108,7 @@ class Builder:
                     break
                 r['missed'] = 'the way through the air: ' + (hit or 'none found')
             if 'missed' not in r:
-                r.update(let_go_over_mm=drop, load_share=round(max(float(np.max(np.abs(h.holding(x, q['kg'])) / self.rated)) for x in (pick[-1], up[-1], place[0], place[-1])), 2), path=dict(to_pick=(back or []) + pick, carry=up + air + place, away=place[::-1]))
+                r.update(let_go_over_mm=drop, strength='UNKNOWN: the model is OpenArm v2 with its maker\'s motors and lends its shape only; our own drives for seven joints are not laid out (Dustin 2027-01-01: only our own open motors, nowhere a closed one)', clear_with_our_motor_boxes='UNKNOWN', path=dict(to_pick=(back or []) + pick, carry=up + air + place, away=place[::-1]))
                 if not drop:
                     r.pop('lower_met', None)
                 q_now = place[0]
