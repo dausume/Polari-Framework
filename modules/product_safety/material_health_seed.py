@@ -3,6 +3,7 @@
 
 Ratings of the materials talked about for the loop (Dustin 2027-01-01). Standings: S sourced, E expected from prior data,
 J judged by us, C confirmed by a person. Nothing here is a safety data sheet.
+Purpose (Dustin 2027-01-01): documented ratings as guidance for how the economy is built. No medical trials of our own, ever.
 """
 import json
 
@@ -352,8 +353,15 @@ for _form, _r, _l, _s, _why, _src in _PASS_2:
     _BY[_n].update(level=LEVEL[_l], standing=STAND[_s], why=_why, source=_src)
 _BY['sand:powder:breathing'].update(air_limit=.05, air_limit_unit='mg/m3', air_limit_note='breathable quartz', air_limit_standing='sourced')
 
+# ---- confirmed by Dustin 2027-01-01 as listed to them: plain everyday hazards
+for _n in ('wax:solid:fire', 'oil:liquid:fire', 'varnish:liquid:fire', 'rubber:solid:fire', 'crubber:solid:fire', 'crope:solid:fire', 'pla:solid:fire',
+           'cpla:solid:fire', 'char:solid:fire', 'cpaper:solid:fire', 'sgbead:beads:eyes', 'sicntbead:beads:eyes', 'char:powder:eyes', 'plaster:powder:eyes',
+           'sulfur:powder:eyes'):
+    _BY[_n].update(standing='confirmed', confirmed_by='Dustin')
+
 SEED_HEALTH_ANALYSES = [dict(
     name=n, domain='product_safety', callable_ref='product_safety.custom.health_checks:' + fn, description=d, params_json=json.dumps(p), enabled=True,
     is_prior=True, provenance_id=PROV, notes='') for n, fn, p, d in (
     ('material-health', 'material_health', {'material': "material_ref or ''", 'route': '', 'level': ''}, 'Health sheet of a material, each rating with its standing.'),
+    ('health-guidance', 'health_guidance', {}, 'How to handle each material in the economy, from the published ratings.'),
     ('material-health-gaps', 'health_gaps', {}, 'What is not rated, and which serious ratings still need a source or a person.'))]

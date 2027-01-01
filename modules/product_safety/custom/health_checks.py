@@ -44,3 +44,29 @@ def health_gaps(manager, **_):
                                                               ('sourced', 'expected', 'judged', 'confirmed')},
             'notRated': sum(len(_sheet(f, risks)['unknown']) for f in forms),
             'toConfirm': [r.name for r in risks if r.standing in ('expected', 'judged') and r.level in ('moderate', 'high')]}
+
+
+@read_only
+def health_guidance(manager, **_):
+    """analysis health-guidance: what the published ratings mean for building the economy. closed machines = high by breathing
+    or cancer in a form that gets into the air, or high for the unborn child; hands off = high on skin or eyes; care in making =
+    solid, with a high rating that wakes up when it is cut, burnt or worn; not enough known = breathing or cancer without a
+    rating; ordinary care = the rest."""
+    risks, out = _rows(manager, 'MaterialRisk'), {}
+    for f in _rows(manager, 'MaterialForm'):
+        r = _sheet(f, risks)['routes']
+        high = [t for t in ROUTES if r[t]['level'] == 'high']
+        air = [t for t in ('breathing', 'cancer', 'reproduction') if t in high]
+        if air and f.form not in ('solid', 'beads'):
+            way = 'closed machines'
+        elif air:
+            way = 'care in making'
+        elif 'skin' in high or 'eyes' in high:
+            way = 'hands off'
+        elif f.form != 'gas' and 'unknown' in (r['breathing']['level'], r['cancer']['level']):
+            way = 'not enough known'
+        else:
+            way = 'ordinary care'
+        out.setdefault(way, {})[f.name] = high
+    return {'ok': True, 'guidance': out, 'count': {k: len(v) for k, v in out.items()},
+            'basis': 'published ratings and confirmed judgment; no trials of our own'}

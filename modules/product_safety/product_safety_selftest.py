@@ -8,7 +8,7 @@ from types import SimpleNamespace as N
 
 from polariNoCode.analysis_calls import is_read_only, resolve_callable
 from product_safety.custom.safety_checks import making_hazards, not_screened, product_screen
-from product_safety.custom.health_checks import health_gaps, material_health
+from product_safety.custom.health_checks import health_gaps, health_guidance, material_health
 from product_safety.material_health_seed import SEED_HEALTH_ANALYSES, SEED_MATERIAL_FORMS, SEED_MATERIAL_RISKS
 from product_safety.product_safety_basis import HazardAgent, MaterialRisk, ProductHazard, size_class
 from product_safety.product_safety_seed import (LOOP, SEED_HAZARD_AGENTS, SEED_MAKING_HAZARDS, SEED_PRODUCT_HAZARDS,
@@ -82,6 +82,11 @@ def main():
     gas = list(material_health(m, 'waste:co-rich')['materials'].values())[0]['routes']
     check('carbon monoxide: breathing and the unborn child high, both from the EU list', all(
         gas[t]['level'] == 'high' and gas[t]['standing'] == 'sourced' and 'H3' in gas[t]['source'] for t in ('breathing', 'reproduction')), gas)
+    h = health_guidance(m)['guidance']
+    for k, x in h.items():
+        print('     %s (%d): %s' % (k, len(x), ', '.join(sorted(x))))
+    check('guidance: nanotube powder and carbon monoxide in closed machines, sodium hands off, silica beads ordinary care', 'cnt:powder' in h['closed machines']
+          and 'waste-co-rich:gas' in h['closed machines'] and 'sodium:solid' in h['hands off'] and 'sgbead:beads' in h['ordinary care'])
     g = health_gaps(m)
     print('     %d materials and forms, %d ratings: %s; %d routes not rated; %d serious ones to confirm' % (
         len(F), g['ratings'], g['byStanding'], g['notRated'], len(g['toConfirm'])))
