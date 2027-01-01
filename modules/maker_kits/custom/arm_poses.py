@@ -79,6 +79,8 @@ class Poses:
         six = at[e] + back * k['drive6_at_mm'][0] + down * k['drive6_at_mm'][1]
         shoulder = np.repeat(np.asarray(at[s], float)[:1], n, 0) if np.ptp(at[s], 0).max() < 1e-9 else at[s]
         self.drives = dict(two=(shoulder, a2, k['drive2_mm'], k['drive_r_mm']), four=(at[e], a4, k['drive4_mm'], k['drive_r_mm']), six=(six, a4, [-k['drive6_mm'][1], -k['drive6_mm'][0]], k['drive_r_mm']), crank=(six, a4, [-k['crank_mm'][1], -k['crank_mm'][0]], k['crank_r_mm']))
+        if k.get('grip_mm'):                                                                         # a motor for the gripper behind the wrist, on the forearm
+            self.drives['grip'] = (at[e] + back * k['grip_at_mm'][0] + down * k['grip_at_mm'][1], a4, [-k['grip_mm'][1], -k['grip_mm'][0]], k['grip_r_mm'])
         for o, d, (v0, v1), r in self.drives.values():
             for v in np.linspace(v0 + min(r / 2, (v1 - v0) / 2), v1 - min(r / 2, (v1 - v0) / 2), 3 if v1 - v0 > r else 1):
                 add(o + d * v, min(r, (v1 - v0) / 2 if v1 - v0 < r else r))
@@ -136,8 +138,13 @@ class Poses:
                 ok &= off(p, name) > k['hand_r_mm'] + air
             for q in self._limbs['upper']:
                 ok &= np.linalg.norm(p - q, axis=1) > k['hand_r_mm'] + k['upper_r_mm'] + air
-        for name in ('six', 'crank'):                                                                # two round boxes: the edges and the middle line of each against the other
-            for a, b in ((name, 'two'), ('two', name)):
+        if 'grip' in self.drives:                                                                    # it must miss hand, upper arm and the boxes at the elbow in every turn: nobody has drawn it yet
+            for p in self._limbs['hand']:
+                ok &= off(p, 'grip') > k['hand_r_mm'] + air
+            for p in self._limbs['upper']:
+                ok &= off(p, 'grip') > k['upper_r_mm'] + air
+        for name in ('six', 'crank') + (('grip',) if 'grip' in self.drives else ()):                                                                # two round boxes: the edges and the middle line of each against the other
+            for a, b in ((name, 'two'), ('two', name)) + (((name, 'four'), ('four', name), (name, 'six'), ('six', name)) if name == 'grip' else ()):
                 o, d, span, r = self.drives[a]
                 for p in self._rims(o, d, span, r, 12) + self._rims(o, d, [sum(span) / 2.0], r, 12) + [o + d * v for v in np.linspace(*span, 5)]:
                     ok &= off(p, b) > air

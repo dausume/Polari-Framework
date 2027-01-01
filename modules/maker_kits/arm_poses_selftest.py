@@ -93,5 +93,9 @@ _o, _d, _v, _r = P.drives['six']
 _i = int(np.abs(P.q).sum(1).argmin())
 check('the box of joint 6 lies where it is drawn: 70 behind the forearm and 100 down it, 129 long, 117 across', np.allclose(_o[_i] - P.drives['four'][0][_i], [-70, 0, -100], atol=6) and abs(_v[1] - _v[0]) == 129 and _r == 58.5, _o[_i] - P.drives['four'][0][_i])
 
+_gr = AP.Poses(ARM, tuple(json.loads(BUILD['fixed_joints_json'])), dict(step_deg=6.0, wrist_step_deg=15.0, grip_mm=[-40.0, 6.0], grip_at_mm=[-85.0, -5.0], grip_r_mm=37.5))
+_bad = AP.Poses(ARM, tuple(json.loads(BUILD['fixed_joints_json'])), dict(step_deg=6.0, wrist_step_deg=15.0, grip_mm=[-23.0, 23.0], grip_at_mm=[62.0, 75.0], grip_r_mm=37.5))
+check('a motor for the gripper behind the elbow costs no pose; before the forearm it costs many', 'grip' in _gr.drives and _gr.left_out < 0.01 and _bad.left_out > 0.2, (_gr.left_out, _bad.left_out))
+
 print('%d/%d' % (sum(RESULTS), len(RESULTS)))
 sys.exit(0 if all(RESULTS) else 1)
