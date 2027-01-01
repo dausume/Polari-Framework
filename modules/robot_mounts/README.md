@@ -292,3 +292,21 @@ What is above stops at M5; this is the target now. A THIRD SWITCHED STAGE (`STAG
 - Shift the FRONT ring first: then the small teeth of the stages before see less. Gear number = how many slides are forward.
 - The hand: 286 N at the grip alone for 25 N m, 83 N at a side handle 300 mm out. The side handle is part of the tool, clamped on the gear case; the top gear is given free only when asked for, with its own current limit.
 - Limits near: a 6 mm bit on a 1/4 inch shank takes 43 N m, the peak is 39. Four motors must be held to half the torque in the top gear. Not checked: threads of the grip's screws, dogs of the third ring beyond econ's estimate (steel, not aluminium), side handle, spindle.
+
+### Which screwdriver: variants to choose from (`custom/open_driver_split.py`)
+
+Dustin 2027-01-01: one slower gear is fine; also four motors in two boxes, one each side; choose by need, resources and what a robot can carry. All variants use the same motor block, switched stages and spindle; `variants()` gives the table, `choose()` what fits and why the others do not.
+
+| | hand / robot kg | long mm | to the side mm | M5x20, M6x25, M8x30 s | 8, 10 mm wood s a turn | coils, drivers |
+|---|---|---|---|---|---|---|
+| two motors, to M5 | 2.4 / 2.5 | 196 | 38 | 8.4, no, no | no, no | 24, 2 |
+| two motors, to M8 | 2.9 / 2.7 | 222 | 38 | 8.4, 10.3, 28 | 4.3, 4.3 | 24, 2 |
+| four in line | 4.1 / 4.0 | 288 | 38 | 3.7, 8.5, 9.7 | 1.1, 4.3 | 48, 4 |
+| four, boxes beside | 4.6 / 4.5 | 134 | 110 | 4.7, 6.1, 15 | 2.1, 2.1 | 48, 4 |
+| four, boxes behind | 4.5 / 4.4 | 228 | 76 | 4.7, 6.1, 15 | 2.1, 2.1 | 48, 4 |
+
+- The boxes drive one wheel by spur gears, 3 : 1 in place of the first stage's 6 : 1: every later stage sees what it sees with two motors, so four motors at full current cannot break them. Four in line have to be held to half the torque in the top gear. Each box cools like the two-motor block: no inner motors.
+- Boxes BESIDE: 38 % easier to swing than four in line, three times harder to jerk round by the screw, but 221 wide. The slides must sit on top (60 and 120 degrees), the boxes cover 30 and 150. Boxes BEHIND gain little.
+- Robot weights: solenoids and coupling ASSUMED 0.5 kg. NONE can hang on the arms compared in assembly_orchestrator, which are sized for 0.5 kg at the hand: there the motors must stay in the base and drive by cord, or the arm be bigger.
+- Not done: housing, strength and noise of the spur gears beyond a first tooth stress, cooling of boxes, how evenly two boxes share the load.
+- econ's caution: if only three of the last stage's four planets share the load, its margin of 2.3 falls to about 1.7; the last sun floats on a loose toothed coupling.
