@@ -48,25 +48,21 @@ def health_gaps(manager, **_):
 
 @read_only
 def health_guidance(manager, **_):
-    """analysis health-guidance: what the published ratings mean for building the economy. closed machines = high by breathing
-    or cancer in a form that gets into the air, or high for the unborn child; hands off = high on skin or eyes; care in making =
-    solid, with a high rating that wakes up when it is cut, burnt or worn; not enough known = breathing or cancer without a
-    rating; ordinary care = the rest."""
+    """analysis health-guidance: what the published ratings mean for building the economy. One material can stand under several:
+    closed machines = high by breathing, cancer or for the unborn child in a form that gets into the air; care in making = the
+    same in a solid, where cutting, burning or wear sets it free; hands off = high on skin or eyes; keep from fire = high by
+    fire; catch the dust = powder with a moderate breathing rating; not enough known = breathing or cancer without a rating;
+    ordinary care = none of these."""
     risks, out = _rows(manager, 'MaterialRisk'), {}
     for f in _rows(manager, 'MaterialForm'):
-        r = _sheet(f, risks)['routes']
-        high = [t for t in ROUTES if r[t]['level'] == 'high']
-        air = [t for t in ('breathing', 'cancer', 'reproduction') if t in high]
-        if air and f.form not in ('solid', 'beads'):
-            way = 'closed machines'
-        elif air:
-            way = 'care in making'
-        elif 'skin' in high or 'eyes' in high:
-            way = 'hands off'
-        elif f.form != 'gas' and 'unknown' in (r['breathing']['level'], r['cancer']['level']):
-            way = 'not enough known'
-        else:
-            way = 'ordinary care'
-        out.setdefault(way, {})[f.name] = high
-    return {'ok': True, 'guidance': out, 'count': {k: len(v) for k, v in out.items()},
+        r = {t: x['level'] for t, x in _sheet(f, risks)['routes'].items()}
+        air = 'high' in (r['breathing'], r['cancer'], r['reproduction'])
+        ways = [w for w, on in (
+            ('closed machines', air and f.form not in ('solid', 'beads')), ('care in making', air and f.form in ('solid', 'beads')),
+            ('hands off', 'high' in (r['skin'], r['eyes'])), ('keep from fire', r['fire'] == 'high'),
+            ('catch the dust', f.form == 'powder' and r['breathing'] == 'moderate'),
+            ('not enough known', not air and 'unknown' in (r['breathing'], r['cancer']))) if on] or ['ordinary care']
+        for w in ways:
+            out.setdefault(w, []).append(f.name)
+    return {'ok': True, 'guidance': {k: sorted(v) for k, v in out.items()}, 'count': {k: len(v) for k, v in out.items()},
             'basis': 'published ratings and confirmed judgment; no trials of our own'}

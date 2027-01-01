@@ -87,6 +87,9 @@ def main():
         print('     %s (%d): %s' % (k, len(x), ', '.join(sorted(x))))
     check('guidance: nanotube powder and carbon monoxide in closed machines, sodium hands off, silica beads ordinary care', 'cnt:powder' in h['closed machines']
           and 'waste-co-rich:gas' in h['closed machines'] and 'sodium:solid' in h['hands off'] and 'sgbead:beads' in h['ordinary care'])
+    check('guidance: nothing that burns or explodes badly, and no dust, counts as ordinary care', not {r['form_ref'] for r in R if r['level'] == 'high'}
+          & set(h['ordinary care']) and {'waste-h2-waste:gas', 'waste-ch4-rich:gas', 'char:powder'} <= set(h['keep from fire'])
+          and not any(x.endswith(':powder') for x in h['ordinary care']), h['ordinary care'])
     g = health_gaps(m)
     print('     %d materials and forms, %d ratings: %s; %d routes not rated; %d serious ones to confirm' % (
         len(F), g['ratings'], g['byStanding'], g['notRated'], len(g['toConfirm'])))
