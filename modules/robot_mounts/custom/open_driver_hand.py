@@ -1,7 +1,7 @@
 """
 @module robot_mounts.custom.open_driver_hand
 
-THE HAND-HELD FORM of our own screwdriver (open_driver.py has the core): gear case, thumb slides, trigger, grip, guard, round econ's block of two motors. A paper layout: sizes and weights, nothing made.
+THE HAND-HELD FORM of our own screwdriver (open_driver.py has the core): gear case, thumb slides, trigger, grip, back cover, round econ's block of two motors. A paper layout: sizes and weights, nothing made.
 
 Along the axis z = 0 is the front face of the motor block's cap, the bit points to +z. Angles round the axis as econ counts them, 270 is below.
 
@@ -21,7 +21,7 @@ from robot_mounts.custom import open_driver as O
 G = 9.80665
 AL_KG = 2.7e-6                                                       # kg/mm3
 #: econ's front cap and block, 2027-01-01: shoulder, shaft end beyond the cap's face, screw circle, cap
-CAP = dict(d_mm=75.0, thick_mm=10.0, shoulder_d=30.0, shoulder_mm=2.0, shaft_mm=16.0, circle_mm=64.0, screws_deg=(0, 60, 120, 180, 240, 300), rods_deg=(30, 90, 150, 210, 270, 330), rods_circle=67.0, case_max_d=58.0)
+CAP = dict(d_mm=75.0, thick_mm=10.0, shoulder_d=30.0, shoulder_mm=2.0, shaft_mm=7.0, circle_mm=64.0, screws_deg=(0, 60, 120, 180, 240, 300), rods_deg=(30, 90, 150, 210, 270, 330), rods_circle=67.0, case_max_d=58.0)
 BLOCKS = {2: dict(long_mm=82.0, kg=1.44), 4: dict(long_mm=148.0, kg=2.67)}
 SENSOR_MM = 12.0
 #: the two windows with their slides sit upper right and upper left, half way between two of the case's screws: a slide at 0 or 180 would run into a screw head in its back place
@@ -70,13 +70,13 @@ def tube(d_out, d_in, long):
     return math.pi / 4.0 * (d_out ** 2 - d_in ** 2) * long * AL_KG
 
 
-def tool(motors, ax, gears_kg, case, guard, parts, grip, grip_z):
-    """case: dict(d_out, d_in, flange_mm); guard: dict(gap_mm, wall_mm) round the block, which has no tube of its own; parts: [(name, kg, z)]; grip: dict(kg, down_mm); grip_z: where the hand's middle is along the axis, None: under the balance point"""
+def tool(motors, ax, gears_kg, case, cover, parts, grip, grip_z):
+    """case: dict(d_out, d_in, flange_mm); cover: dict(wall_mm) over the block's back end, its nut and the sensor; the block itself is closed all round by its distance rings; parts: [(name, kg, z)]; grip: dict(kg, down_mm); grip_z: where the hand's middle is along the axis, None: under the balance point"""
     b = BLOCKS[motors]
     back = -b['long_mm'] - SENSOR_MM
-    D = CAP['d_mm'] + 2 * (guard['gap_mm'] + guard['wall_mm'])
+    D, w = CAP['d_mm'], cover['wall_mm']
     f, L = case['flange_mm'], ax['clutch_end']
-    ps = [('motor block', b['kg'], -b['long_mm'] / 2.0), ('guard', tube(D, D - 2 * guard['wall_mm'], -back) + math.pi / 4 * D * D * guard['wall_mm'] * AL_KG, back / 2.0),
+    ps = [('motor block', b['kg'], -b['long_mm'] / 2.0), ('back cover', tube(D, D - 2 * w, SENSOR_MM) + math.pi / 4 * D * D * w * AL_KG, back + SENSOR_MM / 3.0),
           ('gear case', tube(CAP['d_mm'], case['d_in'], f) + tube(case['d_out'], case['d_in'], L - f), L / 2.0), ('gears', gears_kg, (ax['stages'][0]['z0'] + ax['gears_end']) / 2.0)] + list(parts)
     top = sum(p[1] for p in ps)
     bal = sum(p[1] * p[2] for p in ps) / top

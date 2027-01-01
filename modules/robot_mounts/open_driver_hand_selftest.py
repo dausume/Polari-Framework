@@ -14,7 +14,7 @@ def check(name, cond, info=''):
 
 #: guesses of this test: lengths of clutch and spindle, weights of what is not designed
 ax = H.axis(9.0, 14.0, 40.0, 3.0, 0.3)
-CASE, GUARD, GRIP = dict(d_out=58.0, d_in=50.0, flange_mm=5.0), dict(gap_mm=1.0, wall_mm=1.0), dict(kg=0.34, down_mm=50.0)
+CASE, COVER, GRIP = dict(d_out=58.0, d_in=50.0, flange_mm=5.0), dict(wall_mm=1.0), dict(kg=0.34, down_mm=50.0)
 
 
 def parts(motors):
@@ -24,7 +24,7 @@ def parts(motors):
 s = ax['stages']
 check('the rings never meet: first forward ends at %.1f, second back begins at %.1f' % (s[0]['ring_forward'][1], s[1]['ring_back'][0]), s[0]['ring_forward'][1] <= s[1]['ring_back'][0])
 check('a slot is as long as stroke, pin and play; %.1f mm of wall between the two' % ax['web_mm'], abs(s[0]['slot'][1] - s[0]['slot'][0] - 9.6) < 1e-9 and ax['web_mm'] > 5)
-check("THE MOTOR'S SHAFT IS TOO LONG by %.0f mm: it would reach into the second stage" % ax['shaft_over_mm'], ax['shaft_over_mm'] == 7.0)
+check("the motor's shaft ends %.0f mm before the second stage (econ shortened it from 16 to 7)" % -ax['shaft_over_mm'], ax['shaft_over_mm'] == -2.0)
 v = H.slides(ax, 1.0)
 check('two slide covers of %.1f mm do not go on one side: %.1f mm short' % (v['long_mm'], -v['gap_mm']), not v['one_side'] and abs(v['gap_mm'] + 4.1) < 1e-9)
 check('a slide 10 wide passes between two screw heads, %.1f mm free' % H.head_clear_mm(10.0, 5.5), H.head_clear_mm(10.0, 5.5) > 2)
@@ -37,8 +37,8 @@ check('a switch on the slide would be too late: the rotors stop in %.2f s' % t, 
 a = {}
 for m in (2, 4):
     g = O.gears(O.STAGES, O.MOTORS['block %d' % m], 2.0)
-    a[m] = H.tool(m, ax, g['kg'], CASE, GUARD, parts(m), GRIP, None)
-    f = H.tool(m, ax, g['kg'], CASE, GUARD, parts(m), GRIP, 20.0)
+    a[m] = H.tool(m, ax, g['kg'], CASE, COVER, parts(m), GRIP, None)
+    f = H.tool(m, ax, g['kg'], CASE, COVER, parts(m), GRIP, 20.0)
     check('%d motors: %.1f kg, %.0f mm, %.0f across, wrist %.1f N m pointing down' % (m, a[m]['kg'], a[m]['long_mm'], a[m]['d_mm'], a[m]['down_nm']), abs(a[m]['kg'] - sum(p[1] for p in a[m]['parts'])) < 1e-9 and a[m]['level_nm'] == 0)
     check('   grip under the gear case instead: %.1f N m pointing down, but it tips back with %.1f N m held level' % (f['down_nm'], f['level_nm']), f['down_nm'] < a[m]['down_nm'] and f['level_nm'] > 0.5)
 n = H.grip_screws(16.0, 2, 15.0)

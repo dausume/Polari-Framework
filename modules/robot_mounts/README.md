@@ -267,12 +267,13 @@ The datapoint asked for first, hand-held with four of our motors straight behind
 change of gear, 15 % of the torque while running in and 45 degrees from loose to tight being ASSUMED. The control must bring the motor down to about 930, 1470, 2070 a minute (M3, M4, M5) before the head seats, in any gear, or the turning rotors overtighten the screw.
 BUILD FIRST: the block of TWO motors as econ has drawn it (`motors/custom/gang_block.py`), two more of the same parts added later. With 3 A for the seconds of tightening: 7.5 N m in the lowest gear (M5 asks 6.0), 2.2 kg, 196 mm, 76 across; M3, M4, M5 in 2.6, 8.4, 8.4 s. Four, drawn: 16 N m, 3.5 kg, 262 mm.
 Each motor has its own driver: two rotors set alike on one driver give only 5.4 N m at the worst angle. At 3 A the current limit protects screws and, with four motors, the teeth (least margin 2.1).
+HEAT: motors side by side cool less than one alone. Without end the lowest gear holds 2.3 N m with two motors, 3.3 with four (not 6.5 as first given); for the seconds of a screw 7.5 and 16 stand. Two motors: an M5 every 27 s for ever.
 Gears and ring: econ's row gbx-driver-switched-96. The ring must let go of the case before it meets the carrier. The solenoids of the two rings go on opposite sides of the case. Open: how the tool knows that the head is about to seat, rotor sensor, heat at the hand, clutch, the sliding teeth's strength, electrics.
 
 ### The hand-held form (`custom/open_driver_hand.py`)
 
-Gear case (58 across, aluminium) on the block's front cap with six M3; grip under the balance point, in the rims of both caps; a thin guard round the block, which has no case tube, so its rotors would turn in the open. Two motors: 2.4 kg, 196 mm, 79 across; the wrist holds 1.8 N m pointing down, 84 N at the hand
+Gear case (58 across, aluminium) on the block's front cap with six M3; grip under the balance point, in the rims of both caps; a cover over the block's back end (the block is closed all round by its own rings; only its wire slots want covering). Two motors: 2.4 kg, 196 mm, 75 across; the wrist holds 1.8 N m pointing down, 86 N at the hand
 at 7.5 N m, so a second handle on the case for M5. Four motors: 3.7 kg, 262 mm. Weights of clutch, spindle, slides, sensor, grip with board are ASSUMED.
 - One thumb slide a ring, upper left and upper right: on one side their covers would meet (4 mm short). Both back = fast, one forward = middle, both forward = strong.
 - TRIGGER AND SLIDES HOLD EACH OTHER. The trigger lifts a fork into a notch of each slide: while it is pulled no slide moves, and with a slide half way it cannot be pulled. A switch on the slide would be too late: the rotors take about 0.35 s to stop, the ring lets go after 2.5 mm.
-- Not shut out: a slide moved within that third of a second after the trigger is let go. Open: cooling through the guard, strength of case and fork, spring ball, springs, bit holder, clutch, cable and supply (36 V from outside first).
+- Not shut out: a slide moved within that third of a second after the trigger is let go. Open: strength of case and fork, spring ball, springs, bit holder, clutch, cable and supply (36 V from outside first).
