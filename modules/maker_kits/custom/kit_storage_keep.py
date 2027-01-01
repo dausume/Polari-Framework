@@ -43,6 +43,15 @@ def places(r):
     return out
 
 
+def reached(x):
+    """one line on what the arm serves"""
+    if not x:
+        return ''
+    if not x.get('judged'):
+        return 'not judged: ' + x['why_not']
+    return '%s: %d of %d drawers served whole, %d of %d grips, locked %g times a drawer' % (x['carriage'], x['served'], x['drawers'], x['taken'], x['asked'], x['locks_mean'])
+
+
 def keep(manager=None, title='', **asked):
     """analysis kit-storage-keep"""
     title = str(title or '').strip()
@@ -63,7 +72,7 @@ def keep(manager=None, title='', **asked):
         name=name, current_ref=cur, title=title, asked_json=_j(asked), verdict='found' if best else 'nothing passes', form=r['form'], why_this_form=r.get('why_this_form') or '', arrangement=r.get('arrangement') or '',
         material=(best or {}).get('material') or '', boxes=len(U) or None, drawers=sum(len(c) for u in U for c in u['drawers']) or None, wide_mm=outer[0], deep_mm=outer[1], high_mm=outer[2],
         empty_and_full_kg='%g empty, %g full' % (heavy['empty_kg'], heavy['total_kg']) if U else '', kinds=len({p['part'] for p in P}) or None, pieces=r.get('pieces'), total_usd=r.get('total_usd'),
-        sheet_usd=(best or {}).get('sheet_usd'), trays_usd=r.get('tray_usd'), drawers_opened=', '.join('%s: %g' % (n, h['drawers_opened']) for n, h in ((best or {}).get('handling') or {}).items()), built_by=r.get('built_by') or '',
+        sheet_usd=(best or {}).get('sheet_usd'), trays_usd=r.get('tray_usd'), reached=reached(r.get('reach')), drawers_opened=', '.join('%s: %g' % (n, h['drawers_opened']) for n, h in ((best or {}).get('handling') or {}).items()), built_by=r.get('built_by') or '',
         refused_json=json.dumps(r.get('refused') or {}, default=str), not_checked_json=json.dumps(r.get('not_checked') or [], default=str), result_json=json.dumps(r, default=str), is_prior=False, provenance_id=PROV), written)
     for i, p in enumerate(P):
         n = '%s|%04d' % (cur, i)

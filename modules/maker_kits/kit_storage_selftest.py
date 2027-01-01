@@ -306,7 +306,45 @@ two = [dict(name='plate', size_mm=[150, 100, 3], g=80, count=1, need='flat'), di
 r = K.storage_search(JW, parts_json=json.dumps(two), form='kit', access='both')
 check('two parts of one name and different sizes both get a place', r.get('best') and count(r) == {'plate': 2}, r.get('error') or r.get('refused'))
 check('refused: an unknown one, mixed drawers, and access where shelving is not there', not any(q['ok'] for q in (K.storage_search(JW, parts_list='voron-0.2', access='foot'), K.storage_search(JW, parts_list='voron-0.2', access='hand', arrangement='mixed'), K.storage_search(M, parts_list='voron-0.2', access='hand'))))
+_jk = dict(K.KNOBS)
+def _hand_free(d, W, D):
+    """written again from the drawing: a ball of 35 whose lowest point hangs 20 over the tips, over every part; whatever rises above that must be 35 away"""
+    L, S = max(W, D), min(W, D)
+    for x, y, up, h, p_ in d['grabs']:
+        low = up - min(10, h / 2) + 20
+        if d['high'] > low + 1e-9 and min(x, y, L - x, S - y) < 35:
+            return (p_, 'wall')
+        for c in d['cells']:
+            t = max(g[2] for g in d['grabs'] if c[0] <= g[0] <= c[0] + c[2] and c[1] <= g[1] <= c[1] + c[3])
+            dx, dy = max(c[0] - x, 0, x - c[0] - c[2]), max(c[1] - y, 0, y - c[1] - c[3])
+            if t > low + 1e-9 and (dx or dy) and dx * dx + dy * dy < 35 * 35:
+                return (p_, [a for a, _ in c[4]])
+_rows_v = K.clean(V, 1)[0]
+_laid = {n: KW.lay(JW, [p for p in _rows_v if p['need'] == n], [(360.0, 260.0), (560.0, 300.0)], ('jaw',), _jk)[0] for n in ('flat', 'long', 'body', 'board')}
+_got = [(n, i, _hand_free(d, *i)) for n, v in _laid.items() for i, (ds, _, _) in v.items() if ds for d in ds]
+check('ROOM FOR THE HAND: nothing within 35 of a part rises more than 20 over the tips, neighbour or wall', len(_got) >= 8 and not any(q[2] for q in _got), [q for q in _got if q[2]][:3])
+_fl = [d for ds, _, _ in _laid['flat'].values() if ds for d in ds if d['way'] == 'on edge']
+check('low panels are raised: in a drawer on edge all tops are level', _fl and all(len({round(g[2], 6) for g in d['grabs']}) == 1 for d in _fl))
 KW.call_analysis = real_call
+
+print('\n== an arm on a carriage ==')
+from maker_kits.custom import kit_reach as KR  # noqa: E402
+cars = K.rows_held(None, 'KitArmCarriage')
+check('carriages are rows, each with its basis; the gantry locks every 100 from 800 to 1300', set(cars) == {'front-gantry-level', 'front-gantry', 'rail-on-top', 'fixed-on-top'} and all(c['basis'] and c['mountings'] for c in cars.values()) and cars['front-gantry']['heights_mm'] == [800, 900, 1000, 1100, 1200, 1300])
+check('refused: an unknown one, one without an arm, one that asks for hands only', not any(K.storage_search(JW, parts_list='voron-0.2', **q)['ok'] for q in (dict(arms=1, carriage='crane'), dict(carriage='front-gantry'), dict(arms=1, carriage='front-gantry', access='hand'))))
+from mech_pulleys import mech_pulleys_seed as _PS  # noqa: E402
+_arm_rows = {'MechArmBuild': _PS.SEEDS['MechArmBuild'], 'MechArmDefinition': _PS.SEED_ARMS}
+_kn = {r['name']: json.loads(r['knobs_json']) for r in S.SEED_KIT_STORAGE_KNOBS}
+P_, why_ = KR.poses_of(None, _HK['arms']['openarm-own-a'], lambda c: _arm_rows.get(c, []), _kn)
+check('our arm is read from its rows; an arm whose shape is not held is not judged, and says so', P_ is not None and abs(P_.reach - 648) < 1 and KR.poses_of(None, _HK['arms']['so-arm-102'], lambda c: _arm_rows.get(c, []), _kn)[0] is None, why_)
+_dr = lambda parts, high: dict(high=high, needs=['long'], kg=1.0, cells=[(x, y, 15.0, 100.0, [(n, 1)], .1) for x, y, n in parts], grabs=[(x + 7.5, y + 50.0, 15.0, 15.0, n) for x, y, n in parts])
+_un = dict(inside_mm=[500.0, 300.0], top=dict(size_mm=[620, 665, 24], work_height_mm=900, cabinet_behind_edge_mm=0, frame=dict(lift_mm=560)), cabinets_built=[dict(outer_mm=[600, 330, 200])], drawers=[[_dr([(100, 100, 'bar'), (350, 100, 'rod')], 25.0), _dr([(240, 100, 'bar'), (60, 100, 'drive')], 25.0)]])
+_w = dict(bar=100.0, rod=100.0, drive=5000.0)
+_f, _x = (KR.judge(_un, P_, cars[c], 1.1, _w) for c in ('front-gantry-level', 'fixed-on-top'))
+check('two drawers under a top: the gantry before the bench serves both from its lock places, an arm fixed on the top does not', _f['served'] == 2 and _f['taken'] == _f['asked'] == 6 // 2 and _x['served'] < 2 and all(p[1] in cars['front-gantry']['heights_mm'] and p[0] % 75 == 0 for g in _f['each'] for p in g['places']), (_f['served'], _f['taken'], _f['asked'], _x['served']))
+check('what is heavier than the arm lifts is left to others and named', _f['left_to_others'] == ['drive'])
+_tall = json.loads(json.dumps(_un)); _tall['drawers'][0][1]['high'] = 120.0
+check('the same bar at the foot of a wall of 120 beside it is not reached', KR.judge(dict(_tall, drawers=[[dict(_tall['drawers'][0][1], cells=[[2, 2, 15, 100, [['bar', 1]], .1]], grabs=[[9.5, 52, 15, 15, 'bar']])]]), P_, cars['front-gantry-level'], 1.1, _w)['taken'] == 0)
 
 print('\n%d/%d checks passed' % (sum(_r), len(_r)))
 sys.exit(0 if all(_r) else 1)

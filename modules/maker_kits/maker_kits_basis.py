@@ -14,8 +14,9 @@ from maker_kits.objects.kit.KitSharedFeature import KitSharedFeature  # noqa: F4
 from maker_kits.objects.kit.KitPartsList import KitPartsList  # noqa: F401
 from maker_kits.objects.kit.KitSheetMaterial import KitSheetMaterial  # noqa: F401
 from maker_kits.objects.kit.KitBenchArm import KitBenchArm  # noqa: F401
+from maker_kits.objects.kit.KitArmCarriage import KitArmCarriage  # noqa: F401
 from maker_kits.objects.kit.KitStorageDesign import KitStorageDesign  # noqa: F401
 from maker_kits.objects.kit.KitStoragePlace import KitStoragePlace  # noqa: F401
 from maker_kits.objects.kit.KitStorageKnobs import KitStorageKnobs  # noqa: F401
 
-MAKER_KITS_CLASSES = [MakerKit, MakerKitLine, MakerKitContainerPart, KitHandler, KitGripOption, KitSharedFeature, KitPartsList, KitStorageKnobs, KitStorageDesign, KitStoragePlace, KitSheetMaterial, KitBenchArm]
+MAKER_KITS_CLASSES = [MakerKit, MakerKitLine, MakerKitContainerPart, KitHandler, KitGripOption, KitSharedFeature, KitPartsList, KitStorageKnobs, KitStorageDesign, KitStoragePlace, KitSheetMaterial, KitBenchArm, KitArmCarriage]

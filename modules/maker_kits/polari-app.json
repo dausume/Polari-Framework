@@ -45,6 +45,7 @@
    "objects/kit/KitPartsList",
    "objects/kit/KitStorageKnobs",
    "objects/kit/_shared",
+   "objects/kit/KitArmCarriage",
    "objects/kit/KitStorageDesign",
    "objects/kit/KitStoragePlace",
    "objects/kit/KitSheetMaterial",
@@ -72,6 +73,8 @@
    "custom/kit_storage",
    "custom/arm_poses",
    "custom/kit_ways",
+   "custom/arm_pose_knobs",
+   "custom/kit_reach",
    "custom/kit_storage_keep"
   ],
   "page": [
@@ -87,6 +90,7 @@
   "KitSharedFeature",
   "KitPartsList",
   "KitStorageKnobs",
+  "KitArmCarriage",
   "KitStorageDesign",
   "KitStoragePlace",
   "KitSheetMaterial",

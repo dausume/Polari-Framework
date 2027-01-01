@@ -92,6 +92,7 @@ _KEEP = _form('kit-run-storage-keep', [
     ('form', 'auto | kit (carried boxes) | bench (drawers under the work top)'), ('arms', 'Robot arms on the bench (blank = none)'),
     ('robot_ready', 'For how many products parts are set out for a robot (blank = 1 with an arm)'), ('cradle', 'Room for a turning cradle: yes (blank = none)'), ('rank', 'cost | retrieval (fewest drawers opened)'),
     ('access', 'Who must get hold of the larger parts: hand | gripper | both (blank = packed tight, not judged)'),
+    ('carriage', 'What carries the arm that fetches: front-gantry-level | front-gantry | fixed-on-top | rail-on-top (blank = not judged)'),
     ('materials_json', 'Materials, JSON: ["plywood", "steel"] (blank = both)'), ('knobs_json', 'Other choices, JSON, e.g. {"bench_height_mm": 850} (optional)')],
     'Search and keep', 'Kept - pick it in the table. Nothing passes? The row says why.')
 
@@ -101,7 +102,7 @@ SEED_KITS_PAGE_DISPLAYS.append(_page(
     'Calculated from sheet prices and simple strength rules; none has been built yet. A bench with arms takes a few minutes to search.',
     'KitStorageDesign',
     [_row(0, [_table('stores', 0, 8, 'Stores - click one', 'KitStorageDesign',
-                     columns='title,verdict,form,material,boxes,drawers,wide_mm,deep_mm,high_mm,empty_and_full_kg,kinds,pieces,total_usd,sheet_usd,trays_usd,drawers_opened',
+                     columns='title,verdict,form,material,boxes,drawers,wide_mm,deep_mm,high_mm,empty_and_full_kg,kinds,pieces,total_usd,sheet_usd,trays_usd,drawers_opened,reached',
                      select_field='current_ref', select_scope='store', selected_value=_S,
                      description='One row = one store that was asked for. Prices are sheet and trays only: no screws, no slides, no work.'),
               _component('store-search', 1, 4, 'Search a store', 'door-form', _KEEP, description='The cheapest store that passes every limit is kept under its name.')], min_height=320),
@@ -113,6 +114,7 @@ SEED_KITS_PAGE_DISPLAYS.append(_page(
                      description='A new product needs one row here: size, weight and number of every part.')]),
      _row(3, [_table('store-arms', 0, 6, 'Arms a bench may carry', 'KitBenchArm', columns='name,build_ref,is_default,lifts_kg,kg,reach_mm,motors,not_yet'),
               _table('store-sheets', 1, 6, 'Sheet materials', 'KitSheetMaterial', columns='name,floors_mm_json,usd_m2_mm,plan_mpa,blank_mm_json,basis')]),
+     _row(5, [_table('store-carriages', 0, 12, 'Where an arm may stand that fetches from a bench', 'KitArmCarriage', columns='display_name,name,frame_ref,before_edge_mm,heights_from,heights_mm_json,along_step_mm,cabinets_level,basis')]),
      _row(4, [_table('store-knobs', 0, 12, 'The choices behind the search', 'KitStorageKnobs', columns='name,knobs_json,basis_json')])],
     title='Kit Storage', scope_query=['store']))
 

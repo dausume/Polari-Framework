@@ -12,21 +12,15 @@ that ONE place (or, counted apart, from two: one to open the drawer, one to take
   serve(poses, base, turn, job)  can the arm at this place open the drawer and take every tray?
 
 World: x along the bench, y out of the fronts (0 = front edge of the top), z up from the floor, mm.
-@consumers maker_kits.arm_poses_selftest; kit_storage's search joins it with slice gan-1 (its knobs become a row then)
+@consumers maker_kits.custom.kit_reach (kit-storage-search); maker_kits.arm_poses_selftest. KNOBS is the seed of the row KitStorageKnobs 'poses:arm-openarm-a-rods'
 """
 import json
 import math
 
 import numpy as np
 
-#: basis beside each value: BASIS
-KNOBS = dict(tip_mm=212.0, step_deg=2.0, wrist_step_deg=3.0, near_mm=6.0, tilt_deg=15.0, hook_side_deg=20.0, jump_rad=0.6, air_mm=5.0, upper_r_mm=45.0, fore_r_mm=45.0, hand_r_mm=30.0, drive_r_mm=58.5,
-             drive2_mm=[30.0, 220.0], drive4_mm=[30.0, 155.0], column_half_mm=100.0, grip_below_rim_mm=10.0, lift_out_mm=100.0, pull_steps=5, handle_out_mm=25.0)
-BASIS = dict(tip_mm='from the wrist axis to the end of our narrow tray tips, measured in the maker\'s CAD (2026-12-31)', step_deg='chosen: how finely joints are sampled', wrist_step_deg='chosen', near_mm='chosen: a sampled pose this near counts as there; so every edge of reach is known to about this',
-             tilt_deg='CHOSEN: a tray of loose parts may lean this much', hook_side_deg='CHOSEN: how far the hand may lean sideways while it hooks a drawer', jump_rad='chosen: no joint turns further between two neighbouring points of a way',
-             air_mm='chosen: least air to anything', upper_r_mm='half of our 87 mm upper arm box', fore_r_mm='ESTIMATE: as the upper arm', hand_r_mm='ESTIMATE from the pinch gripper: 18 mm pivots and its links', drive_r_mm='half of 117 mm: rows MechArmJointDrive',
-             drive2_mm='from, to along joint 2: row majd-openarm-a-rods-joint2', drive4_mm='from, to along joint 4: row majd-openarm-a-rods-joint4', column_half_mm='half of the 200 mm column of mas-gantry-arm-hung (mech_axis_specs); joint 1\'s plate is 130', grip_below_rim_mm='chosen: how far the tips go below a drawer\'s rim',
-             lift_out_mm='a tray lifted this high is clear of its drawer (the highest is 100)', pull_steps='chosen', handle_out_mm='ASSUMED: a grip standing this far out of the front, at its top edge; no front has one drawn yet')
+from maker_kits.custom.arm_pose_knobs import BASIS, KNOBS  # noqa: F401
+
 NOT_CHECKED = ['which way the jaws close against each tray (the arm has no last wrist joint)', 'what the carriage, its rails and its lock look like: only a column behind the arm\'s plate is kept clear', 'cables', 'the arm against itself', 'a gripper on any drawer front: the grip is assumed',
                'whether the arm can hold the load in these poses: weight and pull are judged apart', 'parts too large or heavy for one arm', 'the way of the arm between opening, taking and folding away', 'a tray against the walls round it']
 
@@ -77,7 +71,7 @@ class Poses:
             add(at[s] + f * (at[e] - at[s]), k['upper_r_mm'])
         for f in (0.33, 0.67, 1.0):
             add(at[e] + f * (at[w] - at[e]), k['fore_r_mm'])
-        for h in np.arange(45.0, k['tip_mm'], 40.0):                                        # how far above the tip
+        for h in np.arange(k['hand_from_mm'], k['tip_mm'], 40.0):                                        # how far above the tip
             add(self.tip - self.dir * h, k['hand_r_mm'], h)
         a2, a4 = np.asarray(J[s]['axis'], float), turn[e] @ np.asarray(J[e]['axis'], float)
         for v in np.linspace(k['drive2_mm'][0] + k['drive_r_mm'] / 2, k['drive2_mm'][1] - k['drive_r_mm'] / 2, 3):
@@ -147,7 +141,7 @@ def way(sets, jump):
 
 
 def serve(P, base, turn, job, stand, column):
-    """What the arm can do at one drawer from one locked place. job: dict(x_mm middle of the drawer, wide_mm, deep_mm, front_y, floor_z, rim_z, trays [(x from the left, y from the front)], solid [(lo, hi)] what stands still, pull: False when only the trays are asked).
+    """What the arm can do at one drawer from one locked place. job: dict(x_mm middle of the drawer, wide_mm, deep_mm, front_y, floor_z, rim_z, trays [(x from the left, y from the front) or (x, y, tip over the drawer's floor when it grips, when the part is clear)], lies [(x0, y0, x1, y1, top over the floor)] what lies in the drawer, from its left and front, when the hand may dip below the rim (None: the drawer counts as solid to its rim), solid [(lo, hi)] what stands still, pull: False when only the trays are asked).
     column: the direction the arm's column runs in. -> dict(opens, trays [bool])"""
     k = P.k
     j, air = job, k['air_mm']
@@ -155,7 +149,9 @@ def serve(P, base, turn, job, stand, column):
     lean, side = math.cos(math.radians(k['tilt_deg'])), math.sin(math.radians(k['hook_side_deg']))
     third = np.cross(stand, column)
 
-    def struck(drawer):
+    things = tuple(((j['x_mm'] - j['wide_mm'] / 2.0 + x0, j['front_y'] + j['deep_mm'] - y1, j['floor_z']), (j['x_mm'] - j['wide_mm'] / 2.0 + x1, j['front_y'] + j['deep_mm'] - y0, j['floor_z'] + h)) for x0, y0, x1, y1, h in j.get('lies') or ())
+
+    def struck(drawer, dips=False):
         lo, hi = (j['x_mm'] - j['wide_mm'] / 2.0, j['front_y'], j['floor_z']), (j['x_mm'] + j['wide_mm'] / 2.0, j['front_y'] + drawer, j['rim_z'])
 
         def f(p, r, h):
@@ -163,7 +159,10 @@ def serve(P, base, turn, job, stand, column):
             bad = (p[..., 2] < r).any(1)
             for a, b in j['solid']:
                 bad |= in_box(p, r, a, b).any(1)
-            if drawer > 0:
+            if dips:                                                                         # four walls, the floor and every part that lies there
+                for a, b in things + ((lo, (hi[0], hi[1], lo[2] + 1.0)), (lo, (lo[0] + k['wall_mm'], hi[1], hi[2])), ((hi[0] - k['wall_mm'], lo[1], lo[2]), hi), (lo, (hi[0], lo[1] + k['wall_mm'], hi[2])), ((lo[0], hi[1] - k['wall_mm'], lo[2]), hi)):
+                    bad |= in_box(p, r, a, b).any(1)
+            elif drawer > 0:
                 bad |= in_box(p, r, lo, hi).any(1)
             q = p - base                                                                     # the column behind the plate, along the way of travel
             bad |= ((q @ stand < r) & (np.abs(q @ third) < k['column_half_mm'] + r)).any(1)
@@ -177,10 +176,11 @@ def serve(P, base, turn, job, stand, column):
         a = np.degrees(np.arctan2(-d[:, 1], -d[:, 2]))
         return (np.abs(d[:, 0]) <= side) & (a >= -k['tilt_deg']) & (a <= 90 + k['tilt_deg'])
     trays = []
-    hit = struck(j['deep_mm'])
-    for x, y in j['trays']:
+    hit = struck(j['deep_mm'], j.get('lies') is not None)
+    for x, y, *tip in j['trays']:
         p = np.array([j['x_mm'] - j['wide_mm'] / 2.0 + x, j['front_y'] + j['deep_mm'] - y, 0.0])
-        z = [j['rim_z'] - k['grip_below_rim_mm'] + f * (k['lift_out_mm'] + k['grip_below_rim_mm']) for f in (0, 0.5, 1.0)]
+        a, b = (j['floor_z'] + v for v in tip) if tip else (j['rim_z'] - k['grip_below_rim_mm'], j['rim_z'] + k['lift_out_mm'])
+        z = [a + f * (b - a) / max(2, math.ceil((b - a) / k['lift_step_mm'])) for f in range(max(2, math.ceil((b - a) / k['lift_step_mm'])) + 1)]
         trays.append(way([P.at(base, turn, p + up * v, down, hit) for v in z], k['jump_rad']))
     opens = False
     if j.get('pull', True):

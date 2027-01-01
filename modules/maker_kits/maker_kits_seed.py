@@ -12,6 +12,7 @@ from polariNoCode import graph_builder as gb
 from maker_kits.custom.shared_features import FEATURES as SHARED_FEATURES
 from maker_kits.custom.kit_handlers import GRIP_OPTIONS, HANDLERS, NOTES, fits
 from maker_kits.custom.kit_storage import KNOB_BASIS, KNOBS as STORAGE_KNOBS, VERSION as KST
+from maker_kits.custom.arm_pose_knobs import BASIS as ARM_POSE_BASIS, KNOBS as ARM_POSE_KNOBS
 from maker_kits.objects.kit._shared import PROV
 
 
@@ -30,6 +31,7 @@ _STORE_PARAMS = {
         'cradle': 'yes: the bench gets a bay without a cabinet, open at the top, for the cradle that turns the half-made product over (KitPartsList.turning_json)',
         'trays_made': 'laser (default): trays for a robot from plywood layers | printed',
         'access': 'who must get hold of every larger part: hand | gripper | both; they are then piled, in lanes, lying, on edge or standing, whichever keeps all in reach and stacks lowest (left out: piled tight, not judged)',
+        'carriage': 'a KitArmCarriage by name: the arm that fetches rides on it, and the best benches are judged by its real poses (needs arms; access is then gripper unless both is said)',
         'rank': 'cost (default) | retrieval: fewest drawers opened for a build',
         'product_json': 'JSON {size_mm: [wide, deep, high]} of the finished thing, for a bench', 'materials_json': 'JSON list of plywood, steel (default both)',
         'knobs_json': 'JSON of any knob of KitStorageKnobs to use other than the row says'}
@@ -112,7 +114,9 @@ def _parts_list(name, licence):
 
 #: kst-1: what kit-storage-search reads
 SEED_KIT_PARTS_LISTS = [_parts_list('voron-0.2', 'GPL-3.0'), _parts_list('openarm-own-b7', 'CERN-OHL-S-2.0'), _parts_list('openarm-own-a', 'CERN-OHL-S-2.0')]
-SEED_KIT_STORAGE_KNOBS = [dict(name='knobs:' + KST, knobs_json=_j(STORAGE_KNOBS), basis_json=_j(KNOB_BASIS), is_prior=True, provenance_id='kst-1', notes='')]
+SEED_KIT_STORAGE_KNOBS = [dict(name='knobs:' + KST, knobs_json=_j(STORAGE_KNOBS), basis_json=_j(KNOB_BASIS), is_prior=True, provenance_id='kst-1', notes=''),
+                          dict(name='poses:arm-openarm-a-rods', knobs_json=_j(ARM_POSE_KNOBS), basis_json=_j(ARM_POSE_BASIS), is_prior=True, provenance_id='gan-1', notes='the shape of our four-joint arm for arm_poses, and how finely it is sampled',
+                               _converge=('knobs_json', 'basis_json', 'notes'))]
 SEED_KIT_SOLUTIONS = [dict(_solution(n, p, d), _converge=('definition', 'contract_json')) for n, fn, p, d in _A]
 
 
@@ -120,7 +124,7 @@ def _pairs():
     from polariApiServer.displayDefinition import DisplayDefinition
     from polariApiServer.solutionDefinition import SolutionDefinition
     from polariNoCode.analysis_calls import AnalysisDefinition
-    from maker_kits.maker_kits_basis import (KitBenchArm, KitGripOption, KitHandler, KitPartsList, KitSharedFeature, KitSheetMaterial, KitStorageDesign, KitStorageKnobs, KitStoragePlace, MakerKit,
+    from maker_kits.maker_kits_basis import (KitArmCarriage, KitBenchArm, KitGripOption, KitHandler, KitPartsList, KitSharedFeature, KitSheetMaterial, KitStorageDesign, KitStorageKnobs, KitStoragePlace, MakerKit,
                                              MakerKitContainerPart, MakerKitLine)
     from maker_kits.maker_kits_page import SEED_KITS_PAGE_DISPLAYS
     from maker_kits.maker_kits_storage_seed import ROWS as STORAGE_ROWS
@@ -129,7 +133,7 @@ def _pairs():
             ('KitHandler', KitHandler, SEED_KIT_HANDLERS), ('KitGripOption', KitGripOption, SEED_KIT_GRIP_OPTIONS),
             ('KitSharedFeature', KitSharedFeature, SEED_KIT_SHARED_FEATURES),
             ('KitPartsList', KitPartsList, SEED_KIT_PARTS_LISTS), ('KitStorageKnobs', KitStorageKnobs, SEED_KIT_STORAGE_KNOBS),
-            *((n, c, [dict(r, is_prior=True, provenance_id='kst-3', _converge=tuple(x for x in r if x != 'name')) for r in STORAGE_ROWS[n]]) for n, c in (('KitSheetMaterial', KitSheetMaterial), ('KitBenchArm', KitBenchArm))),
+            *((n, c, [dict(r, is_prior=True, provenance_id='kst-3', _converge=tuple(x for x in r if x != 'name')) for r in STORAGE_ROWS[n]]) for n, c in (('KitSheetMaterial', KitSheetMaterial), ('KitBenchArm', KitBenchArm), ('KitArmCarriage', KitArmCarriage))),
             ('KitStorageDesign', KitStorageDesign, []), ('KitStoragePlace', KitStoragePlace, []),
             ('AnalysisDefinition', AnalysisDefinition, SEED_KIT_ANALYSES),
             ('SolutionDefinition', SolutionDefinition, SEED_KIT_SOLUTIONS),
