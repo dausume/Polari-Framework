@@ -9,7 +9,7 @@ PATHS = ('wear', 'cut', 'burn', 'touch', 'breakage', 'vapor')
 #: factory = not a product: an intermediate or tool that never leaves closed machines
 HELD = ('none', 'sealed', 'locked', 'factory', 'open')
 CONTROLS = ('automated and enclosed', 'open')
-ROUTES = ('breathing', 'cancer', 'skin', 'eyes', 'swallowing', 'fire', 'environment')
+ROUTES = ('breathing', 'cancer', 'skin', 'eyes', 'swallowing', 'reproduction', 'fire', 'environment')
 LEVELS = ('none', 'low', 'moderate', 'high', 'unknown')
 #: how far a rating can be trusted (Dustin 2027-01-01). sourced = read in an official list, rule or paper | expected = carried over
 #: from prior data on the same or a like material | judged = our judgment, nobody has confirmed it | confirmed = a judgment that

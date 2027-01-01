@@ -10,7 +10,7 @@ from product_safety.objects.safety._shared import LEVELS, ROUTES, STANDINGS
 
 class MaterialRisk(treeObject):
     """What it is: one health or safety rating of one MaterialForm by one route: breathing, cancer, skin, eyes, swallowing,
-    fire, environment.
+    reproduction (unborn child, fertility), fire, environment.
     How it is measured or derived: standing says how far to trust it. A rating that is expected or judged stays marked so
     until a source is read (sourced) or a person confirms it (confirmed, with confirmed_by). A route without a row is unknown,
     never none. air_limit is a legal limit for workplaces, not a safe level."""

@@ -115,7 +115,8 @@ SEED_WASTE_CONVERSIONS = [
     _c('co-rich', 'rawcarb', 'Raw carbon: nanotubes, soot and iron', ['gashold', 'dustcol', 'cntreact'], '2 CO -> C + CO2', 'CO', 'C', also=['iron catalyst on '
        'silica or alumina'], leaves=['co2-rich', 'nanotube-dust'], cond='300 to 800 °C preferred, dried and reduced catalyst, at most '
        '0.1 % hydrogen at 400 °C, 15 h or more for tubes, carbon dioxide may be present (US 5,780,101)', docs=['us-5780101',
-       'us-5965267'], holds='as long as the tubes are not burnt', gap='yield per gram of catalyst, share of tubes among shells and '
+       'us-5965267'], holds='as long as the tubes are not burnt', gap='the tubes must be thinner than 30 nm, shorter than 5 micrometers and tangled: thicker and longer ones are presumed to '
+       'cause cancer by breathing (EU risk committee 2022); the patent shows about 15 nm. Yield per gram of catalyst, share of tubes among shells and '
        'threads, and cleaning are not known for our gas'),
     _c('co-rich', 'iron', 'Iron', ['gashold', 'kiln'], 'Fe2O3 + 3 CO -> 2 Fe + 3 CO2', 'CO', 'Fe', 'fallback', leaves=['co2-rich'],
        notes='takes the gas whenever the nanotube reactor is full or stopped'),

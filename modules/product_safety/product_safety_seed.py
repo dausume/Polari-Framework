@@ -20,7 +20,8 @@ def _a(name, title, form, group, lung, why, source=IARC, avoid=True, notes=''):
 
 SEED_HAZARD_AGENTS = [
     _a('nanotubes', 'Carbon nanotubes', 'loose tubes or tubes sticking out of dust', '2B', True, 'one kind (MWCNT-7) is 2B; all others '
-       'are 3 for lack of data. Ours would be unknown, so it is treated as the worst kind.', IARC + ', volume 111'),
+       'are 3 for lack of data. The EU risk committee (2022) goes further: tubes 30 nm and thicker, 5 um and longer, presumed to cause '
+       'cancer by breathing. Ours are not measured, so they are treated as the worst kind.', IARC + ', volume 111'),
     _a('carbon-black', 'Carbon black and soot-like carbon', 'fine dust', '2B', True, 'lung tumors in rats at high dust loads'),
     _a('charcoal-dust', 'Charcoal dust', 'fine dust', '', True, 'no IARC entry found for charcoal as dust; any fine dust burdens the lungs',
        IARC + ' searched, no entry'),

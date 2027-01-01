@@ -76,9 +76,12 @@ def main():
     check('sol-gel: powder is worse to breathe than beads, beads are too coarse', sol['powder']['routes']['breathing']['level'] == 'moderate'
           and bead['routes']['breathing']['level'] == 'low' and bead['inAir'] == 'too coarse to breathe in', (sol, bead))
     tube = list(material_health(m, LOOP + ':sicntbead')['materials'].values())[0]
-    check('nanotube beads keep the cancer question open and say what is unknown', tube['routes']['cancer']['level'] == 'moderate'
+    check('nanotube beads count as the worst kind of tube and say what is unknown', tube['routes']['cancer']['level'] == 'high'
           and 'swallowing' in tube['unknown'], tube)
     check('a material nobody rated is not called safe', 'not safe' in material_health(m, LOOP + ':gears')['note'])
+    gas = list(material_health(m, 'waste:co-rich')['materials'].values())[0]['routes']
+    check('carbon monoxide: breathing and the unborn child high, both from the EU list', all(
+        gas[t]['level'] == 'high' and gas[t]['standing'] == 'sourced' and 'H3' in gas[t]['source'] for t in ('breathing', 'reproduction')), gas)
     g = health_gaps(m)
     print('     %d materials and forms, %d ratings: %s; %d routes not rated; %d serious ones to confirm' % (
         len(F), g['ratings'], g['byStanding'], g['notRated'], len(g['toConfirm'])))
