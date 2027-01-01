@@ -2489,6 +2489,96 @@
 "sha256": "1f461f5927f693f01e48c83a605edeca5fc93a7c4a2a37c238490e4b5d847ac0",
 "size_bytes": 647026,
 "object_key": "patents/us/5320729.pdf"
+},
+{
+"name": "us-5780101",
+"title": "",
+"kind": "patent",
+"identifier": "US 5,780,101",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/5780101",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "d269f28f448cee1686f137a7aa3695777c8ef3baad4e0c91bc885647718e67f5",
+"size_bytes": 1294988,
+"object_key": "patents/us/5780101.pdf"
+},
+{
+"name": "us-5965267",
+"title": "",
+"kind": "patent",
+"identifier": "US 5,965,267",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/5965267",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "0f96ea65c58e60654d657b09e5be3eae79c457422f3f421c55d9d47fa2ef0711",
+"size_bytes": 1533458,
+"object_key": "patents/us/5965267.pdf"
+},
+{
+"name": "us-4663230",
+"title": "",
+"kind": "patent",
+"identifier": "US 4,663,230",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4663230",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "7f3e5139f0aab57e3cd124617e23cfeb322ea1ed6ad3462642dd79acec59157e",
+"size_bytes": 1488782,
+"object_key": "patents/us/4663230.pdf"
+},
+{
+"name": "us-4362679",
+"title": "",
+"kind": "patent",
+"identifier": "US 4,362,679",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4362679",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "837b1a2e5202795af8d09e8a635e54e82e52fb943c8dabd8fe91dcaa5edb340e",
+"size_bytes": 578005,
+"object_key": "patents/us/4362679.pdf"
+},
+{
+"name": "us-2496895",
+"title": "",
+"kind": "patent",
+"identifier": "US 2,496,895",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/2496895",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "9befe91116cfeff9f605bb496cdd23dab368ddaa4a4d8709d0f12835cd6134b4",
+"size_bytes": 690508,
+"object_key": "patents/us/2496895.pdf"
+},
+{
+"name": "us-4069063",
+"title": "",
+"kind": "patent",
+"identifier": "US 4,069,063",
+"url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4069063",
+"filed": "",
+"granted": "",
+"legal_status": "verified-expired",
+"licence": "US patent document",
+"store": "yes",
+"sha256": "6951341a43b97141d721efba4a4fb4dc81d143a98f1af4ccc7d0d2359525d7a6",
+"size_bytes": 826567,
+"object_key": "patents/us/4069063.pdf"
 }
 ],
 "uses": [
@@ -3805,6 +3895,78 @@
 "target": "hotpress",
 "finding": "titanium-7",
 "what": "Dense chromium"
+},
+{
+"document": "us-5780101",
+"target": "cnt",
+"finding": "waste-1",
+"what": "Carbon nanotubes from carbon monoxide"
+},
+{
+"document": "us-5780101",
+"target": "cntreact",
+"finding": "waste-1",
+"what": "Carbon nanotubes from carbon monoxide"
+},
+{
+"document": "us-5965267",
+"target": "cnt",
+"finding": "waste-1",
+"what": "Carbon nanotubes from carbon monoxide"
+},
+{
+"document": "us-5965267",
+"target": "cntreact",
+"finding": "waste-1",
+"what": "Carbon nanotubes from carbon monoxide"
+},
+{
+"document": "us-4663230",
+"target": "cnt",
+"finding": "waste-1",
+"what": "Carbon nanotubes from carbon monoxide"
+},
+{
+"document": "us-4663230",
+"target": "cntreact",
+"finding": "waste-1",
+"what": "Carbon nanotubes from carbon monoxide"
+},
+{
+"document": "us-4362679",
+"target": "castone",
+"finding": "waste-2",
+"what": "Carbon dioxide bound in cast parts"
+},
+{
+"document": "us-4362679",
+"target": "carbcure",
+"finding": "waste-2",
+"what": "Carbon dioxide bound in cast parts"
+},
+{
+"document": "us-2496895",
+"target": "castone",
+"finding": "waste-2",
+"what": "Carbon dioxide bound in cast parts"
+},
+{
+"document": "us-2496895",
+"target": "carbcure",
+"finding": "waste-2",
+"what": "Carbon dioxide bound in cast parts"
+},
+{
+"document": "us-4069063",
+"target": "castone",
+"finding": "waste-2",
+"what": "Carbon dioxide bound in cast parts"
+},
+{
+"document": "us-4069063",
+"target": "carbcure",
+"finding": "waste-2",
+"what": "Carbon dioxide bound in cast parts"
 }
 ]
 }

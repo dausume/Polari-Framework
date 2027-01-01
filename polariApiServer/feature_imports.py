@@ -907,6 +907,12 @@ FEATURE_IMPORT_BLOCKS = (
         )),
         ('material_origami.material_origami_seed', ('MATERIAL_ORIGAMI_SEED_PAIRS',)),
     )),
+    # waste_conversion (Dustin 2027-01-01: waste gases as open materials, linked to what they are converted into)
+    ('waste_conversion', (
+        ('waste_conversion.waste_conversion_basis', (
+            'WasteMaterial', 'WasteSource', 'WasteConversion', 'WASTE_CONVERSION_CLASSES')),
+        ('waste_conversion.waste_conversion_seed', ('WASTE_CONVERSION_SEED_PAIRS',)),
+    )),
     # source_library (Dustin 2026-12-31: "modules specifically for storing these documents or at least links and sources")
     ('source_library', (
         ('source_library.source_library_basis', ('SourceDocument', 'SourceDocumentUse', 'SOURCE_LIBRARY_CLASSES')),

@@ -1,0 +1,107 @@
+{
+ "schema": "polari-app/1",
+ "id": "waste_conversion",
+ "package": "waste_conversion",
+ "title": "Immediate waste conversion",
+ "description": "Immediate Waste Conversion (waste valorization on the spot): waste gases, dusts and liquors as open materials in ranges of concentration, flagged when a leak does harm, each linked to what gives it off, what it is turned into at once and the machines for that; mass balances from checked equations (waste-1)",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "waste",
+   "gases",
+   "carbon",
+   "valorization",
+   "materials"
+  ]
+ },
+ "requires": {
+  "modules": [],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/waste/WasteConversion",
+   "objects/waste/WasteMaterial",
+   "objects/waste/WasteSource",
+   "objects/waste/_shared"
+  ],
+  "basis": [
+   "waste_conversion_basis"
+  ],
+  "seed": [
+   "waste_conversion_seed"
+  ],
+  "selftests": [
+   "waste_conversion_selftest"
+  ],
+  "custom": [
+   "custom/reactions",
+   "custom/waste_checks"
+  ]
+ },
+ "classes": [
+  "WasteMaterial",
+  "WasteSource",
+  "WasteConversion"
+ ],
+ "imports": [
+  [
+   "waste_conversion.waste_conversion_basis",
+   [
+    "WasteMaterial",
+    "WasteSource",
+    "WasteConversion",
+    "WASTE_CONVERSION_CLASSES"
+   ]
+  ],
+  [
+   "waste_conversion.waste_conversion_seed",
+   [
+    "WASTE_CONVERSION_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "endpoints": null,
+ "seedPairs": "waste_conversion.waste_conversion_seed:WASTE_CONVERSION_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "waste_conversion_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [
+   "/data"
+  ],
+  "network": [
+   "isle"
+  ],
+  "capabilities": [],
+  "devices": [],
+  "ports": [],
+  "devVariant": [
+   "authz",
+   "content",
+   "trust-channel",
+   "certificate",
+   "peer-admission"
+  ]
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

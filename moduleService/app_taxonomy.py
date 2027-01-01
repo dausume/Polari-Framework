@@ -91,6 +91,8 @@ DEFAULTS = {
     'engineered_items': ('polari', ['making-mechanics'], ['item', 'facets', 'cross-discipline', 'coverage']),
     # material_standards: standards limiting which materials may be used where, with dated, sourced editions (arc msd)
     'material_standards': ('polari', ['making-mechanics'], ['materials', 'standards', 'food-contact', 'compliance']),
+    # waste_conversion: waste gases, dusts, liquors as materials, and what each becomes on the spot
+    'waste_conversion': ('polari', ['making-mechanics'], ['waste', 'gases', 'carbon', 'valorization', 'materials']),
     # source_library: patents, papers and reports behind the rows, and where their files are kept
     'source_library': ('polari', ['making-mechanics'], ['sources', 'patents', 'papers', 'citations', 'documents']),
     # material_origami: cut-and-fold sheets, fold-line patterns, joint types with their basis; fold / joint checks (arc mor)
