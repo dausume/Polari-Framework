@@ -21,6 +21,8 @@ import math
 
 MU0, E_STEEL = 4e-7 * math.pi, 2.0e11
 KNOBS = dict(shaft_mm=8.0, flat_mm=0.7, end_mm=5.0, end_long_mm=7.0, hub_mm=20.0, flange_mm=29.0, flange_thick_mm=2.6, hub_holes=16, rotor_holes=12, circle_mm=24.0, screw_mm=2.0, screw_head_mm=(3.8, 1.2), between_mm=4.0, ring_wall_mm=2.0, cap_mm=10.0, rods=6, rod_mm=3.0, rod_air_mm=0.55, collar_mm=12.0, back_thread_mm=6.0, back_long_mm=9.0, shoulder_mm=(30.0, 2.0), face_screws=(6, 3.0, 64.0, 7.0), face_hole_mm=9.0, rim_screws=(3.0, 8.0, (255.0, 285.0)), wire_slot=(8.0, 4.0, 75.0), spring_over_pull=1.3, bearing_mm=(8.0, 22.0, 7.0), lip_mm=1.2, sensor_mm=12.0, former_mm=0.42)
+#: WHICH BLOCK IS FOR WHAT: alike but for the front end of the shaft. Never put one in the other's place: the first sun differs
+VARIANTS = dict(driver=dict(use='screwdriver: sun of 18 teeth, module 0.5', knobs=dict(end_mm=5.0)), gripper=dict(use='gripper behind the elbow, one motor: sun of 18 teeth, module 0.4', knobs=dict(end_mm=3.0)))
 RHO = dict(steel=7850.0, aluminium=2700.0, copper=8960.0)
 
 
@@ -49,7 +51,7 @@ def block(g, count=4, k=KNOBS):
         dict(part='tie rod', count=k['rods'], made='steel, M%g threaded both ends, nut at the back' % k['rod_mm'], od=k['rod_mm'], long=long_ - cap + 8.0 + 4.0, circle=2 * rod_r, at=[cap - 8.0]),
         dict(part='wave washer', count=1, made='spring steel, standard part', od=21.5, bore=15.0, long=0.5, at=[long_ - cap + k['bearing_mm'][2]]),
         dict(part='ball bearing %g x %g x %g' % k['bearing_mm'], count=2, made='standard part', od=k['bearing_mm'][1], bore=k['bearing_mm'][0], long=k['bearing_mm'][2], at=[cap - k['bearing_mm'][2], long_ - cap]),
-        dict(part='shaft', count=1, made='steel, turned: 5 mm end for the sun, seat, collar of %g, one flat, M%g at the back' % (k['collar_mm'], k['back_thread_mm']), od=k['shaft_mm'], long=long_ + k['end_long_mm'] + 2.0, collar=(k['collar_mm'], one / 2 - g['tr'] / 2), at=[-k['end_long_mm']]),
+        dict(part='shaft', count=1, made='steel, turned: %g mm end for the sun, seat, collar of %g, one flat, M%g at the back' % (k['end_mm'], k['collar_mm'], k['back_thread_mm']), od=k['shaft_mm'], long=long_ + k['end_long_mm'] + 2.0, collar=(k['collar_mm'], one / 2 - g['tr'] / 2), at=[-k['end_long_mm']]),
         # a hub lies flush with the front of its rotor and its sleeve reaches the next; the last one is the same part cut to the back bearing
         dict(part='hub', count=count - 1, made='aluminium, turned and drilled', od=k['hub_mm'], bore=k['shaft_mm'], long=step, flange=k['flange_mm'], at=[m - g['tr'] / 2 for m in mid[:-1]]),
         dict(part='last hub', count=1, made='as hub, cut shorter', od=k['hub_mm'], bore=k['shaft_mm'], long=one / 2 + g['tr'] / 2, flange=k['flange_mm'], at=[mid[-1] - g['tr'] / 2]),
@@ -119,3 +121,11 @@ def winding(g, count, turn_mm=61.92, lead_mm=300.0, bare_mm=0.5106, over_mm=0.53
     layers = math.ceil(g['turns'] / per_layer)
     half = g['ri'] * math.sin(math.radians((360.0 / g['ns'] - g['tooth_arc']) / 2))
     return dict(coils=coils, turns=g['turns'], layers=layers, per_layer=per_layer, build_mm=layers * over_mm, room_mm=half, left_for_insulation_mm=half - layers * over_mm, wire_m_each=one / 1e3, wire_m=coils * one / 1e3, copper_kg=coils * one * math.pi / 4 * bare_mm ** 2 * 8.96e-6, ends_a_motor=6, high_mm=per_layer * over_mm)
+
+
+def variant(name, g, count):
+    """a block for a stated use -> block(...) with its shaft end named"""
+    v = VARIANTS[name]
+    k = dict(KNOBS, **v['knobs'])
+    b = block(g, count, k)
+    return dict(b, variant=name, use=v['use'], shaft_end_mm=k['end_mm'])
