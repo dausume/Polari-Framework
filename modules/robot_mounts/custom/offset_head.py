@@ -27,8 +27,8 @@ BEARS = dict(tooth_mpa=600.0, bush_mpa=40.0, pin_mpa=500.0, bit_mpa=1800.0)
 
 #: socket head cap screws, ISO 4762: head across (least and most, knurled or plain), head high, recess across flats, recess deep at least; tip: across the screw's pointed end, ASSUMED 0.8 of the thread
 SCREWS = {'M6': dict(d=6.0, dk=(9.78, 10.22), k=6.0, s=5.0, t=3.0, tip=4.8, bit_play=0.19, hole=7.0), 'M4': dict(d=4.0, dk=(6.78, 7.22), k=4.0, s=3.0, t=2.0, tip=3.2, bit_play=0.14, hole=4.5)}
-#: the cup turns FREELY on a round neck of the bit, under the hexagon's shoulder, kept by a wire ring: one fixed to the bit would turn the screw along and the bit never find its recess (174 N of press for an M6, computed). Fingers cut from a thin tube of spring steel, a lip inside at their ends. off_lid: free under the lid; base: its ring on the neck; neck_d, groove, wire: of the bit's neck and the ring; above_seat: how far it stays off the seat; under: how much narrower than the smallest head
-CUP = dict(wall_mm=0.3, fingers=12, slit_mm=0.6, neck_d=5.9, groove_mm=0.25, wire_mm=0.5, off_lid_mm=0.5, base_mm=3.0, above_seat_mm=1.0, lip_mm=1.0, under_mm=0.1, room_mm=0.15, bears_mpa=1000.0)
+#: the cup turns FREELY on a round neck of the bit, under the hexagon's shoulder, kept by a wire ring: one fixed to the bit would turn the screw along and the bit never find its recess (174 N of press for an M6, computed). Fingers cut from a thin tube of spring steel, a lip inside at their ends. off_lid: free under the lid; base: its ring on the neck; neck_d, groove, wire: of the bit's neck and the ring; above_seat: how far it stays off the seat; flare: below the lip the fingers bend outward by so much, over the same height, to find a screw's head; under: how much narrower than the smallest head
+CUP = dict(wall_mm=0.3, fingers=12, slit_mm=0.6, neck_d=5.9, groove_mm=0.25, wire_mm=0.5, off_lid_mm=0.5, base_mm=3.0, above_seat_mm=1.0, lip_mm=1.0, flare_mm=0.7, under_mm=0.1, room_mm=0.15, bears_mpa=1000.0)
 #: the stop: a round plate on the head (saddle) against a ring on the screwdriver's nose; three leaf hooks reach over the ring into its groove, two pins fall into two of its holes
 STOP = dict(plate_r=34.0, plate_mm=5.0, ring_r=32.8, ring_mm=8.0, ring_bore_r=14.0, hooks_deg=(0.0, 120.0, 240.0), leaf_mm=0.5, leaf_wide=12.0, groove_mm=0.4, groove_at_mm=5.0, off_deg=30.0, on_deg=20.0, foot_mm=8.0, foot_low_mm=2.2, pin_d=3.0, pin_r=22.0, pin_in=5.0, pin_holes=24, bears_mpa=1000.0)
 STEEL_E = 200000.0
@@ -85,8 +85,8 @@ def cup(size, long_mm, c=None, h=None, friction=(0.1, 0.2), spare=3.0):
     f = sum(friction) / 2.0                                            # seat and bit rub alike; their radii differ
     seat_r, bit_r = (s['dk'][0] + 1.1 * s['d']) / 4.0, s['s'] / 3.0 ** 0.5
     net = f * (seat_r - bit_r)
-    return dict(stands_mm=stands, root_mm=root, lip_mm=lip, finger_mm=L, r_in=r_in, r_out=r_in + t, bore_r=bore, push_n=push, grip_n=grip, mpa=push[1] * L * far / i, margin=c['bears_mpa'] / (push[1] * L * far / i), kg=kg, holds_g=grip[0] / (kg * 9.80665), sag_mm=sag,
-                enters_mm=(s['hole'] - s['tip']) / 2.0 - sag / 2.0, press_n=grip[1] * friction[1] * (c['neck_d'] / 2.0 + HEX_CORNERS / 2.0) / 2.0 / net, uneven=seat_r / bit_r, neck_mpa=16.0 * 1000.0 / (math.pi * (c['neck_d'] - 2.0 * c['groove_mm']) ** 3), ok=s['s'] * 2.0 / 3.0 ** 0.5 < c['neck_d'] and c['bears_mpa'] > push[1] * L * far / i and grip[0] > spare * kg * 9.80665)
+    return dict(stands_mm=stands, root_mm=root, lip_mm=lip, finger_mm=L, r_in=r_in, r_out=r_in + t, flare_r=r_in + t + c['flare_mm'], bore_r=bore, push_n=push, grip_n=grip, mpa=push[1] * L * far / i, margin=c['bears_mpa'] / (push[1] * L * far / i), kg=kg, holds_g=grip[0] / (kg * 9.80665), sag_mm=sag,
+                enters_mm=(s['hole'] - s['tip']) / 2.0 - sag / 2.0, press_n=grip[1] * friction[1] * (c['neck_d'] / 2.0 + HEX_CORNERS / 2.0) / 2.0 / net, uneven=seat_r / bit_r, neck_mpa=16.0 * 1000.0 / (math.pi * (c['neck_d'] - 2.0 * c['groove_mm']) ** 3), ok=c['flare_mm'] < c['above_seat_mm'] and s['s'] * 2.0 / 3.0 ** 0.5 < c['neck_d'] and c['bears_mpa'] > push[1] * L * far / i and grip[0] > spare * kg * 9.80665)
 
 
 def stop(press_n, pull_n, kg, lost=0.1, nm=10.0, behind_n=1.2, s=None, h=None, friction=(0.1, 0.2), shake=2.0):
@@ -113,7 +113,7 @@ def stop(press_n, pull_n, kg, lost=0.1, nm=10.0, behind_n=1.2, s=None, h=None, f
 def carrying(size, long_mm=0.0, h=None):
     """what hangs under the head besides the bit, as envelope gives the rest: cup and, with long_mm, the screw in it"""
     s, c = SCREWS[size], cup(size, max(long_mm, 1.0), h=h)
-    out = [(c['r_out'] + 0.3, -c['lip_mm'], 0.0, 0.0)]
+    out = [(c['r_out'] + 0.3, -c['lip_mm'], 0.0, 0.0), (c['flare_r'] + 0.3, -c['lip_mm'] - CUP['flare_mm'], -c['lip_mm'] + 0.5, 0.0)]
     return out + ([(s['dk'][1] / 2.0, -c['stands_mm'] - s['k'], 0.0, 0.0), (s['d'] / 2.0, -c['stands_mm'] - s['k'] - long_mm, 0.0, 0.0)] if long_mm else [])
 
 

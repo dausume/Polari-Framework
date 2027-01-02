@@ -3,7 +3,7 @@
 
 The flat head of offset_head drawn part by part in FreeCAD: body (back plate and rim in one), lid, three gears, bushes, the middle gear's pin, the short bar for the screwdriver's bit holder. Runs only where FreeCAD is: python offset_head_cad.py <folder> [M6 or M4] writes offset_head.FCStd and one STEP a part.
 The screw's side looks down (-z), the screwdriver stands on +z at x = beside_mm. z 0 is the lid's outside. build() -> {name: (shape, material word)}; clashes(parts) -> pairs that cut each other.
-The press on the bit goes into the body, which is one piece; the lid only holds the lower journals. Three screws: M4 through the middle gear's pin, two M3 in ears on the screwdriver's half, where there is room. size: the screw the bit and its cup are for. The cup turns freely on the bit's neck; a wire ring under it, another holds the bit in its gear. The stop: saddle on the body, three hooks, two pins; the ring is the front of the SCREWDRIVER's case, not the head's, with the loose plate, rods and cover of offset_head_guard in it.
+The press on the bit goes into the body, which is one piece; the lid only holds the lower journals. Three screws: M4 through the middle gear's pin, two M3 in ears on the screwdriver's half, where there is room. size: the screw the bit and its cup are for. The cup turns freely on the bit's neck; a wire ring under it, another holds the bit in its gear. The stop: saddle on the body, three hooks, two pins; the ring is the front of the SCREWDRIVER's case, not the head's, with the loose plate, rods and cover of offset_head_guard in it. The fork of offset_head_rest, in which this head waits, is drawn in its grooves.
 NOT drawn: slopes of the hooks' noses and of the cup's lip, chamfers, screws, grease hole, springs on the rods, sensors; the two wire rings as if closed and square.
 """
 import math
@@ -15,6 +15,7 @@ def build(h=None, size='M6'):
     import Part
     from robot_mounts.custom import offset_head as H
     from robot_mounts.custom import offset_head_guard as W
+    from robot_mounts.custom import offset_head_rest as E
     h = dict(H.HEAD, **(h or {}))
     q, V, Z = H.lay_out(h), A.Vector, A.Vector(0, 0, 1)
     a, b = q['between_mm'], q['beside_mm']
@@ -72,7 +73,9 @@ def build(h=None, size='M6'):
     out['gear at the screw'] = (g.cut(cyl(3.85, hold[0], hold[1])), m)
     out['wire ring of the bit'] = (tube(3.15, 3.8, hold[0] + 0.05, hold[1] - 0.05), 'spring steel')
     cup = tube(n + 0.05, k['r_out'], zb, -c['off_lid_mm']).fuse([tube(k['r_in'], k['r_out'], -k['lip_mm'], zb), tube(k['bore_r'], k['r_out'], -k['lip_mm'], -k['lip_mm'] + c['lip_mm'])]).removeSplitter()
-    slit = Part.makeBox(2 * k['r_out'], c['slit_mm'], k['lip_mm'] - k['root_mm'], V(0, -c['slit_mm'] / 2.0, -k['lip_mm']))
+    e, w = c['flare_mm'], c['wall_mm']
+    cup = cup.fuse(Part.makeCone(k['flare_r'], k['r_out'], e, V(0, 0, -k['lip_mm'] - e), Z).cut(Part.makeCone(k['flare_r'] - w, k['r_out'] - w, e, V(0, 0, -k['lip_mm'] - e), Z))).removeSplitter()
+    slit = Part.makeBox(2 * k['flare_r'], c['slit_mm'], k['lip_mm'] + e - k['root_mm'], V(0, -c['slit_mm'] / 2.0, -k['lip_mm'] - e))
     for j in range(c['fingers']):
         t = slit.copy()
         t.rotate(V(0, 0, 0), Z, 360.0 * j / c['fingers'])
@@ -119,6 +122,17 @@ def build(h=None, size='M6'):
             o.translate(V(b, 0, 0))
         saddle = saddle.cut(flat).cut(hole)
         out['hook %d' % (j + 1)] = (t, 'spring steel')
+    # the grooves of this head's place in the rack, and the fork of that place standing in them
+    f = E.FORK
+    low, long = top + f['low_mm'][size], math.sqrt(s['plate_r'] ** 2 - f['from_axis_mm'] ** 2)
+    tz, (tw, th), x0, x1 = low + (f['wide_mm'] - f['tine_mm']) / 2.0, f['outer_mm'], b - f['reach_mm'], b + f['web_at_mm']
+    y0, y1, mid = f['from_axis_mm'] + f['floor_gap_mm'], s['plate_r'] + f['rim_gap_mm'], top + s['plate_mm'] / 2.0
+    fork = [Part.makeBox(f['web_mm'], 2 * (y1 + tw), th, V(x1, -y1 - tw, mid - th / 2.0))]
+    for side in (1, -1):
+        bar = lambda a0, a1, z0, h, xa, xb: Part.makeBox(xb - xa, a1 - a0, h, V(xa, a0 if side > 0 else -a1, z0))
+        saddle = saddle.cut(bar(f['from_axis_mm'], 40.0, low, f['wide_mm'], b - long - 1, b + long + 1))
+        fork += [bar(y0, y1 + 0.1, tz, f['tine_mm'], x0, x1), bar(y1, y1 + tw, mid - th / 2.0, th, x0, x1 + 0.1)]
+    out['fork of its place'] = (fork[0].fuse(fork[1:]).removeSplitter(), 'steel')
     out['saddle'], out['ring on the screwdriver'] = (saddle, 'aluminium'), (ring, 'steel')
     out['bar'] = (hexagon(0.0, top + 20.0, b), 'bit')
     return out
@@ -148,6 +162,6 @@ if __name__ == '__main__':
     got = write(sys.argv[1], size=(sys.argv + ['M6'])[2])
     rho = {'steel': 7850.0, 'gear steel': 7850.0, 'bronze': 8800.0, 'bit': 7850.0, 'spring steel': 7850.0, 'aluminium': 2680.0}
     bad = [n for n, (s, _) in got.items() if not s.isValid() or len(s.Solids) != 1]
-    print('parts', len(got), 'not one sound solid:', bad, 'clashes:', clashes(got), 'g: %.0f' % sum(s.Volume * rho[m] * 1e-6 for n, (s, m) in got.items() if n not in W.ON_TOOL), 'on the screwdriver %.0f' % sum(got[n][0].Volume * rho['steel'] * 1e-6 for n in W.ON_TOOL))
+    print('parts', len(got), 'not one sound solid:', bad, 'clashes:', clashes(got), 'g: %.0f' % sum(s.Volume * rho[m] * 1e-6 for n, (s, m) in got.items() if n not in W.ON_TOOL and n != 'fork of its place'), 'on the screwdriver %.0f' % sum(got[n][0].Volume * rho['steel'] * 1e-6 for n in W.ON_TOOL))
     json.dump({n: dict(v=[[round(c, 3) for c in p] for p in s.tessellate(0.1)[0]], f=s.tessellate(0.1)[1], m=m) for n, (s, m) in got.items()}, open(sys.argv[1] + '/tri.json', 'w'))
     sys.exit(1 if bad or clashes(got) else 0)
