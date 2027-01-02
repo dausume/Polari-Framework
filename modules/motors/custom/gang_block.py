@@ -14,15 +14,16 @@ WHY THE HOLES: rotors set apart by stroke / count pull evenly (srm_standstill.ga
 ORDER OF BUILDING: from the front cap back: shaft with its collar in the front bearing, then ring, disc, rotor on its hub, disc, motor after motor, each rotor reached from the side before its second disc goes on. The back nut draws hubs and back bearing against the collar: that sets every rotor along the
 shaft. Six tie rods between the coils, screwed into the front cap, clamp discs and rings: that sets every air gap. The back bearing slides in its cap; the wave washer behind it pushes the whole shaft forward, harder than rotors off the middle can pull it back (spring_n).
 THE FRONT FACE (isle's gear case, 2027-01-01): a round shoulder centres it, six M3 on their own circle clamp it; the shaft ends 7 before the cap, room for the first sun. Two M3 in the rim of each cap hold the grip.
+THE SENSOR IN THE FRONT CAP (isle, 2027-01-02: the magnet clutch weakens when warm, so the control must know): a blind hole from the rim, sensor_hole = across, deep, angle; at the angle of the wire slots, so its lead joins theirs.
 CLOSED ALL ROUND: discs, rings and caps are the outside; only one slot a motor for its wires is open: in the middle of the distance ring, where past the rotor's rim there is room all round to lead them.
 mm, N, N m, kg. Pure. What is chosen is a knob; nothing is made or measured.
 """
 import math
 
 MU0, E_STEEL = 4e-7 * math.pi, 2.0e11
-KNOBS = dict(shaft_mm=8.0, flat_mm=0.7, end_mm=5.0, end_long_mm=7.0, hub_mm=20.0, flange_mm=29.0, flange_thick_mm=2.6, hub_holes=16, rotor_holes=12, circle_mm=24.0, screw_mm=2.0, screw_head_mm=(3.8, 1.2), between_mm=4.0, ring_wall_mm=2.0, cap_mm=10.0, rods=6, rod_mm=3.0, rod_air_mm=0.55, collar_mm=12.0, back_thread_mm=6.0, back_long_mm=9.0, shoulder_mm=(30.0, 2.0), face_screws=(6, 3.0, 64.0, 7.0), face_hole_mm=9.0, rim_screws=(3.0, 8.0, (255.0, 285.0)), wire_slot=(8.0, 4.0, 75.0), spring_over_pull=1.3, bearing_mm=(8.0, 22.0, 7.0), lip_mm=1.2, sensor_mm=12.0, former_mm=0.42)
+KNOBS = dict(shaft_mm=8.0, flat_mm=0.7, end_mm=5.0, end_long_mm=7.0, hub_mm=20.0, flange_mm=29.0, flange_thick_mm=2.6, hub_holes=16, rotor_holes=12, circle_mm=24.0, screw_mm=2.0, screw_head_mm=(3.8, 1.2), between_mm=4.0, ring_wall_mm=2.0, cap_mm=10.0, rods=6, rod_mm=3.0, rod_air_mm=0.55, collar_mm=12.0, back_thread_mm=6.0, back_long_mm=9.0, shoulder_mm=(30.0, 2.0), face_screws=(6, 3.0, 64.0, 7.0), face_hole_mm=9.0, rim_screws=(3.0, 8.0, (255.0, 285.0)), wire_slot=(8.0, 4.0, 75.0), sensor_hole=(4.0, 12.0, 75.0), spring_over_pull=1.3, bearing_mm=(8.0, 22.0, 7.0), lip_mm=1.2, sensor_mm=12.0, former_mm=0.42)
 #: WHICH BLOCK IS FOR WHAT: alike but for the front end of the shaft. Never put one in the other's place: the first sun differs
-VARIANTS = dict(driver=dict(use='screwdriver: sun of 18 teeth, module 0.5', knobs=dict(end_mm=5.0)), gripper=dict(use='gripper behind the elbow, one motor: sun of 18 teeth, module 0.4', knobs=dict(end_mm=3.0)))
+VARIANTS = dict(driver=dict(use='screwdriver: its end runs through the magnet clutch (isle, robot_mounts open_driver_coupling) into the first sun, 18 teeth, module 0.5; that sun turns on it as on a bush', knobs=dict(end_mm=5.0, end_long_mm=13.8)), gripper=dict(use='gripper behind the elbow, one motor: sun of 18 teeth, module 0.4', knobs=dict(end_mm=3.0)))
 RHO = dict(steel=7850.0, aluminium=2700.0, copper=8960.0)
 
 
@@ -46,7 +47,7 @@ def block(g, count=4, k=KNOBS):
     long_ = 2 * cap + count * one + (count - 1) * k['between_mm']
     mid = [cap + one / 2 + i * step for i in range(count)]                                            # of each rotor
     parts = [
-        dict(part='front cap', count=1, made='aluminium, turned', od=case_od, long=cap, at=[0.0]),
+        dict(part='front cap', count=1, made='aluminium, turned; a hole %g x %g deep from the rim at %g degrees for a temperature sensor' % k['sensor_hole'], od=case_od, long=cap, at=[0.0]),
         dict(part='back cap', count=1, made='aluminium, turned', od=case_od, long=cap, at=[long_ - cap]),
         dict(part='tie rod', count=k['rods'], made='steel, M%g threaded both ends, nut at the back' % k['rod_mm'], od=k['rod_mm'], long=long_ - cap + 8.0 + 4.0, circle=2 * rod_r, at=[cap - 8.0]),
         dict(part='wave washer', count=1, made='spring steel, standard part', od=21.5, bore=15.0, long=0.5, at=[long_ - cap + k['bearing_mm'][2]]),
