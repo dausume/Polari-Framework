@@ -14,9 +14,9 @@ from jig_generation.custom.arm_tools import _box, _cut, _cyl, _fuse, _num, _pris
 from polariNoCode.analysis_calls import read_only
 
 VERSION = 'jgn-foldcover-1'
-#: as drawn for the wrist of our arm: closes to 50 - and opens to 50 degrees beyond straight
-FOLD_COVER = dict(inner_r_mm=25.75, outer_r_mm=33.0, long_mm=16.4, closed_deg=35.3, open_deg=135.3, leaves=10, leaf_mm=0.6, bead_r_mm=1.5, bead_at_mm=29.6, neck_deg=6.1, air_mm=0.3, groove_play_mm=0.25, slot_mm=1.3, holder_mm=[7.3, 4.6], material='tpu-mdi',
-                  hinge_long_mm=1.5, holder_bar_mm=[30.0, 12.0])
+#: for the wrist of our arm, 50 degrees either way; sizes searched by fold_cover_bend (72 tried, 2027-01-02): printed half open it bowed out by 15 mm when closed, so it is printed nearly closed; thin long leaves keep the stretch at 4 to 5 %
+FOLD_COVER = dict(inner_r_mm=25.75, outer_r_mm=37.0, long_mm=16.4, closed_deg=35.3, open_deg=135.3, printed_deg=45.0, leaves=12, leaf_mm=0.45, rest_r_mm=25.1, bow_most_mm=2.0, bead_r_mm=1.5, bead_at_mm=29.6, neck_deg=6.1, air_mm=0.3, groove_play_mm=0.25, slot_mm=1.3, holder_mm=[7.3, 4.6], material='tpu-mdi',
+                  holder_bar_mm=[30.0, 12.0])
 NOT_MODELLED = ['how many bends the folds last', 'what a push from outside does', 'how the soft leaves bulge', 'the print: single thin walls of soft plastic']
 
 
@@ -80,19 +80,17 @@ def fold_cover(manager=None, inner_r_mm='', outer_r_mm='', long_mm='', closed_de
         return dict(ok=False, error='the beads (bead_at_mm) must lie between the inner and the outer folds, and sizes be above 0')
     if k['leaves'] < 2 or k['leaves'] % 2 or not 2 * k['neck_deg'] < k['closed_deg'] < k['open_deg'] <= 300:
         return dict(ok=False, error='an even number of leaves, and closed_deg (more than both necks, %.3g) below open_deg (300 at most)' % (2 * k['neck_deg']))
-    shut, wide, mid = (folds(k, a) for a in (k['closed_deg'], k['open_deg'], (k['closed_deg'] + k['open_deg']) / 2))
+    if not k['closed_deg'] <= k['printed_deg'] <= k['open_deg']:
+        return dict(ok=False, error='printed_deg must lie between closed_deg and open_deg')
+    shut, wide, mid = (folds(k, a) for a in (k['closed_deg'], k['open_deg'], k['printed_deg']))
     room = k['inner_r_mm'] * math.radians(shut[0])
     air = room - k['leaf_mm']
-    i = len(mid[2]) // 2
-    A = max(([angle(f[2], j) for f in (shut, mid, wide)] for j in (i, i + 1)), key=lambda q: q[2] - q[0])          # the outer folds open further than the inner ones
-    bend = math.radians(max(abs(A[2] - A[1]), abs(A[1] - A[0])))
-    strain = k['leaf_mm'] * bend / (2 * k['hinge_long_mm'])
     fits = 'passes' if air >= k['air_mm'] else 'fails'
     a, b = k['holder_bar_mm']
     g, s, (deep, thick) = k['bead_r_mm'] + k['groove_play_mm'], k['slot_mm'] / 2, k['holder_mm']
     holder = _cut(_box(-deep / 2, deep / 2 + a, -thick / 2, thick / 2, 0.0, k['long_mm'] + 2.0), _cyl(g, k['long_mm'] + 5.0, (0, 0, 2.0)), _box(-s, s, 0.0, thick, 2.0, k['long_mm'] + 5.0))
     return dict(ok=True, version=VERSION, verdict='fails' if fits == 'fails' else 'unknown', knobs=k,
                 checks=dict(folds_up=dict(verdict=fits, leaves_apart_mm=room, air_mm=air, why='inside, where the leaves come nearest'),
-                            life=dict(verdict='unknown', strain_in_the_fold=strain, bends_deg=[round(v, 1) for v in A], why='strain worked out for a fold %.3g mm long, ASSUMED; nothing states how many such bends printed %s lasts: bend a print by hand or machine until it cracks' % (k['hinge_long_mm'], k['material']))),
+                            bends=dict(verdict='unknown', why='how far it stretches and bows out: analysis jgn-fold-cover-bend')),
                 leaf_long_mm=math.dist(*wide[2][2:4]), outer_r_mm=dict(closed=shut[1], open=wide[1]),
-                parts=dict(cover=dict(quantity=1, material=k['material'], spec=solid(k, (k['closed_deg'] + k['open_deg']) / 2)), **{'test holder': dict(quantity=2, material='petg', spec=holder)}), made='standing on its edge, no supports, half open, so that the folds are bent equally far both ways', not_modelled=NOT_MODELLED)
+                parts=dict(cover=dict(quantity=1, material=k['material'], spec=solid(k, k['printed_deg'])), **{'test holder': dict(quantity=2, material='petg', spec=holder)}), made='standing on its edge, no supports, open to printed_deg', not_modelled=NOT_MODELLED)

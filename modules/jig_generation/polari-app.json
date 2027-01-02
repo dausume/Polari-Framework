@@ -67,6 +67,7 @@
   "custom": [
    "custom/jig_checks",
    "custom/fold_cover",
+   "custom/fold_cover_bend",
    "custom/fold_jig",
    "custom/support_jig",
    "custom/screw_tooling",

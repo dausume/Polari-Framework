@@ -45,8 +45,19 @@ from jig_generation.custom import fold_cover as FC  # noqa: E402
 fc = FC.fold_cover(M)
 _L = [[math.dist(p, q) for p, q in zip(f[2][2:-3], f[2][3:-2])] for f in (FC.folds(FC.FOLD_COVER, a) for a in (35.3, 60, 85.3, 110, 135.3))]
 check('the folding cover: every leaf keeps its length from closed to open', fc['ok'] and max(abs(v - fc['leaf_long_mm']) for r in _L for v in r) < 1e-9, fc.get('error') or _L)
-check('closed its leaves are 25.75 x 2.31 degrees apart inside, 0.44 more than a leaf; it folds up, and its life is unknown, not passed', abs(fc['checks']['folds_up']['leaves_apart_mm'] - 25.75 * math.radians(2.31)) < 1e-6 and fc['checks']['folds_up']['verdict'] == 'passes' and fc['verdict'] == 'unknown' and fc['checks']['life']['verdict'] == 'unknown', fc['checks'])
-check('too many leaves do not fold up; an odd number, ends nearer than the necks and an unknown knob are refused', FC.fold_cover(M, leaves=16)['verdict'] == 'fails' and not any(x['ok'] for x in (FC.fold_cover(M, leaves=9), FC.fold_cover(M, closed_deg=10), FC.fold_cover(M, knobs_json='{"x": 1}'), FC.fold_cover(M, inner_r_mm=40))))
+_d = (35.3 - 2 * 6.1) / 12
+check('closed its leaves are 25.75 x 1.925 degrees apart inside; it folds up, and nothing is said to pass that was not bent', abs(fc['checks']['folds_up']['leaves_apart_mm'] - 25.75 * math.radians(_d)) < 1e-6 and fc['checks']['folds_up']['verdict'] == 'passes' and fc['verdict'] == 'unknown', fc['checks'])
+check('too many leaves do not fold up; an odd number, ends nearer than the necks and an unknown knob are refused', FC.fold_cover(M, leaves=18)['verdict'] == 'fails' and not any(x['ok'] for x in (FC.fold_cover(M, leaves=9), FC.fold_cover(M, closed_deg=10), FC.fold_cover(M, knobs_json='{"x": 1}'), FC.fold_cover(M, inner_r_mm=40))))
+from jig_generation.custom import fold_cover_bend as FB  # noqa: E402
+c = FB.cantilever()
+check('the solver gives the known tip of a strongly bent cantilever: 0.4935 down, 0.1606 back', abs(c[0] - .4935) < 1e-4 and abs(c[1] - .1606) < 1e-4, c)
+fb = FB.fold_cover_bend(M)
+check('bent from closed to open the cover stays in its place, rests on the band, its leaves do not meet, the stretch is under 5 %, and it hardly pulls on the wrist', fb['ok'] and fb['checks']['stays_in_place']['verdict'] == fb['checks']['leaves_apart']['verdict'] == 'passes' and .03 < fb['checks']['life']['stretch'] < .05 and fb['rests_at_r_mm'] > 25.2 and fb['most_moment_on_the_joint_nmm'] < 10, fb.get('error') or fb['checks'])
+check('its life stays unknown', fb['verdict'] == 'unknown' and fb['checks']['life']['verdict'] == 'unknown')
+fo = FB.fold_cover_bend(M, knobs_json=dict(outer_r_mm=33, leaves=10, leaf_mm=.6, printed_deg=85.3))
+check('the first draft, printed half open, bows out by 15 mm and fails', fo['ok'] and fo['verdict'] == 'fails' and fo['checks']['stays_in_place']['reaches_r_mm'] > 48, fo.get('error') or fo['checks'])
+a_, b_ = (FB.bend(FC.FOLD_COVER, 50.0, m=m, steps=40)[-1]['stretch'] for m in (6, 12))
+check('twice as many beams a leaf change the stretch by less than 2 %', abs(a_ / b_ - 1) < .02, (a_, b_))
 from mech.custom.assembly_geometry import Worker, freecad_available  # noqa: E402
 ok, why = freecad_available()
 if not ok:
@@ -60,8 +71,8 @@ else:
         zm = sum(k['jaw_z_mm']) / 2
         specs['rim 55'] = dict(kind='cylinder', r=27.5, h=k['vee_long_mm'], origin=[0, jy[0], zm], axis=[0, 1, 0])
         specs.update({'fold cover': fc['parts']['cover']['spec'], 'fold cover holder': fc['parts']['test holder']['spec']})
-        specs.update({'fold cover at %g' % a: FC.solid(FC.FOLD_COVER, a) for a in (35.3, 135.3)})
-        _lost = lambda d: sum(1 / math.tan(math.radians(FC.angle(FC.folds(FC.FOLD_COVER, d)[2], i) / 2)) for i in range(2, 12)) * .3 ** 2 * 16.4  # noqa: E731
+        specs.update({'fold cover at %g' % a: FC.solid(FC.FOLD_COVER, a) for a in (35.3, 85.3, 135.3)})
+        _lost = lambda d: sum(1 / math.tan(math.radians(FC.angle(FC.folds(FC.FOLD_COVER, d)[2], i) / 2)) for i in range(2, 14)) * .225 ** 2 * 16.4  # noqa: E731
         with_ = lambda a, b: dict(kind='fuse', base=specs[a], tool=specs[b])  # noqa: E731
         specs['V with rim'] = with_('round-55 finger', 'rim 55')
         specs['V with rim, 0.1 more'] = dict(kind='fuse', base=specs['round-55 finger'], tool=dict(specs['rim 55'], r=27.6))
@@ -73,7 +84,7 @@ else:
     vol = lambda n: b[n].get('volume_mm3') or b[n].get('volume')  # noqa: E731
     print('     one answer of the worker:', {x: y for x, y in b['jaw-20 finger'].items() if x not in ('brep', 'stl')})
     check('every finger and pad is one valid solid', all(b['%s %s' % (n, q)]['valid'] and b['%s %s' % (n, q)]['solids'] == 1 for n, a in A.items() for q in a['parts']), {n: v for n, v in b.items() if not v.get('valid') or v.get('solids') != 1})
-    check('the folding cover is one valid solid, its holder too; closed it loses only the corners where two leaves run into each other (0.3^2 x cot of half the angle a fold)', all(b[n]['valid'] and b[n]['solids'] == 1 for n in b if n.startswith('fold')) and abs(vol('fold cover') - vol('fold cover at 35.3') - (_lost(35.3) - _lost(85.3))) < 8, {n: (b[n]['solids'], vol(n)) for n in b if n.startswith('fold')})
+    check('the folding cover is one valid solid, its holder too; closed it loses only the corners where two leaves run into each other (0.225^2 x cot of half the angle a fold)', all(b[n]['valid'] and b[n]['solids'] == 1 for n in b if n.startswith('fold')) and abs(vol('fold cover at 85.3') - vol('fold cover at 35.3') - (_lost(35.3) - _lost(85.3))) < 8, {n: (b[n]['solids'], vol(n)) for n in b if n.startswith('fold')})
     first = {'jaw-20': 28.3, 'jaw-60': 28.5, 'jaw-100': 29.9, 'rib-20': 29.1, 'rib-15': 28.6, 'round-55': 31.8}
     check('as large as the first ones, drawn by hand on 2027-01-02, within 1 %', all(abs(vol(n + ' finger') / 1000 - v) < .01 * v for n, v in first.items()), {n: round(vol(n + ' finger') / 1000, 2) for n in first})
     check('the right finger is as large as the left', all(abs(vol(n + ' finger') - vol(n + ' finger, right')) < 1 for n in A))
