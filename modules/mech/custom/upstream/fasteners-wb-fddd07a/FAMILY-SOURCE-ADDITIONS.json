@@ -8,6 +8,9 @@
     "FsData/HeatInserts.csv": "967d69f73f9b28eec6a17258f8470f5fd7724d7412ff2880cdca26d739e9bac5",
     "FsFunctions/FSmakeHeatInsert.py": "ee7fee9688a8baf864efbfdfd2d108f923dc35aa97b8e2f9b5d19d3377ed4e5e",
     "FsFunctions/FSmakeButtonHeadScrew.py": "20f4103d947ddcc0a7f492dbda045bbf4c50e159c6f0ff32dd69e1b587edf871",
-    "screw_maker.py": "d3f957d0331e08ebd162c02925cb0172f5536946f737ee7bd473d9afe5488754"
-  }
+    "screw_maker.py": "d3f957d0331e08ebd162c02925cb0172f5536946f737ee7bd473d9afe5488754",
+    "FsData/iso2338def.csv": "2312436ebe617ce63f4d12d5c6efced648b5715fa8ecef0b1d4a211c74438e2f",
+    "FsData/iso7379def.csv": "2f1ecf1b96e64dae8258c2310c12ddc89d483a29c51ff58df64f7c971e77796c"
+  },
+  "fetched_2027_01_01": "iso2338def.csv and iso7379def.csv: read as data only, for mech_fastener_extra_seed"
 }

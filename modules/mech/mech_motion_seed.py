@@ -374,6 +374,9 @@ def mech_seed_pairs():
     from mech.mech_formed_steel_seed import catalogue_rows
     for group, steel in zip((cube_sources, cube_families, cube_variants, cube_features), catalogue_rows()):
         group.extend(steel)
+    from mech.mech_fastener_extra_seed import rows as extra_fasteners  # mfe-1: sizes and hardware the Milo V2.0 asks for
+    for group, more in zip((cube_sources, cube_families, cube_variants, cube_features), extra_fasteners()):
+        group.extend(more)
     from mech.mech_cost_stowage_seed import cost_stowage_seed_pairs  # BOM cost / stowage / floor panel (no rows)
     pairs = [
         ('DimensionSource', DimensionSource, SEED_DIMENSION_SOURCES + cube_sources),
