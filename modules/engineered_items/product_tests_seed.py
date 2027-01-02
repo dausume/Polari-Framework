@@ -14,6 +14,9 @@ ISLE = 'isle (the shelf\'s layout), 2026-12-30'
 #: products by the names isle seeds them under (EngineeredItem): the design; a particular printed example is named in each reading
 PANEL, FRAMED, TSLOT = 'item:polari:panel-shelf-2x2', 'item:polari:framed-six-drawer-shelf', 'item:polari:t-slot-shelf-2x2'
 
+#: the arm's hand driven by our own motor, with worm and dragging disc; no EngineeredItem row is seeded for it yet
+GRIPPER = 'item:polari:own-motor-gripper'
+
 
 def _metric(name, item, display, aspect, unit, means, least=None, most=None, limit='', predicted=None, basis='', notes='', ref=''):
     return dict(name='eim-' + name, display_name=display, item_ref=item, aspect=aspect, means=means, unit=unit, least=least, most=most, limit_basis=limit, predicted=predicted, predicted_basis=basis, predicted_ref=ref, is_prior=True,
@@ -45,7 +48,11 @@ SEED_METRICS = [
     _metric('panel-drive-time', PANEL, 'Seconds to drive a screw', 'performance', 's', 'Whether dock and sleeve make building the shelf quicker by hand.'),
     _metric('framed-screw-years', FRAMED, 'Pull a screw joint holds for ten years', 'endurance', 'N', 'What the worst screw under the sole may be asked for without giving way in ten years.', least=3.7, limit=ISLE, predicted=41.7, basis=_SC + '; breaking, before margin 2'),
     _metric('tslot-stud-years', TSLOT, 'Pull a post stud holds for ten years', 'endurance', 'N', 'A drawer left out pushes the top up at the rear; the stud holds it down.', least=24.0, limit=ISLE + ': one drawer of a column full of solid steel left fully out', predicted=77.5, basis=_SC + '; breaking, before margin 2'),
-    _metric('tslot-slot-pull', TSLOT, 'Pull a bar nut holds in the slot', 'structural', 'N', 'What a rail screw stands when a hand pulls a drawer askew.', least=70.0, limit='isle\'s guess: 50 N sideways on one rail at a drawer fully out', predicted=397.0, basis='mech-slot-joint: MODEL, minutes, before margin and room')]
+    _metric('tslot-slot-pull', TSLOT, 'Pull a bar nut holds in the slot', 'structural', 'N', 'What a rail screw stands when a hand pulls a drawer askew.', least=70.0, limit='isle\'s guess: 50 N sideways on one rail at a drawer fully out', predicted=397.0, basis='mech-slot-joint: MODEL, minutes, before margin and room'),
+    _metric('gripper-hold', GRIPPER, 'Grip each finger keeps with the power off', 'safety', 'N', 'Whether a held part stays held when the power fails. Until this is checked the control counts a part as NOT held with the power off (isle, 2027-01-01).', least=16.0,
+            limit='what the heaviest tray asks of each finger (econ, sums)', predicted=20.0, basis='sums: worm module 1.25, 22 across, with a dragging disc of 0.10 N m, down to a worm friction of 0.03; the friction itself is ASSUMED, 0.08 to 0.12'),
+    _metric('gripper-drag', GRIPPER, 'Drag of the disc on the worm shaft', 'endurance', 'N m', 'The disc wears and its drag falls; below the limit it is tightened at its nut or renewed.', least=0.053,
+            limit='sums: what holds 20 N a finger down to a worm friction of 0.04', predicted=0.10, basis='as set with the nut; how fast it wears is not known')]
 
 
 def _test(name, metric, purpose, on, display, procedure, pieces, takes, needs, breaks, status, waits='', speaks='', danger='', replaces='', row='', order=0, notes=''):
@@ -89,7 +96,13 @@ SEED_TESTS = [
     _test('tslot-stud-hang', 'tslot-stud-years', 'threshold', 'joint', 'A stud under load for months', 'An M8 stud with a nut at each end through two short blocks; hang 5 kg (50 N, twice its load) from it. Note if and when it gives.', 3, 'months', ['three studs with nuts', '5 kg each'], 'maybe', 'idea', 'the T-slot shelf has been built once',
           speaks='the stud and its nuts', danger='the weight may drop'),
     _test('tslot-slot-pull', 'tslot-slot-pull', 'threshold', 'joint', 'Pull a bar nut out of its slot', 'A 60 mm piece of post, a bar nut, one screw; pull with a luggage scale until 10 kg.', 3, 'minutes', ['pieces of post', 'bar nuts', 'luggage scale'], 'maybe', 'idea', 'the T-slot post has been printed', speaks='post, nut and screw as in the shelf',
-          replaces='the lips\' sums')]
+          replaces='the lips\' sums'),
+    _test('gripper-hold-greased', 'gripper-hold', 'threshold', 'sub-assembly', 'Weight on a finger, power off, freshly greased', 'Close the fingers on nothing, switch the power off. Hang 4 kg on the tip of one finger so that it pulls the finger open; the two are geared together, so this is 20 N on each. Mark where the finger stands. After an hour see whether it moved. If it held, enter 20 and "stopped"; if not, take weight off until it holds and enter kg x 9.8 / 2.', 3, 'three hours', ['the built hand', '4 kg in small weights', 'cord', 'grease'], 'no', 'waiting', 'the gripper has been built',
+          speaks='the hand itself, at its most slippery', danger='the weight may drop: something soft under it', replaces='the assumed friction of the worm', order=1),
+    _test('gripper-hold-shaken', 'gripper-hold', 'threshold', 'sub-assembly', 'The same, shaken', 'As the greased test, still greased. While the weight hangs, tap the hand with a rubber mallet once a second for a minute, then run the arm\'s other joints for ten minutes. Shaking is what makes a worm creep.', 3, 'an hour',
+          ['the built hand', '4 kg in small weights', 'cord', 'rubber mallet'], 'no', 'waiting', 'the gripper has been built', speaks='the hand itself, shaken by hand, not by years of work', danger='the weight may drop: something soft under it', order=2),
+    _test('gripper-drag-check', 'gripper-drag', 'threshold', 'part', 'Turn the worm shaft with a small weight', 'Worm out of mesh. Hang a growing weight from a 50 mm arm on the worm shaft until it turns steadily (100 g = 0.05 N m). Do it new, cold and warm, and again after every thousand grips.', 3, 'minutes', ['50 mm arm', 'small weights'], 'no',
+          'waiting', 'the gripper has been built', speaks='the disc itself', replaces='the drag as reckoned from the spring')]
 SEED_READINGS = []
 
 TABLES = {'EngineeredItemMetric': SEED_METRICS, 'EngineeredItemTest': SEED_TESTS, 'EngineeredItemTestReading': SEED_READINGS}

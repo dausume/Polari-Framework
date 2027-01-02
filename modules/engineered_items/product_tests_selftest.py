@@ -37,7 +37,7 @@ check('every threshold test has a limit with its source, every measure and thres
 check('nothing that breaks or loads a shelf is ready before one has been built', all(t['status'] in ('waiting', 'idea') and t['waits_for'] for t in S.SEED_TESTS if t['status'] != 'ready') and {t['name'] for t in S.SEED_TESTS if t[
     'status'] == 'ready'} == {'eit-panel-gap-trial', 'eit-panel-nut-trial'})
 b = P.product_tests(manager())
-check('with no readings nothing is proven: predicted only, or nothing', all(i['proven'] == 0 for i in b['items']) and {q['stands'] for i in b['items'] for q in i['metrics']} == {'predicted only', 'nothing'} and len(b['items']) == 3, b)
+check('with no readings nothing is proven: predicted only, or nothing', all(i['proven'] == 0 for i in b['items']) and {q['stands'] for i in b['items'] for q in i['metrics']} == {'predicted only', 'nothing'} and len(b['items']) == 4, b)
 one = P.product_tests(manager(), item=S.PANEL, purpose='measure')['items'][0]
 check('one product, only its measuring tests', all(t['purpose'] == 'measure' for q in one['metrics'] for t in q['tests']) and one['item'] == S.PANEL and one['tests'] > 3)
 c = card('eit-panel-torque')
