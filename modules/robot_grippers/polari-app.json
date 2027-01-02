@@ -1,0 +1,110 @@
+{
+ "schema": "polari-app/1",
+ "id": "robot_grippers",
+ "package": "robot_grippers",
+ "title": "Robot grippers",
+ "description": "Grippers for robot arms: hands with fingers that can be swapped, arms dedicated to one gripper, what can be swapped where and why not, what holds which part, and how to outfit a set of arms for a parts list (grip-1)",
+ "version": "0.1.0",
+ "kind": "official",
+ "wave": 4,
+ "repo": "",
+ "app": {
+  "kind": "polari-app",
+  "family": "",
+  "extends": "",
+  "catalogKinds": [],
+  "agentTier": "member",
+  "category": "polari",
+  "subcategories": [
+   "making-mechanics"
+  ],
+  "tags": [
+   "robot",
+   "gripper",
+   "fingers",
+   "suction",
+   "assembly"
+  ]
+ },
+ "requires": {
+  "modules": [],
+  "libraries": [],
+  "engines": []
+ },
+ "files": {
+  "objects": [
+   "objects/grippers/ArmHandSeat",
+   "objects/grippers/GripperFinger",
+   "objects/grippers/GripperHand",
+   "objects/grippers/_shared"
+  ],
+  "basis": [
+   "robot_grippers_basis"
+  ],
+  "seed": [
+   "robot_grippers_seed"
+  ],
+  "selftests": [
+   "gripper_fingers_selftest",
+   "robot_grippers_selftest"
+  ],
+  "custom": [
+   "custom/example_parts",
+   "custom/gripper_checks",
+   "custom/gripper_fingers"
+  ]
+ },
+ "classes": [
+  "GripperHand",
+  "GripperFinger",
+  "ArmHandSeat"
+ ],
+ "imports": [
+  [
+   "robot_grippers.robot_grippers_basis",
+   [
+    "GripperHand",
+    "GripperFinger",
+    "ArmHandSeat",
+    "ROBOT_GRIPPERS_CLASSES"
+   ]
+  ],
+  [
+   "robot_grippers.robot_grippers_seed",
+   [
+    "ROBOT_GRIPPERS_SEED_PAIRS"
+   ]
+  ]
+ ],
+ "endpoints": null,
+ "seedPairs": "robot_grippers.robot_grippers_seed:ROBOT_GRIPPERS_SEED_PAIRS",
+ "pages": [],
+ "derivedSeeds": false,
+ "initialData": false,
+ "selftests": [
+  "gripper_fingers_selftest",
+  "robot_grippers_selftest"
+ ],
+ "security": {
+  "profile": "web-app",
+  "writable": [
+   "/data"
+  ],
+  "network": [
+   "isle"
+  ],
+  "capabilities": [],
+  "devices": [],
+  "ports": [],
+  "devVariant": [
+   "authz",
+   "content",
+   "trust-channel",
+   "certificate",
+   "peer-admission"
+  ]
+ },
+ "featureModule": true,
+ "coreRequired": false,
+ "legacyDynamicModule": false
+}

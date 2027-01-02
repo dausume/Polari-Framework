@@ -907,6 +907,11 @@ FEATURE_IMPORT_BLOCKS = (
         )),
         ('material_origami.material_origami_seed', ('MATERIAL_ORIGAMI_SEED_PAIRS',)),
     )),
+    # robot_grippers (Dustin 2027-01-01: a module dedicated to robotic arm grippers, and where they can be swapped)
+    ('robot_grippers', (
+        ('robot_grippers.robot_grippers_basis', ('GripperHand', 'GripperFinger', 'ArmHandSeat', 'ROBOT_GRIPPERS_CLASSES')),
+        ('robot_grippers.robot_grippers_seed', ('ROBOT_GRIPPERS_SEED_PAIRS',)),
+    )),
     # product_safety (Dustin 2027-01-01: products have no cancer causing risks and no breathing risks)
     ('product_safety', (
         ('product_safety.product_safety_basis', (

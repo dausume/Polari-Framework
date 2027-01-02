@@ -89,6 +89,8 @@ FEATURE_MODULES = frozenset({
     'buildings_ground',
     # controlspace (cs-2, 2026-12-25): no-code control designs and the ControlLoopState firmware state object
     'controlspace',
+    # robot_grippers (Dustin 2027-01-01): hands and fingers for robot arms, what can be swapped where
+    'robot_grippers',
     # robot_mounts (rm-1, 2026-12-28): how a mechanical drive unit reaches an arm axis (at the joint, or by cable)
     'robot_mounts',
     # mech_belts / mech_rails (arcs mbl / mrl, 2026-12-12): cited open standards for belts, pulleys, chains and rails

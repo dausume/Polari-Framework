@@ -973,6 +973,16 @@
    "description": "Maker projects (arc prj): a project people want to make, its members (each with their own sign-offs, worksites, memberships and calendar maker-time) and needs; maker-project-assess says whether it is viable and what to do - a member already has the tool, earn a sign-off, recruit someone with access, buy a kit of an open tool, buy it assembled, buy a commercial tool that runs open firmware (preferred), or a closed commercial tool that does more - with cited tool options, hours, weeks, cost and gaps. Page /display/projects; calendar maker-schedule.",
    "tier": "optional"
   },
+  "robot_grippers": {
+   "kind": "official",
+   "downloaded": true,
+   "path": "modules/robot_grippers",
+   "repo": "",
+   "requires": [],
+   "wave": 4,
+   "description": "Grippers for robot arms: hands with fingers that can be swapped, arms dedicated to one gripper, what can be swapped where and why not, what holds which part, and how to outfit a set of arms for a parts list (grip-1)",
+   "tier": "optional"
+  },
   "product_safety": {
    "kind": "official",
    "downloaded": true,
