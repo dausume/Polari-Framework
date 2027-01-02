@@ -352,6 +352,13 @@ Three spur gears side by side, one to one and the same way round: the screwdrive
 - THE FIRMWARE: `driver_seat.h`, whole numbers of 32 bit, 64 bytes of memory or so, no hardware inside; compiled here and run on the same model it ends every screw as the Python does, torque within 10 percent, overflow trapped. Never run on a chip; the board around it (pins, PWM, current, temperature, orders) is not written.
 - Open: torque against current, springiness of gears, grease and wear of the washer. Nothing built.
 
+### The screwdriver that tilts to level (`custom/open_driver_tilt.py`, 2027-01-02)
+
+- A post from the gantry's lift ends in a fork; the tool (2.8 kg, 211 long with the magnetic clutch) hangs in it at its balance point, which lies at the motor block's front cap. So one of our 0.7 motors through 96 : 1 tilts it in half a second, flat head and all, 1.9 times to spare; then a pin holds it, down or level.
+- On Bill the Bootstrap Mill it reaches EVERY level screw a straight tool can: 130 of 142, each when its turn comes, with bits of 10 to 50 mm; 10 of them need the work raised by up to 21 mm off the bench. The other 12 are the flat head's.
+- LEVEL, NO POSTS TAKE THE TORQUE: 10 N m of an M6 and the press of 50 N put 27 N m on the gantry at the top of a post of 500 mm. The post itself gives under 0.1 mm; what the gantry gives is not known.
+- Open: turning the post to the four sides and its lock, wires over two joints, stub shafts in econ's front cap. Nothing built.
+
 ### Big bolts from the gantry, 2 to 8 motors (`custom/open_driver_big.py`)
 
 Dustin 2027-01-01: a moving robot arm takes two motors at most (`choose(carrier='arm')`), more hangs from the gantry; straight down also with 4, 6 and 8 motors for bolts of high tension.

@@ -50,5 +50,18 @@ flat = [(12.75, 0.0, 19.0, 0.0), (12.75, 0.0, 19.0, 10.0), (12.75, 0.0, 19.0, 20
 r = S.beside(e, slot, flat, 8.0, (0.0, 20.0), (0.0, 30.0, 60.0))
 check('A SCREW DEEP IN A SLOT UNDER A ROOF: no straight screwdriver reaches it, a flat head does, only turned toward the open end', S.fits(e, slot, S.TWO_MOTORS, (25, 50))['bit_mm'] is None and r == [0.0], r)
 check('with the open end closed too there is no way in', S.beside(e, dict(slot, lid=box((80, -30, 0), (84, 30, 60))), flat, 8.0, (0.0, 20.0), (0.0, 30.0, 60.0)) == [])
+hang = dict(tool=((34.0, 0.0, 117.0), (37.5, 117.0, 211.0)), fork=(94.0, 134.0, 47.5, 25.0, 113.0), post=(114.0, 30.0))
+w = dict(name='w', at=(0.0, 0.0, 0.0), out=(0.0, -1.0, 0.0), holds=[])
+wall = {'wall': box((-200, 5, -200), (200, 15, 200))}
+check('a level screw in a wall: the hanging tool stands free', S.hung(w, wall, hang, (25, 50), UP)['bit_mm'] == 25)
+roof = dict(wall, roof=box((-200, -250, 150), (200, 0, 160)))
+check('A ROOF OVER IT stops the post, not the tool alone', S.fits(w, roof, hang['tool'], (25, 50))['bit_mm'] == 25 and S.hung(w, roof, hang, (25, 50), UP)['bit_mm'] is None)
+check('a short roof is passed with a longer bit', S.hung(w, dict(wall, roof=box((-200, -90, 150), (200, 0, 160))), hang, (5, 50), UP)['bit_mm'] == 50)
+try:
+    S.hung(a, wall, hang, (25,), UP)
+    bad = False
+except ValueError:
+    bad = True
+check('a screw that is not level is refused', bad)
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

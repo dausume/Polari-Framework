@@ -10,6 +10,8 @@ FROM WHICH SIDES ARE THE SCREWS DRIVEN, AND DOES THE SCREWDRIVER FIT THERE? (202
   first(screws, parts, tool, bits)       -> [(screw, [parts that must come after it])]: what stands in the way is put on later; a part in the way that the screw itself holds is a clash
   beside(screw, parts, head, stands, lifts, backs, turns) -> [degrees]: for a flat head whose screwdriver stands BESIDE the screw: how it may be turned round the screw so that it stands free at every lift and can be slid in from its own side
 
+  hung(screw, parts, hanging, bits, up)  -> dict(bit_mm, blocked): a LEVEL screw and a tool that hangs in a fork from a post above it (robot_mounts open_driver_tilt.envelope): like fits, and the fork and the post over it must stand free too
+
 screw: dict(name, at (top of its head's seat plus head), out (unit vector the head looks along), holds [parts it goes through]). tool: [(radius, from, to)] above the end of the bit's own length; the bit itself has bit_r.
 NOT here: the arm or gantry that carries the tool, side handle and posts of the dock, the way in from afar (only the tool standing over the screw), the work's own weight on its new side. near: parts closer than this to the head along the screw's axis are its own seat. mm; pure.
 """
@@ -96,6 +98,28 @@ def beside(screw, parts, head, stands, lifts=(0.0,), backs=(0.0,), turns=24):
         if not any(((h > stands + lift + lo) & (h < stands + lift + hi) & ((x - o - back) ** 2 + y * y < r * r)).any() for lift, back in places for r, lo, hi, o in head):
             free.append(round(360.0 * i / turns, 1))
     return free
+
+
+def hung(screw, parts, hanging, bits, up, near=1.0, bit_r=BIT_R, over_mm=2000.0):
+    d, at, up = (np.asarray(v, float) for v in (screw['out'], screw['at'], up))
+    if abs(d @ up) > 0.01:
+        raise ValueError('ao_screw_sides: %s is not level' % screw['name'])
+    side = np.cross(up, d)
+    (f0, f1, half, low, high), (behind, post) = hanging['fork'], hanging['post']
+    blocked = {}
+    local = {n: (q @ d, q @ side, q @ up) for n, p in parts.items() for q in [p - at]}
+    for b in sorted(bits):
+        bad = []
+        for n, (h, s, z) in local.items():
+            r2 = s * s + z * z
+            hit = ((h > near) & (h < b) & (r2 < bit_r ** 2)).any() or any(((h > max(near, b + lo)) & (h < b + hi) & (r2 < w * w)).any() for w, lo, hi in hanging['tool'])
+            hit = hit or ((h > b + f0) & (h < b + f1) & (np.abs(s) < half) & (z > -low) & (z < high)).any()
+            if hit or ((np.abs(h - b - behind) < post) & (np.abs(s) < post) & (z >= high) & (z < over_mm)).any():
+                bad.append(n)
+        if not bad:
+            return dict(bit_mm=b, blocked=blocked)
+        blocked[b] = sorted(bad)
+    return dict(bit_mm=None, blocked=blocked)
 
 
 def sides(screws, up):
