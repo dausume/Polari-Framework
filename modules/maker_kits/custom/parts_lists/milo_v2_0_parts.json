@@ -1,0 +1,2805 @@
+{
+ "name": "milo-v2.0",
+ "build": "milo-v2.0:lead-screw, CNC Kitchen inserts, printed 65 mm mount",
+ "source": "MillenniumMachines/Milo-V2.0, commit 80bf5f4439b0e11f6d4bca8fe13f7c01899cd92b, GPL-3.0; CAD/Milo-V2-RC3.step of 2025-08-31, hardware list, manual of 12.12.25; sizes and volumes read with FreeCAD 1.1.4",
+ "chosen": "Milo (moving table), not Miley; lead screws, not ball screws (the CAD draws ball screws, 9.5 across, in their place); CNC-kitchen heat inserts; machined side plates; printed 65 mm spindle mount; inductive probe for Y; motor mount in two halves",
+ "left_out": [
+  "electronics: not in the repository",
+  "spindle",
+  "T-nuts: not drawn; the maker lists 150 of M5 and 70 of M3, spares included",
+  "TR8x8 hexagonal lock nuts, 6: listed, not drawn",
+  "Fixated table plate: optional for Milo",
+  "cable chain links, belts, wires",
+  "sand and epoxy for the column"
+ ],
+ "unknown_size": [
+  {
+   "name": "TR8x8 hexagonal lock nut",
+   "count": 6,
+   "why": "listed by the maker, not drawn; no open measures"
+  },
+  {
+   "name": "Roll-in T-nut M5 for V-slot",
+   "count": 150,
+   "why": "as listed, spares included; not drawn, no open measures"
+  },
+  {
+   "name": "Roll-in T-nut M3 for V-slot",
+   "count": 70,
+   "why": "as listed, spares included; not drawn, no open measures"
+  }
+ ],
+ "product": {
+  "name": "Milo V2.0 mill",
+  "size_mm": null,
+  "kg": 29.0
+ },
+ "order": [
+  "Floating bearings and anti-backlash blocks",
+  "Z axis frame",
+  "Y axis frame",
+  "X axis",
+  "XY joiner plate",
+  "Z mount plate",
+  "Y motor mount and hold-downs",
+  "Way covers",
+  "Spindle mount",
+  "Cable chain",
+  "Tool setter"
+ ],
+ "order_basis": "the manual's order of chapters; X axis and XY joiner plate are built in turns there (pages 46 to 66)",
+ "turning": {
+  "turns": [],
+  "basis": "NOT READ: the manual shows turning only in pictures, its text names none"
+ },
+ "screws_note": "counts from the CAD, which draws a screw at every place it is used in turn. Corrected by the manual: M3x40 30, not 42 (pages 15, 16, 60: the four that press an anti-backlash block together come out again and hold it to its plate); M5x12 countersunk, M6x30 pins and shoulder bolts only place the carriages and come out again (page 57)",
+ "aids": [
+  {
+   "part": "iso10642-M5x12",
+   "count": 4,
+   "page": 57
+  },
+  {
+   "part": "iso2338-6x30",
+   "count": 2,
+   "page": 57
+  },
+  {
+   "part": "shoulder-screw-short-M5-6x4",
+   "count": 2,
+   "page": 57
+  },
+  {
+   "part": "cap-screw-long-M3x40",
+   "count": 12,
+   "page": 15,
+   "of": "the 30, before they hold the blocks"
+  }
+ ],
+ "columns": {
+  "round": "the outward cylinder with the longest stretch on which nothing stands out further: across_mm, long_mm of that stretch, whole_mm of the part along that axis; all_round = nothing anywhere stands out further. None = none of 1 mm or more",
+  "smooth_up": "largest circle without hole or edge on a level face seen from above in the resting pose: across_mm, off_middle_mm from above the middle of weight, face_high_mm. Measured on a grid of 1/400 of the part, 0.25 mm at least",
+  "smooth_best": "the same on the best face in any pose",
+  "surface": "a printed face is smooth by its CAD only: a cup on a printed top may leak; not tested"
+ },
+ "parts": [
+  {
+   "name": "C-beam 550",
+   "size_mm": [
+    550.0,
+    80.0,
+    40.0
+   ],
+   "g": 1186.7,
+   "count": 1,
+   "need": "heavy",
+   "mass_basis": "volume from CAD x density: aluminium",
+   "sections": {
+    "X axis": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 8.3,
+    "off_middle_mm": 270.5,
+    "face_high_mm": 19.99
+   },
+   "smooth_best": {
+    "across_mm": 8.3,
+    "off_middle_mm": 271.3
+   }
+  },
+  {
+   "name": "C-beam 540",
+   "size_mm": [
+    539.6,
+    80.0,
+    40.0
+   ],
+   "g": 1162.02,
+   "count": 1,
+   "need": "heavy",
+   "mass_basis": "volume from CAD x density: aluminium",
+   "sections": {
+    "Y axis frame": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 8.1,
+    "off_middle_mm": 265.8,
+    "face_high_mm": 20.02
+   },
+   "smooth_best": {
+    "across_mm": 8.1,
+    "off_middle_mm": 265.8
+   }
+  },
+  {
+   "name": "Side plate FMJ-V2",
+   "size_mm": [
+    453.5,
+    220.0,
+    6.0
+   ],
+   "g": 1119.42,
+   "count": 2,
+   "need": "flat",
+   "mass_basis": "volume from CAD x density: aluminium",
+   "sections": {
+    "Z axis frame": 2
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 153.3,
+    "off_middle_mm": 37.3,
+    "face_high_mm": 6.0
+   },
+   "smooth_best": {
+    "across_mm": 153.3,
+    "off_middle_mm": 36.5
+   }
+  },
+  {
+   "name": "NEMA 23 stepper 76 (86 in the parts list)",
+   "size_mm": [
+    96.5,
+    56.2,
+    56.2
+   ],
+   "g": 1000.0,
+   "count": 1,
+   "need": "heavy",
+   "mass_basis": "assumed, to be weighed",
+   "sections": {
+    "Z axis frame": 1
+   },
+   "round": {
+    "across_mm": 38.0,
+    "long_mm": 1.0,
+    "whole_mm": 96.5,
+    "most_across_mm": 77.8,
+    "all_round": false
+   },
+   "smooth_up": {
+    "across_mm": 33.5,
+    "off_middle_mm": 8.6,
+    "face_high_mm": 55.91
+   },
+   "smooth_best": {
+    "across_mm": 33.5,
+    "off_middle_mm": 9.9
+   }
+  },
+  {
+   "name": "NEMA 23 stepper 56",
+   "size_mm": [
+    76.5,
+    56.2,
+    56.2
+   ],
+   "g": 700.0,
+   "count": 2,
+   "need": "body",
+   "mass_basis": "assumed, to be weighed",
+   "sections": {
+    "X axis": 1,
+    "Y motor mount and hold-downs": 1
+   },
+   "round": {
+    "across_mm": 38.0,
+    "long_mm": 1.0,
+    "whole_mm": 76.5,
+    "most_across_mm": 77.8,
+    "all_round": false
+   },
+   "smooth_up": {
+    "across_mm": 13.2,
+    "off_middle_mm": 12.0,
+    "face_high_mm": 55.98
+   },
+   "smooth_best": {
+    "across_mm": 32.0,
+    "off_middle_mm": 1.1
+   }
+  },
+  {
+   "name": "65mm Spindle Mount Back",
+   "size_mm": [
+    158.0,
+    120.0,
+    50.9
+   ],
+   "g": 696.79,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Spindle mount": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 26.9,
+    "off_middle_mm": 47.0,
+    "face_high_mm": 50.89
+   },
+   "smooth_best": {
+    "across_mm": 90.2,
+    "off_middle_mm": 3.3
+   }
+  },
+  {
+   "name": "X to Y Joiner Plate",
+   "size_mm": [
+    200.0,
+    150.0,
+    9.6
+   ],
+   "g": 687.82,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: aluminium",
+   "sections": {
+    "XY joiner plate": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 49.0,
+    "off_middle_mm": 39.2,
+    "face_high_mm": 9.62
+   },
+   "smooth_best": {
+    "across_mm": 55.4,
+    "off_middle_mm": 38.9
+   }
+  },
+  {
+   "name": "C-beam 315",
+   "size_mm": [
+    315.0,
+    80.0,
+    40.0
+   ],
+   "g": 678.53,
+   "count": 2,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: aluminium",
+   "sections": {
+    "Z axis frame": 2
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 9.5,
+    "off_middle_mm": 152.4,
+    "face_high_mm": 19.99
+   },
+   "smooth_best": {
+    "across_mm": 9.5,
+    "off_middle_mm": 20.8
+   }
+  },
+  {
+   "name": "65mm Spindle Mount Front",
+   "size_mm": [
+    158.0,
+    120.0,
+    65.4
+   ],
+   "g": 677.67,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Spindle mount": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 26.9,
+    "off_middle_mm": 46.6,
+    "face_high_mm": 50.32
+   },
+   "smooth_best": {
+    "across_mm": 63.2,
+    "off_middle_mm": 38.4
+   }
+  },
+  {
+   "name": "2080 V-slot 440",
+   "size_mm": [
+    439.6,
+    80.0,
+    20.0
+   ],
+   "g": 661.09,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: aluminium",
+   "sections": {
+    "Y axis frame": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 8.8,
+    "off_middle_mm": 216.2,
+    "face_high_mm": 19.98
+   },
+   "smooth_best": {
+    "across_mm": 8.8,
+    "off_middle_mm": 216.2
+   }
+  },
+  {
+   "name": "2060 V Slot 550",
+   "size_mm": [
+    550.0,
+    60.0,
+    20.0
+   ],
+   "g": 633.34,
+   "count": 2,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: aluminium",
+   "sections": {
+    "X axis": 2
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 8.3,
+    "off_middle_mm": 270.7,
+    "face_high_mm": 20.01
+   },
+   "smooth_best": {
+    "across_mm": 8.3,
+    "off_middle_mm": 270.7
+   }
+  },
+  {
+   "name": "MGN15 rail 550",
+   "size_mm": [
+    550.0,
+    15.0,
+    10.0
+   ],
+   "g": 596.87,
+   "count": 2,
+   "need": "long",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "X axis": 2
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 11.0,
+    "off_middle_mm": 269.1,
+    "face_high_mm": 9.99
+   },
+   "smooth_best": {
+    "across_mm": 11.0,
+    "off_middle_mm": 269.1
+   }
+  },
+  {
+   "name": "C-beam 255",
+   "size_mm": [
+    255.0,
+    80.0,
+    40.0
+   ],
+   "g": 550.2,
+   "count": 2,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: aluminium",
+   "sections": {
+    "Z axis frame": 2
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 10.2,
+    "off_middle_mm": 122.1,
+    "face_high_mm": 19.99
+   },
+   "smooth_best": {
+    "across_mm": 10.2,
+    "off_middle_mm": 123.7
+   }
+  },
+  {
+   "name": "Rear Cable Run",
+   "size_mm": [
+    160.0,
+    142.9,
+    80.0
+   ],
+   "g": 511.24,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Z axis frame": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 35.4,
+    "off_middle_mm": 30.3,
+    "face_high_mm": 21.85
+   },
+   "smooth_best": {
+    "across_mm": 85.6,
+    "off_middle_mm": 12.3
+   }
+  },
+  {
+   "name": "Tram Plate Final",
+   "size_mm": [
+    158.0,
+    120.0,
+    9.6
+   ],
+   "g": 479.05,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: aluminium",
+   "sections": {
+    "Z mount plate": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 91.0,
+    "off_middle_mm": 3.3,
+    "face_high_mm": 9.61
+   },
+   "smooth_best": {
+    "across_mm": 91.0,
+    "off_middle_mm": 3.3
+   }
+  },
+  {
+   "name": "Z Mounting Plate Final",
+   "size_mm": [
+    158.0,
+    120.0,
+    9.6
+   ],
+   "g": 448.27,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: aluminium",
+   "sections": {
+    "Z mount plate": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 47.7,
+    "off_middle_mm": 36.2,
+    "face_high_mm": 9.61
+   },
+   "smooth_best": {
+    "across_mm": 47.7,
+    "off_middle_mm": 36.2
+   }
+  },
+  {
+   "name": "MGN15 rail 400",
+   "size_mm": [
+    400.0,
+    15.0,
+    10.0
+   ],
+   "g": 434.78,
+   "count": 2,
+   "need": "long",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Y axis frame": 2
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 12.0,
+    "off_middle_mm": 194.3,
+    "face_high_mm": 10.02
+   },
+   "smooth_best": {
+    "across_mm": 12.0,
+    "off_middle_mm": 194.3
+   }
+  },
+  {
+   "name": "Y Axis Motor Mount B",
+   "size_mm": [
+    107.9,
+    101.0,
+    54.5
+   ],
+   "g": 404.7,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Y motor mount and hold-downs": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 34.0,
+    "off_middle_mm": 26.7,
+    "face_high_mm": 54.51
+   },
+   "smooth_best": {
+    "across_mm": 60.2,
+    "off_middle_mm": 19.6
+   }
+  },
+  {
+   "name": "Y Axis Motor Mount A",
+   "size_mm": [
+    107.9,
+    101.0,
+    54.5
+   ],
+   "g": 404.7,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Y motor mount and hold-downs": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 34.2,
+    "off_middle_mm": 26.7,
+    "face_high_mm": 54.51
+   },
+   "smooth_best": {
+    "across_mm": 60.2,
+    "off_middle_mm": 19.4
+   }
+  },
+  {
+   "name": "Z Axis Motor Mount",
+   "size_mm": [
+    120.8,
+    92.0,
+    60.6
+   ],
+   "g": 354.18,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Z axis frame": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 38.3,
+    "off_middle_mm": 43.9,
+    "face_high_mm": 55.61
+   },
+   "smooth_best": {
+    "across_mm": 38.3,
+    "off_middle_mm": 43.9
+   }
+  },
+  {
+   "name": "Y Axis Hold Down C1",
+   "size_mm": [
+    113.3,
+    75.4,
+    69.1
+   ],
+   "g": 324.22,
+   "count": 2,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Y motor mount and hold-downs": 2
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 23.8,
+    "off_middle_mm": 31.2,
+    "face_high_mm": 20.02
+   },
+   "smooth_best": {
+    "across_mm": 60.3,
+    "off_middle_mm": 8.8
+   }
+  },
+  {
+   "name": "Y Axis Hold Down B",
+   "size_mm": [
+    113.2,
+    75.4,
+    69.2
+   ],
+   "g": 303.66,
+   "count": 4,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Y motor mount and hold-downs": 4
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 7.9,
+    "off_middle_mm": 38.5,
+    "face_high_mm": 16.59
+   },
+   "smooth_best": {
+    "across_mm": 60.3,
+    "off_middle_mm": 7.2
+   }
+  },
+  {
+   "name": "X Axis Bearing Block",
+   "size_mm": [
+    200.0,
+    75.6,
+    21.0
+   ],
+   "g": 281.4,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "X axis": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 45.0,
+    "off_middle_mm": 59.4,
+    "face_high_mm": 20.98
+   },
+   "smooth_best": {
+    "across_mm": 51.8,
+    "off_middle_mm": 59.0
+   }
+  },
+  {
+   "name": "Y Axis Hold Down A",
+   "size_mm": [
+    96.0,
+    75.4,
+    69.1
+   ],
+   "g": 277.92,
+   "count": 2,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Y motor mount and hold-downs": 2
+   },
+   "round": null,
+   "smooth_up": null,
+   "smooth_best": {
+    "across_mm": 60.3,
+    "off_middle_mm": 6.8
+   }
+  },
+  {
+   "name": "Y Axis Hold Down D1",
+   "size_mm": [
+    112.0,
+    100.0,
+    68.2
+   ],
+   "g": 275.93,
+   "count": 2,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Y motor mount and hold-downs": 2
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 19.6,
+    "off_middle_mm": 36.3,
+    "face_high_mm": 20.02
+   },
+   "smooth_best": {
+    "across_mm": 58.5,
+    "off_middle_mm": 1.1
+   }
+  },
+  {
+   "name": "MGN15 rail 250",
+   "size_mm": [
+    250.0,
+    15.0,
+    10.0
+   ],
+   "g": 271.82,
+   "count": 2,
+   "need": "long",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Z axis frame": 2
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 12.5,
+    "off_middle_mm": 118.5,
+    "face_high_mm": 9.99
+   },
+   "smooth_best": {
+    "across_mm": 12.5,
+    "off_middle_mm": 118.5
+   }
+  },
+  {
+   "name": "X Axis Motor Mount",
+   "size_mm": [
+    200.0,
+    75.6,
+    21.0
+   ],
+   "g": 266.77,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "X axis": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 45.2,
+    "off_middle_mm": 58.8,
+    "face_high_mm": 21.02
+   },
+   "smooth_best": {
+    "across_mm": 51.9,
+    "off_middle_mm": 58.8
+   }
+  },
+  {
+   "name": "C-beam 120",
+   "size_mm": [
+    120.0,
+    80.0,
+    40.0
+   ],
+   "g": 258.92,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: aluminium",
+   "sections": {
+    "Z axis frame": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 10.2,
+    "off_middle_mm": 54.7,
+    "face_high_mm": 19.99
+   },
+   "smooth_best": {
+    "across_mm": 10.8,
+    "off_middle_mm": 58.0
+   }
+  },
+  {
+   "name": "Lead screw TR8x8 600",
+   "size_mm": [
+    600.0,
+    8.0,
+    8.0
+   ],
+   "g": 208.66,
+   "count": 2,
+   "need": "long",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Y axis frame": 1,
+    "X axis": 1
+   },
+   "round": {
+    "across_mm": 8.0,
+    "long_mm": 598.0,
+    "whole_mm": 600.0,
+    "most_across_mm": 8.0,
+    "all_round": true
+   },
+   "smooth_up": null,
+   "smooth_best": {
+    "across_mm": 5.5,
+    "off_middle_mm": 0.1
+   }
+  },
+  {
+   "name": "2080 V slot 120",
+   "size_mm": [
+    120.0,
+    80.0,
+    20.0
+   ],
+   "g": 177.39,
+   "count": 2,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: aluminium",
+   "sections": {
+    "Y axis frame": 2
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 9.6,
+    "off_middle_mm": 58.6,
+    "face_high_mm": 19.98
+   },
+   "smooth_best": {
+    "across_mm": 9.6,
+    "off_middle_mm": 58.6
+   }
+  },
+  {
+   "name": "Table Support End",
+   "size_mm": [
+    184.0,
+    61.1,
+    35.4
+   ],
+   "g": 159.16,
+   "count": 4,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "X axis": 4
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 23.0,
+    "off_middle_mm": 62.8,
+    "face_high_mm": 4.39
+   },
+   "smooth_best": {
+    "across_mm": 57.0,
+    "off_middle_mm": 33.7
+   }
+  },
+  {
+   "name": "Table Support Center",
+   "size_mm": [
+    180.0,
+    61.1,
+    35.4
+   ],
+   "g": 153.34,
+   "count": 2,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "X axis": 2
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 23.3,
+    "off_middle_mm": 53.4,
+    "face_high_mm": 4.39
+   },
+   "smooth_best": {
+    "across_mm": 57.0,
+    "off_middle_mm": 33.8
+   }
+  },
+  {
+   "name": "Z Axis_Bearing Block",
+   "size_mm": [
+    130.0,
+    80.0,
+    28.9
+   ],
+   "g": 148.71,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Z axis frame": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 65.9,
+    "off_middle_mm": 16.2,
+    "face_high_mm": 13.91
+   },
+   "smooth_best": {
+    "across_mm": 65.9,
+    "off_middle_mm": 16.2
+   }
+  },
+  {
+   "name": "2020 V slot 315",
+   "size_mm": [
+    315.0,
+    20.0,
+    20.0
+   ],
+   "g": 145.56,
+   "count": 2,
+   "need": "long",
+   "mass_basis": "volume from CAD x density: aluminium",
+   "sections": {
+    "Z axis frame": 2
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 3.2,
+    "off_middle_mm": 155.3,
+    "face_high_mm": 19.99
+   },
+   "smooth_best": {
+    "across_mm": 3.2,
+    "off_middle_mm": 7.9
+   }
+  },
+  {
+   "name": "Y Bearing Block",
+   "size_mm": [
+    80.0,
+    75.0,
+    50.0
+   ],
+   "g": 113.02,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Y axis frame": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 29.0,
+    "off_middle_mm": 34.9,
+    "face_high_mm": 9.61
+   },
+   "smooth_best": {
+    "across_mm": 38.0,
+    "off_middle_mm": 11.7
+   }
+  },
+  {
+   "name": "Lead screw TR8x8 300",
+   "size_mm": [
+    300.0,
+    8.0,
+    8.0
+   ],
+   "g": 107.39,
+   "count": 1,
+   "need": "long",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Z axis frame": 1
+   },
+   "round": {
+    "across_mm": 8.0,
+    "long_mm": 298.0,
+    "whole_mm": 300.0,
+    "most_across_mm": 8.0,
+    "all_round": true
+   },
+   "smooth_up": null,
+   "smooth_best": {
+    "across_mm": 5.5,
+    "off_middle_mm": 0.4
+   }
+  },
+  {
+   "name": "MGN15C carriage",
+   "size_mm": [
+    42.1,
+    32.0,
+    12.0
+   ],
+   "g": 93.13,
+   "count": 12,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "XY joiner plate": 8,
+    "Z mount plate": 4
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 11.0,
+    "off_middle_mm": 15.6,
+    "face_high_mm": 6.02
+   },
+   "smooth_best": {
+    "across_mm": 15.0,
+    "off_middle_mm": 13.6
+   }
+  },
+  {
+   "name": "Column Ballast",
+   "size_mm": [
+    152.8,
+    71.4,
+    51.4
+   ],
+   "g": 89.37,
+   "count": 2,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Z axis frame": 2
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 9.2,
+    "off_middle_mm": 64.8,
+    "face_high_mm": 45.3
+   },
+   "smooth_best": {
+    "across_mm": 9.2,
+    "off_middle_mm": 64.8
+   }
+  },
+  {
+   "name": "Spider coupler 8 to 6.35",
+   "size_mm": [
+    29.0,
+    25.0,
+    25.0
+   ],
+   "g": 88.24,
+   "count": 3,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Z axis frame": 1,
+    "X axis": 1,
+    "Y motor mount and hold-downs": 1
+   },
+   "round": {
+    "across_mm": 25.0,
+    "long_mm": 28.0,
+    "whole_mm": 29.0,
+    "most_across_mm": 25.0,
+    "all_round": true
+   },
+   "smooth_up": {
+    "across_mm": 7.1,
+    "off_middle_mm": 8.1,
+    "face_high_mm": 28.98
+   },
+   "smooth_best": {
+    "across_mm": 8.0,
+    "off_middle_mm": 7.6
+   }
+  },
+  {
+   "name": "2080 V slot 40",
+   "size_mm": [
+    80.0,
+    40.0,
+    20.0
+   ],
+   "g": 60.15,
+   "count": 2,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: aluminium",
+   "sections": {
+    "Y axis frame": 2
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 10.0,
+    "off_middle_mm": 25.0,
+    "face_high_mm": 20.0
+   },
+   "smooth_best": {
+    "across_mm": 10.0,
+    "off_middle_mm": 25.0
+   }
+  },
+  {
+   "name": "Bellows, shortened stand-in",
+   "size_mm": [
+    107.2,
+    14.6,
+    8.6
+   ],
+   "g": 60.0,
+   "count": 1,
+   "need": "long",
+   "mass_basis": "assumed, to be weighed",
+   "sections": {
+    "Way covers": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 14.5,
+    "off_middle_mm": 46.3,
+    "face_high_mm": 8.52
+   },
+   "smooth_best": {
+    "across_mm": 14.5,
+    "off_middle_mm": 46.3
+   }
+  },
+  {
+   "name": "Inductive probe LJ8A3 2 Z/AY",
+   "size_mm": [
+    54.0,
+    7.9,
+    7.9
+   ],
+   "g": 40.0,
+   "count": 3,
+   "need": "body",
+   "mass_basis": "assumed, to be weighed",
+   "sections": {
+    "Z axis frame": 1,
+    "X axis": 1,
+    "Y motor mount and hold-downs": 1
+   },
+   "round": {
+    "across_mm": 5.0,
+    "long_mm": 6.5,
+    "whole_mm": 54.0,
+    "most_across_mm": 7.9,
+    "all_round": false
+   },
+   "smooth_up": null,
+   "smooth_best": {
+    "across_mm": 5.5,
+    "off_middle_mm": 0.1
+   }
+  },
+  {
+   "name": "ThrED AB Block",
+   "size_mm": [
+    43.0,
+    33.6,
+    32.0
+   ],
+   "g": 29.56,
+   "count": 3,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Floating bearings and anti-backlash blocks": 3
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 17.1,
+    "off_middle_mm": 1.8,
+    "face_high_mm": 33.68
+   },
+   "smooth_best": {
+    "across_mm": 20.0,
+    "off_middle_mm": 13.2
+   }
+  },
+  {
+   "name": "Tool setter housing",
+   "size_mm": [
+    73.0,
+    32.3,
+    31.0
+   ],
+   "g": 26.3,
+   "count": 2,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Tool setter": 2
+   },
+   "round": {
+    "across_mm": 15.0,
+    "long_mm": 6.0,
+    "whole_mm": 32.3,
+    "most_across_mm": 75.3,
+    "all_round": false
+   },
+   "smooth_up": {
+    "across_mm": 11.5,
+    "off_middle_mm": 13.7,
+    "face_high_mm": 21.21
+   },
+   "smooth_best": {
+    "across_mm": 15.0,
+    "off_middle_mm": 22.3
+   }
+  },
+  {
+   "name": "Way Cover Y Front G",
+   "size_mm": [
+    108.0,
+    63.5,
+    28.9
+   ],
+   "g": 24.32,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Way covers": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 47.0,
+    "off_middle_mm": 28.1,
+    "face_high_mm": 1.98
+   },
+   "smooth_best": {
+    "across_mm": 59.9,
+    "off_middle_mm": 22.0
+   }
+  },
+  {
+   "name": "Rear Column Chain Anchor",
+   "size_mm": [
+    116.0,
+    29.0,
+    9.0
+   ],
+   "g": 21.03,
+   "count": 1,
+   "need": "long",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Cable chain": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 19.1,
+    "off_middle_mm": 30.3,
+    "face_high_mm": 6.01
+   },
+   "smooth_best": {
+    "across_mm": 27.3,
+    "off_middle_mm": 34.1
+   }
+  },
+  {
+   "name": "Y Axis Bellow Plate Mag Mount",
+   "size_mm": [
+    107.2,
+    28.3,
+    20.6
+   ],
+   "g": 20.01,
+   "count": 1,
+   "need": "long",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Way covers": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 19.8,
+    "off_middle_mm": 31.3,
+    "face_high_mm": 4.98
+   },
+   "smooth_best": {
+    "across_mm": 25.7,
+    "off_middle_mm": 4.0
+   }
+  },
+  {
+   "name": "Rear Column Chain Anchor Faceplate",
+   "size_mm": [
+    109.0,
+    29.0,
+    12.0
+   ],
+   "g": 18.17,
+   "count": 1,
+   "need": "long",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Cable chain": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 17.2,
+    "off_middle_mm": 29.3,
+    "face_high_mm": 4.99
+   },
+   "smooth_best": {
+    "across_mm": 18.5,
+    "off_middle_mm": 36.0
+   }
+  },
+  {
+   "name": "Internal Axis Floating Bearing Block",
+   "size_mm": [
+    39.6,
+    33.0,
+    25.0
+   ],
+   "g": 17.54,
+   "count": 3,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Floating bearings and anti-backlash blocks": 3
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 14.5,
+    "off_middle_mm": 9.3,
+    "face_high_mm": 24.99
+   },
+   "smooth_best": {
+    "across_mm": 18.0,
+    "off_middle_mm": 7.5
+   }
+  },
+  {
+   "name": "cap-screw-long-M5x100",
+   "size_mm": [
+    105.0,
+    8.5,
+    8.5
+   ],
+   "g": 17.26,
+   "count": 4,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Z mount plate": 4
+   },
+   "catalogue_ref": "cap-screw-long-M5x100",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "screw": {
+    "shank_mm": 5.0,
+    "head_mm": 8.5,
+    "long_mm": 100.0
+   }
+  },
+  {
+   "name": "608ZZ ball bearing 8x22x7",
+   "size_mm": [
+    22.0,
+    22.0,
+    7.0
+   ],
+   "g": 16.41,
+   "count": 9,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Floating bearings and anti-backlash blocks": 6,
+    "Z axis frame": 1,
+    "Y axis frame": 1,
+    "X axis": 1
+   },
+   "round": {
+    "across_mm": 22.0,
+    "long_mm": 6.0,
+    "whole_mm": 7.0,
+    "most_across_mm": 22.0,
+    "all_round": true
+   },
+   "smooth_up": {
+    "across_mm": 2.2,
+    "off_middle_mm": 9.4,
+    "face_high_mm": 7.02
+   },
+   "smooth_best": {
+    "across_mm": 2.2,
+    "off_middle_mm": 9.4
+   }
+  },
+  {
+   "name": "Y Axis Bellow Column Mag Mount",
+   "size_mm": [
+    142.5,
+    39.6,
+    4.0
+   ],
+   "g": 16.29,
+   "count": 1,
+   "need": "long",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Way covers": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 26.4,
+    "off_middle_mm": 31.3,
+    "face_high_mm": 3.99
+   },
+   "smooth_best": {
+    "across_mm": 29.2,
+    "off_middle_mm": 7.4
+   }
+  },
+  {
+   "name": "X Bearing Block Insert",
+   "size_mm": [
+    31.8,
+    26.9,
+    22.8
+   ],
+   "g": 14.94,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "X axis": 1
+   },
+   "round": {
+    "across_mm": 22.0,
+    "long_mm": 3.5,
+    "whole_mm": 26.9,
+    "most_across_mm": 36.8,
+    "all_round": false
+   },
+   "smooth_up": {
+    "across_mm": 5.0,
+    "off_middle_mm": 13.8,
+    "face_high_mm": 22.28
+   },
+   "smooth_best": {
+    "across_mm": 21.5,
+    "off_middle_mm": 2.9
+   }
+  },
+  {
+   "name": "Double split shaft collar 8x18x9",
+   "size_mm": [
+    18.6,
+    18.0,
+    9.0
+   ],
+   "g": 12.89,
+   "count": 6,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Z axis frame": 2,
+    "Y axis frame": 2,
+    "X axis": 2
+   },
+   "round": {
+    "across_mm": 18.0,
+    "long_mm": 1.0,
+    "whole_mm": 9.0,
+    "most_across_mm": 22.0,
+    "all_round": false
+   },
+   "smooth_up": {
+    "across_mm": 4.1,
+    "off_middle_mm": 6.4,
+    "face_high_mm": 8.97
+   },
+   "smooth_best": {
+    "across_mm": 4.1,
+    "off_middle_mm": 6.4
+   }
+  },
+  {
+   "name": "Way Cover Y Front F",
+   "size_mm": [
+    103.2,
+    50.0,
+    26.6
+   ],
+   "g": 12.57,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Way covers": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 45.0,
+    "off_middle_mm": 25.0,
+    "face_high_mm": 1.68
+   },
+   "smooth_best": {
+    "across_mm": 45.9,
+    "off_middle_mm": 26.3
+   }
+  },
+  {
+   "name": "cap-screw-long-M5x65",
+   "size_mm": [
+    70.0,
+    8.5,
+    8.5
+   ],
+   "g": 11.87,
+   "count": 2,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Z axis frame": 2
+   },
+   "catalogue_ref": "cap-screw-long-M5x65",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "screw": {
+    "shank_mm": 5.0,
+    "head_mm": 8.5,
+    "long_mm": 65.0
+   }
+  },
+  {
+   "name": "Way Cover Y Front E",
+   "size_mm": [
+    99.2,
+    50.0,
+    24.6
+   ],
+   "g": 11.78,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Way covers": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 44.5,
+    "off_middle_mm": 23.5,
+    "face_high_mm": 1.68
+   },
+   "smooth_best": {
+    "across_mm": 45.0,
+    "off_middle_mm": 24.7
+   }
+  },
+  {
+   "name": "Y Bearing Block Insert",
+   "size_mm": [
+    31.8,
+    22.8,
+    22.5
+   ],
+   "g": 11.2,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Y axis frame": 1
+   },
+   "round": {
+    "across_mm": 22.0,
+    "long_mm": 5.0,
+    "whole_mm": 22.5,
+    "most_across_mm": 36.8,
+    "all_round": false
+   },
+   "smooth_up": {
+    "across_mm": 5.0,
+    "off_middle_mm": 13.8,
+    "face_high_mm": 17.0
+   },
+   "smooth_best": {
+    "across_mm": 16.5,
+    "off_middle_mm": 2.2
+   }
+  },
+  {
+   "name": "Lead screw nut TR8x8 brass",
+   "size_mm": [
+    22.0,
+    22.0,
+    14.5
+   ],
+   "g": 11.13,
+   "count": 6,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: brass",
+   "sections": {
+    "Floating bearings and anti-backlash blocks": 6
+   },
+   "round": {
+    "across_mm": 10.0,
+    "long_mm": 9.5,
+    "whole_mm": 14.5,
+    "most_across_mm": 22.0,
+    "all_round": false
+   },
+   "smooth_up": {
+    "across_mm": 5.5,
+    "off_middle_mm": 8.0,
+    "face_high_mm": 4.53
+   },
+   "smooth_best": {
+    "across_mm": 5.5,
+    "off_middle_mm": 8.0
+   }
+  },
+  {
+   "name": "cap-screw-long-M5x60",
+   "size_mm": [
+    65.0,
+    8.5,
+    8.5
+   ],
+   "g": 11.1,
+   "count": 6,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Z axis frame": 2,
+    "Y motor mount and hold-downs": 4
+   },
+   "catalogue_ref": "cap-screw-long-M5x60",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "screw": {
+    "shank_mm": 5.0,
+    "head_mm": 8.5,
+    "long_mm": 60.0
+   }
+  },
+  {
+   "name": "Way Cover Y Front D",
+   "size_mm": [
+    95.2,
+    50.0,
+    22.6
+   ],
+   "g": 10.99,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Way covers": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 44.0,
+    "off_middle_mm": 22.0,
+    "face_high_mm": 1.68
+   },
+   "smooth_best": {
+    "across_mm": 44.3,
+    "off_middle_mm": 23.0
+   }
+  },
+  {
+   "name": "Dust cover",
+   "size_mm": [
+    99.6,
+    24.1,
+    19.5
+   ],
+   "g": 10.75,
+   "count": 2,
+   "need": "long",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Y motor mount and hold-downs": 2
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 25.0,
+    "off_middle_mm": 36.7,
+    "face_high_mm": 3.8
+   },
+   "smooth_best": {
+    "across_mm": 26.5,
+    "off_middle_mm": 37.2
+   }
+  },
+  {
+   "name": "Way Cover Magnet Lock",
+   "size_mm": [
+    47.8,
+    27.0,
+    19.0
+   ],
+   "g": 10.21,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Way covers": 1
+   },
+   "round": null,
+   "smooth_up": null,
+   "smooth_best": {
+    "across_mm": 17.2,
+    "off_middle_mm": 10.3
+   }
+  },
+  {
+   "name": "Way Cover Y Front C",
+   "size_mm": [
+    91.2,
+    50.0,
+    20.6
+   ],
+   "g": 10.19,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Way covers": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 42.1,
+    "off_middle_mm": 20.8,
+    "face_high_mm": 1.68
+   },
+   "smooth_best": {
+    "across_mm": 43.5,
+    "off_middle_mm": 21.4
+   }
+  },
+  {
+   "name": "Way Cover Y Front B",
+   "size_mm": [
+    87.2,
+    50.0,
+    18.6
+   ],
+   "g": 9.28,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Way covers": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 41.5,
+    "off_middle_mm": 20.3,
+    "face_high_mm": 1.68
+   },
+   "smooth_best": {
+    "across_mm": 43.0,
+    "off_middle_mm": 20.4
+   }
+  },
+  {
+   "name": "Way Cover Y Front A",
+   "size_mm": [
+    83.6,
+    50.0,
+    16.6
+   ],
+   "g": 9.21,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Way covers": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 37.0,
+    "off_middle_mm": 19.3,
+    "face_high_mm": 1.68
+   },
+   "smooth_best": {
+    "across_mm": 42.9,
+    "off_middle_mm": 17.9
+   }
+  },
+  {
+   "name": "Z Bearing Block Insert",
+   "size_mm": [
+    31.8,
+    22.8,
+    16.9
+   ],
+   "g": 9.03,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Z axis frame": 1
+   },
+   "round": {
+    "across_mm": 22.0,
+    "long_mm": 2.0,
+    "whole_mm": 16.9,
+    "most_across_mm": 36.8,
+    "all_round": false
+   },
+   "smooth_up": {
+    "across_mm": 5.0,
+    "off_middle_mm": 13.8,
+    "face_high_mm": 14.28
+   },
+   "smooth_best": {
+    "across_mm": 13.5,
+    "off_middle_mm": 6.3
+   }
+  },
+  {
+   "name": "Corner connector 20",
+   "size_mm": [
+    20.0,
+    20.0,
+    20.0
+   ],
+   "g": 8.67,
+   "count": 26,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: aluminium",
+   "sections": {
+    "Y axis frame": 26
+   },
+   "round": null,
+   "smooth_up": null,
+   "smooth_best": {
+    "across_mm": 12.0,
+    "off_middle_mm": 0.9
+   }
+  },
+  {
+   "name": "iso2338-6x30",
+   "size_mm": [
+    30.0,
+    6.0,
+    6.0
+   ],
+   "g": 6.62,
+   "count": 3,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "XY joiner plate": 2,
+    "Tool setter": 1
+   },
+   "catalogue_ref": "iso2338-6x30",
+   "catalogue": "held",
+   "kind": "pin",
+   "size_is": "from the CAD, only to check"
+  },
+  {
+   "name": "Inductive Probe Mount Y",
+   "size_mm": [
+    47.2,
+    17.6,
+    12.0
+   ],
+   "g": 6.53,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Y motor mount and hold-downs": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 15.0,
+    "off_middle_mm": 7.7,
+    "face_high_mm": 11.97
+   },
+   "smooth_best": {
+    "across_mm": 15.5,
+    "off_middle_mm": 13.8
+   }
+  },
+  {
+   "name": "iso4762-M5x25",
+   "size_mm": [
+    30.0,
+    8.5,
+    8.5
+   ],
+   "g": 5.7,
+   "count": 4,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "X axis": 4
+   },
+   "catalogue_ref": "iso4762-M5x25",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "screw": {
+    "shank_mm": 5.0,
+    "head_mm": 8.5,
+    "long_mm": 25.0
+   }
+  },
+  {
+   "name": "iso7380-1-M5x30",
+   "size_mm": [
+    32.8,
+    9.5,
+    9.5
+   ],
+   "g": 5.6,
+   "count": 4,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Y axis frame": 4
+   },
+   "catalogue_ref": "iso7380-1-M5x30",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "screw": {
+    "shank_mm": 5.0,
+    "head_mm": 9.5,
+    "long_mm": 30.0
+   }
+  },
+  {
+   "name": "Bellow Attachment Plate",
+   "size_mm": [
+    107.2,
+    14.6,
+    3.7
+   ],
+   "g": 5.35,
+   "count": 2,
+   "need": "long",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Way covers": 2
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 12.3,
+    "off_middle_mm": 37.4,
+    "face_high_mm": 3.68
+   },
+   "smooth_best": {
+    "across_mm": 14.5,
+    "off_middle_mm": 46.3
+   }
+  },
+  {
+   "name": "F8 16M thrust bearing",
+   "size_mm": [
+    16.0,
+    16.0,
+    5.0
+   ],
+   "g": 5.24,
+   "count": 6,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Z axis frame": 2,
+    "Y axis frame": 2,
+    "X axis": 2
+   },
+   "round": {
+    "across_mm": 16.0,
+    "long_mm": 4.5,
+    "whole_mm": 5.0,
+    "most_across_mm": 16.0,
+    "all_round": true
+   },
+   "smooth_up": {
+    "across_mm": 3.5,
+    "off_middle_mm": 6.0,
+    "face_high_mm": 4.98
+   },
+   "smooth_best": {
+    "across_mm": 3.5,
+    "off_middle_mm": 6.0
+   }
+  },
+  {
+   "name": "shoulder-screw-short-M5-6x4",
+   "size_mm": [
+    14.5,
+    10.0,
+    10.0
+   ],
+   "g": 4.37,
+   "count": 2,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "XY joiner plate": 2
+   },
+   "catalogue_ref": "shoulder-screw-short-M5-6x4",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check"
+  },
+  {
+   "name": "Interna Axis Floating Bearing Block Faceplate A",
+   "size_mm": [
+    39.6,
+    25.0,
+    7.4
+   ],
+   "g": 3.83,
+   "count": 3,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Floating bearings and anti-backlash blocks": 3
+   },
+   "round": {
+    "across_mm": 22.05,
+    "long_mm": 2.0,
+    "whole_mm": 7.4,
+    "most_across_mm": 46.7,
+    "all_round": false
+   },
+   "smooth_up": {
+    "across_mm": 8.5,
+    "off_middle_mm": 15.6,
+    "face_high_mm": 5.02
+   },
+   "smooth_best": {
+    "across_mm": 8.6,
+    "off_middle_mm": 13.2
+   }
+  },
+  {
+   "name": "Interna Axis Floating Bearing Block Faceplate B",
+   "size_mm": [
+    39.6,
+    25.0,
+    7.4
+   ],
+   "g": 3.73,
+   "count": 3,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Floating bearings and anti-backlash blocks": 3
+   },
+   "round": {
+    "across_mm": 22.05,
+    "long_mm": 1.5,
+    "whole_mm": 7.4,
+    "most_across_mm": 46.7,
+    "all_round": false
+   },
+   "smooth_up": {
+    "across_mm": 8.5,
+    "off_middle_mm": 15.5,
+    "face_high_mm": 4.98
+   },
+   "smooth_best": {
+    "across_mm": 8.5,
+    "off_middle_mm": 15.5
+   }
+  },
+  {
+   "name": "iso7380-1-M6x10",
+   "size_mm": [
+    13.3,
+    10.5,
+    10.5
+   ],
+   "g": 3.64,
+   "count": 2,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Tool setter": 2
+   },
+   "catalogue_ref": "iso7380-1-M6x10",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "screw": {
+    "shank_mm": 6.0,
+    "head_mm": 10.5,
+    "long_mm": 10.0
+   }
+  },
+  {
+   "name": "ThrED Compression plate",
+   "size_mm": [
+    32.0,
+    21.0,
+    10.0
+   ],
+   "g": 3.54,
+   "count": 3,
+   "need": "body",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Floating bearings and anti-backlash blocks": 3
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 7.3,
+    "off_middle_mm": 9.7,
+    "face_high_mm": 6.53
+   },
+   "smooth_best": {
+    "across_mm": 7.5,
+    "off_middle_mm": 0.8
+   }
+  },
+  {
+   "name": "iso7380-1-M5x10",
+   "size_mm": [
+    13.0,
+    10.5,
+    10.5
+   ],
+   "g": 3.2,
+   "count": 132,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Floating bearings and anti-backlash blocks": 6,
+    "Z axis frame": 58,
+    "X axis": 36,
+    "XY joiner plate": 4,
+    "Z mount plate": 2,
+    "Y motor mount and hold-downs": 24,
+    "Cable chain": 2
+   },
+   "catalogue_ref": "iso7380-1-M5x10",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "screw": {
+    "shank_mm": 5.0,
+    "head_mm": 10.5,
+    "long_mm": 10.0
+   }
+  },
+  {
+   "name": "Sex bolt 5x20",
+   "size_mm": [
+    20.0,
+    9.3,
+    9.2
+   ],
+   "g": 3.17,
+   "count": 1,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Tool setter": 1
+   },
+   "round": {
+    "across_mm": 5.0,
+    "long_mm": 18.5,
+    "whole_mm": 20.0,
+    "most_across_mm": 9.3,
+    "all_round": false
+   },
+   "smooth_up": {
+    "across_mm": 2.7,
+    "off_middle_mm": 0.2,
+    "face_high_mm": 15.48
+   },
+   "smooth_best": {
+    "across_mm": 7.6,
+    "off_middle_mm": 0.2
+   }
+  },
+  {
+   "name": "grease-nipple-M5",
+   "size_mm": [
+    15.0,
+    8.1,
+    7.0
+   ],
+   "g": 2.97,
+   "count": 3,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Floating bearings and anti-backlash blocks": 3
+   },
+   "catalogue_ref": "grease-nipple-M5",
+   "catalogue": "held",
+   "kind": "nipple",
+   "size_is": "from the CAD, only to check"
+  },
+  {
+   "name": "iso7380-1-M5x12",
+   "size_mm": [
+    14.8,
+    9.5,
+    9.5
+   ],
+   "g": 2.82,
+   "count": 67,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Z axis frame": 18,
+    "Y axis frame": 26,
+    "X axis": 16,
+    "Z mount plate": 3,
+    "Y motor mount and hold-downs": 4
+   },
+   "catalogue_ref": "iso7380-1-M5x12",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "screw": {
+    "shank_mm": 5.0,
+    "head_mm": 9.5,
+    "long_mm": 12.0
+   }
+  },
+  {
+   "name": "iso7380-1-M5x8",
+   "size_mm": [
+    11.0,
+    10.5,
+    10.5
+   ],
+   "g": 2.77,
+   "count": 48,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Y axis frame": 40,
+    "X axis": 8
+   },
+   "catalogue_ref": "iso7380-1-M5x8",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "screw": {
+    "shank_mm": 5.0,
+    "head_mm": 10.5,
+    "long_mm": 8.0
+   }
+  },
+  {
+   "name": "cap-screw-long-M3x40",
+   "size_mm": [
+    43.0,
+    5.5,
+    5.5
+   ],
+   "g": 2.68,
+   "count": 30,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Floating bearings and anti-backlash blocks": 6,
+    "Z axis frame": 4,
+    "Y axis frame": 4,
+    "X axis": 4,
+    "XY joiner plate": 8,
+    "Z mount plate": 4
+   },
+   "catalogue_ref": "cap-screw-long-M3x40",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 5.5,
+    "long_mm": 40.0
+   }
+  },
+  {
+   "name": "iso10642-M5x12",
+   "size_mm": [
+    12.0,
+    10.0,
+    10.0
+   ],
+   "g": 2.37,
+   "count": 4,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "XY joiner plate": 4
+   },
+   "catalogue_ref": "iso10642-M5x12",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "screw": {
+    "shank_mm": 5.0,
+    "head_mm": 10.0,
+    "long_mm": 12.0
+   }
+  },
+  {
+   "name": "pin-shop-length-5x15",
+   "size_mm": [
+    15.0,
+    5.0,
+    5.0
+   ],
+   "g": 2.28,
+   "count": 3,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Floating bearings and anti-backlash blocks": 3
+   },
+   "catalogue_ref": "pin-shop-length-5x15",
+   "catalogue": "held",
+   "kind": "pin",
+   "size_is": "from the CAD, only to check"
+  },
+  {
+   "name": "iso4762-M3x30",
+   "size_mm": [
+    33.0,
+    5.5,
+    5.5
+   ],
+   "g": 2.13,
+   "count": 6,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Floating bearings and anti-backlash blocks": 6
+   },
+   "catalogue_ref": "iso4762-M3x30",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 5.5,
+    "long_mm": 30.0
+   }
+  },
+  {
+   "name": "disc-spring-20x10.2x0.6",
+   "size_mm": [
+    20.0,
+    20.0,
+    1.5
+   ],
+   "g": 1.79,
+   "count": 6,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Floating bearings and anti-backlash blocks": 6
+   },
+   "catalogue_ref": "disc-spring-20x10.2x0.6",
+   "catalogue": "held",
+   "kind": "washer",
+   "size_is": "from the CAD, only to check"
+  },
+  {
+   "name": "iso4762-M4x6",
+   "size_mm": [
+    10.2,
+    6.8,
+    6.8
+   ],
+   "g": 1.63,
+   "count": 1,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Tool setter": 1
+   },
+   "catalogue_ref": "iso4762-M4x6",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "screw": {
+    "shank_mm": 4.0,
+    "head_mm": 6.8,
+    "long_mm": 6.0
+   }
+  },
+  {
+   "name": "10x11 Cable Chain Fixed End",
+   "size_mm": [
+    28.8,
+    18.0,
+    14.0
+   ],
+   "g": 1.55,
+   "count": 2,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Cable chain": 2
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 4.1,
+    "off_middle_mm": 6.4,
+    "face_high_mm": 2.01
+   },
+   "smooth_best": {
+    "across_mm": 10.1,
+    "off_middle_mm": 4.5
+   }
+  },
+  {
+   "name": "10x11 Cable chain End",
+   "size_mm": [
+    29.0,
+    17.0,
+    14.0
+   ],
+   "g": 1.27,
+   "count": 2,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Cable chain": 2
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 4.5,
+    "off_middle_mm": 6.3,
+    "face_high_mm": 2.02
+   },
+   "smooth_best": {
+    "across_mm": 10.5,
+    "off_middle_mm": 1.6
+   }
+  },
+  {
+   "name": "Sleeve bearing 5x7x8",
+   "size_mm": [
+    8.0,
+    7.0,
+    7.0
+   ],
+   "g": 1.18,
+   "count": 2,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Tool setter": 2
+   },
+   "round": {
+    "across_mm": 7.0,
+    "long_mm": 7.5,
+    "whole_mm": 8.0,
+    "most_across_mm": 7.0,
+    "all_round": true
+   },
+   "smooth_up": null,
+   "smooth_best": null
+  },
+  {
+   "name": "Magnet 8x3",
+   "size_mm": [
+    8.0,
+    8.0,
+    3.0
+   ],
+   "g": 1.12,
+   "count": 12,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: neodymium magnet",
+   "sections": {
+    "Y axis frame": 1,
+    "Y motor mount and hold-downs": 4,
+    "Way covers": 7
+   },
+   "round": {
+    "across_mm": 8.0,
+    "long_mm": 2.5,
+    "whole_mm": 3.0,
+    "most_across_mm": 8.0,
+    "all_round": true
+   },
+   "smooth_up": {
+    "across_mm": 7.1,
+    "off_middle_mm": 0.0,
+    "face_high_mm": 3.02
+   },
+   "smooth_best": {
+    "across_mm": 7.1,
+    "off_middle_mm": 0.0
+   }
+  },
+  {
+   "name": "iso2338-3x20",
+   "size_mm": [
+    20.0,
+    3.0,
+    3.0
+   ],
+   "g": 1.09,
+   "count": 6,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Floating bearings and anti-backlash blocks": 6
+   },
+   "catalogue_ref": "iso2338-3x20",
+   "catalogue": "held",
+   "kind": "pin",
+   "size_is": "from the CAD, only to check"
+  },
+  {
+   "name": "iso4762-M3x20",
+   "size_mm": [
+    22.5,
+    4.5,
+    4.5
+   ],
+   "g": 1.04,
+   "count": 4,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "XY joiner plate": 4
+   },
+   "catalogue_ref": "iso4762-M3x20",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 4.5,
+    "long_mm": 20.0
+   }
+  },
+  {
+   "name": "iso4762-M3x10",
+   "size_mm": [
+    13.0,
+    5.5,
+    5.5
+   ],
+   "g": 1.02,
+   "count": 116,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Floating bearings and anti-backlash blocks": 6,
+    "Z axis frame": 12,
+    "Y axis frame": 20,
+    "X axis": 28,
+    "XY joiner plate": 28,
+    "Z mount plate": 16,
+    "Y motor mount and hold-downs": 2,
+    "Cable chain": 4
+   },
+   "catalogue_ref": "iso4762-M3x10",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 5.5,
+    "long_mm": 10.0
+   }
+  },
+  {
+   "name": "heat-insert-cnckitchen-M5x5.8",
+   "size_mm": [
+    7.1,
+    7.1,
+    5.8
+   ],
+   "g": 0.82,
+   "count": 25,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: brass",
+   "sections": {
+    "Floating bearings and anti-backlash blocks": 3,
+    "Z axis frame": 12,
+    "X axis": 4,
+    "Y motor mount and hold-downs": 6
+   },
+   "catalogue_ref": "heat-insert-cnckitchen-M5x5.8",
+   "catalogue": "held",
+   "kind": "insert",
+   "size_is": "from the CAD, only to check"
+  },
+  {
+   "name": "iso4762-M3x6",
+   "size_mm": [
+    9.0,
+    5.5,
+    5.5
+   ],
+   "g": 0.79,
+   "count": 2,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Way covers": 2
+   },
+   "catalogue_ref": "iso4762-M3x6",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 5.5,
+    "long_mm": 6.0
+   }
+  },
+  {
+   "name": "iso7380-1-M3x10",
+   "size_mm": [
+    11.7,
+    5.7,
+    5.7
+   ],
+   "g": 0.76,
+   "count": 2,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Y axis frame": 2
+   },
+   "catalogue_ref": "iso7380-1-M3x10",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 5.7,
+    "long_mm": 10.0
+   }
+  },
+  {
+   "name": "csk-screw-short-M3x6",
+   "size_mm": [
+    6.0,
+    6.0,
+    6.0
+   ],
+   "g": 0.44,
+   "count": 12,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "X axis": 6,
+    "Cable chain": 6
+   },
+   "catalogue_ref": "csk-screw-short-M3x6",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 6.0,
+    "long_mm": 6.0
+   }
+  },
+  {
+   "name": "iso7089-M5",
+   "size_mm": [
+    10.0,
+    10.0,
+    1.0
+   ],
+   "g": 0.44,
+   "count": 4,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Z mount plate": 4
+   },
+   "catalogue_ref": "iso7089-M5",
+   "catalogue": "held",
+   "kind": "washer",
+   "size_is": "from the CAD, only to check"
+  },
+  {
+   "name": "self-tapping-plastic-M2x10",
+   "size_mm": [
+    9.6,
+    3.8,
+    3.7
+   ],
+   "g": 0.25,
+   "count": 4,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Tool setter": 4
+   },
+   "catalogue_ref": "self-tapping-plastic-M2x10",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "screw": {
+    "shank_mm": 2.0,
+    "head_mm": 3.8,
+    "long_mm": 10.0
+   }
+  },
+  {
+   "name": "Logo insert",
+   "size_mm": [
+    26.1,
+    18.3,
+    2.0
+   ],
+   "g": 0.24,
+   "count": 4,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "sections": {
+    "Spindle mount": 4
+   },
+   "round": null,
+   "smooth_up": null,
+   "smooth_best": null
+  },
+  {
+   "name": "heat-insert-cnckitchen-M3x3",
+   "size_mm": [
+    4.6,
+    4.6,
+    3.0
+   ],
+   "g": 0.17,
+   "count": 77,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: brass",
+   "sections": {
+    "Floating bearings and anti-backlash blocks": 42,
+    "Z axis frame": 6,
+    "Y axis frame": 4,
+    "X axis": 11,
+    "Y motor mount and hold-downs": 4,
+    "Cable chain": 10
+   },
+   "catalogue_ref": "heat-insert-cnckitchen-M3x3",
+   "catalogue": "held",
+   "kind": "insert",
+   "size_is": "from the CAD, only to check"
+  },
+  {
+   "name": "iso4026-M3x5",
+   "size_mm": [
+    5.0,
+    2.9,
+    2.9
+   ],
+   "g": 0.17,
+   "count": 5,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "Z axis frame": 2,
+    "X axis": 1,
+    "Y motor mount and hold-downs": 2
+   },
+   "catalogue_ref": "iso4026-M3x5",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check"
+  },
+  {
+   "name": "iso7089-M3",
+   "size_mm": [
+    7.0,
+    7.0,
+    0.6
+   ],
+   "g": 0.13,
+   "count": 4,
+   "need": "small",
+   "mass_basis": "volume from CAD x density: steel",
+   "sections": {
+    "XY joiner plate": 4
+   },
+   "catalogue_ref": "iso7089-M3",
+   "catalogue": "held",
+   "kind": "washer",
+   "size_is": "from the CAD, only to check"
+  }
+ ]
+}

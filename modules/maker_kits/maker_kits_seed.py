@@ -117,7 +117,7 @@ def _parts_list(name, licence):
 
 
 #: kst-1: what kit-storage-search reads
-SEED_KIT_PARTS_LISTS = [_parts_list('voron-0.2', 'GPL-3.0'), _parts_list('openarm-own-b7', 'CERN-OHL-S-2.0'), _parts_list('openarm-own-a', 'CERN-OHL-S-2.0'), _parts_list('printed-six-drawer-shelf', 'own design')]
+SEED_KIT_PARTS_LISTS = [_parts_list('voron-0.2', 'GPL-3.0'), _parts_list('openarm-own-b7', 'CERN-OHL-S-2.0'), _parts_list('openarm-own-a', 'CERN-OHL-S-2.0'), _parts_list('printed-six-drawer-shelf', 'own design'), _parts_list('milo-v2.0', 'GPL-3.0')]
 SEED_KIT_STORAGE_KNOBS = [dict(name='knobs:' + KST, knobs_json=_j(STORAGE_KNOBS), basis_json=_j(KNOB_BASIS), is_prior=True, provenance_id='kst-1', notes=''),
                           dict(name='poses:arm-openarm-a-rods', knobs_json=_j(ARM_POSE_KNOBS), basis_json=_j(ARM_POSE_BASIS), is_prior=True, provenance_id='gan-1', notes='the shape of our four-joint arm for arm_poses, and how finely it is sampled',
                                _converge=('knobs_json', 'basis_json', 'notes'))]
