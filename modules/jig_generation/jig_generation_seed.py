@@ -17,6 +17,7 @@ from polariNoCode import graph_builder as gb
 
 from jig_generation.custom.arm_tools import ARM_TOOL, TRAY_TIPS, VERSION as ARM_TOOL_VERSION
 from jig_generation.custom.fold_cover import FOLD_COVER, VERSION as FOLD_COVER_VERSION
+from jig_generation.custom.hand_drive import HAND_DRIVE, VERSION as HAND_DRIVE_VERSION
 from jig_generation.custom.hand_fingers import HAND_FINGER, VERSION as HAND_FINGER_VERSION
 from jig_generation.custom.kit_dock import KIT, VERSION as KIT_VERSION
 from jig_generation.custom.nut_loader import LOADER, VERSION as LOADER_VERSION
@@ -231,6 +232,9 @@ SEED_OWN_KNOB_SETS = [
     dict(name='knobs:FOLD-COVER@' + FOLD_COVER_VERSION, set_name='FOLD-COVER', version=FOLD_COVER_VERSION, knobs_json=_j(FOLD_COVER),
          basis='radii and angles: the gap at the wrist of our plan A arm, 2027-01-02; leaves, height, thickness and the angle it is printed in: searched with jgn-fold-cover-bend; the rest knobs (stated)',
          supersedes_ref='', is_prior=True, provenance_id=PROV, notes='soft folding cover over a gap round a joint'),
+    dict(name='knobs:HAND-DRIVE@' + HAND_DRIVE_VERSION, set_name='HAND-DRIVE', version=HAND_DRIVE_VERSION, knobs_json=_j(HAND_DRIVE),
+         basis='feet, posts, pins and room: measured on OpenArm 2.0\'s hand (CERN-OHL-S-2.0); gears: our worm drive by calculation; forearm side: isle, 2027-01-02; the rest knobs (stated)',
+         supersedes_ref='', is_prior=True, provenance_id=PROV, notes='housing, finger plate and covers of our own gripper drive'),
     dict(name='knobs:HAND-FINGER@' + HAND_FINGER_VERSION, set_name='HAND-FINGER', version=HAND_FINGER_VERSION, knobs_json=_j(HAND_FINGER),
          basis='pivot, tip and room: measured on OpenArm 2.0\'s hand (CERN-OHL-S-2.0), 2027-01-02; forces: our worm drive by calculation; friction assumed; the rest knobs (stated)',
          supersedes_ref='', is_prior=True, provenance_id=PROV, notes='swappable fingers of our own gripper on rg-finger-mount-1'),
@@ -557,6 +561,8 @@ _A = (
     ('jgn-fold-cover-bend', 'fold_cover_bend',
      {'knobs_json': 'JSON of FOLD_COVER knobs to change', 'stiffness_mpa': 'of the soft plastic; empty: from the material\'s row', 'material': 'tpu-mdi'},
      'The same cover bent for real: thin beams with large turns, led from closed to open round the joint, resting on what lies inside. How far it stretches, whether it bows out of its place, how hard it pulls. MODEL, NOT MEASURED.'),
+    ('jgn-hand-drive', 'hand_drive', {'knobs_json': 'JSON of HAND_DRIVE knobs to change'},
+     'Housing, hub, finger plate and covers of our own gripper drive in OpenArm\'s hand, from numbers: whether worm, wheel and spurs still find each other, the walls left, and the solids. Teeth and thread are not in it. MODEL, not made.'),
     ('jgn-hand-finger', 'hand_finger',
      {'size': 'one drawn so far: jaw-20, jaw-60, jaw-70, jaw-100, soft-20, soft-60, soft-100, rib-15, rib-20, rib-20-at-70, round-55; or state kind and width', 'kind': 'flat | rib | vee', 'width_mm': 'the width the jaws are parallel at; vee: the diameter',
       'soft_mm': 'thickness of a soft pad on flat jaws (0: none)', 'rib_high_mm': 'rib: across the groove', 'rib_deep_mm': 'rib: into the groove', 'material': 'of the finger (abs)', 'knobs_json': 'JSON of HAND_FINGER knobs to change'},
@@ -604,7 +610,7 @@ SEED_JGN_ANALYSES = [dict(name=n, domain='jig_generation', callable_ref={'fold_c
                                                                     'toggle_press': 'jig_generation.custom.toggle_press:toggle_press',
                                                                     'unit_placement': 'jig_generation.custom.unit_placement:unit_placement',
                                                                     **{f: 'jig_generation.custom.fasten_station:' + f for f in ('fasten_station', 'fasten_jig', 'pin_inserter', 'drill_adapter')},
-                                                                    **{f: 'jig_generation.custom.arm_tools:' + f for f in ('grip_tips', 'driver_head', 'tray_tips')}, 'hand_finger': 'jig_generation.custom.hand_fingers:hand_finger', 'fold_cover': 'jig_generation.custom.fold_cover:fold_cover', 'fold_cover_bend': 'jig_generation.custom.fold_cover_bend:fold_cover_bend', 'nut_loader': 'jig_generation.custom.nut_loader:nut_loader', **{f: 'jig_generation.custom.kit_dock:' + f for f in ('part_release', 'kit_dock', 'screw_tray')}, 'slab_mould': 'jig_generation.custom.slab_mould:slab_mould'}
+                                                                    **{f: 'jig_generation.custom.arm_tools:' + f for f in ('grip_tips', 'driver_head', 'tray_tips')}, 'hand_finger': 'jig_generation.custom.hand_fingers:hand_finger', 'hand_drive': 'jig_generation.custom.hand_drive:hand_drive', 'fold_cover': 'jig_generation.custom.fold_cover:fold_cover', 'fold_cover_bend': 'jig_generation.custom.fold_cover_bend:fold_cover_bend', 'nut_loader': 'jig_generation.custom.nut_loader:nut_loader', **{f: 'jig_generation.custom.kit_dock:' + f for f in ('part_release', 'kit_dock', 'screw_tray')}, 'slab_mould': 'jig_generation.custom.slab_mould:slab_mould'}
                           .get(fn, 'jig_generation.custom.jig_checks:' + fn),
                           description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV,
                           _converge=('callable_ref', 'description', 'params_json'), notes='arc jgn') for n, fn, p, d in _A]

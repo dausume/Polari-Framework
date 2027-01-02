@@ -62,6 +62,7 @@
    "jig_generation_selftest",
    "jig_generation_migration_selftest",
    "fasten_station_selftest",
+   "hand_drive_selftest",
    "hand_fingers_selftest"
   ],
   "custom": [
@@ -79,6 +80,7 @@
    "custom/seam_roll",
    "custom/fasten_station",
    "custom/arm_tools",
+   "custom/hand_drive",
    "custom/hand_fingers",
    "custom/nut_loader",
    "custom/kit_dock",
@@ -123,6 +125,7 @@
   "jig_generation_selftest",
   "jig_generation_migration_selftest",
   "fasten_station_selftest",
+  "hand_drive_selftest",
   "hand_fingers_selftest"
  ],
  "security": {
