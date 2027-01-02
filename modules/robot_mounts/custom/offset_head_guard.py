@@ -7,14 +7,14 @@ THE SCREWDRIVER KNOWS ITS FLAT HEAD IS ON, AND CANNOT BREAK IT (offset_head.py: 
   gear the motor at its full 3 A peaks near 10 N m. If the lowest gear is in when the head comes, the rods meet the ring, the pins do not go home and the sensors say so.
   THE SENSORS: three yes/no sensors for steel, as on the rotor's disc. Two see the plate in front, one sees it home behind. FREE needs both front ones, HEAD the back one alone; every other reading, all off and all on among them, is a fault and nothing turns. No single broken sensor or wire makes a head look like none (state).
   THE PROOF: at the rack the reading must change with every head taken or left, or a sensor sticks (changed).
-  THE SPEED: the lock holds the motor's torque, not what the turning rotors add when a screw gets tight (over_nm). That is left to the firmware.
+  THE SPEED: the lock holds the motor's torque, not what the turning rotors add when a screw gets tight (over_nm). The firmware slows down (open_driver_seat); if it fails, the magnetic coupling cuts the rotors off (open_driver_coupling).
 
   lock(...)      travel against the ring's own strokes: is the lowest gear shut with the head on, and open without
   state(bits)    'free', 'head' or 'fault'          changed(before, after, took)    did the reading follow
   gears(...)     the gears left with the head on, and the one for a screw: what is sure, what is the peak
   over_nm(...)   what the rotors add at a motor speed; slow_rpm(...) the speed for a permitted addition
   order(...)     what the firmware may do: gear, motor speed for the last half turn, or why nothing
-NOT here: which sensor, the clutch (not designed; the rods need room beside it), WHICH head is on (M4 or M6: only the rack's place tells), slip of a pin on the land between two holes (reads as a fault: turn some degrees, try again). Nothing built. mm, N m, a minute; pure.
+NOT here: which sensor (the clutch sits before the gears, open_driver_coupling, so the rods have the room before the spindle's bearings to share with nothing else), WHICH head is on (M4 or M6: only the rack's place tells), slip of a pin on the land between two holes (reads as a fault: turn some degrees, try again). Nothing built. mm, N m, a minute; pure.
 """
 import math
 
