@@ -318,9 +318,11 @@ Dustin 2027-01-01: one slower gear is fine; also four motors in two boxes, one e
 Dustin 2027-01-01: for the robot probably the tool with two motors in line; where more force is needed no arm holds it: a jig aligns the work and the screwdriver goes straight down into a dock, moved by a lift under the plate at the top of the work space.
 - Two upright posts on the jig, 16 mm, 120 mm apart, guide the tool and take its torque: 39 N m at the peak is 328 N and 73 MPa a post, 0.12 mm of give. The torque runs tool - posts - jig - work - screw and back, so plate, gantry and bench see none of it IF the work is held in the jig and the tool hangs free by about 2 mm and 2 degrees.
 - It finds the posts from 2 mm and 2 degrees off (4 mm at a post; the points catch 7). How well the plate really finds its place is NOT known.
+- RUN IN MUJOCO (`custom/driver_post_entry.py`, 3 kg tool, friction 0.2, hanging at 1 N/mm and 2 N m/rad, both ASSUMED): it finds its posts from 7 mm off, not from 8; turned by 4 degrees with 2 mm; leaning by 3 degrees with 2 mm, pressed with the whole 50 N. 2 mm, 2 degrees turned and 1 leaning at once go in by the tool's weight alone.
+  IT MUST HANG LOOSE: at 20 N/mm the same errors jam it. Once in, of 39 N m about 0.003 reach the lift. Posts and bushings are rigid there and nothing is worn or dirty.
 - The lift: one of our motors, 6 : 1, for 80 N. A Tr8x2 thread may run down without power (holds only from friction 0.09); Tr8x1.5 from 0.064. A brake or lock all the same where people reach in.
 - Height: M8 x 30 needs 424 mm from the top of the work to the plate. A screw every 26 s (M5 x 20), 28 (M6 x 25), 46 (M8 x 30) with the way down and up, without bringing the screw.
-- Only upright screws: others need the work turned (`shelving` turning cradle). Not done: how the screw gets there, a sensor for "in the dock", the play in a MuJoCo run like `dock_entry`, bending of plate and bars, clamps that hold the work against 39 N m.
+- Only upright screws: others need the work turned (`shelving` turning cradle). Not done: how the screw gets there, a sensor for "in the dock", bending of plate and bars, clamps that hold the work against 39 N m.
 
 ### Big bolts from the gantry, 2 to 8 motors (`custom/open_driver_big.py`)
 
