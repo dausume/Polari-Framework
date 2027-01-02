@@ -49,8 +49,35 @@
  ],
  "order_basis": "the manual's order of chapters; X axis and XY joiner plate are built in turns there (pages 46 to 66)",
  "turning": {
-  "turns": [],
-  "basis": "NOT READ: the manual shows turning only in pictures, its text names none"
+  "turns": [
+   {
+    "before": "X axis",
+    "what": "column and Y beam, just joined",
+    "why": "tipped to drive two M5x8 from below, then set upright again",
+    "from": "upright",
+    "to": "tipped, underside free, and back",
+    "turns_deg": null,
+    "about": "not stated",
+    "kg": 9.3,
+    "middle_from_frame_middle_mm": null,
+    "torque_nm": null,
+    "manual_page": 43
+   },
+   {
+    "before": "Z mount plate",
+    "what": "table with its cross plate, not the whole mill",
+    "why": "both are built underside up; then the table is set right way up on the Y beam",
+    "from": "underside up",
+    "to": "upright",
+    "turns_deg": 180,
+    "about": "its long axis",
+    "kg": 8.0,
+    "middle_from_frame_middle_mm": null,
+    "torque_nm": null,
+    "manual_page": 67
+   }
+  ],
+  "basis": "read from the pictures of MiloV2-Manual.pdf, pages 24 to 122: from page 67 on, where the table joins column and Y beam, the mill stands upright in every picture and is never turned as a whole. The angle of the tip at page 43 is not stated; column and beam are also built lying before they are joined at page 41. Weight: X axis and XY joiner plate of this list with the Y rails and Y screw that hang on them (page 61); column and beam without rails, screws, carriages and motor; middles not worked out"
  },
  "screws_note": "counts from the CAD, which draws a screw at every place it is used in turn. Corrected by the manual: M3x40 30, not 42 (pages 15, 16, 60: the four that press an anti-backlash block together come out again and hold it to its plate); M5x12 countersunk, M6x30 pins and shoulder bolts only place the carriages and come out again (page 57)",
  "aids": [

@@ -1,0 +1,6936 @@
+{
+ "name": "voron-2.4-350",
+ "build": "voron-2.4-350: micro switches, TL-Q5MC probe, Octopus, Mini12864, filtered inlet, Stealthburner with Clockwork 2 and Revo Voron",
+ "source": "VoronDesign/Voron-2, commit fa5d851069ae1991f802d93587ac8d4c8b52a8b6, GPL-3.0; CAD/Voron_2.4r2_Assembly of 2023-09-03, drawings of the 350 panels and bed plate, Assembly_Manual_2.4r2; tool head STLs from VoronDesign/Voron-Stealthburner c7b88ecfbfd3642aba2748cfd7762ecda2b7fc39, GPL-3.0; read with FreeCAD 1.1.4",
+ "chosen": "size 350; inductive probe Omron TL-Q5MC; micro switches, not Hall sensors; controller Octopus; display Mini12864; filtered mains inlet; three-hole cable chains; Z belt of 9",
+ "size_rule": "The CAD draws the 250. Beams, rails and DIN rails are 100 longer and panels 100 wider and higher here: the manual (page 20) gives half the width as 205 for the 250 and 255 for the 350, and the six panel drawings of the 350 measure exactly 100 more than those of the 250 (doors 50 in width). Bed plate and skirts are the maker's own files for the 350. NOT from the maker: size of the bed heater, magnet and steel sheet; lengths of A and B belts and cable chains; two screws and two nuts more on each rail",
+ "left_out": [
+  "cables, wires, ties, tape and foam tape",
+  "filament",
+  "tools and printed jigs",
+  "accelerometer",
+  "screws that come with bought parts and are not drawn"
+ ],
+ "unknown_size": [
+  {
+   "name": "Bed heater of the 350",
+   "count": 1,
+   "why": "the CAD holds the 250's, 235 x 200; taken 100 larger each way"
+  }
+ ],
+ "product": {
+  "name": "Voron 2.4 of 350",
+  "size_mm": [
+   510,
+   510,
+   null
+  ],
+  "kg": 24.1,
+  "basis": "frame: the 250's 410 of the manual and 100 more; height over feet and panels not read"
+ },
+ "order": [
+  "Frame",
+  "Deck panel",
+  "Z drives and idlers",
+  "Heated bed and Z end stop",
+  "Gantry",
+  "Tool head",
+  "Electronics",
+  "Cable chains",
+  "Skirts",
+  "Panels and doors",
+  "Exhaust filter",
+  "Spool holder"
+ ],
+ "order_basis": "the manual's chapters; cable chains are fitted while wiring; exhaust filter and spool holder last: the manual's place for them was not looked up",
+ "turning": {
+  "turns": [
+   {
+    "before": "Deck panel",
+    "why": "deck panel, DIN rails and Z drives go in from below",
+    "from": "upright",
+    "to": "on its head",
+    "turns_deg": 180,
+    "about": "left-right axis",
+    "kg": 4.23,
+    "middle_from_frame_middle_mm": [
+     0,
+     1,
+     -41
+    ],
+    "torque_nm": 1.69,
+    "manual_page": 28
+   },
+   {
+    "before": "Heated bed and Z end stop",
+    "why": "bed, gantry, belts and tool head",
+    "from": "on its head",
+    "to": "upright",
+    "turns_deg": 180,
+    "about": "left-right axis",
+    "kg": 7.91,
+    "middle_from_frame_middle_mm": [
+     0,
+     0,
+     -141
+    ],
+    "torque_nm": 10.9,
+    "manual_page": 52
+   },
+   {
+    "before": "Electronics",
+    "why": "power supplies, boards, skirts and bottom panel are mounted from below",
+    "from": "upright",
+    "to": "on its head",
+    "turns_deg": 180,
+    "about": "left-right axis",
+    "kg": 16.06,
+    "middle_from_frame_middle_mm": [
+     1,
+     3,
+     -151
+    ],
+    "torque_nm": 23.72,
+    "manual_page": 165
+   },
+   {
+    "before": "Panels and doors",
+    "why": "belt covers, panels and doors; the bottom panel goes on before this turn (page 232)",
+    "from": "on its head",
+    "to": "upright",
+    "turns_deg": 180,
+    "about": "left-right axis",
+    "kg": 18.44,
+    "middle_from_frame_middle_mm": [
+     2,
+     7,
+     -165
+    ],
+    "torque_nm": 29.94,
+    "manual_page": 236
+   }
+  ],
+  "basis": "Assembly_Manual_2.4r2. In words: on its head at pages 28, 41 and 166; the other states read from the pictures of pages 52, 58, 165, 226 to 236. page = first page that shows the new state. The gantry alone is turned over on the bench (pages 106, 111), the A and B drives too: not listed. Weight and middle of what stands then: from this list and the CAD, its parts moved out to the 350; wires not counted; torque is for an axis through the middle of the frame"
+ },
+ "screws_note": "counts from the CAD, which draws every screw and T-nut of the 250; no hardware list lies in the repository to check them against",
+ "columns": {
+  "round": "the outward cylinder with the longest stretch on which nothing stands out further: across_mm, long_mm of that stretch, whole_mm of the part along that axis; all_round = nothing anywhere stands out further. None = none of 1 mm or more",
+  "smooth_up": "largest circle without hole or edge on a level face seen from above in the resting pose: across_mm, off_middle_mm from above the middle of weight, face_high_mm. Measured on a grid of 1/400 of the part, 0.25 mm at least",
+  "smooth_best": "the same on the best face in any pose",
+  "surface": "a printed face is smooth by its CAD only: a cup on a printed top may leak; not tested"
+ },
+ "weight": {
+  "says": "g is worked out from material, volume_mm3 and print by maker_kits.custom.part_weight; figures only for bought units nobody opens",
+  "g_by": {
+   "material": 19276.4,
+   "estimate": 1555.1,
+   "maker": 860.0,
+   "like": 2447.08
+  }
+ },
+ "parts": [
+  {
+   "name": "Bed plate 355x355",
+   "count": 1,
+   "sections": {
+    "Heated bed and Z end stop": 1
+   },
+   "size_mm": [
+    355.0,
+    355.0,
+    7.8
+   ],
+   "material": "aluminium-mic6",
+   "volume_mm3": 977206.84,
+   "material_from": "maker",
+   "weight_from": "material",
+   "need": "flat",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 349.7,
+    "off_middle_mm": 2.7,
+    "face_high_mm": 7.72
+   },
+   "smooth_best": {
+    "across_mm": 349.7,
+    "off_middle_mm": 2.7
+   },
+   "g": 2732.27,
+   "mass_basis": "volume x aluminium-mic6 2796 kg/m3; material stated by the maker"
+  },
+  {
+   "name": "Deck Panel",
+   "count": 1,
+   "sections": {
+    "Deck panel": 1
+   },
+   "size_mm": [
+    469.0,
+    469.0,
+    4.0
+   ],
+   "material": "pmma-cast",
+   "volume_mm3": 850480.08,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "flat",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 299.2,
+    "off_middle_mm": 9.1,
+    "face_high_mm": 4.0
+   },
+   "smooth_best": {
+    "across_mm": 299.2,
+    "off_middle_mm": 9.5
+   },
+   "g": 1012.07,
+   "mass_basis": "volume x pmma-cast 1190 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Side Panel",
+   "count": 2,
+   "sections": {
+    "Panels and doors": 2
+   },
+   "size_mm": [
+    504.0,
+    484.0,
+    3.0
+   ],
+   "material": "pmma-cast",
+   "volume_mm3": 731807.99,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "flat",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 481.3,
+    "off_middle_mm": 11.1,
+    "face_high_mm": 3.0
+   },
+   "smooth_best": {
+    "across_mm": 481.3,
+    "off_middle_mm": 11.1
+   },
+   "g": 870.85,
+   "mass_basis": "volume x pmma-cast 1190 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Top Panel",
+   "count": 1,
+   "sections": {
+    "Panels and doors": 1
+   },
+   "size_mm": [
+    484.0,
+    484.0,
+    3.0
+   ],
+   "material": "pmma-cast",
+   "volume_mm3": 702767.97,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "flat",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 481.6,
+    "off_middle_mm": 1.4,
+    "face_high_mm": 3.0
+   },
+   "smooth_best": {
+    "across_mm": 481.6,
+    "off_middle_mm": 1.4
+   },
+   "g": 836.29,
+   "mass_basis": "volume x pmma-cast 1190 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Rear Panel",
+   "count": 1,
+   "sections": {
+    "Panels and doors": 1
+   },
+   "size_mm": [
+    503.0,
+    483.0,
+    3.0
+   ],
+   "material": "pmma-cast",
+   "volume_mm3": 697354.83,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "flat",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 457.7,
+    "off_middle_mm": 17.2,
+    "face_high_mm": 3.0
+   },
+   "smooth_best": {
+    "across_mm": 457.7,
+    "off_middle_mm": 17.2
+   },
+   "g": 829.85,
+   "mass_basis": "volume x pmma-cast 1190 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Bottom Panel",
+   "count": 1,
+   "sections": {
+    "Panels and doors": 1
+   },
+   "size_mm": [
+    469.2,
+    469.2,
+    3.0
+   ],
+   "material": "pmma-cast",
+   "volume_mm3": 642545.08,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "flat",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 450.4,
+    "off_middle_mm": 10.6,
+    "face_high_mm": 3.0
+   },
+   "smooth_best": {
+    "across_mm": 450.4,
+    "off_middle_mm": 10.6
+   },
+   "g": 764.63,
+   "mass_basis": "volume x pmma-cast 1190 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Flex Sheet",
+   "count": 1,
+   "sections": {
+    "Heated bed and Z end stop": 1
+   },
+   "size_mm": [
+    363.0,
+    355.0,
+    0.8
+   ],
+   "material": "carbon-steel",
+   "volume_mm3": 94844.44,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "flat",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 353.9,
+    "off_middle_mm": 0.5,
+    "face_high_mm": 0.74
+   },
+   "smooth_best": {
+    "across_mm": 353.9,
+    "off_middle_mm": 0.3
+   },
+   "g": 744.53,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Magnet Sheet",
+   "count": 1,
+   "sections": {
+    "Heated bed and Z end stop": 1
+   },
+   "size_mm": [
+    355.0,
+    355.0,
+    1.5
+   ],
+   "material": null,
+   "weight_from": "estimate",
+   "g": 680.5,
+   "weight_says": "rubber filled with ferrite, about 3600 kg/m3 taken; no sheet read",
+   "need": "flat",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 353.2,
+    "off_middle_mm": 0.2,
+    "face_high_mm": 1.54
+   },
+   "smooth_best": {
+    "across_mm": 353.2,
+    "off_middle_mm": 0.2
+   },
+   "mass_basis": "ESTIMATE, to be weighed or looked up: rubber filled with ferrite, about 3600 kg/m3 taken; no sheet read"
+  },
+  {
+   "name": "PSU LRS-200-24",
+   "count": 1,
+   "sections": {
+    "Electronics": 1
+   },
+   "size_mm": [
+    215.0,
+    115.0,
+    30.0
+   ],
+   "material": null,
+   "weight_from": "maker",
+   "g": 660.0,
+   "weight_says": "Mean Well LRS-200 data sheet, PACKING: 0.66 kg",
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 16.1,
+    "off_middle_mm": 91.1,
+    "face_high_mm": 30.0
+   },
+   "smooth_best": {
+    "across_mm": 92.0,
+    "off_middle_mm": 42.4
+   },
+   "mass_basis": "figure of its maker: Mean Well LRS-200 data sheet, PACKING: 0.66 kg"
+  },
+  {
+   "name": "Front Door Right",
+   "count": 1,
+   "sections": {
+    "Panels and doors": 1
+   },
+   "size_mm": [
+    503.0,
+    241.5,
+    3.0
+   ],
+   "material": "pmma-cast",
+   "volume_mm3": 364423.48,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "flat",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 238.9,
+    "off_middle_mm": 131.8,
+    "face_high_mm": 3.0
+   },
+   "smooth_best": {
+    "across_mm": 238.9,
+    "off_middle_mm": 131.8
+   },
+   "g": 433.66,
+   "mass_basis": "volume x pmma-cast 1190 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Front Door Left",
+   "count": 1,
+   "sections": {
+    "Panels and doors": 1
+   },
+   "size_mm": [
+    503.0,
+    241.5,
+    3.0
+   ],
+   "material": "pmma-cast",
+   "volume_mm3": 364423.49,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "flat",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 238.9,
+    "off_middle_mm": 131.8,
+    "face_high_mm": 3.0
+   },
+   "smooth_best": {
+    "across_mm": 238.9,
+    "off_middle_mm": 131.8
+   },
+   "g": 433.66,
+   "mass_basis": "volume x pmma-cast 1190 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "NEMA 17 stepper 48",
+   "count": 6,
+   "sections": {
+    "Z drives and idlers": 4,
+    "Gantry": 2
+   },
+   "size_mm": [
+    70.8,
+    42.6,
+    42.2
+   ],
+   "material": null,
+   "weight_from": "like",
+   "g": 350.0,
+   "weight_says": "48 mm long: LDO 42STH48-2504AC and Trinamic QSH4218-47 0.35 kg, rows of our motor catalogue",
+   "need": "body",
+   "round": {
+    "across_mm": 4.99,
+    "long_mm": 20.5,
+    "whole_mm": 70.8,
+    "most_across_mm": 53.8,
+    "all_round": false
+   },
+   "smooth_up": {
+    "across_mm": 7.5,
+    "off_middle_mm": 20.0,
+    "face_high_mm": 47.0
+   },
+   "smooth_best": {
+    "across_mm": 28.0,
+    "off_middle_mm": 8.7
+   },
+   "mass_basis": "figure of a part of the same size by another maker: 48 mm long: LDO 42STH48-2504AC and Trinamic QSH4218-47 0.35 kg, rows of our motor catalogue"
+  },
+  {
+   "name": "MGN12 rail 400",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    400.0,
+    12.0,
+    8.0
+   ],
+   "material": "bearing-steel-100cr6",
+   "volume_mm3": 34541.6,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "long",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 10.0,
+    "off_middle_mm": 179.0,
+    "face_high_mm": 8.0
+   },
+   "smooth_best": {
+    "across_mm": 10.0,
+    "off_middle_mm": 179.0
+   },
+   "g": 269.77,
+   "mass_basis": "volume x bearing-steel-100cr6 7810 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Beam 2020 530",
+   "count": 4,
+   "sections": {
+    "Frame": 4
+   },
+   "size_mm": [
+    530.0,
+    20.0,
+    20.0
+   ],
+   "material": "aluminium-6063",
+   "volume_mm3": 95842.89,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "long",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 5.3,
+    "off_middle_mm": 262.1,
+    "face_high_mm": 20.0
+   },
+   "smooth_best": {
+    "across_mm": 5.3,
+    "off_middle_mm": 262.1
+   },
+   "g": 258.78,
+   "mass_basis": "volume x aluminium-6063 2700 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Beam 2020 470",
+   "count": 10,
+   "sections": {
+    "Frame": 10
+   },
+   "size_mm": [
+    470.0,
+    20.0,
+    20.0
+   ],
+   "material": "aluminium-6063",
+   "volume_mm3": 85403.82,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "long",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 4.7,
+    "off_middle_mm": 232.6,
+    "face_high_mm": 20.0
+   },
+   "smooth_best": {
+    "across_mm": 4.7,
+    "off_middle_mm": 232.6
+   },
+   "g": 230.59,
+   "mass_basis": "volume x aluminium-6063 2700 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Beam 2020 450",
+   "count": 2,
+   "sections": {
+    "Gantry": 2
+   },
+   "size_mm": [
+    450.0,
+    20.0,
+    20.0
+   ],
+   "material": "aluminium-6063",
+   "volume_mm3": 81962.36,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "long",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 4.5,
+    "off_middle_mm": 222.7,
+    "face_high_mm": 20.0
+   },
+   "smooth_best": {
+    "across_mm": 4.5,
+    "off_middle_mm": 222.7
+   },
+   "g": 221.3,
+   "mass_basis": "volume x aluminium-6063 2700 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Beam 2020 430",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    430.0,
+    20.0,
+    20.0
+   ],
+   "material": "aluminium-6063",
+   "volume_mm3": 75080.29,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "long",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 4.3,
+    "off_middle_mm": 212.9,
+    "face_high_mm": 19.99
+   },
+   "smooth_best": {
+    "across_mm": 4.3,
+    "off_middle_mm": 212.9
+   },
+   "g": 202.72,
+   "mass_basis": "volume x aluminium-6063 2700 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "PSU RS-25-5",
+   "count": 1,
+   "sections": {
+    "Electronics": 1
+   },
+   "size_mm": [
+    91.0,
+    51.1,
+    28.0
+   ],
+   "material": null,
+   "weight_from": "maker",
+   "g": 200.0,
+   "weight_says": "Mean Well RS-25 data sheet, PACKING: 0.2 kg",
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 5.5,
+    "off_middle_mm": 50.6,
+    "face_high_mm": 28.0
+   },
+   "smooth_best": {
+    "across_mm": 48.5,
+    "off_middle_mm": 17.7
+   },
+   "mass_basis": "figure of its maker: Mean Well RS-25 data sheet, PACKING: 0.2 kg"
+  },
+  {
+   "name": "Beam 2020 340",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    340.0,
+    20.0,
+    20.0
+   ],
+   "material": "aluminium-6063",
+   "volume_mm3": 61927.19,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "long",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 5.1,
+    "off_middle_mm": 166.9,
+    "face_high_mm": 20.0
+   },
+   "smooth_best": {
+    "across_mm": 5.1,
+    "off_middle_mm": 166.9
+   },
+   "g": 167.2,
+   "mass_basis": "volume x aluminium-6063 2700 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Bed heater, size assumed",
+   "count": 1,
+   "sections": {
+    "Heated bed and Z end stop": 1
+   },
+   "size_mm": [
+    335.0,
+    300.0,
+    3.5
+   ],
+   "material": "silicone-vmq",
+   "volume_mm3": 143495.64,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "flat",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 169.3,
+    "off_middle_mm": 75.1,
+    "face_high_mm": 1.5
+   },
+   "smooth_best": {
+    "across_mm": 298.2,
+    "off_middle_mm": 2.6
+   },
+   "g": 165.02,
+   "mass_basis": "volume x silicone-vmq 1150 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "MGN9 rail 400",
+   "count": 6,
+   "sections": {
+    "Frame": 4,
+    "Gantry": 2
+   },
+   "size_mm": [
+    400.0,
+    9.0,
+    6.5
+   ],
+   "material": "bearing-steel-100cr6",
+   "volume_mm3": 17003.78,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "long",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 6.0,
+    "off_middle_mm": 197.0,
+    "face_high_mm": 6.51
+   },
+   "smooth_best": {
+    "across_mm": 6.0,
+    "off_middle_mm": 197.0
+   },
+   "g": 132.8,
+   "mass_basis": "volume x bearing-steel-100cr6 7810 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "36 mm round stepper",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    38.8,
+    37.1,
+    26.0
+   ],
+   "material": null,
+   "weight_from": "estimate",
+   "g": 110.0,
+   "weight_says": "no figure read",
+   "need": "body",
+   "round": {
+    "across_mm": 36.0,
+    "long_mm": 17.0,
+    "whole_mm": 26.0,
+    "most_across_mm": 50.8,
+    "all_round": false
+   },
+   "smooth_up": {
+    "across_mm": 12.3,
+    "off_middle_mm": 14.4,
+    "face_high_mm": 20.0
+   },
+   "smooth_best": {
+    "across_mm": 34.5,
+    "off_middle_mm": 0.1
+   },
+   "mass_basis": "ESTIMATE, to be weighed or looked up: no figure read"
+  },
+  {
+   "name": "BTT Octopus board",
+   "count": 1,
+   "sections": {
+    "Electronics": 1
+   },
+   "size_mm": [
+    160.0,
+    100.0,
+    1.8
+   ],
+   "material": null,
+   "weight_from": "estimate",
+   "g": 100.0,
+   "weight_says": "board of 160 x 100, no figure read",
+   "need": "board",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 99.2,
+    "off_middle_mm": 30.2,
+    "face_high_mm": 1.8
+   },
+   "smooth_best": {
+    "across_mm": 99.2,
+    "off_middle_mm": 30.2
+   },
+   "mass_basis": "ESTIMATE, to be weighed or looked up: board of 160 x 100, no figure read"
+  },
+  {
+   "name": "Cable chain Z",
+   "count": 1,
+   "sections": {
+    "Cable chains": 1
+   },
+   "size_mm": [
+    254.8,
+    95.4,
+    18.0
+   ],
+   "length_says": "drawn for the 250; four links more taken for the 350 (half of 100 mm more travel)",
+   "material": "pa66",
+   "volume_mm3": 83137.76,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 11.7,
+    "off_middle_mm": 28.8,
+    "face_high_mm": 17.93
+   },
+   "smooth_best": {
+    "across_mm": 12.7,
+    "off_middle_mm": 57.3
+   },
+   "g": 94.78,
+   "mass_basis": "volume x pa66 1140 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Mini12864 display",
+   "count": 1,
+   "sections": {
+    "Skirts": 1
+   },
+   "size_mm": [
+    107.0,
+    47.0,
+    34.8
+   ],
+   "material": null,
+   "weight_from": "estimate",
+   "g": 90.0,
+   "weight_says": "no figure read",
+   "need": "board",
+   "round": {
+    "across_mm": 23.2,
+    "long_mm": 11.5,
+    "whole_mm": 34.8,
+    "most_across_mm": 189.2,
+    "all_round": false
+   },
+   "smooth_up": null,
+   "smooth_best": {
+    "across_mm": 27.8,
+    "off_middle_mm": 25.2
+   },
+   "mass_basis": "ESTIMATE, to be weighed or looked up: no figure read"
+  },
+  {
+   "name": "Mains inlet with filter",
+   "count": 1,
+   "sections": {
+    "Skirts": 1
+   },
+   "size_mm": [
+    59.4,
+    44.2,
+    33.3
+   ],
+   "material": null,
+   "weight_from": "estimate",
+   "g": 80.0,
+   "weight_says": "filter in a steel can, no figure read",
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 18.0,
+    "off_middle_mm": 4.4,
+    "face_high_mm": 32.86
+   },
+   "smooth_best": {
+    "across_mm": 27.0,
+    "off_middle_mm": 4.8
+   },
+   "mass_basis": "ESTIMATE, to be weighed or looked up: filter in a steel can, no figure read"
+  },
+  {
+   "name": "GT2 pulley 80T",
+   "count": 4,
+   "sections": {
+    "Z drives and idlers": 4
+   },
+   "size_mm": [
+    55.0,
+    55.0,
+    18.0
+   ],
+   "material": "aluminium-6061-t6",
+   "volume_mm3": 28914.05,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "body",
+   "round": {
+    "across_mm": 50.4,
+    "long_mm": 6.5,
+    "whole_mm": 18.0,
+    "most_across_mm": 55.0,
+    "all_round": false
+   },
+   "smooth_up": {
+    "across_mm": 14.0,
+    "off_middle_mm": 9.7,
+    "face_high_mm": 18.0
+   },
+   "smooth_best": {
+    "across_mm": 18.0,
+    "off_middle_mm": 11.6
+   },
+   "g": 78.07,
+   "mass_basis": "volume x aluminium-6061-t6 2700 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Rear center skirt 350",
+   "count": 1,
+   "sections": {
+    "Skirts": 1
+   },
+   "size_mm": [
+    182.0,
+    66.8,
+    20.0
+   ],
+   "material": "abs",
+   "volume_mm3": 87109.64,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 65131.9,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 21.1,
+    "off_middle_mm": 72.9,
+    "face_high_mm": 4.0
+   },
+   "smooth_best": {
+    "across_mm": 61.9,
+    "off_middle_mm": 59.7
+   },
+   "g": 68.39,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Exhaust filter housing",
+   "count": 1,
+   "sections": {
+    "Exhaust filter": 1
+   },
+   "size_mm": [
+    154.8,
+    143.7,
+    45.0
+   ],
+   "material": "abs",
+   "volume_mm3": 69121.88,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 62430.9,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 9.6,
+    "off_middle_mm": 44.3,
+    "face_high_mm": 45.0
+   },
+   "smooth_best": {
+    "across_mm": 32.5,
+    "off_middle_mm": 58.8
+   },
+   "g": 65.55,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Inductive probe TL-Q5MC2",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    42.0,
+    17.0,
+    17.0
+   ],
+   "material": null,
+   "weight_from": "estimate",
+   "g": 60.0,
+   "weight_says": "Omron TL-Q5MC2: about 90 g packed (fa.omron.co.jp); less its packing",
+   "need": "body",
+   "round": {
+    "across_mm": 4.0,
+    "long_mm": 10.0,
+    "whole_mm": 42.0,
+    "most_across_mm": 24.0,
+    "all_round": false
+   },
+   "smooth_up": {
+    "across_mm": 17.0,
+    "off_middle_mm": 4.9,
+    "face_high_mm": 17.0
+   },
+   "smooth_best": {
+    "across_mm": 17.0,
+    "off_middle_mm": 5.9
+   },
+   "mass_basis": "ESTIMATE, to be weighed or looked up: Omron TL-Q5MC2: about 90 g packed (fa.omron.co.jp); less its packing"
+  },
+  {
+   "name": "Solid state relay",
+   "count": 1,
+   "sections": {
+    "Electronics": 1
+   },
+   "size_mm": [
+    64.0,
+    45.0,
+    22.5
+   ],
+   "material": null,
+   "weight_from": "like",
+   "g": 60.0,
+   "weight_says": "Omron G3NA of 10 A, catalogue J166: about 60 g",
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 29.0,
+    "off_middle_mm": 6.6,
+    "face_high_mm": 22.0
+   },
+   "smooth_best": {
+    "across_mm": 43.5,
+    "off_middle_mm": 0.8
+   },
+   "mass_basis": "figure of a part of the same size by another maker: Omron G3NA of 10 A, catalogue J166: about 60 g"
+  },
+  {
+   "name": "DIN rail 470",
+   "count": 2,
+   "sections": {
+    "Electronics": 2
+   },
+   "size_mm": [
+    470.0,
+    35.0,
+    7.5
+   ],
+   "material": "aluminium-6063",
+   "volume_mm3": 20158.79,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "long",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 18.8,
+    "off_middle_mm": 224.0,
+    "face_high_mm": 1.0
+   },
+   "smooth_best": {
+    "across_mm": 18.8,
+    "off_middle_mm": 224.0
+   },
+   "g": 54.43,
+   "mass_basis": "volume x aluminium-6063 2700 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Cable chain Y",
+   "count": 1,
+   "sections": {
+    "Cable chains": 1
+   },
+   "size_mm": [
+    213.6,
+    61.7,
+    17.6
+   ],
+   "length_says": "drawn for the 250; four links more taken for the 350 (half of 100 mm more travel)",
+   "material": "pa66",
+   "volume_mm3": 47484.59,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 7.7,
+    "off_middle_mm": 64.2,
+    "face_high_mm": 17.42
+   },
+   "smooth_best": {
+    "across_mm": 9.6,
+    "off_middle_mm": 12.0
+   },
+   "g": 54.13,
+   "mass_basis": "volume x pa66 1140 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Revo Voron hotend",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    74.6,
+    34.9,
+    17.3
+   ],
+   "material": null,
+   "weight_from": "estimate",
+   "g": 52.0,
+   "weight_says": "as in the Voron 0.2 list: CAD volume",
+   "need": "body",
+   "round": {
+    "across_mm": 16.0,
+    "long_mm": 5.0,
+    "whole_mm": 74.6,
+    "most_across_mm": 51.1,
+    "all_round": false
+   },
+   "smooth_up": null,
+   "smooth_best": {
+    "across_mm": 5.5,
+    "off_middle_mm": 7.3
+   },
+   "mass_basis": "ESTIMATE, to be weighed or looked up: as in the Voron 0.2 list: CAD volume"
+  },
+  {
+   "name": "Cable chain X",
+   "count": 1,
+   "sections": {
+    "Cable chains": 1
+   },
+   "size_mm": [
+    256.3,
+    60.4,
+    18.0
+   ],
+   "length_says": "drawn for the 250; four links more taken for the 350 (half of 100 mm more travel)",
+   "material": "pa66",
+   "volume_mm3": 45607.85,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 11.5,
+    "off_middle_mm": 87.4,
+    "face_high_mm": 17.13
+   },
+   "smooth_best": {
+    "across_mm": 13.3,
+    "off_middle_mm": 85.5
+   },
+   "g": 51.99,
+   "mass_basis": "volume x pa66 1140 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "MGN12H carriage",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    45.4,
+    27.0,
+    10.0
+   ],
+   "material": null,
+   "weight_from": "like",
+   "g": 50.0,
+   "weight_says": "HIWIN MGN and MGW catalogue 2023 (damencnc.com, 3455-3): MGN12H 0.050 kg",
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 8.5,
+    "off_middle_mm": 18.2,
+    "face_high_mm": 5.0
+   },
+   "smooth_best": {
+    "across_mm": 12.0,
+    "off_middle_mm": 16.2
+   },
+   "mass_basis": "figure of a part of the same size by another maker: HIWIN MGN and MGW catalogue 2023 (damencnc.com, 3455-3): MGN12H 0.050 kg"
+  },
+  {
+   "name": "Raspberry Pi",
+   "count": 1,
+   "sections": {
+    "Electronics": 1
+   },
+   "size_mm": [
+    89.6,
+    57.3,
+    18.6
+   ],
+   "material": null,
+   "weight_from": "estimate",
+   "g": 50.0,
+   "weight_says": "its maker's brief gives no weight",
+   "need": "board",
+   "round": null,
+   "smooth_up": null,
+   "smooth_best": {
+    "across_mm": 25.0,
+    "off_middle_mm": 34.3
+   },
+   "mass_basis": "ESTIMATE, to be weighed or looked up: its maker's brief gives no weight"
+  },
+  {
+   "name": "6020 fan",
+   "count": 3,
+   "sections": {
+    "Skirts": 2,
+    "Exhaust filter": 1
+   },
+   "size_mm": [
+    60.0,
+    60.0,
+    20.0
+   ],
+   "material": null,
+   "weight_from": "estimate",
+   "g": 50.0,
+   "weight_says": "no figure read",
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 32.7,
+    "off_middle_mm": 0.1,
+    "face_high_mm": 20.0
+   },
+   "smooth_best": {
+    "across_mm": 32.7,
+    "off_middle_mm": 0.1
+   },
+   "mass_basis": "ESTIMATE, to be weighed or looked up: no figure read"
+  },
+  {
+   "name": "Stealthburner main body",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    126.8,
+    65.1,
+    31.8
+   ],
+   "material": "abs",
+   "volume_mm3": 42205.43,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 37685.2,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 12.6,
+    "off_middle_mm": 4.2,
+    "face_high_mm": 18.6
+   },
+   "smooth_best": {
+    "across_mm": 14.3,
+    "off_middle_mm": 14.9
+   },
+   "g": 39.57,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Stealthburner printhead revo voron front",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    71.1,
+    59.1,
+    27.4
+   ],
+   "material": "abs",
+   "volume_mm3": 43119.02,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 36176.9,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 10.6,
+    "off_middle_mm": 27.9,
+    "face_high_mm": 23.6
+   },
+   "smooth_best": {
+    "across_mm": 15.3,
+    "off_middle_mm": 5.6
+   },
+   "g": 37.99,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Z drive main b",
+   "count": 2,
+   "sections": {
+    "Z drives and idlers": 2
+   },
+   "size_mm": [
+    66.7,
+    59.0,
+    26.8
+   ],
+   "material": "abs",
+   "volume_mm3": 49007.95,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 36104.2,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 20.0,
+    "off_middle_mm": 20.9,
+    "face_high_mm": 16.8
+   },
+   "smooth_best": {
+    "across_mm": 25.5,
+    "off_middle_mm": 12.0
+   },
+   "g": 37.91,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Z drive main a",
+   "count": 2,
+   "sections": {
+    "Z drives and idlers": 2
+   },
+   "size_mm": [
+    66.7,
+    59.0,
+    26.8
+   ],
+   "material": "abs",
+   "volume_mm3": 49007.95,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 36099.3,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 20.0,
+    "off_middle_mm": 17.6,
+    "face_high_mm": 16.8
+   },
+   "smooth_best": {
+    "across_mm": 25.5,
+    "off_middle_mm": 12.1
+   },
+   "g": 37.9,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Front skirt a 350",
+   "count": 1,
+   "sections": {
+    "Skirts": 1
+   },
+   "size_mm": [
+    150.5,
+    67.0,
+    20.0
+   ],
+   "material": "abs",
+   "volume_mm3": 42446.28,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 35778.0,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 9.8,
+    "off_middle_mm": 60.7,
+    "face_high_mm": 10.4
+   },
+   "smooth_best": {
+    "across_mm": 15.8,
+    "off_middle_mm": 63.1
+   },
+   "g": 37.57,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Front skirt b 350",
+   "count": 1,
+   "sections": {
+    "Skirts": 1
+   },
+   "size_mm": [
+    150.5,
+    67.0,
+    20.0
+   ],
+   "material": "abs",
+   "volume_mm3": 42446.28,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 35773.7,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 9.8,
+    "off_middle_mm": 59.8,
+    "face_high_mm": 10.4
+   },
+   "smooth_best": {
+    "across_mm": 15.8,
+    "off_middle_mm": 63.0
+   },
+   "g": 37.56,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Keystone panel",
+   "count": 1,
+   "sections": {
+    "Skirts": 1
+   },
+   "size_mm": [
+    118.0,
+    66.8,
+    20.0
+   ],
+   "material": "abs",
+   "volume_mm3": 45647.58,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 34710.4,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 15.6,
+    "off_middle_mm": 20.5,
+    "face_high_mm": 4.0
+   },
+   "smooth_best": {
+    "across_mm": 30.7,
+    "off_middle_mm": 24.2
+   },
+   "g": 36.45,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Side skirt b 350",
+   "count": 2,
+   "sections": {
+    "Skirts": 2
+   },
+   "size_mm": [
+    119.0,
+    67.0,
+    20.0
+   ],
+   "material": "abs",
+   "volume_mm3": 35753.78,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 31445.5,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 6.9,
+    "off_middle_mm": 53.3,
+    "face_high_mm": 7.0
+   },
+   "smooth_best": {
+    "across_mm": 19.5,
+    "off_middle_mm": 19.5
+   },
+   "g": 33.02,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Side skirt a 350",
+   "count": 2,
+   "sections": {
+    "Skirts": 2
+   },
+   "size_mm": [
+    119.0,
+    67.0,
+    20.0
+   ],
+   "material": "abs",
+   "volume_mm3": 35753.78,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 31434.7,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 6.7,
+    "off_middle_mm": 53.4,
+    "face_high_mm": 7.0
+   },
+   "smooth_best": {
+    "across_mm": 19.5,
+    "off_middle_mm": 3.5
+   },
+   "g": 33.01,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Power inlet filtered",
+   "count": 1,
+   "sections": {
+    "Skirts": 1
+   },
+   "size_mm": [
+    118.0,
+    66.8,
+    20.0
+   ],
+   "material": "abs",
+   "volume_mm3": 41164.74,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 31194.6,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 11.9,
+    "off_middle_mm": 32.9,
+    "face_high_mm": 4.0
+   },
+   "smooth_best": {
+    "across_mm": 19.4,
+    "off_middle_mm": 32.7
+   },
+   "g": 32.75,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Xy joint right lower mgn12",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    55.3,
+    48.0,
+    34.0
+   ],
+   "material": "abs",
+   "volume_mm3": 43947.96,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 29656.1,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 9.6,
+    "off_middle_mm": 11.3,
+    "face_high_mm": 23.99
+   },
+   "smooth_best": {
+    "across_mm": 17.5,
+    "off_middle_mm": 13.7
+   },
+   "g": 31.14,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Xy joint left lower mgn12",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    55.3,
+    48.0,
+    34.0
+   ],
+   "material": "abs",
+   "volume_mm3": 44399.74,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 29294.9,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 11.5,
+    "off_middle_mm": 15.6,
+    "face_high_mm": 23.59
+   },
+   "smooth_best": {
+    "across_mm": 17.5,
+    "off_middle_mm": 14.8
+   },
+   "g": 30.76,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "MGN9H carriage",
+   "count": 6,
+   "sections": {
+    "Gantry": 6
+   },
+   "size_mm": [
+    40.7,
+    20.0,
+    8.0
+   ],
+   "material": null,
+   "weight_from": "like",
+   "g": 30.0,
+   "weight_says": "HIWIN MGN and MGW catalogue 2023 (damencnc.com, 3455-3): MGN09H 0.030 kg",
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 8.5,
+    "off_middle_mm": 15.6,
+    "face_high_mm": 3.49
+   },
+   "smooth_best": {
+    "across_mm": 9.0,
+    "off_middle_mm": 15.1
+   },
+   "mass_basis": "figure of a part of the same size by another maker: HIWIN MGN and MGW catalogue 2023 (damencnc.com, 3455-3): MGN09H 0.030 kg"
+  },
+  {
+   "name": "Side fan support",
+   "count": 2,
+   "sections": {
+    "Skirts": 2
+   },
+   "size_mm": [
+    180.0,
+    72.0,
+    20.0
+   ],
+   "material": "abs",
+   "volume_mm3": 34400.48,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 27107.6,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 9.0,
+    "off_middle_mm": 37.2,
+    "face_high_mm": 11.0
+   },
+   "smooth_best": {
+    "across_mm": 19.5,
+    "off_middle_mm": 14.3
+   },
+   "g": 28.46,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Mini12864 case front",
+   "count": 1,
+   "sections": {
+    "Skirts": 1
+   },
+   "size_mm": [
+    117.0,
+    68.0,
+    19.0
+   ],
+   "material": "abs",
+   "volume_mm3": 37185.95,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 27026.7,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 13.1,
+    "off_middle_mm": 48.8,
+    "face_high_mm": 1.0
+   },
+   "smooth_best": {
+    "across_mm": 21.6,
+    "off_middle_mm": 39.6
+   },
+   "g": 28.38,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Rubber Foot",
+   "count": 4,
+   "sections": {
+    "Z drives and idlers": 4
+   },
+   "size_mm": [
+    39.0,
+    39.0,
+    19.0
+   ],
+   "material": "neoprene-cr",
+   "volume_mm3": 21299.64,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "body",
+   "round": {
+    "across_mm": 39.0,
+    "long_mm": 18.0,
+    "whole_mm": 19.0,
+    "most_across_mm": 39.0,
+    "all_round": true
+   },
+   "smooth_up": {
+    "across_mm": 11.5,
+    "off_middle_mm": 12.6,
+    "face_high_mm": 19.0
+   },
+   "smooth_best": {
+    "across_mm": 16.5,
+    "off_middle_mm": 11.0
+   },
+   "g": 26.2,
+   "mass_basis": "volume x neoprene-cr 1230 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "5015 blower fan",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    61.6,
+    50.0,
+    12.7
+   ],
+   "material": null,
+   "weight_from": "estimate",
+   "g": 25.0,
+   "weight_says": "no figure read",
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 22.8,
+    "off_middle_mm": 2.1,
+    "face_high_mm": 12.7
+   },
+   "smooth_best": {
+    "across_mm": 22.8,
+    "off_middle_mm": 2.1
+   },
+   "mass_basis": "ESTIMATE, to be weighed or looked up: no figure read"
+  },
+  {
+   "name": "Filter access cover",
+   "count": 1,
+   "sections": {
+    "Exhaust filter": 1
+   },
+   "size_mm": [
+    134.8,
+    73.2,
+    7.2
+   ],
+   "material": "abs",
+   "volume_mm3": 24492.83,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 23745.8,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 60.0,
+    "off_middle_mm": 16.5,
+    "face_high_mm": 2.4
+   },
+   "smooth_best": {
+    "across_mm": 60.0,
+    "off_middle_mm": 16.5
+   },
+   "g": 24.93,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Main Body",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    68.7,
+    62.8,
+    24.7
+   ],
+   "material": "abs",
+   "volume_mm3": 24244.45,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 20552.0,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid, sliced from the CAD as it stands there: no STL of this version is published"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 12.7,
+    "off_middle_mm": 25.2,
+    "face_high_mm": 2.4
+   },
+   "smooth_best": {
+    "across_mm": 23.7,
+    "off_middle_mm": 18.1
+   },
+   "g": 21.58,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid, sliced from the CAD as it stands there: no STL of this version is published), no supports; material stated by the maker"
+  },
+  {
+   "name": "A drive frame lower",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    116.0,
+    53.0,
+    17.0
+   ],
+   "material": "abs",
+   "volume_mm3": 25165.06,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 19774.7,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": {
+    "across_mm": 6.7,
+    "long_mm": 1.0,
+    "whole_mm": 17.0,
+    "most_across_mm": 160.7,
+    "all_round": false
+   },
+   "smooth_up": {
+    "across_mm": 20.3,
+    "off_middle_mm": 26.7,
+    "face_high_mm": 5.0
+   },
+   "smooth_best": {
+    "across_mm": 23.8,
+    "off_middle_mm": 24.3
+   },
+   "g": 20.76,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "A drive frame upper",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    116.0,
+    56.0,
+    15.0
+   ],
+   "material": "abs",
+   "volume_mm3": 24045.73,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 19474.6,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 16.8,
+    "off_middle_mm": 28.3,
+    "face_high_mm": 5.0
+   },
+   "smooth_best": {
+    "across_mm": 18.6,
+    "off_middle_mm": 24.3
+   },
+   "g": 20.45,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "BSP Bowden Connector",
+   "count": 1,
+   "sections": {
+    "Exhaust filter": 1
+   },
+   "size_mm": [
+    25.0,
+    17.0,
+    15.0
+   ],
+   "material": "brass-leaded",
+   "volume_mm3": 2374.63,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "body",
+   "round": {
+    "across_mm": 12.0,
+    "long_mm": 5.5,
+    "whole_mm": 25.0,
+    "most_across_mm": 17.0,
+    "all_round": false
+   },
+   "smooth_up": {
+    "across_mm": 5.5,
+    "off_middle_mm": 1.3,
+    "face_high_mm": 15.02
+   },
+   "smooth_best": {
+    "across_mm": 5.5,
+    "off_middle_mm": 1.0
+   },
+   "g": 20.18,
+   "mass_basis": "volume x brass-leaded 8500 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Mains switch",
+   "count": 1,
+   "sections": {
+    "Skirts": 1
+   },
+   "size_mm": [
+    34.9,
+    32.0,
+    25.0
+   ],
+   "material": null,
+   "weight_from": "estimate",
+   "g": 20.0,
+   "weight_says": "no figure read",
+   "need": "body",
+   "round": null,
+   "smooth_up": null,
+   "smooth_best": {
+    "across_mm": 14.5,
+    "off_middle_mm": 6.5
+   },
+   "mass_basis": "ESTIMATE, to be weighed or looked up: no figure read"
+  },
+  {
+   "name": "B drive frame upper",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    116.0,
+    56.0,
+    15.0
+   ],
+   "material": "abs",
+   "volume_mm3": 24018.68,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 18883.5,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 20.4,
+    "off_middle_mm": 24.5,
+    "face_high_mm": 5.0
+   },
+   "smooth_best": {
+    "across_mm": 23.8,
+    "off_middle_mm": 22.0
+   },
+   "g": 19.83,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "A belt (coiled)",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    100.0,
+    100.0,
+    12.0
+   ],
+   "length_says": "the 250's belt in the CAD is about 1605 long; twice along and twice across the gantry adds 400",
+   "material": "neoprene-cr",
+   "volume_mm3": 16061.92,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "body",
+   "g": 19.76,
+   "mass_basis": "volume x neoprene-cr 1230 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "B belt (coiled)",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    100.0,
+    100.0,
+    12.0
+   ],
+   "length_says": "the 250's belt in the CAD is about 1605 long; twice along and twice across the gantry adds 400",
+   "material": "neoprene-cr",
+   "volume_mm3": 16061.92,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "body",
+   "g": 19.76,
+   "mass_basis": "volume x neoprene-cr 1230 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "B drive frame lower",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    116.0,
+    53.0,
+    17.0
+   ],
+   "material": "abs",
+   "volume_mm3": 23231.99,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 18304.5,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": {
+    "across_mm": 6.7,
+    "long_mm": 1.5,
+    "whole_mm": 17.0,
+    "most_across_mm": 160.7,
+    "all_round": false
+   },
+   "smooth_up": {
+    "across_mm": 20.5,
+    "off_middle_mm": 24.5,
+    "face_high_mm": 5.0
+   },
+   "smooth_best": {
+    "across_mm": 23.8,
+    "off_middle_mm": 21.6
+   },
+   "g": 19.22,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Z drive retainer b",
+   "count": 2,
+   "sections": {
+    "Z drives and idlers": 2
+   },
+   "size_mm": [
+    66.7,
+    60.0,
+    16.2
+   ],
+   "material": "abs",
+   "volume_mm3": 19995.25,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 17213.9,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 9.5,
+    "off_middle_mm": 38.4,
+    "face_high_mm": 16.2
+   },
+   "smooth_best": {
+    "across_mm": 15.5,
+    "off_middle_mm": 16.8
+   },
+   "g": 18.07,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Z drive retainer a",
+   "count": 2,
+   "sections": {
+    "Z drives and idlers": 2
+   },
+   "size_mm": [
+    66.7,
+    60.0,
+    16.2
+   ],
+   "material": "abs",
+   "volume_mm3": 19995.25,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 17199.9,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 9.5,
+    "off_middle_mm": 34.4,
+    "face_high_mm": 16.2
+   },
+   "smooth_best": {
+    "across_mm": 15.5,
+    "off_middle_mm": 16.8
+   },
+   "g": 18.06,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Z belt (coiled)",
+   "count": 4,
+   "sections": {
+    "Gantry": 4
+   },
+   "size_mm": [
+    100.0,
+    100.0,
+    12.0
+   ],
+   "length_says": "manual page 111: at least 1000 for the 250, 1200 for the 350",
+   "material": "neoprene-cr",
+   "volume_mm3": 13411.28,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "body",
+   "g": 16.5,
+   "mass_basis": "volume x neoprene-cr 1230 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "X frame v2tr mgn12 right",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    68.8,
+    32.4,
+    21.6
+   ],
+   "material": "abs",
+   "volume_mm3": 19946.0,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 15428.2,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 12.0,
+    "off_middle_mm": 27.3,
+    "face_high_mm": 12.4
+   },
+   "smooth_best": {
+    "across_mm": 12.7,
+    "off_middle_mm": 7.9
+   },
+   "g": 16.2,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "X frame v2tr mgn12 left",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    68.8,
+    32.4,
+    21.6
+   ],
+   "material": "abs",
+   "volume_mm3": 20359.81,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 15408.3,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 12.0,
+    "off_middle_mm": 26.9,
+    "face_high_mm": 12.4
+   },
+   "smooth_best": {
+    "across_mm": 13.0,
+    "off_middle_mm": 5.5
+   },
+   "g": 16.18,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Mini12864 case rear",
+   "count": 1,
+   "sections": {
+    "Skirts": 1
+   },
+   "size_mm": [
+    117.0,
+    73.6,
+    11.6
+   ],
+   "material": "abs",
+   "volume_mm3": 15533.7,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 15285.2,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 40.2,
+    "off_middle_mm": 29.8,
+    "face_high_mm": 1.0
+   },
+   "smooth_best": {
+    "across_mm": 43.5,
+    "off_middle_mm": 31.5
+   },
+   "g": 16.05,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Spool holder",
+   "count": 1,
+   "sections": {
+    "Spool holder": 1
+   },
+   "size_mm": [
+    98.0,
+    45.4,
+    13.0
+   ],
+   "material": "abs",
+   "volume_mm3": 17814.75,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 15105.1,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 11.4,
+    "off_middle_mm": 32.5,
+    "face_high_mm": 13.0
+   },
+   "smooth_best": {
+    "across_mm": 12.0,
+    "off_middle_mm": 7.5
+   },
+   "g": 15.86,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Front idler left upper",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    52.5,
+    46.0,
+    21.6
+   ],
+   "material": "abs",
+   "volume_mm3": 16643.2,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 12600.6,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 7.6,
+    "off_middle_mm": 4.9,
+    "face_high_mm": 15.0
+   },
+   "smooth_best": {
+    "across_mm": 14.5,
+    "off_middle_mm": 12.7
+   },
+   "g": 13.23,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Motor plate",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    70.8,
+    59.1,
+    8.2
+   ],
+   "material": "abs",
+   "volume_mm3": 15838.53,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 12476.0,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 11.5,
+    "off_middle_mm": 15.5,
+    "face_high_mm": 7.8
+   },
+   "smooth_best": {
+    "across_mm": 14.0,
+    "off_middle_mm": 15.8
+   },
+   "g": 13.1,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Front idler right lower",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    49.5,
+    46.0,
+    21.6
+   ],
+   "material": "abs",
+   "volume_mm3": 16336.91,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 12329.5,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 7.5,
+    "off_middle_mm": 6.8,
+    "face_high_mm": 15.0
+   },
+   "smooth_best": {
+    "across_mm": 13.5,
+    "off_middle_mm": 13.1
+   },
+   "g": 12.95,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Stealthburner printhead revo voron rear cw2",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    59.7,
+    57.7,
+    26.3
+   ],
+   "material": "abs",
+   "volume_mm3": 14154.95,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 12249.7,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 11.5,
+    "off_middle_mm": 20.5,
+    "face_high_mm": 14.6
+   },
+   "smooth_best": {
+    "across_mm": 14.1,
+    "off_middle_mm": 10.0
+   },
+   "g": 12.86,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "4010 Axial Fan",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    40.0,
+    40.0,
+    10.5
+   ],
+   "material": null,
+   "weight_from": "estimate",
+   "g": 12.0,
+   "weight_says": "no figure read",
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 18.5,
+    "off_middle_mm": 0.0,
+    "face_high_mm": 10.5
+   },
+   "smooth_best": {
+    "across_mm": 18.5,
+    "off_middle_mm": 0.0
+   },
+   "mass_basis": "ESTIMATE, to be weighed or looked up: no figure read"
+  },
+  {
+   "name": "Z tensioner bracket b",
+   "count": 2,
+   "sections": {
+    "Z drives and idlers": 2
+   },
+   "size_mm": [
+    52.7,
+    26.0,
+    20.0
+   ],
+   "material": "abs",
+   "volume_mm3": 16429.3,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 11291.9,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 6.2,
+    "off_middle_mm": 19.2,
+    "face_high_mm": 20.0
+   },
+   "smooth_best": {
+    "across_mm": 18.0,
+    "off_middle_mm": 12.1
+   },
+   "g": 11.86,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Z tensioner bracket a",
+   "count": 2,
+   "sections": {
+    "Z drives and idlers": 2
+   },
+   "size_mm": [
+    52.7,
+    26.0,
+    20.0
+   ],
+   "material": "abs",
+   "volume_mm3": 16429.22,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 11285.2,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 6.0,
+    "off_middle_mm": 17.5,
+    "face_high_mm": 20.0
+   },
+   "smooth_best": {
+    "across_mm": 18.0,
+    "off_middle_mm": 13.7
+   },
+   "g": 11.85,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Xy joint left upper mgn12",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    51.5,
+    48.0,
+    16.0
+   ],
+   "material": "abs",
+   "volume_mm3": 13224.52,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 10481.8,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 8.0,
+    "off_middle_mm": 16.0,
+    "face_high_mm": 16.01
+   },
+   "smooth_best": {
+    "across_mm": 10.7,
+    "off_middle_mm": 14.1
+   },
+   "g": 11.01,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Z motor mount (2 A, 2 B)",
+   "count": 4,
+   "sections": {
+    "Z drives and idlers": 4
+   },
+   "size_mm": [
+    51.0,
+    42.0,
+    30.7
+   ],
+   "material": "abs",
+   "volume_mm3": 13904.49,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 10367.2,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 9.5,
+    "off_middle_mm": 27.1,
+    "face_high_mm": 8.0
+   },
+   "smooth_best": {
+    "across_mm": 16.5,
+    "off_middle_mm": 8.2
+   },
+   "g": 10.89,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Xy joint right upper mgn12",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    51.5,
+    48.0,
+    16.0
+   ],
+   "material": "abs",
+   "volume_mm3": 12712.02,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 9931.9,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 10.0,
+    "off_middle_mm": 7.2,
+    "face_high_mm": 16.01
+   },
+   "smooth_best": {
+    "across_mm": 11.0,
+    "off_middle_mm": 5.5
+   },
+   "g": 10.43,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Wago 221-415 mount 3by5",
+   "count": 1,
+   "sections": {
+    "Electronics": 1
+   },
+   "size_mm": [
+    126.8,
+    23.0,
+    12.2
+   ],
+   "material": "abs",
+   "volume_mm3": 9595.95,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 9644.9,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "long",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 15.9,
+    "off_middle_mm": 39.1,
+    "face_high_mm": 2.05
+   },
+   "smooth_best": {
+    "across_mm": 20.9,
+    "off_middle_mm": 38.3
+   },
+   "g": 10.13,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Cable Cover",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    69.4,
+    49.5,
+    42.2
+   ],
+   "material": "abs",
+   "volume_mm3": 9726.9,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 9598.5,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid, sliced from the CAD as it stands there: no STL of this version is published"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 4.4,
+    "off_middle_mm": 33.8,
+    "face_high_mm": 19.6
+   },
+   "smooth_best": {
+    "across_mm": 19.5,
+    "off_middle_mm": 6.1
+   },
+   "g": 10.08,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid, sliced from the CAD as it stands there: no STL of this version is published), no supports; material stated by the maker"
+  },
+  {
+   "name": "Thermal Fuse",
+   "count": 1,
+   "sections": {
+    "Heated bed and Z end stop": 1
+   },
+   "size_mm": [
+    57.0,
+    14.0,
+    6.0
+   ],
+   "material": null,
+   "weight_from": "estimate",
+   "g": 10.0,
+   "weight_says": "no figure read",
+   "need": "body",
+   "round": null,
+   "smooth_up": null,
+   "smooth_best": {
+    "across_mm": 11.0,
+    "off_middle_mm": 5.5
+   },
+   "mass_basis": "ESTIMATE, to be weighed or looked up: no figure read"
+  },
+  {
+   "name": "Exhaust filter grill",
+   "count": 1,
+   "sections": {
+    "Exhaust filter": 1
+   },
+   "size_mm": [
+    154.8,
+    37.6,
+    5.6
+   ],
+   "material": "abs",
+   "volume_mm3": 8934.35,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 8852.2,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "long",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 9.3,
+    "off_middle_mm": 73.1,
+    "face_high_mm": 1.6
+   },
+   "smooth_best": {
+    "across_mm": 11.5,
+    "off_middle_mm": 70.2
+   },
+   "g": 9.29,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "GT2 idler 20T for 9",
+   "count": 4,
+   "sections": {
+    "Z drives and idlers": 4
+   },
+   "size_mm": [
+    18.0,
+    18.0,
+    13.0
+   ],
+   "material": "carbon-steel",
+   "volume_mm3": 1152.82,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "small",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 4.5,
+    "off_middle_mm": 6.6,
+    "face_high_mm": 13.05
+   },
+   "smooth_best": {
+    "across_mm": 4.5,
+    "off_middle_mm": 6.6
+   },
+   "g": 9.05,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Z drive baseplate (2 A, 2 B)",
+   "count": 4,
+   "sections": {
+    "Z drives and idlers": 4
+   },
+   "size_mm": [
+    44.0,
+    43.0,
+    10.0
+   ],
+   "material": "abs",
+   "volume_mm3": 12276.34,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 8560.3,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 16.6,
+    "off_middle_mm": 7.9,
+    "face_high_mm": 7.0
+   },
+   "smooth_best": {
+    "across_mm": 20.5,
+    "off_middle_mm": 10.4
+   },
+   "g": 8.99,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Z joint lower",
+   "count": 4,
+   "sections": {
+    "Gantry": 4
+   },
+   "size_mm": [
+    30.4,
+    24.0,
+    20.5
+   ],
+   "material": "abs",
+   "volume_mm3": 10780.82,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 8270.0,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 18.3,
+    "off_middle_mm": 1.3,
+    "face_high_mm": 20.45
+   },
+   "smooth_best": {
+    "across_mm": 18.3,
+    "off_middle_mm": 1.1
+   },
+   "g": 8.68,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Z chain bottom anchor",
+   "count": 1,
+   "sections": {
+    "Cable chains": 1
+   },
+   "size_mm": [
+    44.2,
+    40.8,
+    15.0
+   ],
+   "material": "abs",
+   "volume_mm3": 10279.02,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 8118.4,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 19.0,
+    "off_middle_mm": 16.2,
+    "face_high_mm": 7.05
+   },
+   "smooth_best": {
+    "across_mm": 19.0,
+    "off_middle_mm": 16.2
+   },
+   "g": 8.52,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Shaft 5x60 with flat",
+   "count": 4,
+   "sections": {
+    "Z drives and idlers": 4
+   },
+   "size_mm": [
+    60.0,
+    5.0,
+    4.3
+   ],
+   "material": "carbon-steel",
+   "volume_mm3": 1075.32,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "body",
+   "round": null,
+   "smooth_up": null,
+   "smooth_best": {
+    "across_mm": 4.0,
+    "off_middle_mm": 0.1
+   },
+   "g": 8.44,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Xy joint cable bridge 3hole",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    66.1,
+    41.0,
+    21.0
+   ],
+   "material": "abs",
+   "volume_mm3": 8387.87,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 7994.5,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 6.1,
+    "off_middle_mm": 15.2,
+    "face_high_mm": 3.0
+   },
+   "smooth_best": {
+    "across_mm": 13.5,
+    "off_middle_mm": 8.9
+   },
+   "g": 8.39,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "PTFE guide tube (coiled)",
+   "count": 1,
+   "sections": {
+    "Exhaust filter": 1
+   },
+   "size_mm": [
+    150.0,
+    150.0,
+    12.0
+   ],
+   "material": "ptfe",
+   "volume_mm3": 3862.64,
+   "material_from": "maker",
+   "weight_from": "material",
+   "need": "body",
+   "g": 8.38,
+   "mass_basis": "volume x ptfe 2170 kg/m3; material stated by the maker"
+  },
+  {
+   "name": "Mini12864 case hinge",
+   "count": 1,
+   "sections": {
+    "Skirts": 1
+   },
+   "size_mm": [
+    32.8,
+    30.6,
+    25.1
+   ],
+   "material": "abs",
+   "volume_mm3": 8484.53,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 7893.2,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 5.5,
+    "off_middle_mm": 13.2,
+    "face_high_mm": 10.6
+   },
+   "smooth_best": {
+    "across_mm": 19.0,
+    "off_middle_mm": 12.2
+   },
+   "g": 8.29,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "iso4762-M5x40",
+   "count": 22,
+   "sections": {
+    "Z drives and idlers": 8,
+    "Gantry": 14
+   },
+   "size_mm": [
+    45.0,
+    8.5,
+    8.5
+   ],
+   "need": "small",
+   "catalogue_ref": "iso4762-M5x40",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 1023.33,
+   "material_from": "typical",
+   "weight_from": "material",
+   "screw": {
+    "shank_mm": 5.0,
+    "head_mm": 8.5,
+    "long_mm": 40.0
+   },
+   "g": 8.03,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Mini12864 case front insert",
+   "count": 1,
+   "sections": {
+    "Skirts": 1
+   },
+   "size_mm": [
+    109.0,
+    44.6,
+    6.8
+   ],
+   "material": "abs",
+   "volume_mm3": 8871.66,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 7637.6,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 9.8,
+    "off_middle_mm": 57.9,
+    "face_high_mm": 5.0
+   },
+   "smooth_best": {
+    "across_mm": 12.5,
+    "off_middle_mm": 42.2
+   },
+   "g": 8.02,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "End stop board with two D2F",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    63.0,
+    28.1,
+    11.9
+   ],
+   "material": null,
+   "weight_from": "estimate",
+   "g": 8.0,
+   "weight_says": "no figure read",
+   "need": "board",
+   "round": null,
+   "smooth_up": null,
+   "smooth_best": {
+    "across_mm": 14.7,
+    "off_middle_mm": 8.9
+   },
+   "mass_basis": "ESTIMATE, to be weighed or looked up: no figure read"
+  },
+  {
+   "name": "Filter element",
+   "count": 6,
+   "sections": {
+    "Exhaust filter": 6
+   },
+   "size_mm": [
+    130.0,
+    65.0,
+    7.0
+   ],
+   "material": null,
+   "weight_from": "estimate",
+   "g": 8.0,
+   "weight_says": "fleece or carbon of 130 x 65 x 7: depends on what is bought",
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 64.4,
+    "off_middle_mm": 32.5,
+    "face_high_mm": 6.96
+   },
+   "smooth_best": {
+    "across_mm": 64.4,
+    "off_middle_mm": 32.5
+   },
+   "mass_basis": "ESTIMATE, to be weighed or looked up: fleece or carbon of 130 x 65 x 7: depends on what is bought"
+  },
+  {
+   "name": "Corner 20x20x20",
+   "count": 4,
+   "sections": {
+    "Frame": 4
+   },
+   "size_mm": [
+    20.0,
+    20.0,
+    20.0
+   ],
+   "material": "aluminium-6063",
+   "volume_mm3": 2927.96,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "body",
+   "round": null,
+   "smooth_up": null,
+   "smooth_best": {
+    "across_mm": 11.5,
+    "off_middle_mm": 0.8
+   },
+   "g": 7.91,
+   "mass_basis": "volume x aluminium-6063 2700 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Endstop pod d2f switch",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    58.1,
+    31.3,
+    14.0
+   ],
+   "material": "abs",
+   "volume_mm3": 9116.72,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 7505.8,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 7.5,
+    "off_middle_mm": 6.5,
+    "face_high_mm": 6.59
+   },
+   "smooth_best": {
+    "across_mm": 11.8,
+    "off_middle_mm": 15.7
+   },
+   "g": 7.88,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Lrs 200 psu bracket",
+   "count": 2,
+   "sections": {
+    "Electronics": 2
+   },
+   "size_mm": [
+    65.0,
+    19.6,
+    14.0
+   ],
+   "material": "abs",
+   "volume_mm3": 7412.21,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 7330.7,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 6.5,
+    "off_middle_mm": 27.9,
+    "face_high_mm": 14.0
+   },
+   "smooth_best": {
+    "across_mm": 13.0,
+    "off_middle_mm": 17.8
+   },
+   "g": 7.7,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Cable cover",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    81.5,
+    43.5,
+    34.0
+   ],
+   "material": "abs",
+   "volume_mm3": 7220.98,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 7138.7,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 10.5,
+    "off_middle_mm": 22.9,
+    "face_high_mm": 1.6
+   },
+   "smooth_best": {
+    "across_mm": 14.5,
+    "off_middle_mm": 17.0
+   },
+   "g": 7.5,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Z tensioner 9mm",
+   "count": 4,
+   "sections": {
+    "Z drives and idlers": 4
+   },
+   "size_mm": [
+    36.0,
+    30.0,
+    18.0
+   ],
+   "material": "abs",
+   "volume_mm3": 9368.36,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 7096.5,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 8.0,
+    "off_middle_mm": 10.3,
+    "face_high_mm": 18.0
+   },
+   "smooth_best": {
+    "across_mm": 14.5,
+    "off_middle_mm": 6.6
+   },
+   "g": 7.45,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "GT2 idler 20T for 6",
+   "count": 2,
+   "sections": {
+    "Gantry": 2
+   },
+   "size_mm": [
+    18.0,
+    18.0,
+    8.6
+   ],
+   "material": "carbon-steel",
+   "volume_mm3": 941.28,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "small",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 4.5,
+    "off_middle_mm": 6.6,
+    "face_high_mm": 8.64
+   },
+   "smooth_best": {
+    "across_mm": 4.5,
+    "off_middle_mm": 6.6
+   },
+   "g": 7.39,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Front idler right upper",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    52.5,
+    46.0,
+    12.0
+   ],
+   "material": "abs",
+   "volume_mm3": 8198.97,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 6878.1,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 10.9,
+    "off_middle_mm": 6.8,
+    "face_high_mm": 5.0
+   },
+   "smooth_best": {
+    "across_mm": 10.9,
+    "off_middle_mm": 6.8
+   },
+   "g": 7.22,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "GT2 pulley 20T for 9",
+   "count": 4,
+   "sections": {
+    "Z drives and idlers": 4
+   },
+   "size_mm": [
+    20.0,
+    16.0,
+    16.0
+   ],
+   "material": "aluminium-6061-t6",
+   "volume_mm3": 2598.74,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 3.1,
+    "off_middle_mm": 6.2,
+    "face_high_mm": 20.0
+   },
+   "smooth_best": {
+    "across_mm": 4.5,
+    "off_middle_mm": 5.2
+   },
+   "g": 7.02,
+   "mass_basis": "volume x aluminium-6061-t6 2700 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Front idler left lower",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    49.5,
+    46.0,
+    11.6
+   ],
+   "material": "abs",
+   "volume_mm3": 7922.41,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 6582.7,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 10.9,
+    "off_middle_mm": 7.6,
+    "face_high_mm": 5.0
+   },
+   "smooth_best": {
+    "across_mm": 10.9,
+    "off_middle_mm": 7.6
+   },
+   "g": 6.91,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Tensioner right",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    45.0,
+    25.0,
+    18.0
+   ],
+   "material": "abs",
+   "volume_mm3": 8212.65,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 6425.6,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 17.0,
+    "off_middle_mm": 5.7,
+    "face_high_mm": 7.8
+   },
+   "smooth_best": {
+    "across_mm": 17.0,
+    "off_middle_mm": 5.7
+   },
+   "g": 6.75,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Tensioner left",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    45.0,
+    25.0,
+    18.0
+   ],
+   "material": "abs",
+   "volume_mm3": 8212.65,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 6425.6,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 17.0,
+    "off_middle_mm": 5.6,
+    "face_high_mm": 7.8
+   },
+   "smooth_best": {
+    "across_mm": 17.0,
+    "off_middle_mm": 5.6
+   },
+   "g": 6.75,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Relay bracket",
+   "count": 1,
+   "sections": {
+    "Electronics": 1
+   },
+   "size_mm": [
+    64.0,
+    50.0,
+    13.5
+   ],
+   "material": "abs",
+   "volume_mm3": 7023.54,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 6330.3,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 44.5,
+    "off_middle_mm": 0.3,
+    "face_high_mm": 2.0
+   },
+   "smooth_best": {
+    "across_mm": 44.5,
+    "off_middle_mm": 0.3
+   },
+   "g": 6.65,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Nozzle probe",
+   "count": 1,
+   "sections": {
+    "Heated bed and Z end stop": 1
+   },
+   "size_mm": [
+    29.0,
+    21.2,
+    17.0
+   ],
+   "material": "abs",
+   "volume_mm3": 7132.14,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 6152.2,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 10.5,
+    "off_middle_mm": 9.3,
+    "face_high_mm": 17.0
+   },
+   "smooth_best": {
+    "across_mm": 13.5,
+    "off_middle_mm": 1.6
+   },
+   "g": 6.46,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Chain anchor 3hole",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    51.2,
+    36.8,
+    22.9
+   ],
+   "material": "abs",
+   "volume_mm3": 7477.4,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 5986.4,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 8.0,
+    "off_middle_mm": 30.9,
+    "face_high_mm": 5.96
+   },
+   "smooth_best": {
+    "across_mm": 17.5,
+    "off_middle_mm": 11.2
+   },
+   "g": 6.29,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Z joint upper",
+   "count": 4,
+   "sections": {
+    "Gantry": 4
+   },
+   "size_mm": [
+    25.0,
+    20.3,
+    20.0
+   ],
+   "material": "abs",
+   "volume_mm3": 7372.56,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 5908.4,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 2.9,
+    "off_middle_mm": 11.5,
+    "face_high_mm": 20.3
+   },
+   "smooth_best": {
+    "across_mm": 14.0,
+    "off_middle_mm": 2.8
+   },
+   "g": 6.2,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Z belt cover a",
+   "count": 1,
+   "sections": {
+    "Panels and doors": 1
+   },
+   "size_mm": [
+    61.0,
+    45.0,
+    6.6
+   ],
+   "material": "abs",
+   "volume_mm3": 6276.65,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 5855.5,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 23.5,
+    "off_middle_mm": 15.0,
+    "face_high_mm": 2.6
+   },
+   "smooth_best": {
+    "across_mm": 24.2,
+    "off_middle_mm": 13.4
+   },
+   "g": 6.15,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Z belt cover b",
+   "count": 1,
+   "sections": {
+    "Panels and doors": 1
+   },
+   "size_mm": [
+    61.0,
+    45.0,
+    6.6
+   ],
+   "material": "abs",
+   "volume_mm3": 6276.65,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 5856.1,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 23.5,
+    "off_middle_mm": 15.0,
+    "face_high_mm": 2.6
+   },
+   "smooth_best": {
+    "across_mm": 24.2,
+    "off_middle_mm": 13.4
+   },
+   "g": 6.15,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "GT2 pulley 20T for 6",
+   "count": 2,
+   "sections": {
+    "Gantry": 2
+   },
+   "size_mm": [
+    16.0,
+    16.0,
+    16.0
+   ],
+   "material": "aluminium-6061-t6",
+   "volume_mm3": 2172.54,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "body",
+   "round": {
+    "across_mm": 16.0,
+    "long_mm": 15.5,
+    "whole_mm": 16.0,
+    "most_across_mm": 16.0,
+    "all_round": true
+   },
+   "smooth_up": {
+    "across_mm": 3.1,
+    "off_middle_mm": 6.3,
+    "face_high_mm": 16.05
+   },
+   "smooth_best": {
+    "across_mm": 4.5,
+    "off_middle_mm": 5.3
+   },
+   "g": 5.87,
+   "mass_basis": "volume x aluminium-6061-t6 2700 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Rs25 psu bracket",
+   "count": 1,
+   "sections": {
+    "Electronics": 1
+   },
+   "size_mm": [
+    67.0,
+    19.6,
+    10.0
+   ],
+   "material": "abs",
+   "volume_mm3": 5637.6,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 5566.6,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 7.1,
+    "off_middle_mm": 28.0,
+    "face_high_mm": 10.0
+   },
+   "smooth_best": {
+    "across_mm": 9.0,
+    "off_middle_mm": 22.0
+   },
+   "g": 5.84,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Z chain guide",
+   "count": 1,
+   "sections": {
+    "Cable chains": 1
+   },
+   "size_mm": [
+    30.0,
+    21.0,
+    20.0
+   ],
+   "material": "abs",
+   "volume_mm3": 6405.82,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 5375.1,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 10.0,
+    "off_middle_mm": 5.6,
+    "face_high_mm": 19.95
+   },
+   "smooth_best": {
+    "across_mm": 19.0,
+    "off_middle_mm": 1.5
+   },
+   "g": 5.64,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "iso7380-1-M5x30",
+   "count": 22,
+   "sections": {
+    "Z drives and idlers": 12,
+    "Gantry": 10
+   },
+   "size_mm": [
+    32.8,
+    9.5,
+    9.5
+   ],
+   "need": "small",
+   "catalogue_ref": "iso7380-1-M5x30",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 712.42,
+   "material_from": "typical",
+   "weight_from": "material",
+   "screw": {
+    "shank_mm": 5.0,
+    "head_mm": 9.5,
+    "long_mm": 30.0
+   },
+   "g": 5.59,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Exhaust fan grill",
+   "count": 1,
+   "sections": {
+    "Exhaust filter": 1
+   },
+   "size_mm": [
+    60.0,
+    60.0,
+    3.2
+   ],
+   "material": "abs",
+   "volume_mm3": 5548.86,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 5287.5,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "flat",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 7.6,
+    "off_middle_mm": 11.0,
+    "face_high_mm": 3.23
+   },
+   "smooth_best": {
+    "across_mm": 8.5,
+    "off_middle_mm": 10.5
+   },
+   "g": 5.55,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "GT2 pulley 20T for 6, no flange",
+   "count": 1,
+   "sections": {
+    "Heated bed and Z end stop": 1
+   },
+   "size_mm": [
+    16.0,
+    16.0,
+    16.0
+   ],
+   "material": "aluminium-6061-t6",
+   "volume_mm3": 1987.13,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "body",
+   "round": {
+    "across_mm": 16.0,
+    "long_mm": 7.5,
+    "whole_mm": 16.0,
+    "most_across_mm": 16.0,
+    "all_round": true
+   },
+   "smooth_up": null,
+   "smooth_best": {
+    "across_mm": 4.5,
+    "off_middle_mm": 5.3
+   },
+   "g": 5.37,
+   "mass_basis": "volume x aluminium-6061-t6 2700 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Fan grill b",
+   "count": 2,
+   "sections": {
+    "Skirts": 2
+   },
+   "size_mm": [
+    60.0,
+    60.0,
+    3.2
+   ],
+   "material": "abs",
+   "volume_mm3": 5308.3,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 5102.3,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "flat",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 7.6,
+    "off_middle_mm": 10.9,
+    "face_high_mm": 3.2
+   },
+   "smooth_best": {
+    "across_mm": 8.5,
+    "off_middle_mm": 10.0
+   },
+   "g": 5.36,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Fan grill a",
+   "count": 2,
+   "sections": {
+    "Skirts": 2
+   },
+   "size_mm": [
+    60.0,
+    60.0,
+    3.2
+   ],
+   "material": "abs",
+   "volume_mm3": 5308.3,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 5102.3,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "flat",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 7.6,
+    "off_middle_mm": 11.5,
+    "face_high_mm": 3.2
+   },
+   "smooth_best": {
+    "across_mm": 8.5,
+    "off_middle_mm": 10.8
+   },
+   "g": 5.36,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Bowden retainer",
+   "count": 1,
+   "sections": {
+    "Spool holder": 1
+   },
+   "size_mm": [
+    47.5,
+    24.0,
+    10.0
+   ],
+   "material": "abs",
+   "volume_mm3": 5510.2,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 4909.6,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 7.7,
+    "off_middle_mm": 16.1,
+    "face_high_mm": 4.0
+   },
+   "smooth_best": {
+    "across_mm": 11.9,
+    "off_middle_mm": 15.8
+   },
+   "g": 5.16,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "bearing-ball-625",
+   "count": 12,
+   "sections": {
+    "Z drives and idlers": 12
+   },
+   "size_mm": [
+    16.0,
+    16.0,
+    5.0
+   ],
+   "need": "small",
+   "catalogue_ref": "bearing-ball-625",
+   "catalogue": "held",
+   "kind": "bearing",
+   "size_is": "from the CAD, only to check",
+   "weight_from": "like",
+   "g": 4.7,
+   "weight_says": "SKF 625, open, 0.0047 kg (kramp.com)",
+   "mass_basis": "figure of a part of the same size by another maker: SKF 625, open, 0.0047 kg (kramp.com)"
+  },
+  {
+   "name": "Belt guard (2 A, 2 B)",
+   "count": 4,
+   "sections": {
+    "Skirts": 4
+   },
+   "size_mm": [
+    45.6,
+    42.0,
+    8.2
+   ],
+   "material": "abs",
+   "volume_mm3": 4932.34,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 4455.4,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 4.0,
+    "off_middle_mm": 14.2,
+    "face_high_mm": 4.0
+   },
+   "smooth_best": {
+    "across_mm": 10.5,
+    "off_middle_mm": 15.6
+   },
+   "g": 4.68,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Raspberrypi bracket",
+   "count": 1,
+   "sections": {
+    "Electronics": 1
+   },
+   "size_mm": [
+    63.0,
+    54.0,
+    7.0
+   ],
+   "material": "abs",
+   "volume_mm3": 4765.49,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 4281.8,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "board",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 9.1,
+    "off_middle_mm": 26.3,
+    "face_high_mm": 4.0
+   },
+   "smooth_best": {
+    "across_mm": 9.1,
+    "off_middle_mm": 26.3
+   },
+   "g": 4.5,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Shaft 5x30",
+   "count": 1,
+   "sections": {
+    "Heated bed and Z end stop": 1
+   },
+   "size_mm": [
+    30.0,
+    5.0,
+    5.0
+   ],
+   "material": "carbon-steel",
+   "volume_mm3": 561.0,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "small",
+   "round": {
+    "across_mm": 4.98,
+    "long_mm": 29.0,
+    "whole_mm": 30.0,
+    "most_across_mm": 5.0,
+    "all_round": true
+   },
+   "smooth_up": null,
+   "smooth_best": {
+    "across_mm": 4.0,
+    "off_middle_mm": 2.9
+   },
+   "g": 4.4,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Corner panel clip 6mm",
+   "count": 8,
+   "sections": {
+    "Panels and doors": 8
+   },
+   "size_mm": [
+    35.0,
+    35.0,
+    10.0
+   ],
+   "material": "abs",
+   "volume_mm3": 4084.96,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 3954.6,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 10.0,
+    "off_middle_mm": 4.9,
+    "face_high_mm": 2.6
+   },
+   "smooth_best": {
+    "across_mm": 20.5,
+    "off_middle_mm": 2.9
+   },
+   "g": 4.15,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "DIN clip",
+   "count": 3,
+   "sections": {
+    "Electronics": 3
+   },
+   "size_mm": [
+    62.0,
+    16.6,
+    8.0
+   ],
+   "material": "abs",
+   "volume_mm3": 3867.7,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 3827.1,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid, sliced from the CAD as it stands there: no STL of this version is published"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 6.5,
+    "off_middle_mm": 24.6,
+    "face_high_mm": 8.0
+   },
+   "smooth_best": {
+    "across_mm": 7.0,
+    "off_middle_mm": 4.3
+   },
+   "g": 4.02,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid, sliced from the CAD as it stands there: no STL of this version is published), no supports; material stated by the maker"
+  },
+  {
+   "name": "Lever clamp WAGO 221-415",
+   "count": 3,
+   "sections": {
+    "Electronics": 3
+   },
+   "size_mm": [
+    29.8,
+    18.6,
+    8.1
+   ],
+   "material": null,
+   "weight_from": "estimate",
+   "g": 4.0,
+   "weight_says": "no figure read",
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 7.5,
+    "off_middle_mm": 5.7,
+    "face_high_mm": 8.15
+   },
+   "smooth_best": {
+    "across_mm": 18.0,
+    "off_middle_mm": 5.2
+   },
+   "mass_basis": "ESTIMATE, to be weighed or looked up: no figure read"
+  },
+  {
+   "name": "Psu stabilizer 50mm",
+   "count": 1,
+   "sections": {
+    "Electronics": 1
+   },
+   "size_mm": [
+    56.9,
+    45.7,
+    15.0
+   ],
+   "material": "abs",
+   "volume_mm3": 3732.85,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 3592.1,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 5.0,
+    "off_middle_mm": 24.2,
+    "face_high_mm": 15.01
+   },
+   "smooth_best": {
+    "across_mm": 11.8,
+    "off_middle_mm": 20.2
+   },
+   "g": 3.77,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "GT2 pulley 16T",
+   "count": 4,
+   "sections": {
+    "Z drives and idlers": 4
+   },
+   "size_mm": [
+    15.5,
+    13.9,
+    13.9
+   ],
+   "material": "aluminium-6061-t6",
+   "volume_mm3": 1362.79,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "small",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 2.3,
+    "off_middle_mm": 5.6,
+    "face_high_mm": 15.45
+   },
+   "smooth_best": {
+    "across_mm": 3.5,
+    "off_middle_mm": 4.7
+   },
+   "g": 3.68,
+   "mass_basis": "volume x aluminium-6061-t6 2700 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Octopus Bracket",
+   "count": 2,
+   "sections": {
+    "Electronics": 2
+   },
+   "size_mm": [
+    96.6,
+    17.0,
+    7.0
+   ],
+   "material": "abs",
+   "volume_mm3": 3778.9,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 3505.7,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid, sliced from the CAD as it stands there: no STL of this version is published"
+   },
+   "need": "board",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 10.2,
+    "off_middle_mm": 27.9,
+    "face_high_mm": 4.0
+   },
+   "smooth_best": {
+    "across_mm": 10.3,
+    "off_middle_mm": 27.8
+   },
+   "g": 3.68,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid, sliced from the CAD as it stands there: no STL of this version is published), no supports; material stated by the maker"
+  },
+  {
+   "name": "Fan grill retainer",
+   "count": 2,
+   "sections": {
+    "Skirts": 2
+   },
+   "size_mm": [
+    60.0,
+    60.0,
+    5.0
+   ],
+   "material": "abs",
+   "volume_mm3": 3826.7,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 3492.6,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "flat",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 3.5,
+    "off_middle_mm": 35.0,
+    "face_high_mm": 5.0
+   },
+   "smooth_best": {
+    "across_mm": 6.2,
+    "off_middle_mm": 32.4
+   },
+   "g": 3.67,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Handle a",
+   "count": 2,
+   "sections": {
+    "Panels and doors": 2
+   },
+   "size_mm": [
+    40.0,
+    27.0,
+    7.0
+   ],
+   "material": "abs",
+   "volume_mm3": 4597.1,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 3498.9,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 14.0,
+    "off_middle_mm": 10.9,
+    "face_high_mm": 7.0
+   },
+   "smooth_best": {
+    "across_mm": 20.9,
+    "off_middle_mm": 5.1
+   },
+   "g": 3.67,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Handle b",
+   "count": 2,
+   "sections": {
+    "Panels and doors": 2
+   },
+   "size_mm": [
+    40.0,
+    27.0,
+    7.0
+   ],
+   "material": "abs",
+   "volume_mm3": 4597.1,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 3498.9,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 14.0,
+    "off_middle_mm": 10.9,
+    "face_high_mm": 7.0
+   },
+   "smooth_best": {
+    "across_mm": 20.9,
+    "off_middle_mm": 5.1
+   },
+   "g": 3.67,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Drive gear 50T",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    27.6,
+    26.0,
+    26.0
+   ],
+   "material": "pom",
+   "volume_mm3": 2580.8,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "body",
+   "round": {
+    "across_mm": 5.0,
+    "long_mm": 17.5,
+    "whole_mm": 27.6,
+    "most_across_mm": 26.0,
+    "all_round": false
+   },
+   "smooth_up": null,
+   "smooth_best": {
+    "across_mm": 9.1,
+    "off_middle_mm": 7.2
+   },
+   "g": 3.64,
+   "mass_basis": "volume x pom 1410 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "knurled-nut-M4-12x8",
+   "count": 4,
+   "sections": {
+    "Heated bed and Z end stop": 4
+   },
+   "size_mm": [
+    12.0,
+    12.0,
+    8.0
+   ],
+   "need": "small",
+   "catalogue_ref": "knurled-nut-M4-12x8",
+   "catalogue": "held",
+   "kind": "nut",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 445.31,
+   "material_from": "typical",
+   "weight_from": "material",
+   "g": 3.5,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "iso7380-1-M5x16",
+   "count": 35,
+   "sections": {
+    "Frame": 20,
+    "Z drives and idlers": 4,
+    "Gantry": 10,
+    "Spool holder": 1
+   },
+   "size_mm": [
+    18.8,
+    9.5,
+    9.5
+   ],
+   "need": "small",
+   "catalogue_ref": "iso7380-1-M5x16",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 437.39,
+   "material_from": "typical",
+   "weight_from": "material",
+   "screw": {
+    "shank_mm": 5.0,
+    "head_mm": 9.5,
+    "long_mm": 16.0
+   },
+   "g": 3.43,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Guidler a",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    45.0,
+    19.5,
+    16.2
+   ],
+   "material": "abs",
+   "volume_mm3": 3371.04,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 3243.3,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": null,
+   "smooth_best": {
+    "across_mm": 11.5,
+    "off_middle_mm": 11.2
+   },
+   "g": 3.41,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Latch 45.9",
+   "count": 2,
+   "sections": {
+    "Panels and doors": 2
+   },
+   "size_mm": [
+    45.9,
+    13.0,
+    10.0
+   ],
+   "material": "abs",
+   "volume_mm3": 3654.2,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 3148.5,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 6.0,
+    "off_middle_mm": 19.0,
+    "face_high_mm": 10.0
+   },
+   "smooth_best": {
+    "across_mm": 10.0,
+    "off_middle_mm": 17.0
+   },
+   "g": 3.31,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Idler gear",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    14.0,
+    9.5,
+    9.4
+   ],
+   "material": "carbon-steel",
+   "volume_mm3": 420.03,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "small",
+   "round": {
+    "across_mm": 8.0,
+    "long_mm": 9.0,
+    "whole_mm": 14.0,
+    "most_across_mm": 9.5,
+    "all_round": false
+   },
+   "smooth_up": null,
+   "smooth_best": null,
+   "g": 3.3,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "M3 thumb screw",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    22.8,
+    12.1,
+    12.0
+   ],
+   "material": "carbon-steel",
+   "volume_mm3": 417.53,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "small",
+   "round": {
+    "across_mm": 3.0,
+    "long_mm": 19.0,
+    "whole_mm": 22.5,
+    "most_across_mm": 12.0,
+    "all_round": false
+   },
+   "smooth_up": {
+    "across_mm": 4.0,
+    "off_middle_mm": 3.5,
+    "face_high_mm": 2.47
+   },
+   "smooth_best": {
+    "across_mm": 10.7,
+    "off_middle_mm": 0.0
+   },
+   "g": 3.28,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "cap-screw-long-M3x50",
+   "count": 2,
+   "sections": {
+    "Tool head": 2
+   },
+   "size_mm": [
+    53.0,
+    5.5,
+    5.5
+   ],
+   "need": "small",
+   "catalogue_ref": "cap-screw-long-M3x50",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 415.18,
+   "material_from": "typical",
+   "weight_from": "material",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 5.5,
+    "long_mm": 50.0
+   },
+   "g": 3.26,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Latch",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    41.6,
+    25.6,
+    10.4
+   ],
+   "material": "abs",
+   "volume_mm3": 3235.5,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 3097.3,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid, sliced from the CAD as it stands there: no STL of this version is published"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 5.5,
+    "off_middle_mm": 8.3,
+    "face_high_mm": 10.4
+   },
+   "smooth_best": {
+    "across_mm": 11.2,
+    "off_middle_mm": 4.6
+   },
+   "g": 3.25,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid, sliced from the CAD as it stands there: no STL of this version is published), no supports; material stated by the maker"
+  },
+  {
+   "name": "Drive gear",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    14.0,
+    9.5,
+    9.4
+   ],
+   "material": "carbon-steel",
+   "volume_mm3": 410.78,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "small",
+   "round": {
+    "across_mm": 8.0,
+    "long_mm": 9.0,
+    "whole_mm": 14.0,
+    "most_across_mm": 9.5,
+    "all_round": false
+   },
+   "smooth_up": null,
+   "smooth_best": null,
+   "g": 3.22,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Corner panel clip 4mm",
+   "count": 8,
+   "sections": {
+    "Panels and doors": 8
+   },
+   "size_mm": [
+    35.0,
+    35.0,
+    7.0
+   ],
+   "material": "abs",
+   "volume_mm3": 2746.23,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 2736.9,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 10.0,
+    "off_middle_mm": 4.9,
+    "face_high_mm": 1.6
+   },
+   "smooth_best": {
+    "across_mm": 21.0,
+    "off_middle_mm": 3.2
+   },
+   "g": 2.87,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Bottom panel clip",
+   "count": 4,
+   "sections": {
+    "Panels and doors": 4
+   },
+   "size_mm": [
+    31.7,
+    30.0,
+    6.0
+   ],
+   "material": "abs",
+   "volume_mm3": 3144.05,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 2724.3,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 17.0,
+    "off_middle_mm": 12.2,
+    "face_high_mm": 2.0
+   },
+   "smooth_best": {
+    "across_mm": 18.7,
+    "off_middle_mm": 10.2
+   },
+   "g": 2.86,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Door hinge 40",
+   "count": 6,
+   "sections": {
+    "Panels and doors": 6
+   },
+   "size_mm": [
+    40.0,
+    26.6,
+    6.6
+   ],
+   "material": "abs",
+   "volume_mm3": 2733.89,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 2652.4,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 13.5,
+    "off_middle_mm": 11.9,
+    "face_high_mm": 3.0
+   },
+   "smooth_best": {
+    "across_mm": 13.5,
+    "off_middle_mm": 11.9
+   },
+   "g": 2.79,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "cap-screw-long-M3x40",
+   "count": 27,
+   "sections": {
+    "Z drives and idlers": 24,
+    "Gantry": 2,
+    "Skirts": 1
+   },
+   "size_mm": [
+    43.0,
+    5.5,
+    5.5
+   ],
+   "need": "small",
+   "catalogue_ref": "cap-screw-long-M3x40",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 344.3,
+   "material_from": "typical",
+   "weight_from": "material",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 5.5,
+    "long_mm": 40.0
+   },
+   "g": 2.7,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Midspan panel clip 6mm",
+   "count": 8,
+   "sections": {
+    "Panels and doors": 8
+   },
+   "size_mm": [
+    35.0,
+    20.0,
+    10.0
+   ],
+   "material": "abs",
+   "volume_mm3": 2653.92,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 2574.8,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 8.0,
+    "off_middle_mm": 10.6,
+    "face_high_mm": 2.6
+   },
+   "smooth_best": {
+    "across_mm": 12.0,
+    "off_middle_mm": 9.0
+   },
+   "g": 2.7,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Bottom panel hinge 40",
+   "count": 2,
+   "sections": {
+    "Panels and doors": 2
+   },
+   "size_mm": [
+    40.0,
+    29.1,
+    6.0
+   ],
+   "material": "abs",
+   "volume_mm3": 2495.32,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 2496.6,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid, sliced from the CAD as it stands there: no STL of this version is published"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 16.0,
+    "off_middle_mm": 14.1,
+    "face_high_mm": 2.0
+   },
+   "smooth_best": {
+    "across_mm": 16.0,
+    "off_middle_mm": 14.1
+   },
+   "g": 2.62,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid, sliced from the CAD as it stands there: no STL of this version is published), no supports; material stated by the maker"
+  },
+  {
+   "name": "iso7380-1-M5x10",
+   "count": 33,
+   "sections": {
+    "Frame": 4,
+    "Z drives and idlers": 8,
+    "Gantry": 10,
+    "Electronics": 7,
+    "Cable chains": 2,
+    "Exhaust filter": 2
+   },
+   "size_mm": [
+    12.8,
+    9.5,
+    9.5
+   ],
+   "need": "small",
+   "catalogue_ref": "iso7380-1-M5x10",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 319.72,
+   "material_from": "typical",
+   "weight_from": "material",
+   "screw": {
+    "shank_mm": 5.0,
+    "head_mm": 9.5,
+    "long_mm": 10.0
+   },
+   "g": 2.51,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Door hinge 25.6",
+   "count": 6,
+   "sections": {
+    "Panels and doors": 6
+   },
+   "size_mm": [
+    25.6,
+    13.0,
+    12.9
+   ],
+   "material": "abs",
+   "volume_mm3": 2246.96,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 2283.8,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid, sliced from the CAD as it stands there: no STL of this version is published"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 7.7,
+    "off_middle_mm": 5.2,
+    "face_high_mm": 7.0
+   },
+   "smooth_best": {
+    "across_mm": 10.2,
+    "off_middle_mm": 7.2
+   },
+   "g": 2.4,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid, sliced from the CAD as it stands there: no STL of this version is published), no supports; material stated by the maker"
+  },
+  {
+   "name": "Keystone blank insert",
+   "count": 2,
+   "sections": {
+    "Skirts": 2
+   },
+   "size_mm": [
+    22.8,
+    15.0,
+    14.7
+   ],
+   "material": "abs",
+   "volume_mm3": 2253.54,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 2243.2,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 3.1,
+    "off_middle_mm": 8.0,
+    "face_high_mm": 14.7
+   },
+   "smooth_best": {
+    "across_mm": 14.5,
+    "off_middle_mm": 1.6
+   },
+   "g": 2.36,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "bearing-ball-F695",
+   "count": 20,
+   "sections": {
+    "Gantry": 20
+   },
+   "size_mm": [
+    15.0,
+    15.0,
+    4.0
+   ],
+   "need": "small",
+   "catalogue_ref": "bearing-ball-F695",
+   "catalogue": "held",
+   "kind": "bearing",
+   "size_is": "from the CAD, only to check",
+   "weight_from": "estimate",
+   "g": 2.28,
+   "weight_says": "0.65 of the CAD solid in steel, as 6802 comes out",
+   "mass_basis": "ESTIMATE, to be weighed or looked up: 0.65 of the CAD solid in steel, as 6802 comes out"
+  },
+  {
+   "name": "tnut-dropin-slot6-M3",
+   "count": 96,
+   "sections": {
+    "Frame": 62,
+    "Gantry": 34
+   },
+   "size_mm": [
+    12.5,
+    7.7,
+    4.3
+   ],
+   "need": "small",
+   "catalogue_ref": "tnut-dropin-slot6-M3",
+   "catalogue": "held",
+   "kind": "nut",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 287.37,
+   "material_from": "typical",
+   "weight_from": "material",
+   "g": 2.26,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "iso4762-M3x30",
+   "count": 21,
+   "sections": {
+    "Gantry": 16,
+    "Tool head": 1,
+    "Exhaust filter": 4
+   },
+   "size_mm": [
+    33.0,
+    5.5,
+    5.5
+   ],
+   "need": "small",
+   "catalogue_ref": "iso4762-M3x30",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 273.61,
+   "material_from": "typical",
+   "weight_from": "material",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 5.5,
+    "long_mm": 30.0
+   },
+   "g": 2.15,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "tnut-dropin-slot6-M5",
+   "count": 71,
+   "sections": {
+    "Frame": 44,
+    "Gantry": 27
+   },
+   "size_mm": [
+    13.0,
+    7.7,
+    4.3
+   ],
+   "need": "small",
+   "catalogue_ref": "tnut-dropin-slot6-M5",
+   "catalogue": "held",
+   "kind": "nut",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 272.8,
+   "material_from": "typical",
+   "weight_from": "material",
+   "g": 2.14,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Z belt clip upper",
+   "count": 4,
+   "sections": {
+    "Gantry": 4
+   },
+   "size_mm": [
+    28.0,
+    20.0,
+    5.2
+   ],
+   "material": "abs",
+   "volume_mm3": 2443.07,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 2012.4,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 9.8,
+    "off_middle_mm": 0.2,
+    "face_high_mm": 4.6
+   },
+   "smooth_best": {
+    "across_mm": 10.7,
+    "off_middle_mm": 3.6
+   },
+   "g": 2.11,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Z belt clip lower",
+   "count": 4,
+   "sections": {
+    "Gantry": 4
+   },
+   "size_mm": [
+    25.0,
+    20.0,
+    5.6
+   ],
+   "material": "abs",
+   "volume_mm3": 2440.15,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 1951.6,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 9.1,
+    "off_middle_mm": 1.9,
+    "face_high_mm": 5.0
+   },
+   "smooth_best": {
+    "across_mm": 10.7,
+    "off_middle_mm": 4.3
+   },
+   "g": 2.05,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Guidler b",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    31.4,
+    19.2,
+    10.8
+   ],
+   "material": "abs",
+   "volume_mm3": 1917.67,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 1925.0,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 3.8,
+    "off_middle_mm": 1.7,
+    "face_high_mm": 4.6
+   },
+   "smooth_best": {
+    "across_mm": 6.3,
+    "off_middle_mm": 12.3
+   },
+   "g": 2.02,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Exhaust filter mount",
+   "count": 2,
+   "sections": {
+    "Exhaust filter": 2
+   },
+   "size_mm": [
+    51.6,
+    20.0,
+    4.0
+   ],
+   "material": "abs",
+   "volume_mm3": 2112.43,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 1852.2,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 8.7,
+    "off_middle_mm": 3.5,
+    "face_high_mm": 4.0
+   },
+   "smooth_best": {
+    "across_mm": 8.7,
+    "off_middle_mm": 3.5
+   },
+   "g": 1.94,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Belt loop GT2 188",
+   "count": 4,
+   "sections": {
+    "Z drives and idlers": 4
+   },
+   "size_mm": [
+    72.1,
+    51.4,
+    6.0
+   ],
+   "material": "neoprene-cr",
+   "volume_mm3": 1536.88,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "body",
+   "round": null,
+   "smooth_up": null,
+   "smooth_best": {
+    "across_mm": 6.0,
+    "off_middle_mm": 26.2
+   },
+   "g": 1.89,
+   "mass_basis": "volume x neoprene-cr 1230 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Midspan panel clip 4mm",
+   "count": 7,
+   "sections": {
+    "Panels and doors": 7
+   },
+   "size_mm": [
+    35.0,
+    20.0,
+    7.0
+   ],
+   "material": "abs",
+   "volume_mm3": 1803.38,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 1793.6,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 8.0,
+    "off_middle_mm": 10.6,
+    "face_high_mm": 1.6
+   },
+   "smooth_best": {
+    "across_mm": 12.5,
+    "off_middle_mm": 9.3
+   },
+   "g": 1.88,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "iso4762-M3x25",
+   "count": 6,
+   "sections": {
+    "Tool head": 6
+   },
+   "size_mm": [
+    28.0,
+    5.5,
+    5.5
+   ],
+   "need": "small",
+   "catalogue_ref": "iso4762-M3x25",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 238.47,
+   "material_from": "typical",
+   "weight_from": "material",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 5.5,
+    "long_mm": 25.0
+   },
+   "g": 1.87,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "PTFE tube 86",
+   "count": 2,
+   "sections": {
+    "Spool holder": 2
+   },
+   "size_mm": [
+    86.0,
+    4.0,
+    4.0
+   ],
+   "material": "ptfe",
+   "volume_mm3": 810.53,
+   "material_from": "maker",
+   "weight_from": "material",
+   "need": "long",
+   "round": null,
+   "smooth_up": null,
+   "smooth_best": null,
+   "g": 1.76,
+   "mass_basis": "volume x ptfe 2170 kg/m3; material stated by the maker"
+  },
+  {
+   "name": "Latch shuttle",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    23.6,
+    12.5,
+    10.4
+   ],
+   "material": "abs",
+   "volume_mm3": 1516.55,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 1550.1,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": null,
+   "smooth_best": {
+    "across_mm": 7.5,
+    "off_middle_mm": 3.8
+   },
+   "g": 1.63,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Belt tensioner (2 A, 2 B)",
+   "count": 4,
+   "sections": {
+    "Z drives and idlers": 4
+   },
+   "size_mm": [
+    35.7,
+    20.0,
+    8.8
+   ],
+   "material": "abs",
+   "volume_mm3": 1781.58,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 1535.0,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "body",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 9.0,
+    "off_middle_mm": 3.3,
+    "face_high_mm": 4.0
+   },
+   "smooth_best": {
+    "across_mm": 9.0,
+    "off_middle_mm": 3.6
+   },
+   "g": 1.61,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "iso4762-M3x20",
+   "count": 19,
+   "sections": {
+    "Heated bed and Z end stop": 2,
+    "Gantry": 16,
+    "Tool head": 1
+   },
+   "size_mm": [
+    23.0,
+    5.5,
+    5.5
+   ],
+   "need": "small",
+   "catalogue_ref": "iso4762-M3x20",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 203.12,
+   "material_from": "typical",
+   "weight_from": "material",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 5.5,
+    "long_mm": 20.0
+   },
+   "g": 1.59,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "square-washer-12x1.5",
+   "count": 2,
+   "sections": {
+    "Electronics": 2
+   },
+   "size_mm": [
+    12.0,
+    12.0,
+    1.5
+   ],
+   "need": "small",
+   "catalogue_ref": "square-washer-12x1.5",
+   "catalogue": "held",
+   "kind": "washer",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 197.15,
+   "material_from": "typical",
+   "weight_from": "material",
+   "g": 1.55,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Bottom panel hinge 23.2",
+   "count": 2,
+   "sections": {
+    "Panels and doors": 2
+   },
+   "size_mm": [
+    23.2,
+    14.3,
+    6.0
+   ],
+   "material": "abs",
+   "volume_mm3": 1406.12,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 1409.6,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid, sliced from the CAD as it stands there: no STL of this version is published"
+   },
+   "need": "small",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 8.5,
+    "off_middle_mm": 7.5,
+    "face_high_mm": 6.0
+   },
+   "smooth_best": {
+    "across_mm": 9.2,
+    "off_middle_mm": 6.9
+   },
+   "g": 1.48,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid, sliced from the CAD as it stands there: no STL of this version is published), no supports; material stated by the maker"
+  },
+  {
+   "name": "tnut-hammer-slot6-M3",
+   "count": 60,
+   "sections": {
+    "Panels and doors": 59,
+    "Spool holder": 1
+   },
+   "size_mm": [
+    10.2,
+    6.0,
+    4.5
+   ],
+   "need": "small",
+   "catalogue_ref": "tnut-hammer-slot6-M3",
+   "catalogue": "held",
+   "kind": "nut",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 184.82,
+   "material_from": "typical",
+   "weight_from": "material",
+   "g": 1.45,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "iso4032-M5",
+   "count": 16,
+   "sections": {
+    "Z drives and idlers": 4,
+    "Gantry": 12
+   },
+   "size_mm": [
+    9.2,
+    8.0,
+    4.4
+   ],
+   "need": "small",
+   "catalogue_ref": "iso4032-M5",
+   "catalogue": "held",
+   "kind": "nut",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 179.56,
+   "material_from": "typical",
+   "weight_from": "material",
+   "g": 1.41,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "iso4762-M3x16",
+   "count": 18,
+   "sections": {
+    "Z drives and idlers": 4,
+    "Heated bed and Z end stop": 4,
+    "Gantry": 6,
+    "Tool head": 4
+   },
+   "size_mm": [
+    19.0,
+    5.5,
+    5.5
+   ],
+   "need": "small",
+   "catalogue_ref": "iso4762-M3x16",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 174.85,
+   "material_from": "typical",
+   "weight_from": "material",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 5.5,
+    "long_mm": 16.0
+   },
+   "g": 1.37,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "iso4762-M3x12",
+   "count": 37,
+   "sections": {
+    "Heated bed and Z end stop": 1,
+    "Gantry": 4,
+    "Skirts": 6,
+    "Panels and doors": 24,
+    "Exhaust filter": 2
+   },
+   "size_mm": [
+    15.0,
+    5.5,
+    5.5
+   ],
+   "need": "small",
+   "catalogue_ref": "iso4762-M3x12",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 144.44,
+   "material_from": "typical",
+   "weight_from": "material",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 5.5,
+    "long_mm": 12.0
+   },
+   "g": 1.13,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Shaft 3x20",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    20.0,
+    3.0,
+    3.0
+   ],
+   "material": "carbon-steel",
+   "volume_mm3": 141.01,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "small",
+   "round": {
+    "across_mm": 3.0,
+    "long_mm": 19.5,
+    "whole_mm": 20.0,
+    "most_across_mm": 3.0,
+    "all_round": true
+   },
+   "smooth_up": null,
+   "smooth_best": {
+    "across_mm": 2.2,
+    "off_middle_mm": 0.0
+   },
+   "g": 1.11,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Btt knob light shield",
+   "count": 1,
+   "sections": {
+    "Skirts": 1
+   },
+   "size_mm": [
+    30.0,
+    30.0,
+    2.6
+   ],
+   "material": "abs",
+   "volume_mm3": 1029.84,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 1041.9,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "small",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 3.4,
+    "off_middle_mm": 11.0,
+    "face_high_mm": 2.6
+   },
+   "smooth_best": {
+    "across_mm": 4.6,
+    "off_middle_mm": 12.5
+   },
+   "g": 1.09,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "iso7380-1-M4x6",
+   "count": 7,
+   "sections": {
+    "Electronics": 7
+   },
+   "size_mm": [
+    8.2,
+    7.6,
+    7.6
+   ],
+   "need": "small",
+   "catalogue_ref": "iso7380-1-M4x6",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 137.95,
+   "material_from": "typical",
+   "weight_from": "material",
+   "screw": {
+    "shank_mm": 4.0,
+    "head_mm": 7.6,
+    "long_mm": 6.0
+   },
+   "g": 1.08,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "iso4762-M3x10",
+   "count": 2,
+   "sections": {
+    "Tool head": 2
+   },
+   "size_mm": [
+    13.0,
+    5.5,
+    5.5
+   ],
+   "need": "small",
+   "catalogue_ref": "iso4762-M3x10",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 132.44,
+   "material_from": "typical",
+   "weight_from": "material",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 5.5,
+    "long_mm": 10.0
+   },
+   "g": 1.04,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "square-washer-9.75x1.5",
+   "count": 2,
+   "sections": {
+    "Electronics": 2
+   },
+   "size_mm": [
+    9.8,
+    9.8,
+    1.5
+   ],
+   "need": "small",
+   "catalogue_ref": "square-washer-9.75x1.5",
+   "catalogue": "held",
+   "kind": "washer",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 123.74,
+   "material_from": "typical",
+   "weight_from": "material",
+   "g": 0.97,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "iso4762-M3x8",
+   "count": 182,
+   "sections": {
+    "Frame": 40,
+    "Z drives and idlers": 24,
+    "Gantry": 34,
+    "Tool head": 6,
+    "Skirts": 38,
+    "Panels and doors": 37,
+    "Exhaust filter": 2,
+    "Spool holder": 1
+   },
+   "size_mm": [
+    11.0,
+    5.5,
+    5.5
+   ],
+   "need": "small",
+   "catalogue_ref": "iso4762-M3x8",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 118.3,
+   "material_from": "typical",
+   "weight_from": "material",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 5.5,
+    "long_mm": 8.0
+   },
+   "g": 0.93,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Stealthburner led carrier",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    19.3,
+    14.4,
+    7.0
+   ],
+   "material": "abs",
+   "volume_mm3": 851.6,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 859.2,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "small",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 2.5,
+    "off_middle_mm": 5.9,
+    "face_high_mm": 7.0
+   },
+   "smooth_best": {
+    "across_mm": 5.5,
+    "off_middle_mm": 1.6
+   },
+   "g": 0.9,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "iso10642-M3x10",
+   "count": 4,
+   "sections": {
+    "Cable chains": 2,
+    "Skirts": 2
+   },
+   "size_mm": [
+    10.0,
+    6.0,
+    6.0
+   ],
+   "need": "small",
+   "catalogue_ref": "iso10642-M3x10",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 84.29,
+   "material_from": "typical",
+   "weight_from": "material",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 6.0,
+    "long_mm": 10.0
+   },
+   "g": 0.66,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "PTFE tube 29.8",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    30.8,
+    4.0,
+    4.0
+   ],
+   "material": "ptfe",
+   "volume_mm3": 296.92,
+   "material_from": "maker",
+   "weight_from": "material",
+   "need": "small",
+   "round": {
+    "across_mm": 4.0,
+    "long_mm": 30.5,
+    "whole_mm": 30.8,
+    "most_across_mm": 4.0,
+    "all_round": true
+   },
+   "smooth_up": null,
+   "smooth_best": null,
+   "g": 0.64,
+   "mass_basis": "volume x ptfe 2170 kg/m3; material stated by the maker"
+  },
+  {
+   "name": "Magnet 6x3",
+   "count": 9,
+   "sections": {
+    "Gantry": 1,
+    "Panels and doors": 8
+   },
+   "size_mm": [
+    6.0,
+    6.0,
+    3.0
+   ],
+   "material": "ndfeb",
+   "volume_mm3": 84.09,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "small",
+   "round": {
+    "across_mm": 6.0,
+    "long_mm": 2.5,
+    "whole_mm": 3.0,
+    "most_across_mm": 6.0,
+    "all_round": true
+   },
+   "smooth_up": {
+    "across_mm": 5.2,
+    "off_middle_mm": 0.0,
+    "face_high_mm": 3.0
+   },
+   "smooth_best": {
+    "across_mm": 5.2,
+    "off_middle_mm": 0.0
+   },
+   "g": 0.63,
+   "mass_basis": "volume x ndfeb 7500 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Z chain retainer bracket",
+   "count": 2,
+   "sections": {
+    "Gantry": 1,
+    "Cable chains": 1
+   },
+   "size_mm": [
+    17.1,
+    8.5,
+    5.0
+   ],
+   "material": "abs",
+   "volume_mm3": 526.16,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 540.8,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "small",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 3.8,
+    "off_middle_mm": 4.4,
+    "face_high_mm": 4.95
+   },
+   "smooth_best": {
+    "across_mm": 5.5,
+    "off_middle_mm": 5.7
+   },
+   "g": 0.57,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "iso7380-1-M3x6",
+   "count": 12,
+   "sections": {
+    "Heated bed and Z end stop": 1,
+    "Tool head": 1,
+    "Electronics": 6,
+    "Panels and doors": 4
+   },
+   "size_mm": [
+    7.7,
+    5.7,
+    5.7
+   ],
+   "need": "small",
+   "catalogue_ref": "iso7380-1-M3x6",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 72.63,
+   "material_from": "typical",
+   "weight_from": "material",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 5.7,
+    "long_mm": 6.0
+   },
+   "g": 0.57,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Stealthburner led diffuser",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    13.8,
+    11.5,
+    5.2
+   ],
+   "material": "abs",
+   "volume_mm3": 477.5,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 485.3,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "small",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 3.0,
+    "off_middle_mm": 5.3,
+    "face_high_mm": 3.2
+   },
+   "smooth_best": {
+    "across_mm": 6.0,
+    "off_middle_mm": 0.1
+   },
+   "g": 0.51,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Microswitch D2F",
+   "count": 1,
+   "sections": {
+    "Heated bed and Z end stop": 1
+   },
+   "size_mm": [
+    12.8,
+    8.2,
+    5.8
+   ],
+   "material": "pa66",
+   "volume_mm3": 447.88,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "small",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 5.2,
+    "off_middle_mm": 0.2,
+    "face_high_mm": 5.79
+   },
+   "smooth_best": {
+    "across_mm": 5.5,
+    "off_middle_mm": 3.6
+   },
+   "g": 0.51,
+   "mass_basis": "volume x pa66 1140 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Spring of the extruder",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    9.8,
+    6.3,
+    6.0
+   ],
+   "material": "carbon-steel",
+   "volume_mm3": 63.08,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "small",
+   "round": null,
+   "smooth_up": null,
+   "smooth_best": null,
+   "g": 0.5,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "LED board",
+   "count": 3,
+   "sections": {
+    "Tool head": 3
+   },
+   "size_mm": [
+    9.5,
+    9.0,
+    6.4
+   ],
+   "material": null,
+   "weight_from": "estimate",
+   "g": 0.5,
+   "weight_says": "no figure read",
+   "need": "board",
+   "round": {
+    "across_mm": 9.5,
+    "long_mm": 1.0,
+    "whole_mm": 3.0,
+    "most_across_mm": 9.5,
+    "all_round": true
+   },
+   "smooth_up": {
+    "across_mm": 3.3,
+    "off_middle_mm": 0.0,
+    "face_high_mm": 2.77
+   },
+   "smooth_best": {
+    "across_mm": 3.3,
+    "off_middle_mm": 0.0
+   },
+   "mass_basis": "ESTIMATE, to be weighed or looked up: no figure read"
+  },
+  {
+   "name": "JST plug of 3",
+   "count": 1,
+   "sections": {
+    "Heated bed and Z end stop": 1
+   },
+   "size_mm": [
+    10.4,
+    10.0,
+    6.2
+   ],
+   "material": null,
+   "weight_from": "estimate",
+   "g": 0.5,
+   "weight_says": "no figure read",
+   "need": "small",
+   "round": null,
+   "smooth_up": null,
+   "smooth_best": {
+    "across_mm": 5.5,
+    "off_middle_mm": 2.7
+   },
+   "mass_basis": "ESTIMATE, to be weighed or looked up: no figure read"
+  },
+  {
+   "name": "Probe retainer bracket 9mm",
+   "count": 1,
+   "sections": {
+    "Gantry": 1
+   },
+   "size_mm": [
+    18.7,
+    8.2,
+    4.0
+   ],
+   "material": "abs",
+   "volume_mm3": 444.35,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 450.2,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "small",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 5.5,
+    "off_middle_mm": 0.4,
+    "face_high_mm": 4.0
+   },
+   "smooth_best": {
+    "across_mm": 5.5,
+    "off_middle_mm": 1.1
+   },
+   "g": 0.47,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Needle bearings of the idler gear",
+   "count": 2,
+   "sections": {
+    "Tool head": 2
+   },
+   "size_mm": [
+    7.0,
+    4.9,
+    4.9
+   ],
+   "material": "carbon-steel",
+   "volume_mm3": 59.24,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "small",
+   "round": null,
+   "smooth_up": null,
+   "smooth_best": null,
+   "g": 0.47,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "csk-screw-short-M3x6",
+   "count": 10,
+   "sections": {
+    "Tool head": 3,
+    "Cable chains": 7
+   },
+   "size_mm": [
+    6.0,
+    5.5,
+    5.5
+   ],
+   "need": "small",
+   "catalogue_ref": "csk-screw-short-M3x6",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 57.08,
+   "material_from": "typical",
+   "weight_from": "material",
+   "screw": {
+    "shank_mm": 3.0,
+    "head_mm": 5.5,
+    "long_mm": 6.0
+   },
+   "g": 0.45,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "shim-5x10x1",
+   "count": 42,
+   "sections": {
+    "Frame": 4,
+    "Z drives and idlers": 16,
+    "Gantry": 22
+   },
+   "size_mm": [
+    10.0,
+    10.0,
+    1.0
+   ],
+   "need": "small",
+   "catalogue_ref": "shim-5x10x1",
+   "catalogue": "held",
+   "kind": "washer",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 56.48,
+   "material_from": "typical",
+   "weight_from": "material",
+   "g": 0.44,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "iso4032-M3",
+   "count": 6,
+   "sections": {
+    "Z drives and idlers": 4,
+    "Gantry": 2
+   },
+   "size_mm": [
+    6.4,
+    5.5,
+    2.4
+   ],
+   "need": "small",
+   "catalogue_ref": "iso4032-M3",
+   "catalogue": "held",
+   "kind": "nut",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 45.55,
+   "material_from": "typical",
+   "weight_from": "material",
+   "g": 0.36,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "bearing-ball-MR85",
+   "count": 2,
+   "sections": {
+    "Tool head": 2
+   },
+   "size_mm": [
+    8.0,
+    8.0,
+    2.5
+   ],
+   "need": "small",
+   "catalogue_ref": "bearing-ball-MR85",
+   "catalogue": "held",
+   "kind": "bearing",
+   "size_is": "from the CAD, only to check",
+   "weight_from": "like",
+   "g": 0.34,
+   "weight_says": "NSK MR85ZZ 0.34 g",
+   "mass_basis": "figure of a part of the same size by another maker: NSK MR85ZZ 0.34 g"
+  },
+  {
+   "name": "heat-insert-voron-M3x4",
+   "count": 114,
+   "sections": {
+    "Z drives and idlers": 36,
+    "Gantry": 14,
+    "Tool head": 21,
+    "Cable chains": 1,
+    "Skirts": 34,
+    "Exhaust filter": 8
+   },
+   "size_mm": [
+    5.0,
+    5.0,
+    3.8
+   ],
+   "need": "small",
+   "catalogue_ref": "heat-insert-voron-M3x4",
+   "catalogue": "held",
+   "kind": "insert",
+   "size_is": "from the CAD, only to check",
+   "material": "brass-lead-free",
+   "volume_mm3": 38.42,
+   "material_from": "typical",
+   "weight_from": "material",
+   "g": 0.32,
+   "mass_basis": "volume x brass-lead-free 8280 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "self-tapping-plastic-M2x10",
+   "count": 14,
+   "sections": {
+    "Gantry": 4,
+    "Electronics": 10
+   },
+   "size_mm": [
+    11.3,
+    3.5,
+    3.5
+   ],
+   "need": "small",
+   "catalogue_ref": "self-tapping-plastic-M2x10",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 39.45,
+   "material_from": "typical",
+   "weight_from": "material",
+   "screw": {
+    "shank_mm": 2.0,
+    "head_mm": 3.5,
+    "long_mm": 10.0
+   },
+   "g": 0.31,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Stealthburner led diffuser mask",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    15.7,
+    13.4,
+    4.8
+   ],
+   "material": "abs",
+   "volume_mm3": 283.96,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 40,
+    "layer_mm": 0.2,
+    "laid_mm3": 276.5,
+    "by": "Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid"
+   },
+   "need": "small",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 3.1,
+    "off_middle_mm": 5.6,
+    "face_high_mm": 1.2
+   },
+   "smooth_best": {
+    "across_mm": 4.0,
+    "off_middle_mm": 4.8
+   },
+   "g": 0.29,
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 40 % filled (Voron's print guide in the manual, PrusaSlicer 2.9.2, gyroid), no supports; material stated by the maker"
+  },
+  {
+   "name": "Knob light strip",
+   "count": 1,
+   "sections": {
+    "Skirts": 1
+   },
+   "size_mm": [
+    30.3,
+    6.0,
+    1.0
+   ],
+   "material": "pmma-cast",
+   "volume_mm3": 182.08,
+   "material_from": "typical",
+   "weight_from": "material",
+   "need": "small",
+   "round": null,
+   "smooth_up": {
+    "across_mm": 5.5,
+    "off_middle_mm": 12.4,
+    "face_high_mm": 1.0
+   },
+   "smooth_best": {
+    "across_mm": 5.5,
+    "off_middle_mm": 12.4
+   },
+   "g": 0.22,
+   "mass_basis": "volume x pmma-cast 1190 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "iso7089-M3",
+   "count": 4,
+   "sections": {
+    "Heated bed and Z end stop": 1,
+    "Gantry": 2,
+    "Tool head": 1
+   },
+   "size_mm": [
+    7.0,
+    7.0,
+    0.5
+   ],
+   "need": "small",
+   "catalogue_ref": "iso7089-M3",
+   "catalogue": "held",
+   "kind": "washer",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 15.22,
+   "material_from": "typical",
+   "weight_from": "material",
+   "g": 0.12,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "grub-screw-short-M3x2",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    3.4,
+    3.4,
+    2.0
+   ],
+   "need": "small",
+   "catalogue_ref": "grub-screw-short-M3x2",
+   "catalogue": "held",
+   "kind": "screw",
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 7.86,
+   "material_from": "typical",
+   "weight_from": "material",
+   "g": 0.06,
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated"
+  },
+  {
+   "name": "Nylon washer 8",
+   "count": 1,
+   "sections": {
+    "Tool head": 1
+   },
+   "size_mm": [
+    8.0,
+    8.0,
+    1.0
+   ],
+   "material": "pa66",
+   "volume_mm3": 42.22,
+   "material_from": "maker",
+   "weight_from": "material",
+   "need": "small",
+   "round": {
+    "across_mm": 8.0,
+    "long_mm": 1.0,
+    "whole_mm": 1.0,
+    "most_across_mm": 8.0,
+    "all_round": true
+   },
+   "smooth_up": {
+    "across_mm": 2.0,
+    "off_middle_mm": 2.9,
+    "face_high_mm": 1.04
+   },
+   "smooth_best": {
+    "across_mm": 2.0,
+    "off_middle_mm": 2.9
+   },
+   "g": 0.05,
+   "mass_basis": "volume x pa66 1140 kg/m3; material stated by the maker"
+  }
+ ]
+}

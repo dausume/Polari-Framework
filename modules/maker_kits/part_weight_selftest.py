@@ -28,8 +28,9 @@ for l, p in ALL:
 check('every weight of every list is what its material and volume give, to the last digit kept', not bad, bad[:5])
 check('no part without a core material but for units nobody opens and our own drives', not [p['name'] for _, p in ALL if not p.get('material') and p['weight_from'] not in W.FIGURES])
 check('a figure always says where it comes from', all(p.get('weight_says') for _, p in ALL if p['weight_from'] in W.FIGURES))
+# a ball bearing is in the catalogue but is bought closed: balls, cage and gaps are not a solid
 check('no screw, nut, washer, pin, beam, plate, panel or printed part carries a figure',
-      not [p['name'] for _, p in ALL if p['weight_from'] in W.FIGURES and (p.get('printed') or p.get('screw') or p.get('catalogue_ref') or re.search(r'^M\d|slot|beam|Panel|plate$', p['name']))])
+      not [p['name'] for _, p in ALL if p['weight_from'] in W.FIGURES and (p.get('printed') or p.get('screw') or (p.get('catalogue_ref') and p.get('kind') != 'bearing') or re.search(r'^M\d|slot|beam|Panel|plate$', p['name']))])
 printed = [(l, p) for l, p in ALL if p.get('print') and p['print'].get('laid_mm3')]
 share = [p['print']['laid_mm3'] / p['volume_mm3'] for _, p in printed]
 check('printed parts: plastic laid down is 0.35 to 1.06 of the solid', len(printed) > 100 and .35 < min(share) and max(share) < 1.06, (len(printed), min(share), max(share)))
