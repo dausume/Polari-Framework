@@ -4,18 +4,20 @@
 GRIPPER VARIANTS A SEARCH CAN CHOOSE FROM (Dustin 2027-01-01: the goal is to search over sets of arms on benches for the best way to build sub-assemblies and sets of them; the more varieties, the better). Every variant gives the same answer for a part: does it
 hold it, how many times over, how well is the part placed, what happens when the power goes, or WHY NOT.
 
-  finger(kind, ...)   one variant. Kinds that fit one hand (same motor, rod, worm; only the fingers change): pads, vee, tips, hook, inside. Kinds of their own: suction, magnet
+  finger(kind, ...)   one variant. Kinds that fit one hand (same motor, rod, worm; only the fingers change): pads, vee, tips, hook, inside, rib, square. Kinds of their own: suction, magnet
   grow(kind, **lists) variants over every combination of the lists: what the search varies
   hold(part, f, hand, safety)   the answer for one part and one variant
   table(parts, fingers, hand, safety)   every part with what holds it, best first
   sets(parts, fingers, hand, safety, most)   the smallest sets of variants that hold every part, and what no variant holds: how many finger changes, or how many hands, a sub-assembly asks
 
-part: dict(name, size_mm (a, b, c) any order, g, shape 'box' | 'round' | 'ring', steel True | False, and if known: d_mm (round, ring: outside; its length is the size that is left), hole_mm, flat_mm (w, l) the smooth whole patch on top (None: unknown, no suction),
+part: dict(name, size_mm (a, b, c) any order, g, shape 'box' | 'round' | 'ring', steel True | False, and if known: d_mm (round, ring: outside; its length is the size that is left), hole_mm, flat_mm (w, l) the smooth whole patch on top (None: unknown, no suction) or smooth_mm, across the largest smooth circle there,
       free_below_mm how much room a finger finds under its edge as it lies (0: flat on the table), grips [(opens_mm, touch_mm), ...] where flat jaws close on its real outline (then these count for pads and tips, not its box), lies 'flat' (on its largest face; the usual) | 'edge' (standing in a rack on its long narrow side)).
 THE HAND COMES FROM ABOVE: it closes across one of the two ways that lie level, never over the height. So a wide plate flat on a table has no grip for fingers, the same plate in a rack has one.
 hand: dict(force_n a finger, opens_mm, keeps True if it holds with the power off).
 safety: for shaking and speeding up, over the weight.
 OUR FINGERS SWING, SO THE JAWS TILT as they open (econ 2027-01-01): a pair stands parallel at ONE width, at_mm, and serves spread_mm to either side (about 20 at a friction of 0.10, 30 at 0.15, 40 at 0.20); beyond it a flat part squirts out. Wide and narrow parts ask different fingers.
+FOR BEAMS (Dustin 2027-01-01, square jaws for frames): rib, a flat jaw with a rib that goes into the groove of a beam; square, a flat jaw with a lip under the part and, if inner_high_mm is not 0, a roof over it. A part with a groove says groove_mm (open (narrowest width), lip (how deep that narrow place ends), deep (floor)), running
+along its length on the faces the jaws touch. Both tell tilt_deg, how far the jaws stand from parallel at this width, and with pads reach_mm: how far off its middle a long part can be taken before it tips, at the same safety; plays_deg, how far a beam taken at an end rocks in its groove or jaw before that stops it: more than PLAY_MOST counts as loose. custom/beam_grip_run tries them in MuJoCo.
 RANK: what the SHAPE holds before what FRICTION holds, then placing (centred both ways, one way, not), then how many times over.
 NOT here: marks the fingers leave, parts that bend, reaching between neighbours (shelving part_trays), putting the part down in a tight place, a part held off its middle but for the sagging of plates (droop), changing fingers itself. mm, g, N, kPa; pure; no defaults but the kinds' own.
 """
@@ -23,11 +25,14 @@ import itertools
 import math
 
 G = 9.80665
-ONE_HAND = ('pads', 'vee', 'tips', 'hook', 'inside')
+ONE_HAND = ('pads', 'vee', 'tips', 'hook', 'inside', 'rib', 'square')
 #: what a kind must be told
 NEEDS = {'pads': ('friction', 'wide_mm', 'high_mm', 'thick_mm', 'at_mm', 'spread_mm'), 'vee': ('friction', 'd_min', 'd_max', 'wide_mm', 'thick_mm'), 'tips': ('friction', 'wide_mm', 'thick_mm', 'most_n', 'at_mm', 'spread_mm'), 'hook': ('ledge_mm', 'thick_mm', 'wide_mm', 'most_n'),
+         'rib': ('friction', 'wide_mm', 'high_mm', 'at_mm', 'spread_mm', 'rib_high_mm', 'rib_deep_mm', 'most_n'), 'square': ('friction', 'wide_mm', 'high_mm', 'at_mm', 'spread_mm', 'ledge_mm', 'thick_mm', 'inner_high_mm', 'most_n'),
          'inside': ('friction', 'd_min', 'd_max'), 'suction': ('cup_mm', 'cups', 'kpa', 'friction'), 'magnet': ('pull_n', 'face_mm', 'friction')}
 LEAST_TOUCH = 3.0                                                    # a jaw must bear on so many mm of a real outline, as shelving part_trays asks
+TILT = 0.005                                                         # the swinging jaws turn so many rad for each mm from at_mm (econ: 20 mm is the friction 0.10, 40 mm 0.20)
+PLAY_MOST = 3.0
 PLACING = {'centred': 2, 'one way': 1, 'loose': 0}
 
 
@@ -62,9 +67,57 @@ def _yes(f, n, asks, by, placing, keeps, **more):
     return dict(ok=True, finger=f['name'], kind=f['kind'], times=n / asks, by=by, placing=placing, keeps=keeps, **more)
 
 
+def _reach(f, slip_n, asks, blocked):
+    """how far off its middle a part may be taken. blocked: the jaw stops it both up and down, so the two ends of the jaw bear against each other (two thirds of its width apart); else a lip alone: it tips over the lip's end, friction holding back"""
+    w = f['wide_mm']
+    if blocked:
+        return max(0.0, (2.0 * f['most_n'] - asks) * 2.0 * w / 3.0 / asks)
+    return w / 2.0 * (1.0 + slip_n / asks)
+
+
+def _beam(p, f, hand, asks):
+    """rib and square: the jaw's shape carries the part"""
+    kind, opens, slip = f['kind'], hand['opens_mm'], 2.0 * f['friction'] * hand['force_n']
+    if p['shape'] != 'box':
+        return _no(f, 'not a beam')
+    ways = [w for w in _ways(p) if w[0] + 2.0 * (f['rib_deep_mm'] if kind == 'rib' else f['ledge_mm']) <= opens and w[1] >= f['wide_mm'] / 2.0]
+    if not ways:
+        return _no(f, 'no way across it that opens %g mm and lets the jaws in' % opens)
+    ways = [w for w in ways if abs(w[0] - f['at_mm']) <= f['spread_mm']]
+    if not ways:
+        return _no(f, 'made for %g to %g mm' % (f['at_mm'] - f['spread_mm'], f['at_mm'] + f['spread_mm']))
+    if kind == 'rib':
+        g = p.get('groove_mm')
+        ways = [w for w in ways if w[1] == max(p['size_mm'])]                          # the groove runs along the length only
+        if not g or not ways:
+            return _no(f, 'no groove known on the faces it touches')
+        if f['rib_deep_mm'] < g['lip'] or f['rib_deep_mm'] >= g['deep']:
+            return _no(f, 'rib %g deep, groove asks %g to %g' % (f['rib_deep_mm'], g['lip'], g['deep']))
+        ways = [w for w in ways if f['rib_high_mm'] + f['rib_deep_mm'] * TILT * abs(w[0] - f['at_mm']) < g['open']]
+        if not ways:
+            return _no(f, 'rib %g high does not go into a groove of %g' % (f['rib_high_mm'], g['open']))
+        play = g['open'] - f['rib_high_mm']
+    else:
+        need, high = f['thick_mm'] + 0.5, f['inner_high_mm']
+        if p.get('free_below_mm') is None or p['free_below_mm'] < need:
+            return _no(f, 'no %g mm of room under its edge' % need)
+        ways = [w for w in ways if w[0] > 2.0 * f['ledge_mm'] and (not high or 0.0 < high - w[2] <= 1.0)]
+        if not ways:
+            return _no(f, 'does not fit between lip and roof, %g mm' % high if high else 'narrower than two lips')
+        play = high - ways[0][2] if high else None
+    w = min(ways, key=lambda w: abs(w[0] - f['at_mm']))
+    plays = None if play is None else math.degrees(math.atan(play / f['wide_mm']))
+    r = _yes(f, 2.0 * f['most_n'], asks, 'shape', 'loose' if plays is not None and plays > PLAY_MOST else 'one way', hand['keeps'], plays_deg=plays, across_mm=w[0], tilt_deg=math.degrees(TILT * abs(w[0] - f['at_mm'])), play_mm=play, reach_mm=_reach(f, slip, asks, play is not None))
+    if r['ok'] and r['reach_mm'] < w[1] / 2.0 - f['wide_mm'] / 2.0:
+        r['only_at'] = 'within %.0f mm of its middle' % r['reach_mm']
+    return r
+
+
 def hold(p, f, hand, safety):
     asks, kind, shape = p['g'] / 1000.0 * G * safety, f['kind'], p['shape']
     F, opens, keeps = hand['force_n'], hand['opens_mm'], hand['keeps']
+    if kind in ('rib', 'square'):
+        return _beam(p, f, hand, asks)
     if kind in ('pads', 'tips'):
         if kind == 'pads' and shape != 'box':
             return _no(f, 'round: it rolls between flat pads')
@@ -86,7 +139,7 @@ def hold(p, f, hand, safety):
         long = max(best[1], 0.0)
         # held at the middle of an edge the weight turns the part between the pads: a third of the pad's width is the lever of the friction
         droop = n * f['wide_mm'] / 3.0 / (p['g'] / 1000.0 * G * long / 2.0) if long > 3.0 * f['wide_mm'] else None
-        r = _yes(f, n, asks, 'friction', 'one way', keeps, across_mm=best[0])
+        r = _yes(f, n, asks, 'friction', 'one way', keeps, across_mm=best[0], reach_mm=n * f['wide_mm'] / 3.0 / asks)
         if r['ok'] and droop is not None and droop < 1.0:
             r['only_at'] = 'over its middle: taken at an end it sags'
         return r
@@ -109,9 +162,13 @@ def hold(p, f, hand, safety):
             return _no(f, 'no hole of %g to %g' % (f['d_min'], f['d_max']))
         return _yes(f, 2.0 * f['friction'] * F, asks, 'friction', 'centred', keeps)
     if kind == 'suction':
+        per = f['cup_mm'] + 2.0
+        if p.get('smooth_mm') and not p.get('flat_mm'):
+            if f['cups'] > 2 or f['cups'] * per > p['smooth_mm']:                      # one circle in it, or two side by side
+                return _no(f, 'smooth circle of %g, too small for %d cups of %d' % (p['smooth_mm'], f['cups'], f['cup_mm']))
+            p = dict(p, flat_mm=(f['cups'] * per, per))
         if p.get('flat_mm') is None:
             return _no(f, 'no smooth whole patch known')
-        per = f['cup_mm'] + 2.0
         nx, ny = int(p['flat_mm'][0] // per), int(p['flat_mm'][1] // per)
         if nx * ny < f['cups']:
             return _no(f, 'room for %d cups of %d' % (nx * ny, f['cups']))

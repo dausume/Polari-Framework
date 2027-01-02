@@ -41,7 +41,7 @@ check('the analyses are found and only read', all(is_read_only(resolve_callable(
 check('a seat is dedicated or has a coupling, never both or neither, and a dedicated one says why', refused(lambda: ArmHandSeat(name='x')) and refused(lambda: ArmHandSeat(name='x', hand_ref='a', coupling='b', why_fixed='c')) and refused(lambda: ArmHandSeat(name='x', hand_ref='a')) and refused(lambda: GripperHand(name='x', drive_place='somewhere')))
 S = {s['seat']: s for s in C.swaps(m)['seats']}
 a, d, x = S['plan-a-gripper'], S['plan-a-suction'], S['six-joint-coupling']
-check('PLAN A: fingers can be swapped, the hand cannot, and it says why', a['fingers_can_change'] and not a['hand_can_change'] and list(a['hands']) == ['own-motor-gripper'] and len(a['hands']['own-motor-gripper']) == 13 and 'bevel' in a['why_fixed'], a)
+check('PLAN A: fingers can be swapped, the hand cannot, and it says why', a['fingers_can_change'] and not a['hand_can_change'] and list(a['hands']) == ['own-motor-gripper'] and len(a['hands']['own-motor-gripper']) == len([r for r in SEED_GRIPPER_FINGERS if r['finger_mount']]) and 'bevel' in a['why_fixed'], a)
 check('AN ARM GIVEN TO SUCTION: nothing can be swapped', not d['fingers_can_change'] and not d['hand_can_change'] and d['hands'] == {'suction-two-head': ['suction-two']}, d)
 check('AN ARM WITH A COUPLING: whole hands, but not the one whose motor sits in another arm', x['hand_can_change'] and set(x['hands']) == {'gripper-in-hand', 'suction-one-head', 'suction-two-head', 'magnet-head'} and 'built for it' in str(x['why_not']['own-motor-gripper']), x)
 check('a hand with a closed motor is never usable', all('openarm-maker-hand' not in s['hands'] and 'closed' in str(s['why_not']['openarm-maker-hand']) for s in S.values()))

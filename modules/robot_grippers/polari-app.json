@@ -45,10 +45,12 @@
    "robot_grippers_seed"
   ],
   "selftests": [
+   "beam_grip_run_selftest",
    "gripper_fingers_selftest",
    "robot_grippers_selftest"
   ],
   "custom": [
+   "custom/beam_grip_run",
    "custom/example_parts",
    "custom/gripper_checks",
    "custom/gripper_fingers",
@@ -83,6 +85,7 @@
  "derivedSeeds": false,
  "initialData": false,
  "selftests": [
+  "beam_grip_run_selftest",
   "gripper_fingers_selftest",
   "robot_grippers_selftest"
  ],

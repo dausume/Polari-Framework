@@ -24,6 +24,13 @@ SEED_GRIPPER_FINGERS = [
     _f('vee-all', 'V fingers from pins to shafts', 'vee', friction=0.2, d_min=4.0, d_max=40.0, wide_mm=12.0, thick_mm=6.0),
     _f('tips-thin', 'Thin tips', 'tips', friction=0.25, wide_mm=4.0, thick_mm=2.0, most_n=10.0, at_mm=10.0, spread_mm=20.0),
     _f('hooks', 'Hooked fingers that reach under', 'hook', ledge_mm=4.0, thick_mm=2.0, wide_mm=20.0, most_n=30.0),
+    # for beams (Dustin 2027-01-01): a rib into the groove, or a square jaw under (and over) the beam; tried against pads in custom/beam_grip_run. Grooves measured on the CAD of the Voron 0.2 (3.0 wide) and the Milo V2.0 (6.14, C-beam 6.79)
+    _f('rib-15', 'Rib for the groove of 15 mm beams', 'rib', friction=0.3, wide_mm=25.0, high_mm=12.0, at_mm=15.0, spread_mm=20.0, rib_high_mm=2.4, rib_deep_mm=3.0, most_n=30.0),
+    _f('rib-20', 'Rib for the groove of 20 mm beams', 'rib', friction=0.3, wide_mm=25.0, high_mm=12.0, at_mm=20.0, spread_mm=20.0, rib_high_mm=5.7, rib_deep_mm=4.0, most_n=30.0),
+    _f('rib-20-wide', 'Rib for 20 mm grooves, beams 60 to 80 wide', 'rib', friction=0.3, wide_mm=25.0, high_mm=12.0, at_mm=70.0, spread_mm=20.0, rib_high_mm=5.7, rib_deep_mm=4.0, most_n=30.0),
+] + [_f('lip-%d' % at, 'Lip under beams, %d to %d mm' % (max(0, at - 20), at + 20), 'square', friction=0.3, wide_mm=25.0, high_mm=12.0, at_mm=float(at), spread_mm=20.0, ledge_mm=4.0, thick_mm=2.0, inner_high_mm=0.0, most_n=30.0) for at in (20, 70)] + [
+    _f('square-%dx%d' % (at, h), 'Closed square jaw for beams %d wide, %d high' % (at, h), 'square', 'for this one beam: made for a width 10 mm off, it tipped the beam by 6 degrees', friction=0.3, wide_mm=25.0, high_mm=12.0, at_mm=float(at), spread_mm=2.0, ledge_mm=4.0, thick_mm=2.0, inner_high_mm=h + 0.5, most_n=30.0)
+     for at, h in ((15, 15), (20, 20), (60, 20), (80, 20), (80, 40))] + [
     _f('inside-small', 'Fingers that open inside a hole, small', 'inside', 'our hand pushes outward as hard as inward', friction=0.2, d_min=7.0, d_max=15.0),
     _f('inside-wide', 'Fingers that open inside a hole, wide', 'inside', 'our hand pushes outward as hard as inward', friction=0.2, d_min=15.0, d_max=30.0),
     _f('suction-one', 'One suction cup', 'suction', mount='', cup_mm=30.0, cups=1, kpa=50.0, friction=0.5),

@@ -147,10 +147,10 @@ def rows_from_seed():
     return dict(GripperFinger=[N(**dict(some[0], **r)) for r in R.SEED_GRIPPER_FINGERS], GripperHand=[N(**dict(some[1], **r)) for r in R.SEED_GRIPPER_HANDS], ArmHandSeat=[N(**dict(some[2], **r)) for r in R.SEED_ARM_HAND_SEATS])
 
 
-def steps_from_kit(kit, shapes, round_names, smooth, patch_mm):
+def steps_from_kit(kit, shapes, round_names, smooth, patch_mm, grooves=None):
     """a maker_kits parts list and its shapes -> (steps, turns)"""
     from robot_grippers.custom import kit_parts as K
-    by = K.parts(kit['parts'], shapes, round_names, smooth, patch_mm)
+    by = K.parts(kit['parts'], shapes, round_names, smooth, patch_mm, grooves)
     steps = []
     for s in kit['order']:
         own = [(p, p['sections'][s]) for p in kit['parts'] if s in p['sections']]

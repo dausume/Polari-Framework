@@ -16,7 +16,7 @@ PRODUCTS = (dict(name='voron-0.2', title='Voron 0.2', kit='voron_0_2', missing='
             dict(name='openarm-plan-a', title='Our arm, plan A', kit='openarm_own_a', missing=''),
             dict(name='printed-shelf-six-drawers', title='Printed shelf of six drawers', kit='generated: shelf_steps()', missing=''),
             dict(name='voron-2.4', title='Voron 2.4', kit='', missing='no parts list with sizes and weights yet'),
-            dict(name='milo-v2.0', title='Milo V2.0', kit='', missing='its maker\'s list (bom.xlsx) and manual at hand, no CAD and so no sizes or weights yet'),
+            dict(name='milo-v2.0', title='Milo V2.0', kit='milo_v2_0', missing=''),
             dict(name='bill-bootstrap-mill', title='Bill the Bootstrap Mill', kit='', missing='CAD is SolidWorks; its only whole STEP is older than the design. A frame of 120 to 140 kg: hoist work'))
 
 
