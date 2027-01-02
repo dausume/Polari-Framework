@@ -706,6 +706,7 @@
    "custom/material_woods",
    "custom/material_plants",
    "custom/material_enamels",
+   "custom/material_kit_parts",
    "custom/assembly_schematic",
    "custom/mech_schematic_components",
    "custom/library_rows_client",

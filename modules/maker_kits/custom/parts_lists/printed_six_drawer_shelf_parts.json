@@ -26,7 +26,7 @@
    "g": 170.07,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume of our own solid x PLA 1.24, printed solid",
+   "mass_basis": "volume x pla 1240 kg/m3, printed solid; material chosen by us",
    "sections": {
     "Uprights": 1
    },
@@ -39,6 +39,19 @@
    "smooth_best": {
     "across_mm": 105.4,
     "off_middle_mm": 5.8
+   },
+   "material": "pla",
+   "volume_mm3": 137153.23,
+   "material_from": "ours",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": null,
+    "top_bottom": null,
+    "infill_pct": 100,
+    "layer_mm": 0.2,
+    "laid_mm3": null,
+    "by": "printed solid"
    }
   },
   {
@@ -51,7 +64,7 @@
    "g": 170.07,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume of our own solid x PLA 1.24, printed solid",
+   "mass_basis": "volume x pla 1240 kg/m3, printed solid; material chosen by us",
    "sections": {
     "Uprights": 1
    },
@@ -64,6 +77,19 @@
    "smooth_best": {
     "across_mm": 105.4,
     "off_middle_mm": 5.8
+   },
+   "material": "pla",
+   "volume_mm3": 137153.23,
+   "material_from": "ours",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": null,
+    "top_bottom": null,
+    "infill_pct": 100,
+    "layer_mm": 0.2,
+    "laid_mm3": null,
+    "by": "printed solid"
    }
   },
   {
@@ -76,7 +102,7 @@
    "g": 340.14,
    "count": 2,
    "need": "body",
-   "mass_basis": "volume of our own solid x PLA 1.24, printed solid",
+   "mass_basis": "volume x pla 1240 kg/m3, printed solid; material chosen by us",
    "sections": {
     "Uprights": 2
    },
@@ -89,6 +115,19 @@
    "smooth_best": {
     "across_mm": 27.5,
     "off_middle_mm": 18.0
+   },
+   "material": "pla",
+   "volume_mm3": 274306.45,
+   "material_from": "ours",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": null,
+    "top_bottom": null,
+    "infill_pct": 100,
+    "layer_mm": 0.2,
+    "laid_mm3": null,
+    "by": "printed solid"
    }
   },
   {
@@ -101,7 +140,7 @@
    "g": 196.18,
    "count": 3,
    "need": "body",
-   "mass_basis": "volume of our own solid x PLA 1.24, printed solid",
+   "mass_basis": "volume x pla 1240 kg/m3, printed solid; material chosen by us",
    "sections": {
     "Soles": 3
    },
@@ -114,6 +153,19 @@
    "smooth_best": {
     "across_mm": 91.9,
     "off_middle_mm": 5.7
+   },
+   "material": "pla",
+   "volume_mm3": 158209.68,
+   "material_from": "ours",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": null,
+    "top_bottom": null,
+    "infill_pct": 100,
+    "layer_mm": 0.2,
+    "laid_mm3": null,
+    "by": "printed solid"
    }
   },
   {
@@ -126,7 +178,7 @@
    "g": 35.57,
    "count": 3,
    "need": "body",
-   "mass_basis": "volume of our own solid x PLA 1.24, printed solid",
+   "mass_basis": "volume x pla 1240 kg/m3, printed solid; material chosen by us",
    "sections": {
     "Soles": 3
    },
@@ -139,6 +191,19 @@
    "smooth_best": {
     "across_mm": 21.5,
     "off_middle_mm": 32.0
+   },
+   "material": "pla",
+   "volume_mm3": 28685.48,
+   "material_from": "ours",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": null,
+    "top_bottom": null,
+    "infill_pct": 100,
+    "layer_mm": 0.2,
+    "laid_mm3": null,
+    "by": "printed solid"
    }
   },
   {
@@ -151,7 +216,7 @@
    "g": 130.25,
    "count": 6,
    "need": "body",
-   "mass_basis": "volume of our own solid x PLA 1.24, printed solid",
+   "mass_basis": "volume x pla 1240 kg/m3, printed solid; material chosen by us",
    "sections": {
     "Drawers": 6
    },
@@ -164,6 +229,19 @@
    "smooth_best": {
     "across_mm": 66.5,
     "off_middle_mm": 6.7
+   },
+   "material": "pla",
+   "volume_mm3": 105040.32,
+   "material_from": "ours",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": null,
+    "top_bottom": null,
+    "infill_pct": 100,
+    "layer_mm": 0.2,
+    "laid_mm3": null,
+    "by": "printed solid"
    }
   },
   {
@@ -176,7 +254,7 @@
    "g": 68.24,
    "count": 3,
    "need": "flat",
-   "mass_basis": "volume of our own solid x PLA 1.24, printed solid",
+   "mass_basis": "volume x pla 1240 kg/m3, printed solid; material chosen by us",
    "sections": {
     "Backs and tops": 3
    },
@@ -189,6 +267,19 @@
    "smooth_best": {
     "across_mm": 96.6,
     "off_middle_mm": 8.4
+   },
+   "material": "pla",
+   "volume_mm3": 55032.26,
+   "material_from": "ours",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": null,
+    "top_bottom": null,
+    "infill_pct": 100,
+    "layer_mm": 0.2,
+    "laid_mm3": null,
+    "by": "printed solid"
    }
   },
   {
@@ -201,7 +292,7 @@
    "g": 194.88,
    "count": 3,
    "need": "body",
-   "mass_basis": "volume of our own solid x PLA 1.24, printed solid",
+   "mass_basis": "volume x pla 1240 kg/m3, printed solid; material chosen by us",
    "sections": {
     "Backs and tops": 3
    },
@@ -214,6 +305,19 @@
    "smooth_best": {
     "across_mm": 109.0,
     "off_middle_mm": 3.3
+   },
+   "material": "pla",
+   "volume_mm3": 157161.29,
+   "material_from": "ours",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": null,
+    "top_bottom": null,
+    "infill_pct": 100,
+    "layer_mm": 0.2,
+    "laid_mm3": null,
+    "by": "printed solid"
    }
   },
   {
@@ -226,7 +330,7 @@
    "g": 75.16,
    "count": 6,
    "need": "body",
-   "mass_basis": "volume of our own solid x PLA 1.24, printed solid",
+   "mass_basis": "volume x pla 1240 kg/m3, printed solid; material chosen by us",
    "sections": {
     "Fronts": 6
    },
@@ -239,6 +343,19 @@
    "smooth_best": {
     "across_mm": 20.0,
     "off_middle_mm": 2.8
+   },
+   "material": "pla",
+   "volume_mm3": 60612.9,
+   "material_from": "ours",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": null,
+    "top_bottom": null,
+    "infill_pct": 100,
+    "layer_mm": 0.2,
+    "laid_mm3": null,
+    "by": "printed solid"
    }
   },
   {
@@ -251,7 +368,7 @@
    "g": 1.1,
    "count": 36,
    "need": "small",
-   "mass_basis": "volume of our own solid x PLA 1.24, printed solid",
+   "mass_basis": "volume x pla 1240 kg/m3, printed solid; material chosen by us",
    "sections": {
     "Soles": 24,
     "Backs and tops": 12
@@ -272,6 +389,19 @@
     "shank_mm": 6.0,
     "head_mm": 12.0,
     "long_mm": 18.0
+   },
+   "material": "pla",
+   "volume_mm3": 887.1,
+   "material_from": "ours",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": null,
+    "top_bottom": null,
+    "infill_pct": 100,
+    "layer_mm": 0.2,
+    "laid_mm3": null,
+    "by": "printed solid"
    }
   },
   {
@@ -284,7 +414,7 @@
    "g": 0.68,
    "count": 36,
    "need": "small",
-   "mass_basis": "volume of our own solid x PLA 1.24, printed solid",
+   "mass_basis": "volume x pla 1240 kg/m3, printed solid; material chosen by us",
    "sections": {
     "Uprights": 36
    },
@@ -297,6 +427,19 @@
    "smooth_best": {
     "across_mm": 7.5,
     "off_middle_mm": 0.3
+   },
+   "material": "pla",
+   "volume_mm3": 548.39,
+   "material_from": "ours",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": null,
+    "top_bottom": null,
+    "infill_pct": 100,
+    "layer_mm": 0.2,
+    "laid_mm3": null,
+    "by": "printed solid"
    }
   }
  ],
@@ -333,5 +476,11 @@
   "smooth_up": "largest circle without hole or edge on a level face seen from above in the resting pose: across_mm, off_middle_mm from above the middle of weight, face_high_mm. Measured on a grid of 1/400 of the part, 0.25 mm at least",
   "smooth_best": "the same on the best face in any pose",
   "surface": "a printed face is smooth by its CAD only: a cup on a printed top may leak; not tested"
+ },
+ "weight": {
+  "says": "g is worked out from material, volume_mm3 and print by maker_kits.custom.part_weight; figures only for bought units nobody opens and for our own units summed in their rows",
+  "g_by": {
+   "material": 3801.57
+  }
  }
 }

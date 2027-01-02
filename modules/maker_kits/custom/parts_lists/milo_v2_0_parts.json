@@ -10,7 +10,7 @@
   "TR8x8 hexagonal lock nuts, 6: listed, not drawn",
   "Fixated table plate: optional for Milo",
   "cable chain links, belts, wires",
-  "sand and epoxy for the column"
+  "sand and epoxy for the column: the manual fills it, so the finished mill is heavier"
  ],
  "unknown_size": [
   {
@@ -32,7 +32,7 @@
  "product": {
   "name": "Milo V2.0 mill",
   "size_mm": null,
-  "kg": 29.0
+  "kg": 24.6
  },
  "order": [
   "Floating bearings and anti-backlash blocks",
@@ -93,7 +93,7 @@
    "g": 1186.7,
    "count": 1,
    "need": "heavy",
-   "mass_basis": "volume from CAD x density: aluminium",
+   "mass_basis": "volume x aluminium-6063 2700 kg/m3; material usual for such a part, not stated",
    "sections": {
     "X axis": 1
    },
@@ -106,7 +106,11 @@
    "smooth_best": {
     "across_mm": 8.3,
     "off_middle_mm": 271.3
-   }
+   },
+   "material": "aluminium-6063",
+   "volume_mm3": 439518.52,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "C-beam 540",
@@ -118,7 +122,7 @@
    "g": 1162.02,
    "count": 1,
    "need": "heavy",
-   "mass_basis": "volume from CAD x density: aluminium",
+   "mass_basis": "volume x aluminium-6063 2700 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Y axis frame": 1
    },
@@ -131,7 +135,11 @@
    "smooth_best": {
     "across_mm": 8.1,
     "off_middle_mm": 265.8
-   }
+   },
+   "material": "aluminium-6063",
+   "volume_mm3": 430377.78,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "Side plate FMJ-V2",
@@ -143,7 +151,7 @@
    "g": 1119.42,
    "count": 2,
    "need": "flat",
-   "mass_basis": "volume from CAD x density: aluminium",
+   "mass_basis": "volume x aluminium-6061-t6 2700 kg/m3; material chosen by us",
    "sections": {
     "Z axis frame": 2
    },
@@ -156,21 +164,26 @@
    "smooth_best": {
     "across_mm": 153.3,
     "off_middle_mm": 36.5
-   }
+   },
+   "material": "aluminium-6061-t6",
+   "volume_mm3": 414600.0,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
-   "name": "NEMA 23 stepper 76 (86 in the parts list)",
+   "name": "NEMA 23 stepper 76",
    "size_mm": [
     96.5,
     56.2,
     56.2
    ],
    "g": 1000.0,
-   "count": 1,
+   "count": 2,
    "need": "heavy",
-   "mass_basis": "assumed, to be weighed",
+   "mass_basis": "figure of a part of the same size by another maker: 76 mm long: Trinamic QSH5718-76, Nanotec ST5918L3008 and Applied Motion HT23-601 all 1.0 kg, rows of our motor catalogue. The hardware list asks for 86 mm, the manual and the CAD show 76",
    "sections": {
-    "Z axis frame": 1
+    "Z axis frame": 1,
+    "Y motor mount and hold-downs": 1
    },
    "round": {
     "across_mm": 38.0,
@@ -187,7 +200,10 @@
    "smooth_best": {
     "across_mm": 33.5,
     "off_middle_mm": 9.9
-   }
+   },
+   "weight_from": "like",
+   "weight_says": "76 mm long: Trinamic QSH5718-76, Nanotec ST5918L3008 and Applied Motion HT23-601 all 1.0 kg, rows of our motor catalogue. The hardware list asks for 86 mm, the manual and the CAD show 76",
+   "material": null
   },
   {
    "name": "NEMA 23 stepper 56",
@@ -196,13 +212,12 @@
     56.2,
     56.2
    ],
-   "g": 700.0,
-   "count": 2,
+   "g": 680.0,
+   "count": 1,
    "need": "body",
-   "mass_basis": "assumed, to be weighed",
+   "mass_basis": "figure of a part of the same size by another maker: 55.9 mm long: Lin Engineering 5718M-05P 0.68 kg, row of our motor catalogue",
    "sections": {
-    "X axis": 1,
-    "Y motor mount and hold-downs": 1
+    "X axis": 1
    },
    "round": {
     "across_mm": 38.0,
@@ -219,7 +234,10 @@
    "smooth_best": {
     "across_mm": 32.0,
     "off_middle_mm": 1.1
-   }
+   },
+   "weight_from": "like",
+   "weight_says": "55.9 mm long: Lin Engineering 5718M-05P 0.68 kg, row of our motor catalogue",
+   "material": null
   },
   {
    "name": "65mm Spindle Mount Back",
@@ -228,10 +246,10 @@
     120.0,
     50.9
    ],
-   "g": 696.79,
+   "g": 397.24,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 6 walls, 6 top and bottom, 45 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class S), no supports; material stated by the maker",
    "sections": {
     "Spindle mount": 1
    },
@@ -244,6 +262,19 @@
    "smooth_best": {
     "across_mm": 90.2,
     "off_middle_mm": 3.3
+   },
+   "material": "abs",
+   "volume_mm3": 663609.52,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 6,
+    "top_bottom": 6,
+    "infill_pct": 45,
+    "layer_mm": 0.2,
+    "laid_mm3": 378321.6,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class S"
    }
   },
   {
@@ -256,7 +287,7 @@
    "g": 687.82,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: aluminium",
+   "mass_basis": "volume x aluminium-6061-t6 2700 kg/m3; material chosen by us",
    "sections": {
     "XY joiner plate": 1
    },
@@ -269,7 +300,11 @@
    "smooth_best": {
     "across_mm": 55.4,
     "off_middle_mm": 38.9
-   }
+   },
+   "material": "aluminium-6061-t6",
+   "volume_mm3": 254748.15,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "C-beam 315",
@@ -281,7 +316,7 @@
    "g": 678.53,
    "count": 2,
    "need": "body",
-   "mass_basis": "volume from CAD x density: aluminium",
+   "mass_basis": "volume x aluminium-6063 2700 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Z axis frame": 2
    },
@@ -294,7 +329,11 @@
    "smooth_best": {
     "across_mm": 9.5,
     "off_middle_mm": 20.8
-   }
+   },
+   "material": "aluminium-6063",
+   "volume_mm3": 251307.41,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "65mm Spindle Mount Front",
@@ -303,10 +342,10 @@
     120.0,
     65.4
    ],
-   "g": 677.67,
+   "g": 382.29,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 6 walls, 6 top and bottom, 45 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class S), no supports; material stated by the maker",
    "sections": {
     "Spindle mount": 1
    },
@@ -319,6 +358,19 @@
    "smooth_best": {
     "across_mm": 63.2,
     "off_middle_mm": 38.4
+   },
+   "material": "abs",
+   "volume_mm3": 645400.0,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 6,
+    "top_bottom": 6,
+    "infill_pct": 45,
+    "layer_mm": 0.2,
+    "laid_mm3": 364086.5,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class S"
    }
   },
   {
@@ -331,7 +383,7 @@
    "g": 661.09,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: aluminium",
+   "mass_basis": "volume x aluminium-6063 2700 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Y axis frame": 1
    },
@@ -344,7 +396,11 @@
    "smooth_best": {
     "across_mm": 8.8,
     "off_middle_mm": 216.2
-   }
+   },
+   "material": "aluminium-6063",
+   "volume_mm3": 244848.15,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "2060 V Slot 550",
@@ -356,7 +412,7 @@
    "g": 633.34,
    "count": 2,
    "need": "body",
-   "mass_basis": "volume from CAD x density: aluminium",
+   "mass_basis": "volume x aluminium-6063 2700 kg/m3; material usual for such a part, not stated",
    "sections": {
     "X axis": 2
    },
@@ -369,7 +425,11 @@
    "smooth_best": {
     "across_mm": 8.3,
     "off_middle_mm": 270.7
-   }
+   },
+   "material": "aluminium-6063",
+   "volume_mm3": 234570.37,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "MGN15 rail 550",
@@ -378,10 +438,10 @@
     15.0,
     10.0
    ],
-   "g": 596.87,
+   "g": 593.83,
    "count": 2,
    "need": "long",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x bearing-steel-100cr6 7810 kg/m3; material usual for such a part, not stated",
    "sections": {
     "X axis": 2
    },
@@ -394,7 +454,11 @@
    "smooth_best": {
     "across_mm": 11.0,
     "off_middle_mm": 269.1
-   }
+   },
+   "material": "bearing-steel-100cr6",
+   "volume_mm3": 76034.39,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "C-beam 255",
@@ -406,7 +470,7 @@
    "g": 550.2,
    "count": 2,
    "need": "body",
-   "mass_basis": "volume from CAD x density: aluminium",
+   "mass_basis": "volume x aluminium-6063 2700 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Z axis frame": 2
    },
@@ -419,7 +483,11 @@
    "smooth_best": {
     "across_mm": 10.2,
     "off_middle_mm": 123.7
-   }
+   },
+   "material": "aluminium-6063",
+   "volume_mm3": 203777.78,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "Rear Cable Run",
@@ -428,10 +496,10 @@
     142.9,
     80.0
    ],
-   "g": 511.24,
+   "g": 266.82,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 25 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS), no supports; material stated by the maker",
    "sections": {
     "Z axis frame": 1
    },
@@ -444,6 +512,19 @@
    "smooth_best": {
     "across_mm": 85.6,
     "off_middle_mm": 12.3
+   },
+   "material": "abs",
+   "volume_mm3": 486895.24,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 25,
+    "layer_mm": 0.2,
+    "laid_mm3": 254113.3,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS"
    }
   },
   {
@@ -456,7 +537,7 @@
    "g": 479.05,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: aluminium",
+   "mass_basis": "volume x aluminium-6061-t6 2700 kg/m3; material chosen by us",
    "sections": {
     "Z mount plate": 1
    },
@@ -469,7 +550,11 @@
    "smooth_best": {
     "across_mm": 91.0,
     "off_middle_mm": 3.3
-   }
+   },
+   "material": "aluminium-6061-t6",
+   "volume_mm3": 177425.93,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "Z Mounting Plate Final",
@@ -481,7 +566,7 @@
    "g": 448.27,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: aluminium",
+   "mass_basis": "volume x aluminium-6061-t6 2700 kg/m3; material chosen by us",
    "sections": {
     "Z mount plate": 1
    },
@@ -494,7 +579,11 @@
    "smooth_best": {
     "across_mm": 47.7,
     "off_middle_mm": 36.2
-   }
+   },
+   "material": "aluminium-6061-t6",
+   "volume_mm3": 166025.93,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "MGN15 rail 400",
@@ -503,10 +592,10 @@
     15.0,
     10.0
    ],
-   "g": 434.78,
+   "g": 432.56,
    "count": 2,
    "need": "long",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x bearing-steel-100cr6 7810 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Y axis frame": 2
    },
@@ -519,7 +608,11 @@
    "smooth_best": {
     "across_mm": 12.0,
     "off_middle_mm": 194.3
-   }
+   },
+   "material": "bearing-steel-100cr6",
+   "volume_mm3": 55385.99,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "Y Axis Motor Mount B",
@@ -528,10 +621,10 @@
     101.0,
     54.5
    ],
-   "g": 404.7,
+   "g": 144.48,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 25 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS), no supports; material stated by the maker",
    "sections": {
     "Y motor mount and hold-downs": 1
    },
@@ -544,6 +637,19 @@
    "smooth_best": {
     "across_mm": 60.2,
     "off_middle_mm": 19.6
+   },
+   "material": "abs",
+   "volume_mm3": 385428.57,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 25,
+    "layer_mm": 0.2,
+    "laid_mm3": 137602.5,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS"
    }
   },
   {
@@ -553,10 +659,10 @@
     101.0,
     54.5
    ],
-   "g": 404.7,
+   "g": 144.45,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 25 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS), no supports; material stated by the maker",
    "sections": {
     "Y motor mount and hold-downs": 1
    },
@@ -569,6 +675,19 @@
    "smooth_best": {
     "across_mm": 60.2,
     "off_middle_mm": 19.4
+   },
+   "material": "abs",
+   "volume_mm3": 385428.57,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 25,
+    "layer_mm": 0.2,
+    "laid_mm3": 137572.9,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS"
    }
   },
   {
@@ -578,10 +697,10 @@
     92.0,
     60.6
    ],
-   "g": 354.18,
+   "g": 228.07,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 6 walls, 6 top and bottom, 45 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class S), no supports; material stated by the maker",
    "sections": {
     "Z axis frame": 1
    },
@@ -594,6 +713,19 @@
    "smooth_best": {
     "across_mm": 38.3,
     "off_middle_mm": 43.9
+   },
+   "material": "abs",
+   "volume_mm3": 337314.29,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 6,
+    "top_bottom": 6,
+    "infill_pct": 45,
+    "layer_mm": 0.2,
+    "laid_mm3": 217205.3,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class S"
    }
   },
   {
@@ -603,10 +735,10 @@
     75.4,
     69.1
    ],
-   "g": 324.22,
+   "g": 137.5,
    "count": 2,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 25 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS), no supports; material stated by the maker",
    "sections": {
     "Y motor mount and hold-downs": 2
    },
@@ -619,6 +751,19 @@
    "smooth_best": {
     "across_mm": 60.3,
     "off_middle_mm": 8.8
+   },
+   "material": "abs",
+   "volume_mm3": 308780.95,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 25,
+    "layer_mm": 0.2,
+    "laid_mm3": 130953.8,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS"
    }
   },
   {
@@ -628,10 +773,10 @@
     75.4,
     69.2
    ],
-   "g": 303.66,
+   "g": 133.04,
    "count": 4,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 25 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS), no supports; material stated by the maker",
    "sections": {
     "Y motor mount and hold-downs": 4
    },
@@ -644,6 +789,19 @@
    "smooth_best": {
     "across_mm": 60.3,
     "off_middle_mm": 7.2
+   },
+   "material": "abs",
+   "volume_mm3": 289200.0,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 25,
+    "layer_mm": 0.2,
+    "laid_mm3": 126709.2,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS"
    }
   },
   {
@@ -653,10 +811,10 @@
     75.6,
     21.0
    ],
-   "g": 281.4,
+   "g": 114.86,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 25 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS), no supports; material stated by the maker",
    "sections": {
     "X axis": 1
    },
@@ -669,6 +827,19 @@
    "smooth_best": {
     "across_mm": 51.8,
     "off_middle_mm": 59.0
+   },
+   "material": "abs",
+   "volume_mm3": 268000.0,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 25,
+    "layer_mm": 0.2,
+    "laid_mm3": 109388.2,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS"
    }
   },
   {
@@ -678,10 +849,10 @@
     75.4,
     69.1
    ],
-   "g": 277.92,
+   "g": 112.63,
    "count": 2,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 25 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS), no supports; material stated by the maker",
    "sections": {
     "Y motor mount and hold-downs": 2
    },
@@ -690,6 +861,19 @@
    "smooth_best": {
     "across_mm": 60.3,
     "off_middle_mm": 6.8
+   },
+   "material": "abs",
+   "volume_mm3": 264685.71,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 25,
+    "layer_mm": 0.2,
+    "laid_mm3": 107267.8,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS"
    }
   },
   {
@@ -699,10 +883,10 @@
     100.0,
     68.2
    ],
-   "g": 275.93,
+   "g": 119.51,
    "count": 2,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 25 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS), no supports; material stated by the maker",
    "sections": {
     "Y motor mount and hold-downs": 2
    },
@@ -715,6 +899,19 @@
    "smooth_best": {
     "across_mm": 58.5,
     "off_middle_mm": 1.1
+   },
+   "material": "abs",
+   "volume_mm3": 262790.48,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 25,
+    "layer_mm": 0.2,
+    "laid_mm3": 113816.6,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS"
    }
   },
   {
@@ -724,10 +921,10 @@
     15.0,
     10.0
    ],
-   "g": 271.82,
+   "g": 270.43,
    "count": 2,
    "need": "long",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x bearing-steel-100cr6 7810 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Z axis frame": 2
    },
@@ -740,7 +937,11 @@
    "smooth_best": {
     "across_mm": 12.5,
     "off_middle_mm": 118.5
-   }
+   },
+   "material": "bearing-steel-100cr6",
+   "volume_mm3": 34626.75,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "X Axis Motor Mount",
@@ -749,10 +950,10 @@
     75.6,
     21.0
    ],
-   "g": 266.77,
+   "g": 123.35,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 25 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS), no supports; material stated by the maker",
    "sections": {
     "X axis": 1
    },
@@ -765,6 +966,19 @@
    "smooth_best": {
     "across_mm": 51.9,
     "off_middle_mm": 58.8
+   },
+   "material": "abs",
+   "volume_mm3": 254066.67,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 25,
+    "layer_mm": 0.2,
+    "laid_mm3": 117474.1,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS"
    }
   },
   {
@@ -777,7 +991,7 @@
    "g": 258.92,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: aluminium",
+   "mass_basis": "volume x aluminium-6063 2700 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Z axis frame": 1
    },
@@ -790,7 +1004,11 @@
    "smooth_best": {
     "across_mm": 10.8,
     "off_middle_mm": 58.0
-   }
+   },
+   "material": "aluminium-6063",
+   "volume_mm3": 95896.3,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "Lead screw TR8x8 600",
@@ -802,7 +1020,7 @@
    "g": 208.66,
    "count": 2,
    "need": "long",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Y axis frame": 1,
     "X axis": 1
@@ -818,7 +1036,11 @@
    "smooth_best": {
     "across_mm": 5.5,
     "off_middle_mm": 0.1
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 26580.89,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "2080 V slot 120",
@@ -830,7 +1052,7 @@
    "g": 177.39,
    "count": 2,
    "need": "body",
-   "mass_basis": "volume from CAD x density: aluminium",
+   "mass_basis": "volume x aluminium-6063 2700 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Y axis frame": 2
    },
@@ -843,7 +1065,11 @@
    "smooth_best": {
     "across_mm": 9.6,
     "off_middle_mm": 58.6
-   }
+   },
+   "material": "aluminium-6063",
+   "volume_mm3": 65700.0,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "Table Support End",
@@ -852,10 +1078,10 @@
     61.1,
     35.4
    ],
-   "g": 159.16,
+   "g": 85.31,
    "count": 4,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 25 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS), no supports; material stated by the maker",
    "sections": {
     "X axis": 4
    },
@@ -868,6 +1094,19 @@
    "smooth_best": {
     "across_mm": 57.0,
     "off_middle_mm": 33.7
+   },
+   "material": "abs",
+   "volume_mm3": 151580.95,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 25,
+    "layer_mm": 0.2,
+    "laid_mm3": 81250.5,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS"
    }
   },
   {
@@ -877,10 +1116,10 @@
     61.1,
     35.4
    ],
-   "g": 153.34,
+   "g": 83.12,
    "count": 2,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 25 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS), no supports; material stated by the maker",
    "sections": {
     "X axis": 2
    },
@@ -893,6 +1132,19 @@
    "smooth_best": {
     "across_mm": 57.0,
     "off_middle_mm": 33.8
+   },
+   "material": "abs",
+   "volume_mm3": 146038.1,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 25,
+    "layer_mm": 0.2,
+    "laid_mm3": 79158.3,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS"
    }
   },
   {
@@ -902,10 +1154,10 @@
     80.0,
     28.9
    ],
-   "g": 148.71,
+   "g": 100.19,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 6 walls, 6 top and bottom, 45 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class S), no supports; material stated by the maker",
    "sections": {
     "Z axis frame": 1
    },
@@ -918,6 +1170,19 @@
    "smooth_best": {
     "across_mm": 65.9,
     "off_middle_mm": 16.2
+   },
+   "material": "abs",
+   "volume_mm3": 141628.57,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 6,
+    "top_bottom": 6,
+    "infill_pct": 45,
+    "layer_mm": 0.2,
+    "laid_mm3": 95421.6,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class S"
    }
   },
   {
@@ -930,7 +1195,7 @@
    "g": 145.56,
    "count": 2,
    "need": "long",
-   "mass_basis": "volume from CAD x density: aluminium",
+   "mass_basis": "volume x aluminium-6063 2700 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Z axis frame": 2
    },
@@ -943,7 +1208,11 @@
    "smooth_best": {
     "across_mm": 3.2,
     "off_middle_mm": 7.9
-   }
+   },
+   "material": "aluminium-6063",
+   "volume_mm3": 53911.11,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "Y Bearing Block",
@@ -952,10 +1221,10 @@
     75.0,
     50.0
    ],
-   "g": 113.02,
+   "g": 63.09,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 25 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS), no supports; material stated by the maker",
    "sections": {
     "Y axis frame": 1
    },
@@ -968,6 +1237,19 @@
    "smooth_best": {
     "across_mm": 38.0,
     "off_middle_mm": 11.7
+   },
+   "material": "abs",
+   "volume_mm3": 107638.1,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 25,
+    "layer_mm": 0.2,
+    "laid_mm3": 60081.4,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS"
    }
   },
   {
@@ -980,7 +1262,7 @@
    "g": 107.39,
    "count": 1,
    "need": "long",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Z axis frame": 1
    },
@@ -995,7 +1277,11 @@
    "smooth_best": {
     "across_mm": 5.5,
     "off_middle_mm": 0.4
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 13680.25,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "MGN15C carriage",
@@ -1004,10 +1290,10 @@
     32.0,
     12.0
    ],
-   "g": 93.13,
+   "g": 60.0,
    "count": 12,
    "need": "body",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "figure of a part of the same size by another maker: HIWIN MGN and MGW catalogue 2023 (damencnc.com, 3455-3), table of blocks and rails: MGN15C 0.060 kg",
    "sections": {
     "XY joiner plate": 8,
     "Z mount plate": 4
@@ -1021,7 +1307,10 @@
    "smooth_best": {
     "across_mm": 15.0,
     "off_middle_mm": 13.6
-   }
+   },
+   "weight_from": "like",
+   "weight_says": "HIWIN MGN and MGW catalogue 2023 (damencnc.com, 3455-3), table of blocks and rails: MGN15C 0.060 kg",
+   "material": null
   },
   {
    "name": "Column Ballast",
@@ -1030,10 +1319,10 @@
     71.4,
     51.4
    ],
-   "g": 89.37,
+   "g": 86.89,
    "count": 2,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 3 walls, 5 top and bottom, 20 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A), no supports; material stated by the maker",
    "sections": {
     "Z axis frame": 2
    },
@@ -1046,6 +1335,19 @@
    "smooth_best": {
     "across_mm": 9.2,
     "off_middle_mm": 64.8
+   },
+   "material": "abs",
+   "volume_mm3": 85114.29,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 3,
+    "top_bottom": 5,
+    "infill_pct": 20,
+    "layer_mm": 0.2,
+    "laid_mm3": 82751.7,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A"
    }
   },
   {
@@ -1055,10 +1357,10 @@
     25.0,
     25.0
    ],
-   "g": 88.24,
+   "g": 30.35,
    "count": 3,
    "need": "body",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x aluminium-6061-t6 2700 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Z axis frame": 1,
     "X axis": 1,
@@ -1079,7 +1381,11 @@
    "smooth_best": {
     "across_mm": 8.0,
     "off_middle_mm": 7.6
-   }
+   },
+   "material": "aluminium-6061-t6",
+   "volume_mm3": 11240.76,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "2080 V slot 40",
@@ -1091,7 +1397,7 @@
    "g": 60.15,
    "count": 2,
    "need": "body",
-   "mass_basis": "volume from CAD x density: aluminium",
+   "mass_basis": "volume x aluminium-6063 2700 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Y axis frame": 2
    },
@@ -1104,7 +1410,11 @@
    "smooth_best": {
     "across_mm": 10.0,
     "off_middle_mm": 25.0
-   }
+   },
+   "material": "aluminium-6063",
+   "volume_mm3": 22277.78,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "Bellows, shortened stand-in",
@@ -1116,7 +1426,7 @@
    "g": 60.0,
    "count": 1,
    "need": "long",
-   "mass_basis": "assumed, to be weighed",
+   "mass_basis": "ESTIMATE, to be weighed or looked up: cloth bellows, cut to length by the builder; the CAD only holds a stand-in",
    "sections": {
     "Way covers": 1
    },
@@ -1129,7 +1439,10 @@
    "smooth_best": {
     "across_mm": 14.5,
     "off_middle_mm": 46.3
-   }
+   },
+   "weight_from": "estimate",
+   "weight_says": "cloth bellows, cut to length by the builder; the CAD only holds a stand-in",
+   "material": null
   },
   {
    "name": "Inductive probe LJ8A3 2 Z/AY",
@@ -1138,10 +1451,10 @@
     7.9,
     7.9
    ],
-   "g": 40.0,
+   "g": 50.0,
    "count": 3,
    "need": "body",
-   "mass_basis": "assumed, to be weighed",
+   "mass_basis": "figure of a part of the same size by another maker: LJ8A3-2-Z/BX, its sister with the other output, 50 g with cable (vikiwat.com)",
    "sections": {
     "Z axis frame": 1,
     "X axis": 1,
@@ -1158,7 +1471,10 @@
    "smooth_best": {
     "across_mm": 5.5,
     "off_middle_mm": 0.1
-   }
+   },
+   "weight_from": "like",
+   "weight_says": "LJ8A3-2-Z/BX, its sister with the other output, 50 g with cable (vikiwat.com)",
+   "material": null
   },
   {
    "name": "ThrED AB Block",
@@ -1167,10 +1483,10 @@
     33.6,
     32.0
    ],
-   "g": 29.56,
+   "g": 26.55,
    "count": 3,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 6 walls, 6 top and bottom, 45 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class S), no supports; material stated by the maker",
    "sections": {
     "Floating bearings and anti-backlash blocks": 3
    },
@@ -1183,6 +1499,19 @@
    "smooth_best": {
     "across_mm": 20.0,
     "off_middle_mm": 13.2
+   },
+   "material": "abs",
+   "volume_mm3": 28152.38,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 6,
+    "top_bottom": 6,
+    "infill_pct": 45,
+    "layer_mm": 0.2,
+    "laid_mm3": 25287.3,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class S"
    }
   },
   {
@@ -1192,10 +1521,10 @@
     32.3,
     31.0
    ],
-   "g": 26.3,
+   "g": 21.82,
    "count": 2,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 6 walls, 6 top and bottom, 45 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class S), no supports; material stated by the maker",
    "sections": {
     "Tool setter": 2
    },
@@ -1214,6 +1543,19 @@
    "smooth_best": {
     "across_mm": 15.0,
     "off_middle_mm": 22.3
+   },
+   "material": "abs",
+   "volume_mm3": 25047.62,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 6,
+    "top_bottom": 6,
+    "infill_pct": 45,
+    "layer_mm": 0.2,
+    "laid_mm3": 20785.7,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class S"
    }
   },
   {
@@ -1223,10 +1565,10 @@
     63.5,
     28.9
    ],
-   "g": 24.32,
+   "g": 23.94,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 3 walls, 5 top and bottom, 20 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A), no supports; material stated by the maker",
    "sections": {
     "Way covers": 1
    },
@@ -1239,6 +1581,19 @@
    "smooth_best": {
     "across_mm": 59.9,
     "off_middle_mm": 22.0
+   },
+   "material": "abs",
+   "volume_mm3": 23161.9,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 3,
+    "top_bottom": 5,
+    "infill_pct": 20,
+    "layer_mm": 0.2,
+    "laid_mm3": 22803.3,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A"
    }
   },
   {
@@ -1248,10 +1603,10 @@
     29.0,
     9.0
    ],
-   "g": 21.03,
+   "g": 12.69,
    "count": 1,
    "need": "long",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 3 walls, 5 top and bottom, 20 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A), no supports; material stated by the maker",
    "sections": {
     "Cable chain": 1
    },
@@ -1264,6 +1619,19 @@
    "smooth_best": {
     "across_mm": 27.3,
     "off_middle_mm": 34.1
+   },
+   "material": "abs",
+   "volume_mm3": 20028.57,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 3,
+    "top_bottom": 5,
+    "infill_pct": 20,
+    "layer_mm": 0.2,
+    "laid_mm3": 12089.1,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A"
    }
   },
   {
@@ -1273,10 +1641,10 @@
     28.3,
     20.6
    ],
-   "g": 20.01,
+   "g": 14.28,
    "count": 1,
    "need": "long",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 3 walls, 5 top and bottom, 20 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A), no supports; material stated by the maker",
    "sections": {
     "Way covers": 1
    },
@@ -1289,6 +1657,19 @@
    "smooth_best": {
     "across_mm": 25.7,
     "off_middle_mm": 4.0
+   },
+   "material": "abs",
+   "volume_mm3": 19057.14,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 3,
+    "top_bottom": 5,
+    "infill_pct": 20,
+    "layer_mm": 0.2,
+    "laid_mm3": 13600.2,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A"
    }
   },
   {
@@ -1298,10 +1679,10 @@
     29.0,
     12.0
    ],
-   "g": 18.17,
+   "g": 12.01,
    "count": 1,
    "need": "long",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 3 walls, 5 top and bottom, 20 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A), no supports; material stated by the maker",
    "sections": {
     "Cable chain": 1
    },
@@ -1314,6 +1695,19 @@
    "smooth_best": {
     "across_mm": 18.5,
     "off_middle_mm": 36.0
+   },
+   "material": "abs",
+   "volume_mm3": 17304.76,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 3,
+    "top_bottom": 5,
+    "infill_pct": 20,
+    "layer_mm": 0.2,
+    "laid_mm3": 11438.0,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A"
    }
   },
   {
@@ -1323,10 +1717,10 @@
     33.0,
     25.0
    ],
-   "g": 17.54,
+   "g": 17.34,
    "count": 3,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 6 walls, 6 top and bottom, 45 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class S), no supports; material stated by the maker",
    "sections": {
     "Floating bearings and anti-backlash blocks": 3
    },
@@ -1339,6 +1733,19 @@
    "smooth_best": {
     "across_mm": 18.0,
     "off_middle_mm": 7.5
+   },
+   "material": "abs",
+   "volume_mm3": 16704.76,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 6,
+    "top_bottom": 6,
+    "infill_pct": 45,
+    "layer_mm": 0.2,
+    "laid_mm3": 16516.4,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class S"
    }
   },
   {
@@ -1351,7 +1758,7 @@
    "g": 17.26,
    "count": 4,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Z mount plate": 4
    },
@@ -1363,7 +1770,11 @@
     "shank_mm": 5.0,
     "head_mm": 8.5,
     "long_mm": 100.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 2198.73,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "608ZZ ball bearing 8x22x7",
@@ -1372,10 +1783,10 @@
     22.0,
     7.0
    ],
-   "g": 16.41,
+   "g": 11.5,
    "count": 9,
    "need": "body",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "figure of a part of the same size by another maker: SKF catalogue W 608-2Z 11.5 g",
    "sections": {
     "Floating bearings and anti-backlash blocks": 6,
     "Z axis frame": 1,
@@ -1397,7 +1808,10 @@
    "smooth_best": {
     "across_mm": 2.2,
     "off_middle_mm": 9.4
-   }
+   },
+   "weight_from": "like",
+   "weight_says": "SKF catalogue W 608-2Z 11.5 g",
+   "material": null
   },
   {
    "name": "Y Axis Bellow Column Mag Mount",
@@ -1406,10 +1820,10 @@
     39.6,
     4.0
    ],
-   "g": 16.29,
+   "g": 11.57,
    "count": 1,
    "need": "long",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 3 walls, 5 top and bottom, 20 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A), no supports; material stated by the maker",
    "sections": {
     "Way covers": 1
    },
@@ -1422,6 +1836,19 @@
    "smooth_best": {
     "across_mm": 29.2,
     "off_middle_mm": 7.4
+   },
+   "material": "abs",
+   "volume_mm3": 15514.29,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 3,
+    "top_bottom": 5,
+    "infill_pct": 20,
+    "layer_mm": 0.2,
+    "laid_mm3": 11020.5,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A"
    }
   },
   {
@@ -1431,10 +1858,10 @@
     26.9,
     22.8
    ],
-   "g": 14.94,
+   "g": 10.64,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 25 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS), no supports; material stated by the maker",
    "sections": {
     "X axis": 1
    },
@@ -1453,6 +1880,19 @@
    "smooth_best": {
     "across_mm": 21.5,
     "off_middle_mm": 2.9
+   },
+   "material": "abs",
+   "volume_mm3": 14228.57,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 25,
+    "layer_mm": 0.2,
+    "laid_mm3": 10129.4,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS"
    }
   },
   {
@@ -1465,7 +1905,7 @@
    "g": 12.89,
    "count": 6,
    "need": "body",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Z axis frame": 2,
     "Y axis frame": 2,
@@ -1486,7 +1926,11 @@
    "smooth_best": {
     "across_mm": 4.1,
     "off_middle_mm": 6.4
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 1642.04,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "Way Cover Y Front F",
@@ -1495,10 +1939,10 @@
     50.0,
     26.6
    ],
-   "g": 12.57,
+   "g": 13.0,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 3 walls, 5 top and bottom, 20 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A), no supports; material stated by the maker",
    "sections": {
     "Way covers": 1
    },
@@ -1511,6 +1955,19 @@
    "smooth_best": {
     "across_mm": 45.9,
     "off_middle_mm": 26.3
+   },
+   "material": "abs",
+   "volume_mm3": 11971.43,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 3,
+    "top_bottom": 5,
+    "infill_pct": 20,
+    "layer_mm": 0.2,
+    "laid_mm3": 12382.2,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A"
    }
   },
   {
@@ -1523,7 +1980,7 @@
    "g": 11.87,
    "count": 2,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Z axis frame": 2
    },
@@ -1535,7 +1992,11 @@
     "shank_mm": 5.0,
     "head_mm": 8.5,
     "long_mm": 65.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 1512.1,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "Way Cover Y Front E",
@@ -1544,10 +2005,10 @@
     50.0,
     24.6
    ],
-   "g": 11.78,
+   "g": 12.2,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 3 walls, 5 top and bottom, 20 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A), no supports; material stated by the maker",
    "sections": {
     "Way covers": 1
    },
@@ -1560,6 +2021,19 @@
    "smooth_best": {
     "across_mm": 45.0,
     "off_middle_mm": 24.7
+   },
+   "material": "abs",
+   "volume_mm3": 11219.05,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 3,
+    "top_bottom": 5,
+    "infill_pct": 20,
+    "layer_mm": 0.2,
+    "laid_mm3": 11620.6,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A"
    }
   },
   {
@@ -1569,10 +2043,10 @@
     22.8,
     22.5
    ],
-   "g": 11.2,
+   "g": 8.5,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 25 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS), no supports; material stated by the maker",
    "sections": {
     "Y axis frame": 1
    },
@@ -1591,6 +2065,19 @@
    "smooth_best": {
     "across_mm": 16.5,
     "off_middle_mm": 2.2
+   },
+   "material": "abs",
+   "volume_mm3": 10666.67,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 25,
+    "layer_mm": 0.2,
+    "laid_mm3": 8098.6,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS"
    }
   },
   {
@@ -1603,7 +2090,7 @@
    "g": 11.13,
    "count": 6,
    "need": "small",
-   "mass_basis": "volume from CAD x density: brass",
+   "mass_basis": "volume x brass-leaded 8500 kg/m3; material stated by the maker",
    "sections": {
     "Floating bearings and anti-backlash blocks": 6
    },
@@ -1622,7 +2109,11 @@
    "smooth_best": {
     "across_mm": 5.5,
     "off_middle_mm": 8.0
-   }
+   },
+   "material": "brass-leaded",
+   "volume_mm3": 1309.41,
+   "material_from": "maker",
+   "weight_from": "material"
   },
   {
    "name": "cap-screw-long-M5x60",
@@ -1634,7 +2125,7 @@
    "g": 11.1,
    "count": 6,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Z axis frame": 2,
     "Y motor mount and hold-downs": 4
@@ -1647,7 +2138,11 @@
     "shank_mm": 5.0,
     "head_mm": 8.5,
     "long_mm": 60.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 1414.01,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "Way Cover Y Front D",
@@ -1656,10 +2151,10 @@
     50.0,
     22.6
    ],
-   "g": 10.99,
+   "g": 11.4,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 3 walls, 5 top and bottom, 20 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A), no supports; material stated by the maker",
    "sections": {
     "Way covers": 1
    },
@@ -1672,6 +2167,19 @@
    "smooth_best": {
     "across_mm": 44.3,
     "off_middle_mm": 23.0
+   },
+   "material": "abs",
+   "volume_mm3": 10466.67,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 3,
+    "top_bottom": 5,
+    "infill_pct": 20,
+    "layer_mm": 0.2,
+    "laid_mm3": 10856.8,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A"
    }
   },
   {
@@ -1681,10 +2189,10 @@
     24.1,
     19.5
    ],
-   "g": 10.75,
+   "g": 11.16,
    "count": 2,
    "need": "long",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 3 walls, 5 top and bottom, 20 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A), no supports; material stated by the maker",
    "sections": {
     "Y motor mount and hold-downs": 2
    },
@@ -1697,6 +2205,19 @@
    "smooth_best": {
     "across_mm": 26.5,
     "off_middle_mm": 37.2
+   },
+   "material": "abs",
+   "volume_mm3": 10238.1,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 3,
+    "top_bottom": 5,
+    "infill_pct": 20,
+    "layer_mm": 0.2,
+    "laid_mm3": 10625.1,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A"
    }
   },
   {
@@ -1706,10 +2227,10 @@
     27.0,
     19.0
    ],
-   "g": 10.21,
+   "g": 7.22,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 3 walls, 5 top and bottom, 20 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A), no supports; material stated by the maker",
    "sections": {
     "Way covers": 1
    },
@@ -1718,6 +2239,19 @@
    "smooth_best": {
     "across_mm": 17.2,
     "off_middle_mm": 10.3
+   },
+   "material": "abs",
+   "volume_mm3": 9723.81,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 3,
+    "top_bottom": 5,
+    "infill_pct": 20,
+    "layer_mm": 0.2,
+    "laid_mm3": 6880.7,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A"
    }
   },
   {
@@ -1727,10 +2261,10 @@
     50.0,
     20.6
    ],
-   "g": 10.19,
+   "g": 10.6,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 3 walls, 5 top and bottom, 20 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A), no supports; material stated by the maker",
    "sections": {
     "Way covers": 1
    },
@@ -1743,6 +2277,19 @@
    "smooth_best": {
     "across_mm": 43.5,
     "off_middle_mm": 21.4
+   },
+   "material": "abs",
+   "volume_mm3": 9704.76,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 3,
+    "top_bottom": 5,
+    "infill_pct": 20,
+    "layer_mm": 0.2,
+    "laid_mm3": 10090.8,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A"
    }
   },
   {
@@ -1752,10 +2299,10 @@
     50.0,
     18.6
    ],
-   "g": 9.28,
+   "g": 9.67,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 3 walls, 5 top and bottom, 20 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A), no supports; material stated by the maker",
    "sections": {
     "Way covers": 1
    },
@@ -1768,6 +2315,19 @@
    "smooth_best": {
     "across_mm": 43.0,
     "off_middle_mm": 20.4
+   },
+   "material": "abs",
+   "volume_mm3": 8838.1,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 3,
+    "top_bottom": 5,
+    "infill_pct": 20,
+    "layer_mm": 0.2,
+    "laid_mm3": 9205.5,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A"
    }
   },
   {
@@ -1777,10 +2337,10 @@
     50.0,
     16.6
    ],
-   "g": 9.21,
+   "g": 9.55,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 3 walls, 5 top and bottom, 20 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A), no supports; material stated by the maker",
    "sections": {
     "Way covers": 1
    },
@@ -1793,6 +2353,19 @@
    "smooth_best": {
     "across_mm": 42.9,
     "off_middle_mm": 17.9
+   },
+   "material": "abs",
+   "volume_mm3": 8771.43,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 3,
+    "top_bottom": 5,
+    "infill_pct": 20,
+    "layer_mm": 0.2,
+    "laid_mm3": 9098.7,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A"
    }
   },
   {
@@ -1802,10 +2375,10 @@
     22.8,
     16.9
    ],
-   "g": 9.03,
+   "g": 8.21,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 6 walls, 6 top and bottom, 45 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class S), no supports; material stated by the maker",
    "sections": {
     "Z axis frame": 1
    },
@@ -1824,6 +2397,19 @@
    "smooth_best": {
     "across_mm": 13.5,
     "off_middle_mm": 6.3
+   },
+   "material": "abs",
+   "volume_mm3": 8600.0,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 6,
+    "top_bottom": 6,
+    "infill_pct": 45,
+    "layer_mm": 0.2,
+    "laid_mm3": 7815.0,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class S"
    }
   },
   {
@@ -1836,7 +2422,7 @@
    "g": 8.67,
    "count": 26,
    "need": "body",
-   "mass_basis": "volume from CAD x density: aluminium",
+   "mass_basis": "volume x aluminium-6063 2700 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Y axis frame": 26
    },
@@ -1845,7 +2431,11 @@
    "smooth_best": {
     "across_mm": 12.0,
     "off_middle_mm": 0.9
-   }
+   },
+   "material": "aluminium-6063",
+   "volume_mm3": 3211.11,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "iso2338-6x30",
@@ -1857,7 +2447,7 @@
    "g": 6.62,
    "count": 3,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "XY joiner plate": 2,
     "Tool setter": 1
@@ -1865,7 +2455,11 @@
    "catalogue_ref": "iso2338-6x30",
    "catalogue": "held",
    "kind": "pin",
-   "size_is": "from the CAD, only to check"
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 843.31,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "Inductive Probe Mount Y",
@@ -1874,10 +2468,10 @@
     17.6,
     12.0
    ],
-   "g": 6.53,
+   "g": 5.59,
    "count": 1,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 4 walls, 5 top and bottom, 25 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS), no supports; material stated by the maker",
    "sections": {
     "Y motor mount and hold-downs": 1
    },
@@ -1890,6 +2484,19 @@
    "smooth_best": {
     "across_mm": 15.5,
     "off_middle_mm": 13.8
+   },
+   "material": "abs",
+   "volume_mm3": 6219.05,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 4,
+    "top_bottom": 5,
+    "infill_pct": 25,
+    "layer_mm": 0.2,
+    "laid_mm3": 5321.7,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class SS"
    }
   },
   {
@@ -1902,7 +2509,7 @@
    "g": 5.7,
    "count": 4,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "X axis": 4
    },
@@ -1914,7 +2521,11 @@
     "shank_mm": 5.0,
     "head_mm": 8.5,
     "long_mm": 25.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 726.11,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "iso7380-1-M5x30",
@@ -1926,7 +2537,7 @@
    "g": 5.6,
    "count": 4,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Y axis frame": 4
    },
@@ -1938,7 +2549,11 @@
     "shank_mm": 5.0,
     "head_mm": 9.5,
     "long_mm": 30.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 713.38,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "Bellow Attachment Plate",
@@ -1947,10 +2562,10 @@
     14.6,
     3.7
    ],
-   "g": 5.35,
+   "g": 4.23,
    "count": 2,
    "need": "long",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 3 walls, 5 top and bottom, 20 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A), no supports; material stated by the maker",
    "sections": {
     "Way covers": 2
    },
@@ -1963,6 +2578,19 @@
    "smooth_best": {
     "across_mm": 14.5,
     "off_middle_mm": 46.3
+   },
+   "material": "abs",
+   "volume_mm3": 5095.24,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 3,
+    "top_bottom": 5,
+    "infill_pct": 20,
+    "layer_mm": 0.2,
+    "laid_mm3": 4030.3,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A"
    }
   },
   {
@@ -1972,10 +2600,10 @@
     16.0,
     5.0
    ],
-   "g": 5.24,
+   "g": 4.5,
    "count": 6,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "figure of a part of the same size by another maker: F8-16M, lily-bearing.com and skdin.com 4.5 g; the drawing at pibsales.com says 3.9",
    "sections": {
     "Z axis frame": 2,
     "Y axis frame": 2,
@@ -1996,7 +2624,10 @@
    "smooth_best": {
     "across_mm": 3.5,
     "off_middle_mm": 6.0
-   }
+   },
+   "weight_from": "like",
+   "weight_says": "F8-16M, lily-bearing.com and skdin.com 4.5 g; the drawing at pibsales.com says 3.9",
+   "material": null
   },
   {
    "name": "shoulder-screw-short-M5-6x4",
@@ -2008,14 +2639,18 @@
    "g": 4.37,
    "count": 2,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "XY joiner plate": 2
    },
    "catalogue_ref": "shoulder-screw-short-M5-6x4",
    "catalogue": "held",
    "kind": "screw",
-   "size_is": "from the CAD, only to check"
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 556.69,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "Interna Axis Floating Bearing Block Faceplate A",
@@ -2024,10 +2659,10 @@
     25.0,
     7.4
    ],
-   "g": 3.83,
+   "g": 3.68,
    "count": 3,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 6 walls, 6 top and bottom, 45 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class S), no supports; material stated by the maker",
    "sections": {
     "Floating bearings and anti-backlash blocks": 3
    },
@@ -2046,6 +2681,19 @@
    "smooth_best": {
     "across_mm": 8.6,
     "off_middle_mm": 13.2
+   },
+   "material": "abs",
+   "volume_mm3": 3647.62,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 6,
+    "top_bottom": 6,
+    "infill_pct": 45,
+    "layer_mm": 0.2,
+    "laid_mm3": 3507.4,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class S"
    }
   },
   {
@@ -2055,10 +2703,10 @@
     25.0,
     7.4
    ],
-   "g": 3.73,
+   "g": 3.61,
    "count": 3,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 6 walls, 6 top and bottom, 45 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class S), no supports; material stated by the maker",
    "sections": {
     "Floating bearings and anti-backlash blocks": 3
    },
@@ -2077,6 +2725,19 @@
    "smooth_best": {
     "across_mm": 8.5,
     "off_middle_mm": 15.5
+   },
+   "material": "abs",
+   "volume_mm3": 3552.38,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 6,
+    "top_bottom": 6,
+    "infill_pct": 45,
+    "layer_mm": 0.2,
+    "laid_mm3": 3439.5,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class S"
    }
   },
   {
@@ -2089,7 +2750,7 @@
    "g": 3.64,
    "count": 2,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Tool setter": 2
    },
@@ -2101,7 +2762,11 @@
     "shank_mm": 6.0,
     "head_mm": 10.5,
     "long_mm": 10.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 463.69,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "ThrED Compression plate",
@@ -2110,10 +2775,10 @@
     21.0,
     10.0
    ],
-   "g": 3.54,
+   "g": 3.63,
    "count": 3,
    "need": "body",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 6 walls, 6 top and bottom, 45 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class S), no supports; material stated by the maker",
    "sections": {
     "Floating bearings and anti-backlash blocks": 3
    },
@@ -2126,6 +2791,19 @@
    "smooth_best": {
     "across_mm": 7.5,
     "off_middle_mm": 0.8
+   },
+   "material": "abs",
+   "volume_mm3": 3371.43,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 6,
+    "top_bottom": 6,
+    "infill_pct": 45,
+    "layer_mm": 0.2,
+    "laid_mm3": 3461.6,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class S"
    }
   },
   {
@@ -2138,7 +2816,7 @@
    "g": 3.2,
    "count": 132,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Floating bearings and anti-backlash blocks": 6,
     "Z axis frame": 58,
@@ -2156,7 +2834,11 @@
     "shank_mm": 5.0,
     "head_mm": 10.5,
     "long_mm": 10.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 407.64,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "Sex bolt 5x20",
@@ -2168,7 +2850,7 @@
    "g": 3.17,
    "count": 1,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Tool setter": 1
    },
@@ -2187,7 +2869,11 @@
    "smooth_best": {
     "across_mm": 7.6,
     "off_middle_mm": 0.2
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 403.82,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "grease-nipple-M5",
@@ -2199,14 +2885,18 @@
    "g": 2.97,
    "count": 3,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Floating bearings and anti-backlash blocks": 3
    },
    "catalogue_ref": "grease-nipple-M5",
    "catalogue": "held",
    "kind": "nipple",
-   "size_is": "from the CAD, only to check"
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 378.34,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "iso7380-1-M5x12",
@@ -2218,7 +2908,7 @@
    "g": 2.82,
    "count": 67,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Z axis frame": 18,
     "Y axis frame": 26,
@@ -2234,7 +2924,11 @@
     "shank_mm": 5.0,
     "head_mm": 9.5,
     "long_mm": 12.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 359.24,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "iso7380-1-M5x8",
@@ -2246,7 +2940,7 @@
    "g": 2.77,
    "count": 48,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Y axis frame": 40,
     "X axis": 8
@@ -2259,7 +2953,11 @@
     "shank_mm": 5.0,
     "head_mm": 10.5,
     "long_mm": 8.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 352.87,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "cap-screw-long-M3x40",
@@ -2271,7 +2969,7 @@
    "g": 2.68,
    "count": 30,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Floating bearings and anti-backlash blocks": 6,
     "Z axis frame": 4,
@@ -2288,7 +2986,11 @@
     "shank_mm": 3.0,
     "head_mm": 5.5,
     "long_mm": 40.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 341.4,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "iso10642-M5x12",
@@ -2300,7 +3002,7 @@
    "g": 2.37,
    "count": 4,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "XY joiner plate": 4
    },
@@ -2312,7 +3014,11 @@
     "shank_mm": 5.0,
     "head_mm": 10.0,
     "long_mm": 12.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 301.91,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "pin-shop-length-5x15",
@@ -2324,14 +3030,18 @@
    "g": 2.28,
    "count": 3,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Floating bearings and anti-backlash blocks": 3
    },
    "catalogue_ref": "pin-shop-length-5x15",
    "catalogue": "held",
    "kind": "pin",
-   "size_is": "from the CAD, only to check"
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 290.45,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "iso4762-M3x30",
@@ -2343,7 +3053,7 @@
    "g": 2.13,
    "count": 6,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Floating bearings and anti-backlash blocks": 6
    },
@@ -2355,7 +3065,11 @@
     "shank_mm": 3.0,
     "head_mm": 5.5,
     "long_mm": 30.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 271.34,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "disc-spring-20x10.2x0.6",
@@ -2367,14 +3081,18 @@
    "g": 1.79,
    "count": 6,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Floating bearings and anti-backlash blocks": 6
    },
    "catalogue_ref": "disc-spring-20x10.2x0.6",
    "catalogue": "held",
    "kind": "washer",
-   "size_is": "from the CAD, only to check"
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 228.03,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "iso4762-M4x6",
@@ -2386,7 +3104,7 @@
    "g": 1.63,
    "count": 1,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Tool setter": 1
    },
@@ -2398,7 +3116,11 @@
     "shank_mm": 4.0,
     "head_mm": 6.8,
     "long_mm": 6.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 207.64,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "10x11 Cable Chain Fixed End",
@@ -2407,10 +3129,10 @@
     18.0,
     14.0
    ],
-   "g": 1.55,
+   "g": 1.68,
    "count": 2,
    "need": "small",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x pa66 1140 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Cable chain": 2
    },
@@ -2423,7 +3145,11 @@
    "smooth_best": {
     "across_mm": 10.1,
     "off_middle_mm": 4.5
-   }
+   },
+   "material": "pa66",
+   "volume_mm3": 1476.19,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "10x11 Cable chain End",
@@ -2432,10 +3158,10 @@
     17.0,
     14.0
    ],
-   "g": 1.27,
+   "g": 1.38,
    "count": 2,
    "need": "small",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x pa66 1140 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Cable chain": 2
    },
@@ -2448,7 +3174,11 @@
    "smooth_best": {
     "across_mm": 10.5,
     "off_middle_mm": 1.6
-   }
+   },
+   "material": "pa66",
+   "volume_mm3": 1209.52,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "Sleeve bearing 5x7x8",
@@ -2457,10 +3187,10 @@
     7.0,
     7.0
    ],
-   "g": 1.18,
+   "g": 0.99,
    "count": 2,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x bronze-sae841 6600 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Tool setter": 2
    },
@@ -2472,7 +3202,11 @@
     "all_round": true
    },
    "smooth_up": null,
-   "smooth_best": null
+   "smooth_best": null,
+   "material": "bronze-sae841",
+   "volume_mm3": 150.32,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "Magnet 8x3",
@@ -2484,7 +3218,7 @@
    "g": 1.12,
    "count": 12,
    "need": "small",
-   "mass_basis": "volume from CAD x density: neodymium magnet",
+   "mass_basis": "volume x ndfeb 7500 kg/m3; material stated by the maker",
    "sections": {
     "Y axis frame": 1,
     "Y motor mount and hold-downs": 4,
@@ -2505,7 +3239,11 @@
    "smooth_best": {
     "across_mm": 7.1,
     "off_middle_mm": 0.0
-   }
+   },
+   "material": "ndfeb",
+   "volume_mm3": 149.33,
+   "material_from": "maker",
+   "weight_from": "material"
   },
   {
    "name": "iso2338-3x20",
@@ -2517,14 +3255,18 @@
    "g": 1.09,
    "count": 6,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Floating bearings and anti-backlash blocks": 6
    },
    "catalogue_ref": "iso2338-3x20",
    "catalogue": "held",
    "kind": "pin",
-   "size_is": "from the CAD, only to check"
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 138.85,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "iso4762-M3x20",
@@ -2536,7 +3278,7 @@
    "g": 1.04,
    "count": 4,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "XY joiner plate": 4
    },
@@ -2548,7 +3290,11 @@
     "shank_mm": 3.0,
     "head_mm": 4.5,
     "long_mm": 20.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 132.48,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "iso4762-M3x10",
@@ -2560,7 +3306,7 @@
    "g": 1.02,
    "count": 116,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Floating bearings and anti-backlash blocks": 6,
     "Z axis frame": 12,
@@ -2579,7 +3325,11 @@
     "shank_mm": 3.0,
     "head_mm": 5.5,
     "long_mm": 10.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 129.94,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "heat-insert-cnckitchen-M5x5.8",
@@ -2588,10 +3338,10 @@
     7.1,
     5.8
    ],
-   "g": 0.82,
+   "g": 0.8,
    "count": 25,
    "need": "small",
-   "mass_basis": "volume from CAD x density: brass",
+   "mass_basis": "volume x brass-lead-free 8280 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Floating bearings and anti-backlash blocks": 3,
     "Z axis frame": 12,
@@ -2601,7 +3351,11 @@
    "catalogue_ref": "heat-insert-cnckitchen-M5x5.8",
    "catalogue": "held",
    "kind": "insert",
-   "size_is": "from the CAD, only to check"
+   "size_is": "from the CAD, only to check",
+   "material": "brass-lead-free",
+   "volume_mm3": 96.47,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "iso4762-M3x6",
@@ -2613,7 +3367,7 @@
    "g": 0.79,
    "count": 2,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Way covers": 2
    },
@@ -2625,7 +3379,11 @@
     "shank_mm": 3.0,
     "head_mm": 5.5,
     "long_mm": 6.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 100.64,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "iso7380-1-M3x10",
@@ -2637,7 +3395,7 @@
    "g": 0.76,
    "count": 2,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Y axis frame": 2
    },
@@ -2649,7 +3407,11 @@
     "shank_mm": 3.0,
     "head_mm": 5.7,
     "long_mm": 10.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 96.82,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "csk-screw-short-M3x6",
@@ -2661,7 +3423,7 @@
    "g": 0.44,
    "count": 12,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "X axis": 6,
     "Cable chain": 6
@@ -2674,7 +3436,11 @@
     "shank_mm": 3.0,
     "head_mm": 6.0,
     "long_mm": 6.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 56.05,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "iso7089-M5",
@@ -2686,14 +3452,18 @@
    "g": 0.44,
    "count": 4,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Z mount plate": 4
    },
    "catalogue_ref": "iso7089-M5",
    "catalogue": "held",
    "kind": "washer",
-   "size_is": "from the CAD, only to check"
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 56.05,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "self-tapping-plastic-M2x10",
@@ -2705,7 +3475,7 @@
    "g": 0.25,
    "count": 4,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Tool setter": 4
    },
@@ -2717,7 +3487,11 @@
     "shank_mm": 2.0,
     "head_mm": 3.8,
     "long_mm": 10.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 31.85,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "Logo insert",
@@ -2729,13 +3503,26 @@
    "g": 0.24,
    "count": 4,
    "need": "small",
-   "mass_basis": "volume from CAD x density: printed ABS taken solid (more than it weighs)",
+   "mass_basis": "volume x abs 1050 kg/m3, printed 3 walls, 5 top and bottom, 20 % filled (the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A), no supports; material stated by the maker",
    "sections": {
     "Spindle mount": 4
    },
    "round": null,
    "smooth_up": null,
-   "smooth_best": null
+   "smooth_best": null,
+   "material": "abs",
+   "volume_mm3": 228.57,
+   "material_from": "maker",
+   "weight_from": "material",
+   "printed": true,
+   "print": {
+    "walls": 3,
+    "top_bottom": 5,
+    "infill_pct": 20,
+    "layer_mm": 0.2,
+    "laid_mm3": 226.3,
+    "by": "the maker's print guide, PrusaSlicer 2.9.2, gyroid, class A"
+   }
   },
   {
    "name": "heat-insert-cnckitchen-M3x3",
@@ -2747,7 +3534,7 @@
    "g": 0.17,
    "count": 77,
    "need": "small",
-   "mass_basis": "volume from CAD x density: brass",
+   "mass_basis": "volume x brass-lead-free 8280 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Floating bearings and anti-backlash blocks": 42,
     "Z axis frame": 6,
@@ -2759,7 +3546,11 @@
    "catalogue_ref": "heat-insert-cnckitchen-M3x3",
    "catalogue": "held",
    "kind": "insert",
-   "size_is": "from the CAD, only to check"
+   "size_is": "from the CAD, only to check",
+   "material": "brass-lead-free",
+   "volume_mm3": 20.0,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "iso4026-M3x5",
@@ -2771,7 +3562,7 @@
    "g": 0.17,
    "count": 5,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "Z axis frame": 2,
     "X axis": 1,
@@ -2780,7 +3571,11 @@
    "catalogue_ref": "iso4026-M3x5",
    "catalogue": "held",
    "kind": "screw",
-   "size_is": "from the CAD, only to check"
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 21.66,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "iso7089-M3",
@@ -2792,14 +3587,26 @@
    "g": 0.13,
    "count": 4,
    "need": "small",
-   "mass_basis": "volume from CAD x density: steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "sections": {
     "XY joiner plate": 4
    },
    "catalogue_ref": "iso7089-M3",
    "catalogue": "held",
    "kind": "washer",
-   "size_is": "from the CAD, only to check"
+   "size_is": "from the CAD, only to check",
+   "material": "carbon-steel",
+   "volume_mm3": 16.56,
+   "material_from": "typical",
+   "weight_from": "material"
   }
- ]
+ ],
+ "weight": {
+  "says": "g is worked out from material, volume_mm3 and print by maker_kits.custom.part_weight; figures only for bought units nobody opens and for our own units summed in their rows",
+  "g_by": {
+   "material": 20845.28,
+   "like": 3680.5,
+   "estimate": 60.0
+  }
+ }
 }

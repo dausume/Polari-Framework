@@ -41,8 +41,11 @@
    "sections": {
     "Shoulder": 1
    },
-   "mass_basis": "row maje-openarm-a-rods-joint2 (mech-joint-end): the whole unit; joint end drawn, plates, rods, shaft and boards estimated, motors and gears SIMULATED, none built; no brake, no cable",
-   "need": "heavy"
+   "mass_basis": "summed in our own rows: row maje-openarm-a-rods-joint2 (mech-joint-end): the whole unit; joint end drawn, plates, rods, shaft and boards estimated, motors and gears SIMULATED, none built; no brake, no cable",
+   "need": "heavy",
+   "weight_from": "rows",
+   "weight_says": "row maje-openarm-a-rods-joint2 (mech-joint-end): the whole unit; joint end drawn, plates, rods, shaft and boards estimated, motors and gears SIMULATED, none built; no brake, no cable",
+   "material": null
   },
   {
    "name": "Our drive for joint1",
@@ -56,8 +59,11 @@
    "sections": {
     "Base": 1
    },
-   "mass_basis": "row maje-openarm-a-rods-joint1 (mech-joint-end): the whole unit; joint end drawn, plates, rods, shaft and boards estimated, motors and gears SIMULATED, none built; no brake, no cable",
-   "need": "heavy"
+   "mass_basis": "summed in our own rows: row maje-openarm-a-rods-joint1 (mech-joint-end): the whole unit; joint end drawn, plates, rods, shaft and boards estimated, motors and gears SIMULATED, none built; no brake, no cable",
+   "need": "heavy",
+   "weight_from": "rows",
+   "weight_says": "row maje-openarm-a-rods-joint1 (mech-joint-end): the whole unit; joint end drawn, plates, rods, shaft and boards estimated, motors and gears SIMULATED, none built; no brake, no cable",
+   "material": null
   },
   {
    "name": "Our drive for joint4",
@@ -71,8 +77,11 @@
    "sections": {
     "Elbow": 1
    },
-   "mass_basis": "row maje-openarm-a-rods-joint4 (mech-joint-end): the whole unit; joint end drawn, plates, rods, shaft and boards estimated, motors and gears SIMULATED, none built; no brake, no cable",
-   "need": "heavy"
+   "mass_basis": "summed in our own rows: row maje-openarm-a-rods-joint4 (mech-joint-end): the whole unit; joint end drawn, plates, rods, shaft and boards estimated, motors and gears SIMULATED, none built; no brake, no cable",
+   "need": "heavy",
+   "weight_from": "rows",
+   "weight_says": "row maje-openarm-a-rods-joint4 (mech-joint-end): the whole unit; joint end drawn, plates, rods, shaft and boards estimated, motors and gears SIMULATED, none built; no brake, no cable",
+   "material": null
   },
   {
    "name": "Our drive for joint6",
@@ -86,8 +95,11 @@
    "sections": {
     "Forearm": 1
    },
-   "mass_basis": "row maje-openarm-a-rods-joint6 (mech-joint-end): the whole unit; joint end drawn, plates, rods, shaft and boards estimated, motors and gears SIMULATED, none built; no brake, no cable",
-   "need": "heavy"
+   "mass_basis": "summed in our own rows: row maje-openarm-a-rods-joint6 (mech-joint-end): the whole unit; joint end drawn, plates, rods, shaft and boards estimated, motors and gears SIMULATED, none built; no brake, no cable",
+   "need": "heavy",
+   "weight_from": "rows",
+   "weight_says": "row maje-openarm-a-rods-joint6 (mech-joint-end): the whole unit; joint end drawn, plates, rods, shaft and boards estimated, motors and gears SIMULATED, none built; no brake, no cable",
+   "material": null
   },
   {
    "name": "Forearm plate",
@@ -96,13 +108,17 @@
     142.7,
     12.0
    ],
-   "g": 302,
+   "g": 302.0,
    "count": 1,
    "sections": {
     "Forearm": 1
    },
-   "mass_basis": "volume of isle's solid x 5052 (2.68)",
-   "need": "flat"
+   "mass_basis": "volume x aluminium-5052 2680 kg/m3; material chosen by us",
+   "need": "flat",
+   "material": "aluminium-5052",
+   "volume_mm3": 112686.57,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "Hand motor DM4310",
@@ -116,8 +132,11 @@
    "sections": {
     "Hand": 1
    },
-   "mass_basis": "bought hand motor, 300 g by its maker; no drive of our own held for the hand",
-   "need": "body"
+   "mass_basis": "figure of its maker: bought hand motor, 300 g by its maker; no drive of our own held for the hand",
+   "need": "body",
+   "weight_from": "maker",
+   "weight_says": "bought hand motor, 300 g by its maker; no drive of our own held for the hand",
+   "material": null
   },
   {
    "name": "Base plate",
@@ -126,13 +145,17 @@
     130.0,
     10.0
    ],
-   "g": 290,
+   "g": 290.0,
    "count": 1,
    "sections": {
     "Base": 1
    },
-   "mass_basis": "volume of isle's solid x 5052 (2.68)",
-   "need": "body"
+   "mass_basis": "volume x aluminium-5052 2680 kg/m3; material chosen by us",
+   "need": "body",
+   "material": "aluminium-5052",
+   "volume_mm3": 108208.96,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "Upper arm back",
@@ -141,13 +164,17 @@
     81.0,
     8.0
    ],
-   "g": 230,
+   "g": 230.0,
    "count": 1,
    "sections": {
     "Upper arm": 1
    },
-   "mass_basis": "volume of isle's solid x 5052 (2.68)",
-   "need": "flat"
+   "mass_basis": "volume x aluminium-5052 2680 kg/m3; material chosen by us",
+   "need": "flat",
+   "material": "aluminium-5052",
+   "volume_mm3": 85820.9,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "Shoulder ring",
@@ -156,13 +183,17 @@
     120.0,
     15.0
    ],
-   "g": 189,
+   "g": 189.0,
    "count": 1,
    "sections": {
     "Shoulder": 1
    },
-   "mass_basis": "volume of isle's solid x 5052 (2.68)",
-   "need": "body"
+   "mass_basis": "volume x aluminium-5052 2680 kg/m3; material chosen by us",
+   "need": "body",
+   "material": "aluminium-5052",
+   "volume_mm3": 70522.39,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "Forearm root",
@@ -171,13 +202,17 @@
     44.5,
     38.5
    ],
-   "g": 187,
+   "g": 187.0,
    "count": 1,
    "sections": {
     "Elbow": 1
    },
-   "mass_basis": "volume of isle's solid x 5052 (2.68)",
-   "need": "body"
+   "mass_basis": "volume x aluminium-5052 2680 kg/m3; material chosen by us",
+   "need": "body",
+   "material": "aluminium-5052",
+   "volume_mm3": 69776.12,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "Upper arm drive holder",
@@ -186,13 +221,17 @@
     120.0,
     8.0
    ],
-   "g": 149,
+   "g": 149.0,
    "count": 1,
    "sections": {
     "Upper arm": 1
    },
-   "mass_basis": "volume of isle's solid x 5052 (2.68)",
-   "need": "flat"
+   "mass_basis": "volume x aluminium-5052 2680 kg/m3; material chosen by us",
+   "need": "flat",
+   "material": "aluminium-5052",
+   "volume_mm3": 55597.01,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "Shoulder foot",
@@ -201,13 +240,17 @@
     45.5,
     25.0
    ],
-   "g": 134,
+   "g": 134.0,
    "count": 1,
    "sections": {
     "Shoulder": 1
    },
-   "mass_basis": "volume of isle's solid x 5052 (2.68)",
-   "need": "body"
+   "mass_basis": "volume x aluminium-5052 2680 kg/m3; material chosen by us",
+   "need": "body",
+   "material": "aluminium-5052",
+   "volume_mm3": 50000.0,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "Upper arm left side",
@@ -216,13 +259,17 @@
     90.0,
     4.0
    ],
-   "g": 127,
+   "g": 127.0,
    "count": 1,
    "sections": {
     "Upper arm": 1
    },
-   "mass_basis": "volume of isle's solid x 5052 (2.68)",
-   "need": "flat"
+   "mass_basis": "volume x aluminium-5052 2680 kg/m3; material chosen by us",
+   "need": "flat",
+   "material": "aluminium-5052",
+   "volume_mm3": 47388.06,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "Upper arm right side",
@@ -231,13 +278,17 @@
     90.0,
     3.0
    ],
-   "g": 116,
+   "g": 116.0,
    "count": 1,
    "sections": {
     "Upper arm": 1
    },
-   "mass_basis": "volume of isle's solid x 5052 (2.68)",
-   "need": "flat"
+   "mass_basis": "volume x aluminium-5052 2680 kg/m3; material chosen by us",
+   "need": "flat",
+   "material": "aluminium-5052",
+   "volume_mm3": 43283.58,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "Wrist shaft 16x98",
@@ -251,8 +302,12 @@
    "sections": {
     "Wrist": 1
    },
-   "mass_basis": "isle: steel, bored 8",
-   "need": "body"
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material chosen by us",
+   "need": "body",
+   "material": "carbon-steel",
+   "volume_mm3": 14777.07,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "Upper arm cover",
@@ -261,13 +316,17 @@
     81.0,
     13.0
    ],
-   "g": 113,
+   "g": 113.0,
    "count": 1,
    "sections": {
     "Upper arm": 1
    },
-   "mass_basis": "volume of isle's solid x 5052 (2.68)",
-   "need": "flat"
+   "mass_basis": "volume x aluminium-5052 2680 kg/m3; material chosen by us",
+   "need": "flat",
+   "material": "aluminium-5052",
+   "volume_mm3": 42164.18,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "Upper arm bearing block",
@@ -276,13 +335,17 @@
     55.0,
     20.0
    ],
-   "g": 102,
+   "g": 102.0,
    "count": 1,
    "sections": {
     "Upper arm": 1
    },
-   "mass_basis": "volume of isle's solid x 5052 (2.68)",
-   "need": "body"
+   "mass_basis": "volume x aluminium-5052 2680 kg/m3; material chosen by us",
+   "need": "body",
+   "material": "aluminium-5052",
+   "volume_mm3": 38059.7,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "Elbow journal 18x48",
@@ -296,8 +359,12 @@
    "sections": {
     "Elbow": 1
    },
-   "mass_basis": "worked out from its measures x steel",
-   "need": "small"
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material chosen by us",
+   "need": "small",
+   "material": "carbon-steel",
+   "volume_mm3": 12214.01,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "Wrist block",
@@ -306,13 +373,17 @@
     37.0,
     36.7
    ],
-   "g": 95,
+   "g": 95.0,
    "count": 1,
    "sections": {
     "Wrist": 1
    },
-   "mass_basis": "volume of isle's solid x 5052 (2.68)",
-   "need": "body"
+   "mass_basis": "volume x aluminium-5052 2680 kg/m3; material chosen by us",
+   "need": "body",
+   "material": "aluminium-5052",
+   "volume_mm3": 35447.76,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "Forearm left cheek",
@@ -321,13 +392,17 @@
     44.5,
     10.0
    ],
-   "g": 92,
+   "g": 92.0,
    "count": 1,
    "sections": {
     "Forearm": 1
    },
-   "mass_basis": "volume of isle's solid x 5052 (2.68)",
-   "need": "body"
+   "mass_basis": "volume x aluminium-5052 2680 kg/m3; material chosen by us",
+   "need": "body",
+   "material": "aluminium-5052",
+   "volume_mm3": 34328.36,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "Forearm bridge",
@@ -336,13 +411,17 @@
     39.0,
     20.3
    ],
-   "g": 64,
+   "g": 64.0,
    "count": 1,
    "sections": {
     "Forearm": 1
    },
-   "mass_basis": "volume of isle's solid x 5052 (2.68)",
-   "need": "body"
+   "mass_basis": "volume x aluminium-5052 2680 kg/m3; material chosen by us",
+   "need": "body",
+   "material": "aluminium-5052",
+   "volume_mm3": 23880.6,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "end-efector_cover",
@@ -356,8 +435,13 @@
    "sections": {
     "Hand": 1
    },
-   "mass_basis": "volume from CAD x 1.05: taken as a solid print (more than it weighs)",
-   "need": "body"
+   "mass_basis": "volume x abs 1050 kg/m3, printed, taken solid: settings not known, more than it weighs; material usual for such a part, not stated",
+   "need": "body",
+   "material": "abs",
+   "volume_mm3": 43095.24,
+   "material_from": "typical",
+   "weight_from": "material",
+   "printed": true
   },
   {
    "name": "Push rod of 5 with rod ends of 6 bore",
@@ -371,8 +455,11 @@
    "sections": {
     "Wrist": 2
    },
-   "mass_basis": "ESTIMATE: 135.5 between eyes, ends 20 across as common rod ends of 6; 45 g",
-   "need": "body"
+   "mass_basis": "ESTIMATE, to be weighed or looked up: 135.5 between eyes, ends 20 across as common rod ends of 6; 45 g",
+   "need": "body",
+   "weight_from": "estimate",
+   "weight_says": "135.5 between eyes, ends 20 across as common rod ends of 6; 45 g",
+   "material": null
   },
   {
    "name": "end-efector_finger_L_v5",
@@ -386,8 +473,13 @@
    "sections": {
     "Hand": 1
    },
-   "mass_basis": "volume from CAD x 1.05: taken as a solid print (more than it weighs)",
-   "need": "body"
+   "mass_basis": "volume x abs 1050 kg/m3, printed, taken solid: settings not known, more than it weighs; material usual for such a part, not stated",
+   "need": "body",
+   "material": "abs",
+   "volume_mm3": 39400.0,
+   "material_from": "typical",
+   "weight_from": "material",
+   "printed": true
   },
   {
    "name": "end-efector_finger_R_v5",
@@ -401,8 +493,13 @@
    "sections": {
     "Hand": 1
    },
-   "mass_basis": "volume from CAD x 1.05: taken as a solid print (more than it weighs)",
-   "need": "body"
+   "mass_basis": "volume x abs 1050 kg/m3, printed, taken solid: settings not known, more than it weighs; material usual for such a part, not stated",
+   "need": "body",
+   "material": "abs",
+   "volume_mm3": 39400.0,
+   "material_from": "typical",
+   "weight_from": "material",
+   "printed": true
   },
   {
    "name": "end-efector_base",
@@ -416,8 +513,12 @@
    "sections": {
     "Hand": 1
    },
-   "mass_basis": "volume from CAD x aluminium: assumed",
-   "need": "body"
+   "mass_basis": "volume x aluminium-6061-t6 2700 kg/m3; material usual for such a part, not stated",
+   "need": "body",
+   "material": "aluminium-6061-t6",
+   "volume_mm3": 14581.48,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "Joint 6 crank",
@@ -426,13 +527,17 @@
     38.0,
     8.0
    ],
-   "g": 37,
+   "g": 37.0,
    "count": 1,
    "sections": {
     "Wrist": 1
    },
-   "mass_basis": "volume of isle's solid x 5052 (2.68)",
-   "need": "body"
+   "mass_basis": "volume x aluminium-5052 2680 kg/m3; material chosen by us",
+   "need": "body",
+   "material": "aluminium-5052",
+   "volume_mm3": 13805.97,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "SL-GEAHS1.0-36-6-A-17-QFC24-M3",
@@ -446,8 +551,12 @@
    "sections": {
     "Hand": 2
    },
-   "mass_basis": "volume from CAD x steel",
-   "need": "body"
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
+   "need": "body",
+   "material": "carbon-steel",
+   "volume_mm3": 4560.51,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "Tilting bush 24x18x20",
@@ -456,13 +565,17 @@
     24.0,
     20.0
    ],
-   "g": 34.83,
+   "g": 26.12,
    "count": 1,
    "sections": {
     "Upper arm": 1
    },
-   "mass_basis": "worked out from its measures x bronze: assumed",
-   "need": "small"
+   "mass_basis": "volume x bronze-sae841 6600 kg/m3; material chosen by us",
+   "need": "small",
+   "material": "bronze-sae841",
+   "volume_mm3": 3957.95,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "Wrist crank",
@@ -471,13 +584,17 @@
     28.0,
     8.0
    ],
-   "g": 27,
+   "g": 27.0,
    "count": 1,
    "sections": {
     "Wrist": 1
    },
-   "mass_basis": "volume of isle's solid x 5052 (2.68)",
-   "need": "body"
+   "mass_basis": "volume x aluminium-5052 2680 kg/m3; material chosen by us",
+   "need": "body",
+   "material": "aluminium-5052",
+   "volume_mm3": 10074.63,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "B0495",
@@ -486,13 +603,17 @@
     38.0,
     34.4
    ],
-   "g": 25.25,
+   "g": 22.14,
    "count": 1,
    "sections": {
     "Hand": 1
    },
-   "mass_basis": "volume from CAD x plastic: assumed",
-   "need": "board"
+   "mass_basis": "volume x pa66 1140 kg/m3; material usual for such a part, not stated",
+   "need": "board",
+   "material": "pa66",
+   "volume_mm3": 19423.08,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "end-efector_J7_joint_B",
@@ -506,8 +627,12 @@
    "sections": {
     "Hand": 1
    },
-   "mass_basis": "volume from CAD x aluminium: assumed",
-   "need": "body"
+   "mass_basis": "volume x aluminium-6061-t6 2700 kg/m3; material usual for such a part, not stated",
+   "need": "body",
+   "material": "aluminium-6061-t6",
+   "volume_mm3": 7422.22,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "end-efector_J7_joint_C",
@@ -521,8 +646,12 @@
    "sections": {
     "Hand": 1
    },
-   "mass_basis": "volume from CAD x aluminium: assumed",
-   "need": "body"
+   "mass_basis": "volume x aluminium-6061-t6 2700 kg/m3; material usual for such a part, not stated",
+   "need": "body",
+   "material": "aluminium-6061-t6",
+   "volume_mm3": 7011.11,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "end-efector_finger_mount_adapter_A",
@@ -536,8 +665,12 @@
    "sections": {
     "Hand": 1
    },
-   "mass_basis": "volume from CAD x aluminium: assumed",
-   "need": "body"
+   "mass_basis": "volume x aluminium-6061-t6 2700 kg/m3; material usual for such a part, not stated",
+   "need": "body",
+   "material": "aluminium-6061-t6",
+   "volume_mm3": 6825.93,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "end-efector_finger_mount_adapter_B",
@@ -551,8 +684,12 @@
    "sections": {
     "Hand": 1
    },
-   "mass_basis": "volume from CAD x aluminium: assumed",
-   "need": "body"
+   "mass_basis": "volume x aluminium-6061-t6 2700 kg/m3; material usual for such a part, not stated",
+   "need": "body",
+   "material": "aluminium-6061-t6",
+   "volume_mm3": 6825.93,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "end-efector_J7_joint_A",
@@ -566,8 +703,12 @@
    "sections": {
     "Hand": 1
    },
-   "mass_basis": "volume from CAD x aluminium: assumed",
-   "need": "body"
+   "mass_basis": "volume x aluminium-6061-t6 2700 kg/m3; material usual for such a part, not stated",
+   "need": "body",
+   "material": "aluminium-6061-t6",
+   "volume_mm3": 6177.78,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "end-efector_shaft_A",
@@ -581,8 +722,12 @@
    "sections": {
     "Hand": 1
    },
-   "mass_basis": "volume from CAD x aluminium: assumed",
-   "need": "body"
+   "mass_basis": "volume x aluminium-6061-t6 2700 kg/m3; material usual for such a part, not stated",
+   "need": "body",
+   "material": "aluminium-6061-t6",
+   "volume_mm3": 6018.52,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "B6802ZZ",
@@ -591,13 +736,16 @@
     24.0,
     5.0
    ],
-   "g": 10.82,
+   "g": 7.0,
    "count": 1,
    "sections": {
     "Hand": 1
    },
-   "mass_basis": "volume from CAD x steel",
-   "need": "small"
+   "mass_basis": "figure of a part of the same size by another maker: NSK 6802ZZ 0.007 kg",
+   "need": "small",
+   "weight_from": "like",
+   "weight_says": "NSK 6802ZZ 0.007 kg",
+   "material": null
   },
   {
    "name": "Bush 16x20x10",
@@ -606,13 +754,17 @@
     20.0,
     10.0
    ],
-   "g": 9.95,
+   "g": 7.46,
    "count": 2,
    "sections": {
     "Wrist": 2
    },
-   "mass_basis": "worked out from its measures x bronze: assumed",
-   "need": "small"
+   "mass_basis": "volume x bronze-sae841 6600 kg/m3; material chosen by us",
+   "need": "small",
+   "material": "bronze-sae841",
+   "volume_mm3": 1130.68,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "camera_mount",
@@ -626,8 +778,12 @@
    "sections": {
     "Hand": 1
    },
-   "mass_basis": "volume from CAD x 5052, 1.4 times as thick as drawn (no stainless, Dustin 2026-12-31); size still as drawn",
-   "need": "body"
+   "mass_basis": "volume x aluminium-5052 2680 kg/m3; material chosen by us",
+   "need": "body",
+   "material": "aluminium-5052",
+   "volume_mm3": 3283.58,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "end-efector_shaft_B",
@@ -641,8 +797,12 @@
    "sections": {
     "Hand": 1
    },
-   "mass_basis": "volume from CAD x aluminium: assumed",
-   "need": "small"
+   "mass_basis": "volume x aluminium-6061-t6 2700 kg/m3; material usual for such a part, not stated",
+   "need": "small",
+   "material": "aluminium-6061-t6",
+   "volume_mm3": 2481.48,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "Pin 5x36",
@@ -656,8 +816,12 @@
    "sections": {
     "Wrist": 1
    },
-   "mass_basis": "worked out from its measures x steel",
-   "need": "small"
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material chosen by us",
+   "need": "small",
+   "material": "carbon-steel",
+   "volume_mm3": 707.01,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "M5x25 cap screw",
@@ -672,13 +836,17 @@
     "Shoulder": 4,
     "Forearm": 6
    },
-   "mass_basis": "worked out from its measures x steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material chosen by us",
    "need": "small",
    "screw": {
     "shank_mm": 5.0,
     "head_mm": 8.5,
     "long_mm": 25.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 668.79,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "Pin 6x21",
@@ -692,8 +860,12 @@
    "sections": {
     "Wrist": 1
    },
-   "mass_basis": "worked out from its measures x steel",
-   "need": "small"
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material chosen by us",
+   "need": "small",
+   "material": "carbon-steel",
+   "volume_mm3": 593.63,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "M5x20 cap screw",
@@ -707,13 +879,17 @@
    "sections": {
     "Forearm": 2
    },
-   "mass_basis": "worked out from its measures x steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material chosen by us",
    "need": "small",
    "screw": {
     "shank_mm": 5.0,
     "head_mm": 8.5,
     "long_mm": 20.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 580.89,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "Pin 5x28",
@@ -727,8 +903,12 @@
    "sections": {
     "Wrist": 1
    },
-   "mass_basis": "worked out from its measures x steel",
-   "need": "small"
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material chosen by us",
+   "need": "small",
+   "material": "carbon-steel",
+   "volume_mm3": 550.32,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "M5x16 cap screw",
@@ -742,13 +922,17 @@
    "sections": {
     "Upper arm": 6
    },
-   "mass_basis": "worked out from its measures x steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material chosen by us",
    "need": "small",
    "screw": {
     "shank_mm": 5.0,
     "head_mm": 8.5,
     "long_mm": 16.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 509.55,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "M5x14 cap screw",
@@ -762,13 +946,17 @@
    "sections": {
     "Shoulder": 6
    },
-   "mass_basis": "worked out from its measures x steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material chosen by us",
    "need": "small",
    "screw": {
     "shank_mm": 5.0,
     "head_mm": 8.5,
     "long_mm": 14.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 473.89,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "Pin 6x16",
@@ -783,8 +971,12 @@
     "Shoulder": 3,
     "Upper arm": 3
    },
-   "mass_basis": "worked out from its measures x steel",
-   "need": "small"
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material chosen by us",
+   "need": "small",
+   "material": "carbon-steel",
+   "volume_mm3": 452.23,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "Pin 5x18",
@@ -798,8 +990,12 @@
    "sections": {
     "Elbow": 3
    },
-   "mass_basis": "worked out from its measures x steel",
-   "need": "small"
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material chosen by us",
+   "need": "small",
+   "material": "carbon-steel",
+   "volume_mm3": 352.87,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "UGREEN_typeC",
@@ -808,13 +1004,17 @@
     18.8,
     8.3
    ],
-   "g": 2.77,
+   "g": 2.43,
    "count": 1,
    "sections": {
     "Hand": 1
    },
-   "mass_basis": "volume from CAD x plastic: assumed",
-   "need": "board"
+   "mass_basis": "volume x pa66 1140 kg/m3; material usual for such a part, not stated",
+   "need": "board",
+   "material": "pa66",
+   "volume_mm3": 2130.77,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "Pin 5x16",
@@ -828,8 +1028,12 @@
    "sections": {
     "Wrist": 3
    },
-   "mass_basis": "worked out from its measures x steel",
-   "need": "small"
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material chosen by us",
+   "need": "small",
+   "material": "carbon-steel",
+   "volume_mm3": 314.65,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "M4x16 cap screw",
@@ -843,13 +1047,17 @@
    "sections": {
     "Elbow": 6
    },
-   "mass_basis": "worked out from its measures x steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material chosen by us",
    "need": "small",
    "screw": {
     "shank_mm": 4.0,
     "head_mm": 7.0,
     "long_mm": 16.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 304.46,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "M6 nut",
@@ -866,8 +1074,12 @@
     "Upper arm": 4,
     "Forearm": 4
    },
-   "mass_basis": "worked out from its measures x steel",
-   "need": "small"
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material chosen by us",
+   "need": "small",
+   "material": "carbon-steel",
+   "volume_mm3": 292.99,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "M4x12 cap screw",
@@ -881,13 +1093,17 @@
    "sections": {
     "Upper arm": 24
    },
-   "mass_basis": "worked out from its measures x steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material chosen by us",
    "need": "small",
    "screw": {
     "shank_mm": 4.0,
     "head_mm": 7.0,
     "long_mm": 12.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 258.6,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "M4x10 cap screw",
@@ -901,13 +1117,17 @@
    "sections": {
     "Upper arm": 14
    },
-   "mass_basis": "worked out from its measures x steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material chosen by us",
    "need": "small",
    "screw": {
     "shank_mm": 4.0,
     "head_mm": 7.0,
     "long_mm": 10.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 235.67,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "M3x20 cap bolt CBE",
@@ -921,13 +1141,17 @@
    "sections": {
     "Hand": 6
    },
-   "mass_basis": "volume from CAD x steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "screw": {
     "shank_mm": 3.0,
     "head_mm": 5.5,
     "long_mm": 20.0
    },
-   "need": "small"
+   "need": "small",
+   "material": "carbon-steel",
+   "volume_mm3": 205.1,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "Rivet nut M4 for 2 mm sheet",
@@ -941,8 +1165,11 @@
    "sections": {
     "Upper arm": 14
    },
-   "mass_basis": "ESTIMATE",
-   "need": "small"
+   "mass_basis": "ESTIMATE, to be weighed or looked up: no figure read",
+   "need": "small",
+   "weight_from": "estimate",
+   "weight_says": "no figure read",
+   "material": null
   },
   {
    "name": "M3x16 cap screw",
@@ -956,13 +1183,17 @@
    "sections": {
     "Wrist": 6
    },
-   "mass_basis": "worked out from its measures x steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material chosen by us",
    "need": "small",
    "screw": {
     "shank_mm": 3.0,
     "head_mm": 5.5,
     "long_mm": 16.0
-   }
+   },
+   "material": "carbon-steel",
+   "volume_mm3": 159.24,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "M3x10 cap bolt CBE",
@@ -976,13 +1207,17 @@
    "sections": {
     "Hand": 6
    },
-   "mass_basis": "volume from CAD x steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "screw": {
     "shank_mm": 3.0,
     "head_mm": 5.5,
     "long_mm": 10.0
    },
-   "need": "small"
+   "need": "small",
+   "material": "carbon-steel",
+   "volume_mm3": 135.03,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "M6 washer",
@@ -999,8 +1234,12 @@
     "Upper arm": 4,
     "Forearm": 4
    },
-   "mass_basis": "worked out from its measures x steel",
-   "need": "small"
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material chosen by us",
+   "need": "small",
+   "material": "carbon-steel",
+   "volume_mm3": 127.39,
+   "material_from": "ours",
+   "weight_from": "material"
   },
   {
    "name": "M3x8 cap bolt CBE",
@@ -1014,13 +1253,17 @@
    "sections": {
     "Hand": 28
    },
-   "mass_basis": "volume from CAD x steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "screw": {
     "shank_mm": 3.0,
     "head_mm": 5.5,
     "long_mm": 8.0
    },
-   "need": "small"
+   "need": "small",
+   "material": "carbon-steel",
+   "volume_mm3": 121.02,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "M3x6 cap bolt CBE",
@@ -1034,13 +1277,17 @@
    "sections": {
     "Hand": 7
    },
-   "mass_basis": "volume from CAD x steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "screw": {
     "shank_mm": 3.0,
     "head_mm": 5.5,
     "long_mm": 6.0
    },
-   "need": "small"
+   "need": "small",
+   "material": "carbon-steel",
+   "volume_mm3": 104.46,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "MSGS4-8",
@@ -1054,8 +1301,12 @@
    "sections": {
     "Hand": 2
    },
-   "mass_basis": "volume from CAD x steel",
-   "need": "small"
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
+   "need": "small",
+   "material": "carbon-steel",
+   "volume_mm3": 99.36,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "MSGS3-10",
@@ -1069,8 +1320,12 @@
    "sections": {
     "Hand": 2
    },
-   "mass_basis": "volume from CAD x steel",
-   "need": "small"
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
+   "need": "small",
+   "material": "carbon-steel",
+   "volume_mm3": 70.06,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "M3x6 low head bolt CBSTNR",
@@ -1084,13 +1339,17 @@
    "sections": {
     "Hand": 6
    },
-   "mass_basis": "volume from CAD x steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "screw": {
     "shank_mm": 3.0,
     "head_mm": 6.0,
     "long_mm": 6.0
    },
-   "need": "small"
+   "need": "small",
+   "material": "carbon-steel",
+   "volume_mm3": 61.15,
+   "material_from": "typical",
+   "weight_from": "material"
   },
   {
    "name": "M2x4 cap bolt SCB",
@@ -1104,13 +1363,27 @@
    "sections": {
     "Hand": 4
    },
-   "mass_basis": "volume from CAD x steel",
+   "mass_basis": "volume x carbon-steel 7850 kg/m3; material usual for such a part, not stated",
    "screw": {
     "shank_mm": 2.0,
     "head_mm": 4.2,
     "long_mm": 4.0
    },
-   "need": "small"
+   "need": "small",
+   "material": "carbon-steel",
+   "volume_mm3": 33.12,
+   "material_from": "typical",
+   "weight_from": "material"
   }
- ]
+ ],
+ "weight": {
+  "says": "g is worked out from material, volume_mm3 and print by maker_kits.custom.part_weight; figures only for bought units nobody opens and for our own units summed in their rows",
+  "g_by": {
+   "rows": 13090.0,
+   "material": 3258.4,
+   "maker": 300.0,
+   "estimate": 111.0,
+   "like": 7.0
+  }
+ }
 }

@@ -69,6 +69,7 @@
   ],
   "custom": [
    "custom/kit_derive",
+   "custom/part_weight",
    "custom/handles",
    "custom/kit_handlers",
    "custom/shared_features",

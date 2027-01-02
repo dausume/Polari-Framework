@@ -421,8 +421,9 @@ def core_seed_rows(options):
     from mech.custom.material_woods import wood_new_materials     # bpc-3: clear-wood species for veneer plies
     from mech.custom.material_plants import plant_new_materials   # the starter plant set (2026-12-11)
     from mech.custom.material_enamels import enamel_new_materials  # wire enamels by thermal class (2026-12-17)
+    from mech.custom.material_kit_parts import kit_part_new_materials   # mkw-1: what kit parts are made of
     for m in (NEW_MATERIALS + printing_new_materials() + gear_new_materials() + wood_new_materials()
-              + plant_new_materials() + enamel_new_materials()):
+              + plant_new_materials() + enamel_new_materials() + kit_part_new_materials()):
         out['MaterialsScienceMaterial'].append(dict(
             name=m['name'], display_name=m['display_name'], description=m['description'], material_kind=m['kind'],
             category=m['category'], tags_json=json.dumps(sorted(m['tags'])), aliases_json=json.dumps(m['aliases']), provenance_id=PROV))

@@ -18,6 +18,8 @@ class KitPartsList(treeObject):
         self.display_name = display_name
         #: JSON [{name, size_mm: [a, b, c], g: weight of one, count, need: flat | long | body | board | small (blank = from the size), sections: {section: count}, mass_basis,
         #: screw: {shank_mm, head_mm, long_mm} where it is one}]
+        #: and what it is made of, from which g follows (custom.part_weight): material (a core material), volume_mm3, print {walls, top_bottom, infill_pct, layer_mm, laid_mm3, by}, material_from: maker | ours | typical,
+        #: weight_from: material, or for a bought unit nobody opens maker | like | rows | estimate with weight_says
         self.parts_json = parts_json
         #: JSON {name, size_mm: [wide, deep, high], basis}: the finished thing, for the bench it is put together on
         self.product_json = product_json
