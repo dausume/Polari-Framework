@@ -33,10 +33,10 @@ def _num(x):
     return v if math.isfinite(v) else None
 
 
-def knobs(manager, held='ARM-TOOL', stated=None):
+def knobs(manager, held='ARM-TOOL', stated=None, version=VERSION):
     for r in (((getattr(manager, 'objectTables', None) or {}).get('JigKnobSet') or {}).values() if manager else []):
         g = (lambda k, r=r: r.get(k) if isinstance(r, dict) else getattr(r, k, None))
-        if g('name') == 'knobs:%s@%s' % (held, VERSION):
+        if g('name') == 'knobs:%s@%s' % (held, version):
             return dict(stated or ARM_TOOL, **json.loads(g('knobs_json') or '{}'))
     return dict(stated or ARM_TOOL)
 

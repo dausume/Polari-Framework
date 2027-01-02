@@ -61,7 +61,8 @@
   "selftests": [
    "jig_generation_selftest",
    "jig_generation_migration_selftest",
-   "fasten_station_selftest"
+   "fasten_station_selftest",
+   "hand_fingers_selftest"
   ],
   "custom": [
    "custom/jig_checks",
@@ -76,6 +77,7 @@
    "custom/seam_roll",
    "custom/fasten_station",
    "custom/arm_tools",
+   "custom/hand_fingers",
    "custom/nut_loader",
    "custom/kit_dock",
    "custom/slab_mould"
@@ -118,7 +120,8 @@
  "selftests": [
   "jig_generation_selftest",
   "jig_generation_migration_selftest",
-  "fasten_station_selftest"
+  "fasten_station_selftest",
+  "hand_fingers_selftest"
  ],
  "security": {
   "profile": "web-app",

@@ -16,6 +16,7 @@ import json
 from polariNoCode import graph_builder as gb
 
 from jig_generation.custom.arm_tools import ARM_TOOL, TRAY_TIPS, VERSION as ARM_TOOL_VERSION
+from jig_generation.custom.hand_fingers import HAND_FINGER, VERSION as HAND_FINGER_VERSION
 from jig_generation.custom.kit_dock import KIT, VERSION as KIT_VERSION
 from jig_generation.custom.nut_loader import LOADER, VERSION as LOADER_VERSION
 from jig_generation.custom.slab_mould import SLAB, VERSION as SLAB_VERSION
@@ -226,6 +227,9 @@ SEED_OWN_KNOB_SETS = [
     dict(name='knobs:TRAY-TIPS@' + ARM_TOOL_VERSION, set_name='TRAY-TIPS', version=ARM_TOOL_VERSION, knobs_json=_j(TRAY_TIPS),
          basis='width, depth and opening: the trays of kit storage (isle and econ, 2026-12-31); the round face: worked out from the swing of the maker\'s jaw; the rest knobs (stated)',
          supersedes_ref='', is_prior=True, provenance_id=PROV, notes='narrow finger tips for parts in trays'),
+    dict(name='knobs:HAND-FINGER@' + HAND_FINGER_VERSION, set_name='HAND-FINGER', version=HAND_FINGER_VERSION, knobs_json=_j(HAND_FINGER),
+         basis='pivot, tip and room: measured on OpenArm 2.0\'s hand (CERN-OHL-S-2.0), 2027-01-02; forces: our worm drive by calculation; friction assumed; the rest knobs (stated)',
+         supersedes_ref='', is_prior=True, provenance_id=PROV, notes='swappable fingers of our own gripper on rg-finger-mount-1'),
     dict(name='knobs:NUT-LOADER@' + LOADER_VERSION, set_name='NUT-LOADER', version=LOADER_VERSION, knobs_json=_j(LOADER), basis='slot: isle\'s panel shelf, 2026-12-30; ribs, chute and tray: knobs (stated)',
          supersedes_ref='', is_prior=True, provenance_id=PROV, notes='tray, guide and stick for nuts in side slots'),
     dict(name='knobs:SLAB@' + SLAB_VERSION, set_name='SLAB', version=SLAB_VERSION, knobs_json=_j(SLAB), basis='chosen: 12 mm walls, one 6 mm cutter, sand up to 2 mm with 2.5 grains round a hole (rule of thumb), 10 C spare',
@@ -542,6 +546,10 @@ _A = (
     ('jgn-tray-tips', 'tray_tips',
      {'widths_mm': 'JSON list of the widths to be gripped, mm', 'mass_kg': 'the heaviest part', 'knobs_json': 'JSON of TRAY_TIPS knobs to change: reach, width, bar, rubber, how round the face is, how far it opens'},
      'Narrow finger tips for parts in trays, on sleeves over the arm\'s own fingers: a bar with a rubber face rounded along its length, so that a swinging jaw meets a part squarely at every width. MODEL, not made.'),
+    ('jgn-hand-finger', 'hand_finger',
+     {'size': 'one drawn so far: jaw-20, jaw-60, jaw-70, jaw-100, soft-20, soft-60, soft-100, rib-15, rib-20, rib-20-at-70, round-55; or state kind and width', 'kind': 'flat | rib | vee', 'width_mm': 'the width the jaws are parallel at; vee: the diameter',
+      'soft_mm': 'thickness of a soft pad on flat jaws (0: none)', 'rib_high_mm': 'rib: across the groove', 'rib_deep_mm': 'rib: into the groove', 'material': 'of the finger (abs)', 'knobs_json': 'JSON of HAND_FINGER knobs to change'},
+     'A pair of swappable fingers for our own gripper at any width: flat, with a soft pad, with a rib for beam grooves, or with a V for round parts; what widths they serve, how hard they are loaded, and the solids. MODEL, not made.'),
     ('jgn-grip-tips', 'grip_tips',
      {'thickness_mm': 'JSON list of the plates to be held', 'holes_apart_mm': 'two sunk holes to hold a part by, spreading', 'hole_d_mm': 'their size', 'hole_deep_mm': 'their depth', 'mass_kg': 'heaviest part',
       'offset_mm': 'its middle to the side of the pads', 'reach_beyond_mm': 'beyond the jaw\'s own point (90)', 'thick_mm': 'of a tip, pad included (6)', 'wide_mm': '(14)', 'material': 'of the bar', 'torque_nm': 'of the jaw\'s finger (its limit)'},
@@ -585,7 +593,7 @@ SEED_JGN_ANALYSES = [dict(name=n, domain='jig_generation', callable_ref={'fold_c
                                                                     'toggle_press': 'jig_generation.custom.toggle_press:toggle_press',
                                                                     'unit_placement': 'jig_generation.custom.unit_placement:unit_placement',
                                                                     **{f: 'jig_generation.custom.fasten_station:' + f for f in ('fasten_station', 'fasten_jig', 'pin_inserter', 'drill_adapter')},
-                                                                    **{f: 'jig_generation.custom.arm_tools:' + f for f in ('grip_tips', 'driver_head', 'tray_tips')}, 'nut_loader': 'jig_generation.custom.nut_loader:nut_loader', **{f: 'jig_generation.custom.kit_dock:' + f for f in ('part_release', 'kit_dock', 'screw_tray')}, 'slab_mould': 'jig_generation.custom.slab_mould:slab_mould'}
+                                                                    **{f: 'jig_generation.custom.arm_tools:' + f for f in ('grip_tips', 'driver_head', 'tray_tips')}, 'hand_finger': 'jig_generation.custom.hand_fingers:hand_finger', 'nut_loader': 'jig_generation.custom.nut_loader:nut_loader', **{f: 'jig_generation.custom.kit_dock:' + f for f in ('part_release', 'kit_dock', 'screw_tray')}, 'slab_mould': 'jig_generation.custom.slab_mould:slab_mould'}
                           .get(fn, 'jig_generation.custom.jig_checks:' + fn),
                           description=d, params_json=_j(p), enabled=True, is_prior=True, provenance_id=PROV,
                           _converge=('callable_ref', 'description', 'params_json'), notes='arc jgn') for n, fn, p, d in _A]
