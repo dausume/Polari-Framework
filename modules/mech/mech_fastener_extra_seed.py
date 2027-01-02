@@ -21,6 +21,8 @@ MILO = 'https://github.com/MillenniumMachines/Milo-V2.0/blob/80bf5f4439b0e11f6d4
 SRC_MILO = 'milo-v2.0:Milo-V2-RC3.step'
 VORON = 'https://github.com/VoronDesign/Voron-2/blob/fa5d851069ae1991f802d93587ac8d4c8b52a8b6/'
 SRC_VORON = 'voron-2.4:Voron_2.4r2_Assembly.step'
+BILL = 'https://github.com/Expatria-Technologies/bootstrap-bill-mill/tree/8701e089'
+SRC_BILL = 'bill-bootstrap-mill:SolidWorks files'
 _T = {f['name']: json.loads(f['dimension_table_json']) for f in SEED_PART_FAMILIES if f['name'] in ('iso4762', 'iso10642')}
 #: ISO 2338 as in the table: diameter and chamfer; length range of each
 PINS = {'3': dict(d=3, c=0.5), '6': dict(d=6, c=1.2), '5': dict(d=5, c=0.8)}
@@ -53,16 +55,27 @@ def rows():
     def threaded(name, fam, std, size, length, row, form, head):
         part = length > row['b']
         t = row['b'] if part else length
-        note = BEYOND % ('M3 up to 30' if (std, size) == ('ISO 4762', 'M3') else 'M5 up to 50' if std == 'ISO 4762' else 'M3 from 8')
+        note = BEYOND % ('M3 up to 30' if (std, size) == ('ISO 4762', 'M3') else '%s up to %d' % (size, {'M5': 50, 'M6': 60}[size]) if std == 'ISO 4762' else 'M3 from 8')
         feats = [C._feature(name, 'thread', 'thread', '%sx%g' % (size, row['P']), 'male', (0, 0, -(length - t)), (0, 0, -1), t, {'pitch': row['P'], 'd': int(size[1:]), 'thread_length': t, 'L': length}, ('rz',),
                             basis='knob', notes='helical: tz is coupled to rz by the pitch; length of thread: b of the table, assumed'),
                  C._plane(name, 'head-seat', (0, 0, 0), (0, 0, -1), head)]
         variant(name, fam, size, '%sx%g %s, head as %s' % (size, length, form, std), {'thread': size, 'nominal_length': length, 'head_form': form, 'drive': 'hex socket', 'thread_extent': 'partial' if part else 'full'}, dict(row, d=int(size[1:]), L=length), length, feats, note)
 
     cap, csk = _T['iso4762'], _T['iso10642']
-    family('cap-screw-long', 'Socket cap screw, longer than the ISO 4762 table', 'at-screw', '', ['thread', 'nominal_length', 'head_form', 'drive', 'thread_extent'], {k: cap[k] for k in ('M3', 'M5')}, {'kind': 'as sold', 'series': [40, 50, 60, 65, 100]}, 'fasteners-wb:iso4762def.csv', 'screw', BEYOND % 'M3 up to 30, M5 up to 50')
-    for size, length in (('M3', 40), ('M3', 50), ('M5', 60), ('M5', 65), ('M5', 100)):
+    family('cap-screw-long', 'Socket cap screw, longer than the ISO 4762 table', 'at-screw', '', ['thread', 'nominal_length', 'head_form', 'drive', 'thread_extent'], {k: cap[k] for k in ('M3', 'M5', 'M6')}, {'kind': 'as sold', 'series': [40, 50, 60, 65, 100, 120]}, 'fasteners-wb:iso4762def.csv', 'screw', BEYOND % 'M3 up to 30, M5 up to 50, M6 up to 60')
+    for size, length in (('M3', 40), ('M3', 50), ('M5', 60), ('M5', 65), ('M5', 100), ('M6', 120)):
         threaded('cap-screw-long-%sx%d' % (size, length), 'cap-screw-long', 'ISO 4762', size, length, cap[size], 'cap', {'dk': cap[size]['dk_max'], 'k': cap[size]['k'], 'normal_z': -1})
+    # the cable tube holder of Bill the Bootstrap Mill (mkw-3): inside the table, a size the catalogue had not drawn yet
+    m10 = cap['M10']
+    name = 'iso4762-M10x40'
+    variant(name, 'iso4762', 'M10', 'M10x40 cap, head as ISO 4762', {'thread': 'M10', 'nominal_length': 40, 'head_form': 'cap', 'drive': 'hex socket', 'thread_extent': 'partial'}, dict(m10, d=10, L=40), 40,
+            [C._feature(name, 'thread', 'thread', 'M10x%g' % m10['P'], 'male', (0, 0, -(40 - m10['b'])), (0, 0, -1), m10['b'], {'pitch': m10['P'], 'd': 10, 'thread_length': m10['b'], 'L': 40}, ('rz',), basis='knob', notes='helical: tz is coupled to rz by the pitch; length of thread: b of the table'),
+             C._plane(name, 'head-seat', (0, 0, 0), (0, 0, -1), {'dk': m10['dk_max'], 'k': m10['k'], 'normal_z': -1})])
+    family('flanged-screw-bill', 'Flanged screw of Bill the Bootstrap Mill', 'at-screw', '', ['thread', 'nominal_length'], {'M12': dict(d=12, head=28.8, k=7.2, P=-1)}, {'kind': 'as sold', 'series': [120]}, SRC_BILL, 'screw', 'Measured in the CAD of Bill the Bootstrap Mill by isle; no standard claimed.')
+    name = 'flanged-M12x120'
+    variant(name, 'flanged-screw-bill', 'M12', 'Flanged M12x120', {'thread': 'M12', 'nominal_length': 120}, dict(d=12, head=28.8, k=7.2, P=-1, L=120), 120,
+            [C._feature(name, 'thread', 'thread', 'M12', 'male', (0, 0, 0), (0, 0, -1), -1, {'pitch': -1, 'd': 12, 'L': 120}, ('rz',), basis='measured', notes='pitch and length of thread not stated'), C._plane(name, 'head-seat', (0, 0, 0), (0, 0, -1), {'dk': 28.8, 'k': 7.2, 'normal_z': -1})],
+            'Gantry to base, from below; the maker built with threaded rod instead. 28.8 across the flange and 7.2 high: isle, from the part the maker names.')
     family('csk-screw-short', 'Socket countersunk screw, shorter than the ISO 10642 table', 'at-screw', '', ['thread', 'nominal_length', 'head_form', 'drive', 'thread_extent'], {'M3': csk['M3']}, {'kind': 'as sold', 'series': [6]}, 'fasteners-wb:iso10642def.csv', 'screw', BEYOND % 'M3 from 8')
     c = csk['M3']
     t = round(6 - c['csh_height'], 2)
@@ -137,7 +150,8 @@ def rows():
                _source('fasteners-wb:iso7379def.csv', 'fasteners-wb-fddd07a / FsData/iso7379def.csv', WB + 'iso7379def.csv', 'fddd07af422b7d3a69098b32333711c5eeae184c', 'custom/upstream/fasteners-wb-fddd07a/FsData/iso7379def.csv', '2f1ecf1b96e64dae8258c2310c12ddc89d483a29c51ff58df64f7c971e77796c', 796, 1, 'read as data; only the sizes named here are taken', 'GPL-2.0-only',
                        'custom/upstream/fasteners-wb-fddd07a/LICENSE', 'LICENSE: GNU General Public License Version 2; numbers only, as the catalogue\'s other tables'),
                _source(SRC_MILO, 'Milo V2.0 CAD', MILO + 'CAD/Milo-V2-RC3.step.zip', '80bf5f4439b0e11f6d4bca8fe13f7c01899cd92b', '', '49c5e2578ef90bdb72c6af6920c38ecb4274bc4d46526f9355a6a1fe10ad5802', 66390041, 5, 'not kept in this repository; measured with FreeCAD 1.1.4', 'GPL-3.0', MILO + 'LICENSE', 'LICENSE file read: GNU General Public License Version 3'),
-               _source(SRC_VORON, 'Voron 2.4 CAD', VORON + 'CAD/Voron_2.4r2_Assembly_STEP.zip', 'fa5d851069ae1991f802d93587ac8d4c8b52a8b6', '', '36c6c58e096aa89aa05a0ef22f3b49cbceedc950424332772461ab0c779cc1c6', 41533391, 9, 'not kept in this repository; measured with FreeCAD 1.1.4', 'GPL-3.0', VORON + 'LICENSE', 'LICENSE file read: GNU General Public License Version 3')]
+               _source(SRC_VORON, 'Voron 2.4 CAD', VORON + 'CAD/Voron_2.4r2_Assembly_STEP.zip', 'fa5d851069ae1991f802d93587ac8d4c8b52a8b6', '', '36c6c58e096aa89aa05a0ef22f3b49cbceedc950424332772461ab0c779cc1c6', 41533391, 9, 'not kept in this repository; measured with FreeCAD 1.1.4', 'GPL-3.0', VORON + 'LICENSE', 'LICENSE file read: GNU General Public License Version 3'),
+               _source(SRC_BILL, 'Bill the Bootstrap Mill, SolidWorks files', BILL, '8701e089', '', '', 0, 1, 'not kept in this repository; read by isle with our own converter, no single file to take a checksum of', 'CERN-OHL-S-2.0', BILL, 'README: CERN-OHL-S-2.0; as read by isle')]
     for f in F:                                                                                     # the catalogue's defaults say steel screw, nut or washer; these differ
         if f['name'] in ('heat-insert-cnckitchen', 'heat-insert-voron'):
             f.update(material_default_ids_json='[]', material_alternative_ids_json=json.dumps(['brass_lead_free']), material_legacy_ids_json=json.dumps(['brass_leaded']), notes=f['notes'] + ' Brass; whether with lead is not stated.')

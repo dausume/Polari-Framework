@@ -31,8 +31,10 @@ for kind, rows, seeds in ((DimensionSource, src, K.SEED_DIMENSION_SOURCES), (Mec
     names = [r['name'] for r in rows]
     check('%s: rows fit the class, their names are new and single' % kind.__name__, all(set(r) <= set(inspect.signature(kind.__init__).parameters) for r in rows) and len(set(names)) == len(names) and not set(names) & {r['name'] for r in seeds}, names)
 have = {s['name'] for s in src} | {s['name'] for s in K.SEED_DIMENSION_SOURCES}
-check('every family names a source that is held, every variant a family, every feature a variant', all(f['dimension_source_ref'] in have for f in fam) and all(v['family_ref'] in F for v in var) and all(x['variant_ref'] in V for x in feat)
+check('every family names a source that is held, every variant a family, every feature a variant', all(f['dimension_source_ref'] in have for f in fam) and all(v['family_ref'] in F or v['family_ref'] in {f['name'] for f in K.SEED_PART_FAMILIES} for v in var) and all(x['variant_ref'] in V for x in feat)
       and {n for v in var for n in J(v['interfaces_json'])} == {x['name'] for x in feat})
+_held = J(next(f for f in K.SEED_PART_FAMILIES if f['name'] == 'iso4762')['dimension_table_json'])
+check('the M10x40 of Bill is the table\'s row M10, the M6x120 its row M6 but without the standard\'s name', all(J(V['iso4762-M10x40']['dims_json'])[k] == v for k, v in _held['M10'].items()) and all(J(V['cap-screw-long-M6x120']['dims_json'])[k] == v for k, v in _held['M6'].items()) and F['cap-screw-long']['standard'] == '')
 tab = lambda f: C.parse_fs_csv(os.path.join(U, f))  # noqa: E731
 pins, sh = tab('iso2338def.csv'), tab('iso7379def.csv')
 d = {k.replace(' mm', ''): r for k, r in C._table_by_size(pins['ISO2338def']).items()}

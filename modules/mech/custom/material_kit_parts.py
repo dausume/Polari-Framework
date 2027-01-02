@@ -22,6 +22,8 @@ def kit_part_new_materials():
           V('density', 7810.0, source='lucefin.com technical card 100Cr6: 7.81 kg/dm3', note='others read: 7.80 (Ovako), 7.83 (SIJ), 7.9 (Kipp)')),
         m('bronze-sae841', 'Sintered bronze SAE 841, oil filled', ['sae-841', 'oilite'], ['metal', 'bronze', 'bearing'], 'Porous plain bushes, about 19 % oil by volume.',
           V('density', low=6400.0, high=6800.0, source='nationalbronze.com SAE 841: 6.4 to 6.8 g/cm3')),
+        m('uhpc', 'Ultra high performance concrete (UHPC), cast', ['uhpc-concrete'], ['concrete', 'cast'], 'Cast machine frames: base and gantry of Bill the Bootstrap Mill.',
+          V('density', 2400.0, prior=True, source='Expatria-Technologies/bootstrap-bill-mill README, commit 8701e089: 27.75 l weigh 66.6 kg and 30.12 l weigh 72.3 kg, both 2400 kg/m3', note='what its maker reckons with for one mix; a cast piece was not weighed')),
         m('pmma-cast', 'Cast acrylic sheet (PMMA)', ['acrylic', 'pmma', 'plexiglas', 'perspex'], ['polymer', 'sheet'], 'Clear and opaque panels.',
           V('density', 1190.0, source='Plexiglas GS and Perspex cast sheet data sheets: 1.19 g/cm3, ISO 1183')),
     ]

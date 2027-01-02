@@ -8,6 +8,7 @@ A part of a parts list carries:
   material       name of a core material (MaterialsScienceMaterial); its density is read there and nowhere else
   materials      instead, for a part of several: [{material, volume_mm3}]
   volume_mm3     of the solid
+  volume_says    for a plate or block whose drawing is not to be had: how its volume was ESTIMATED; the material still stands
   print          for a printed part {walls, top_bottom, infill_pct, layer_mm, laid_mm3, by}: laid_mm3 is the plastic the slicer lays down at those settings, without supports;
                  a printed part without it is taken solid and says so
   material_from  maker (its papers name it) | ours (our own design or our choice) | typical (what such a part is usually made of, not stated by anyone)
@@ -65,7 +66,8 @@ def weigh(part, rho):
         what += ', printed %d walls, %d top and bottom, %g %% filled (%s), no supports' % (made['walls'], made['top_bottom'], made['infill_pct'], made['by'])
     elif part.get('printed'):
         what += ', printed solid' if (made.get('infill_pct') == 100) else ', printed, taken solid: settings not known, more than it weighs'
-    return g, 'volume x %s; %s' % (what, WHO[part['material_from']])
+    vol = 'volume ESTIMATED (%s)' % part['volume_says'] if part.get('volume_says') else 'volume'
+    return g, '%s x %s; %s' % (vol, what, WHO[part['material_from']])
 
 
 def weighed(parts, rho):
