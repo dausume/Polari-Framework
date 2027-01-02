@@ -41,6 +41,13 @@ check('BY SUB-ASSEMBLY: each has its smallest bench, and the whole needs at leas
 check('the wrist needs no hoist, the base does', not s['subs'][0]['fewest']['bench']['hoist_kg'] and s['subs'][2]['fewest']['bench']['hoist_kg'] > 0)
 t = A.shared({'a': s, 'b': s})
 check('benches shared by several products are counted', len(t[0][1]) >= 2 and sum(len(v) for _, v in t) == 6, t)
+from shelving.custom import printed_unit as P  # noqa: E402
+
+shelf, no_turns = A.shelf_steps(P.unit(**P.FRAMED), P.FRAMED_SCREW)
+q = A.one(shelf, no_turns, rows, 3.0, (0.5,), 25.0)
+n = {p['name']: p['count'] for s_ in shelf for p in s_['parts']}
+print('     shelf: %s; %.1f and %.1f kg; case: %s; drawers: %s; whole: %s' % (n, shelf[0]['kg'], shelf[1]['kg'], A.words(q['subs'][0]['fewest']), A.words(q['subs'][1]['fewest']), A.words(q['whole']['fewest'])))
+check("THE PRINTED SHELF FROM ITS OWN GENERATOR, screws and all: %d screws, %d nuts, %d drawers, and a bench for it" % (n['screw'], n['nut'], n['drawer']), n['drawer'] == 6 and n['screw'] == shelf[0]['screws'] > 20 and q['whole']['fewest'], q)
 check('what is to be studied is listed, and every product without a parts list says what is missing', {'voron-0.2', 'voron-2.4', 'bill-bootstrap-mill', 'milo-v2.0', 'openarm-plan-a'} <= {p['name'] for p in A.PRODUCTS} and all(bool(p['kit']) != bool(p['missing']) for p in A.PRODUCTS))
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

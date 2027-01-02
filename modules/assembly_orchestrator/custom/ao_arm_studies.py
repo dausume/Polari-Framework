@@ -11,13 +11,33 @@ A sub-assembly is built at a station of its own and then carried away whole (job
 """
 from assembly_orchestrator.custom import ao_bench_study as B
 
-#: kit: name of a maker_kits parts list; '' with why it is missing
+#: kit: name of a maker_kits parts list, or what in Polari makes the list (Dustin 2027-01-01: screws are generated from Polari's data, not read from foreign CAD); '' with why it is missing
 PRODUCTS = (dict(name='voron-0.2', title='Voron 0.2', kit='voron_0_2', missing=''),
             dict(name='openarm-plan-a', title='Our arm, plan A', kit='openarm_own_a', missing=''),
-            dict(name='printed-shelf-six-drawers', title='Printed shelf of six drawers', kit='', missing='sizes and volumes known (printed_unit solids), no kit list: screws not counted'),
+            dict(name='printed-shelf-six-drawers', title='Printed shelf of six drawers', kit='generated: shelf_steps()', missing=''),
             dict(name='voron-2.4', title='Voron 2.4', kit='', missing='no parts list with sizes and weights yet'),
             dict(name='milo-v2.0', title='Milo V2.0', kit='', missing='its maker\'s list (bom.xlsx) and manual at hand, no CAD and so no sizes or weights yet'),
             dict(name='bill-bootstrap-mill', title='Bill the Bootstrap Mill', kit='', missing='CAD is SolidWorks; its only whole STEP is older than the design. A frame of 120 to 140 kg: hoist work'))
+
+
+
+PLA = 1.24e-3                                                        # g/mm3
+
+
+def shelf_steps(u, w):
+    """our printed shelf from its own generator (shelving printed_unit_kit.contents): every part as it stands in its kit, its printed screws and nuts with it -> (steps, turns). The mass of a screw and a nut is not held there: taken as its whole box of PLA, more than it weighs"""
+    from shelving.custom import printed_unit_kit as K
+    case, drawers, kg, screws = [], [], [0.0, 0.0], 0
+    for q in K.contents(u, w):
+        a = sorted(q['stands_mm'], reverse=True)
+        g = q['mass_kg'] * 1000.0 if q['mass_kg'] is not None else a[0] * a[1] * a[2] * PLA
+        p = dict(name=q['part'], size_mm=tuple(a), g=g, count=q['count'], shape='round' if q['part'] == 'screw' else 'box', d_mm=a[1] if q['part'] == 'screw' else None, steel=False, flat_mm=None, free_below_mm=0.0,
+                 lies='edge' if 'edge' in q['take'] else 'flat')
+        i = q['part'] == 'drawer'
+        (drawers if i else case).append(p)
+        kg[i] += g * q['count'] / 1000.0
+        screws += q['count'] if q['part'] == 'screw' else 0
+    return [dict(name='case', parts=case, screws=screws, kg=kg[0]), dict(name='drawers', parts=drawers, screws=0, kg=kg[1])], []
 
 
 def station_lists(carries_kg):
