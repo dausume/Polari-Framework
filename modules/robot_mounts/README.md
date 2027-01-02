@@ -293,7 +293,8 @@ What is above stops at M5; this is the target now. A THIRD SWITCHED STAGE (`STAG
 - econ's row gbx-driver-switched-384; a steel ring in the case takes the third ring's dogs, the case is 68 across there.
 - Shift the FRONT ring first: then the small teeth of the stages before see less. Gear number = how many slides are forward.
 - The hand: 286 N at the grip alone for 25 N m, 83 N at a side handle 300 mm out. The side handle is part of the tool, clamped on the gear case; the top gear is given free only when asked for, with its own current limit.
-- Limits near: a 6 mm bit on a 1/4 inch shank takes 43 N m, the peak is 39. Four motors must be held to half the torque in the top gear. Not checked: threads of the grip's screws, side handle, spindle.
+- Limits near: a 6 mm bit on a 1/4 inch shank takes 43 N m, the peak is 39. Four motors must be held to half the torque in the top gear. 
+- STRENGTH at the 39 N m peak (`custom/open_driver_strength.py`, hand formulas, what the materials bear ASSUMED): bit 1.4 times, grip's screws 1.3 if the grip held it alone (6 mm of thread in the cap are needed, 4 would strip), side handle of aluminium tube 25 x 2.5 and its clamp 3.3, spindle 14 mm 4.3. Held to what an M8 asks the bit has 1.9: so the top gear's current limit stands at 25 N m sure, not at full current. Shock and fatigue not looked at.
 
 ### Which screwdriver: variants to choose from (`custom/open_driver_split.py`)
 
