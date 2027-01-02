@@ -11,7 +11,7 @@ head reaches in. Bevel gears in a head as small would see some 1000 MPa at the 1
   stop(...)        the snap-on stop between head and screwdriver: what its three hooks must hold, what they hold, the pull to take it off
   outlines(...)    the three gears' outlines in mesh, by mech_gearbox's gear generator, for drawing
 ONE TO ONE AND THE SAME WAY ROUND: the middle gear only hands on. What the screw asks, the screwdriver gives; nothing is left that would turn the head itself, so no arm against turning. BUT the press on the bit acts 50 beside the screwdriver and wants to tip the head: the stop must hold that.
-Hand formulas (Lewis; the gear rows' own check is mech_gearbox's). NOT here: wear, shock, grease, dirt, how the bit is changed by itself, a sensor that tells the head is on. mm, N m, MPa; pure.
+Hand formulas (Lewis; the gear rows' own check is mech_gearbox's). NOT here: wear, shock, grease, dirt, how the bit is changed by itself. How the screwdriver knows the head is on and keeps to its 10 N m: offset_head_guard. mm, N m, MPa; pure.
 """
 import math
 
@@ -30,7 +30,7 @@ SCREWS = {'M6': dict(d=6.0, dk=(9.78, 10.22), k=6.0, s=5.0, t=3.0, tip=4.8, bit_
 #: the cup turns FREELY on a round neck of the bit, under the hexagon's shoulder, kept by a wire ring: one fixed to the bit would turn the screw along and the bit never find its recess (174 N of press for an M6, computed). Fingers cut from a thin tube of spring steel, a lip inside at their ends. off_lid: free under the lid; base: its ring on the neck; neck_d, groove, wire: of the bit's neck and the ring; above_seat: how far it stays off the seat; under: how much narrower than the smallest head
 CUP = dict(wall_mm=0.3, fingers=12, slit_mm=0.6, neck_d=5.9, groove_mm=0.25, wire_mm=0.5, off_lid_mm=0.5, base_mm=3.0, above_seat_mm=1.0, lip_mm=1.0, under_mm=0.1, room_mm=0.15, bears_mpa=1000.0)
 #: the stop: a round plate on the head (saddle) against a ring on the screwdriver's nose; three leaf hooks reach over the ring into its groove, two pins fall into two of its holes
-STOP = dict(plate_r=34.0, plate_mm=5.0, ring_r=32.8, ring_mm=8.0, ring_bore_r=14.0, hooks_deg=(0.0, 120.0, 240.0), leaf_mm=0.5, leaf_wide=12.0, groove_mm=0.4, groove_at_mm=5.0, off_deg=30.0, on_deg=20.0, foot_mm=8.0, foot_low_mm=2.2, pin_d=3.0, pin_r=22.0, pin_in=3.0, pin_holes=24, bears_mpa=1000.0)
+STOP = dict(plate_r=34.0, plate_mm=5.0, ring_r=32.8, ring_mm=8.0, ring_bore_r=14.0, hooks_deg=(0.0, 120.0, 240.0), leaf_mm=0.5, leaf_wide=12.0, groove_mm=0.4, groove_at_mm=5.0, off_deg=30.0, on_deg=20.0, foot_mm=8.0, foot_low_mm=2.2, pin_d=3.0, pin_r=22.0, pin_in=5.0, pin_holes=24, bears_mpa=1000.0)
 STEEL_E = 200000.0
 
 
@@ -89,8 +89,9 @@ def cup(size, long_mm, c=None, h=None, friction=(0.1, 0.2), spare=3.0):
                 enters_mm=(s['hole'] - s['tip']) / 2.0 - sag / 2.0, press_n=grip[1] * friction[1] * (c['neck_d'] / 2.0 + HEX_CORNERS / 2.0) / 2.0 / net, uneven=seat_r / bit_r, neck_mpa=16.0 * 1000.0 / (math.pi * (c['neck_d'] - 2.0 * c['groove_mm']) ** 3), ok=s['s'] * 2.0 / 3.0 ** 0.5 < c['neck_d'] and c['bears_mpa'] > push[1] * L * far / i and grip[0] > spare * kg * 9.80665)
 
 
-def stop(press_n, pull_n, kg, lost=0.1, nm=10.0, s=None, h=None, friction=(0.1, 0.2), shake=2.0):
+def stop(press_n, pull_n, kg, lost=0.1, nm=10.0, behind_n=1.2, s=None, h=None, friction=(0.1, 0.2), shake=2.0):
     """press_n at the screw, pull_n when the cup lets go of the screw, kg of head and plate (its middle taken at the middle gear), shake: times its weight, head hanging or standing. lost: share of the torque nm the gears lose, which alone turns the head: the pins take it.
+    behind_n: springs (and a solenoid that tries the shut gear) pushing the pins out, shared by the hooks.
     The plate tips over its rim; a hook only pulls. Beside the rim nearest the screw the far hook holds alone; for a pull the two near ones together"""
     s, q = dict(STOP, **(s or {})), lay_out(h)
     R, b = min(s['plate_r'], s['ring_r']), q['beside_mm']
@@ -99,6 +100,7 @@ def stop(press_n, pull_n, kg, lost=0.1, nm=10.0, s=None, h=None, friction=(0.1, 
     far, near = max(at), min(at)
     need_press = max(0.0, press_n * (b - R) + w * (R - q['between_mm'])) / (far + R)
     need_pull = (pull_n * (b + R) + w * (q['between_mm'] + R)) / (sum(1 for a in at if a < near + 1e-6) * (R - near))
+    need_press, need_pull = (v + behind_n / len(at) for v in (need_press, need_pull))
     L = s['plate_mm'] + s['groove_at_mm']
     i = s['leaf_wide'] * s['leaf_mm'] ** 3 / 12.0
     side = 3.0 * STEEL_E * i * s['groove_mm'] / L ** 3

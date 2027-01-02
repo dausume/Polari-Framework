@@ -3,8 +3,8 @@
 
 The flat head of offset_head drawn part by part in FreeCAD: body (back plate and rim in one), lid, three gears, bushes, the middle gear's pin, the short bar for the screwdriver's bit holder. Runs only where FreeCAD is: python offset_head_cad.py <folder> [M6 or M4] writes offset_head.FCStd and one STEP a part.
 The screw's side looks down (-z), the screwdriver stands on +z at x = beside_mm. z 0 is the lid's outside. build() -> {name: (shape, material word)}; clashes(parts) -> pairs that cut each other.
-The press on the bit goes into the body, which is one piece; the lid only holds the lower journals. Three screws: M4 through the middle gear's pin, two M3 in ears on the screwdriver's half, where there is room. size: the screw the bit and its cup are for. The cup turns freely on the bit's neck; a wire ring under it, another holds the bit in its gear. The stop: saddle on the body, three hooks, two pins; the ring is the front of the SCREWDRIVER's case, not the head's.
-NOT drawn: slopes of the hooks' noses and of the cup's lip, chamfers, screws, grease hole; the two wire rings as if closed and square.
+The press on the bit goes into the body, which is one piece; the lid only holds the lower journals. Three screws: M4 through the middle gear's pin, two M3 in ears on the screwdriver's half, where there is room. size: the screw the bit and its cup are for. The cup turns freely on the bit's neck; a wire ring under it, another holds the bit in its gear. The stop: saddle on the body, three hooks, two pins; the ring is the front of the SCREWDRIVER's case, not the head's, with the loose plate, rods and cover of offset_head_guard in it.
+NOT drawn: slopes of the hooks' noses and of the cup's lip, chamfers, screws, grease hole, springs on the rods, sensors; the two wire rings as if closed and square.
 """
 import math
 import sys
@@ -14,6 +14,7 @@ def build(h=None, size='M6'):
     import FreeCAD as A
     import Part
     from robot_mounts.custom import offset_head as H
+    from robot_mounts.custom import offset_head_guard as W
     h = dict(H.HEAD, **(h or {}))
     q, V, Z = H.lay_out(h), A.Vector, A.Vector(0, 0, 1)
     a, b = q['between_mm'], q['beside_mm']
@@ -89,7 +90,17 @@ def build(h=None, size='M6'):
     ring = tube(s['ring_bore_r'], s['ring_r'], up, up + s['ring_mm'], b).cut(tube(s['ring_r'] - s['groove_mm'] - 0.1, 40.0, up + s['groove_at_mm'] - 0.6, up + s['groove_at_mm'] + 0.6, b))
     for j in range(s['pin_holes']):
         w = 2.0 * math.pi * j / s['pin_holes']
-        ring = ring.cut(cyl(s['pin_d'] / 2.0 + 0.05, up, up + s['pin_in'] + 0.3, b + s['pin_r'] * math.cos(w), s['pin_r'] * math.sin(w)))
+        ring = ring.cut(cyl(s['pin_d'] / 2.0 + 0.05, up, up + W.GUARD['face_mm'], b + s['pin_r'] * math.cos(w), s['pin_r'] * math.sin(w)))
+    # the loose plate in the ring, its rods to the third sliding ring (through spindle and clutch housing, length as guessed there), the cover behind; drawn with the head ON
+    u, (p0, p1) = W.GUARD, W.GUARD['plate_r']
+    ring = ring.cut(tube(p0 - u['side_mm'], p1 + u['side_mm'], up + u['face_mm'], up + s['ring_mm'], b))
+    plate, cover = tube(p0, p1, up + s['pin_in'], up + s['pin_in'] + u['plate_mm'], b), tube(p0 - u['side_mm'], p1 + u['side_mm'], up + s['ring_mm'] - u['cover_mm'], up + s['ring_mm'], b)
+    for j in range(u['rods']):
+        w = math.radians(30.0 + 360.0 * j / u['rods'])
+        x, y = b + 22.0 * math.cos(w), 22.0 * math.sin(w)
+        plate = plate.fuse(cyl(u['rod_d'] / 2.0, up + s['pin_in'] + u['plate_mm'], up + s['ring_mm'] + 54.0, x, y))
+        cover = cover.cut(cyl(u['rod_d'] / 2.0 + 0.1, up, up + 20, x, y))
+    out['loose plate with rods'], out['cover of the ring'] = (plate.removeSplitter(), 'steel'), (cover, 'steel')
     for w in (45, 135, 225, 315):
         x, y = b + 27.5 * math.cos(math.radians(w)), 27.5 * math.sin(math.radians(w))
         ring = ring.cut(sink(x, y, up, s['ring_mm'])).cut(Part.makeCone(3.1, 1.5, 1.6, V(x, y, up), Z))
@@ -133,9 +144,10 @@ def write(folder, h=None, size='M6'):
 
 if __name__ == '__main__':
     import json
+    from robot_mounts.custom import offset_head_guard as W
     got = write(sys.argv[1], size=(sys.argv + ['M6'])[2])
     rho = {'steel': 7850.0, 'gear steel': 7850.0, 'bronze': 8800.0, 'bit': 7850.0, 'spring steel': 7850.0, 'aluminium': 2680.0}
     bad = [n for n, (s, _) in got.items() if not s.isValid() or len(s.Solids) != 1]
-    print('parts', len(got), 'not one sound solid:', bad, 'clashes:', clashes(got), 'g: %.0f' % sum(s.Volume * rho[m] * 1e-6 for n, (s, m) in got.items() if n != 'ring on the screwdriver'), 'without the ring, %.0f' % (got['ring on the screwdriver'][0].Volume * rho['steel'] * 1e-6))
+    print('parts', len(got), 'not one sound solid:', bad, 'clashes:', clashes(got), 'g: %.0f' % sum(s.Volume * rho[m] * 1e-6 for n, (s, m) in got.items() if n not in W.ON_TOOL), 'on the screwdriver %.0f' % sum(got[n][0].Volume * rho['steel'] * 1e-6 for n in W.ON_TOOL))
     json.dump({n: dict(v=[[round(c, 3) for c in p] for p in s.tessellate(0.1)[0]], f=s.tessellate(0.1)[1], m=m) for n, (s, m) in got.items()}, open(sys.argv[1] + '/tri.json', 'w'))
     sys.exit(1 if bad or clashes(got) else 0)
