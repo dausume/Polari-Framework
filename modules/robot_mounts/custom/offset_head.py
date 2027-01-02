@@ -9,6 +9,7 @@ head reaches in. Bevel gears in a head as small would see some 1000 MPa at the 1
   envelope(...)    the head and the screwdriver behind it as ao_screw_sides.beside takes them
   cup(...)         the sprung cup on the bit that carries a screw in: grip, stress, how far the screw's tip hangs off, the press that lets the bit find its recess
   stop(...)        the snap-on stop between head and screwdriver: what its three hooks must hold, what they hold, the pull to take it off
+  lasts(...)       fatigue of cup and hooks, bent at every screw and every change of head
   outlines(...)    the three gears' outlines in mesh, by mech_gearbox's gear generator, for drawing
 ONE TO ONE AND THE SAME WAY ROUND: the middle gear only hands on. What the screw asks, the screwdriver gives; nothing is left that would turn the head itself, so no arm against turning. BUT the press on the bit acts 50 beside the screwdriver and wants to tip the head: the stop must hold that.
 Hand formulas (Lewis; the gear rows' own check is mech_gearbox's). NOT here: wear, shock, grease, dirt, how the bit is changed by itself. How the screwdriver knows the head is on and keeps to its 10 N m: offset_head_guard. mm, N m, MPa; pure.
@@ -28,9 +29,9 @@ BEARS = dict(tooth_mpa=600.0, bush_mpa=40.0, pin_mpa=500.0, bit_mpa=1800.0)
 #: socket head cap screws, ISO 4762: head across (least and most, knurled or plain), head high, recess across flats, recess deep at least; tip: across the screw's pointed end, ASSUMED 0.8 of the thread
 SCREWS = {'M6': dict(d=6.0, dk=(9.78, 10.22), k=6.0, s=5.0, t=3.0, tip=4.8, bit_play=0.19, hole=7.0), 'M4': dict(d=4.0, dk=(6.78, 7.22), k=4.0, s=3.0, t=2.0, tip=3.2, bit_play=0.14, hole=4.5)}
 #: the cup turns FREELY on a round neck of the bit, under the hexagon's shoulder, kept by a wire ring: one fixed to the bit would turn the screw along and the bit never find its recess (174 N of press for an M6, computed). Fingers cut from a thin tube of spring steel, a lip inside at their ends. off_lid: free under the lid; base: its ring on the neck; neck_d, groove, wire: of the bit's neck and the ring; above_seat: how far it stays off the seat; flare: below the lip the fingers bend outward by so much, over the same height, to find a screw's head; under: how much narrower than the smallest head
-CUP = dict(wall_mm=0.3, fingers=12, slit_mm=0.6, neck_d=5.9, groove_mm=0.25, wire_mm=0.5, off_lid_mm=0.5, base_mm=3.0, above_seat_mm=1.0, lip_mm=1.0, flare_mm=0.7, under_mm=0.1, room_mm=0.15, bears_mpa=1000.0)
+CUP = dict(wall_mm=0.28, fingers=20, slit_mm=0.4, neck_d=5.9, groove_mm=0.25, wire_mm=0.5, off_lid_mm=0.5, base_mm=3.0, above_seat_mm=1.0, lip_mm=1.0, flare_mm=0.7, under_mm=0.1, room_mm=0.15, bears_mpa=1000.0)
 #: the stop: a round plate on the head (saddle) against a ring on the screwdriver's nose; three leaf hooks reach over the ring into its groove, two pins fall into two of its holes
-STOP = dict(plate_r=34.0, plate_mm=5.0, ring_r=32.8, ring_mm=8.0, ring_bore_r=14.0, hooks_deg=(0.0, 120.0, 240.0), leaf_mm=0.5, leaf_wide=12.0, groove_mm=0.4, groove_at_mm=5.0, off_deg=30.0, on_deg=20.0, foot_mm=8.0, foot_low_mm=2.2, pin_d=3.0, pin_r=22.0, pin_in=5.0, pin_holes=24, bears_mpa=1000.0)
+STOP = dict(plate_r=34.0, plate_mm=5.0, ring_r=32.8, ring_mm=8.0, ring_bore_r=14.0, hooks_deg=(0.0, 120.0, 240.0), leaf_mm=0.5, leaf_wide=16.0, groove_mm=0.4, groove_at_mm=6.0, off_deg=30.0, on_deg=20.0, foot_mm=8.0, foot_low_mm=2.2, pin_d=3.0, pin_r=22.0, pin_in=5.0, pin_holes=24, bears_mpa=1000.0)
 STEEL_E = 200000.0
 
 
@@ -110,6 +111,13 @@ def stop(press_n, pull_n, kg, lost=0.1, nm=10.0, behind_n=1.2, s=None, h=None, f
     return dict(need_press_n=need_press, need_pull_n=need_pull, holds_n=holds, margin=holds / max(need_press, need_pull), off_n=off * len(at), on_n=on * len(at), leaf_mpa=mpa, leaf_margin=s['bears_mpa'] / mpa, pin_n=lost * nm * 1000.0 / (2.0 * s['pin_r']), step_deg=360.0 / s['pin_holes'], hole_wall_mm=2.0 * s['pin_r'] * math.sin(math.pi / s['pin_holes']) - s['pin_d'])
 
 
+def lasts(mpa, strength_mpa=1700.0, surface=0.8, sure=0.8, edge=1.3):
+    """a leaf bent from rest to mpa and back, without end: margin by Goodman's line. Hardened strip of strength_mpa; its endurance half of that (no more than 700), less for surface, for being sure and for a stamped edge: all ASSUMED, textbook factors, no test of ours"""
+    half = mpa / 2.0
+    endures = min(700.0, 0.5 * strength_mpa) * surface * sure
+    return 1.0 / (edge * half / endures + half / strength_mpa)
+
+
 def carrying(size, long_mm=0.0, h=None):
     """what hangs under the head besides the bit, as envelope gives the rest: cup and, with long_mm, the screw in it"""
     s, c = SCREWS[size], cup(size, max(long_mm, 1.0), h=h)
@@ -126,7 +134,7 @@ def envelope(tool, h=None, gap_mm=5.0, step=2.0):
         x += step
     # the ears of the two case screws, on the screwdriver's half: a circle round them both
     # the feet of the stop's hooks hang a little under its plate, beside the case
-    out.append((STOP['plate_r'], q['high_mm'] - STOP['foot_low_mm'], q['high_mm'] + gap_mm, q['beside_mm']))
+    out.append((math.hypot(STOP['ring_r'] + 0.1 + STOP['leaf_mm'], STOP['leaf_wide'] / 2.0), q['high_mm'] - STOP['foot_low_mm'], q['high_mm'] + gap_mm, q['beside_mm']))
     return out + [(q['middle_r'], 0.0, q['high_mm'], q['between_mm']), (math.hypot(EAR[0], EAR[1]) + EAR[2], 0.0, q['high_mm'], q['beside_mm'])] + [(r, q['high_mm'] + gap_mm + lo, q['high_mm'] + gap_mm + hi, q['beside_mm']) for r, lo, hi in tool]
 
 

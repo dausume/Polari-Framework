@@ -60,6 +60,9 @@ check('the hooks hold 50 N of press beside the screwdriver 1.5 times and come of
 t = H.stop(50.0, 8.0, 0.35, h=dict(outer=20, middle=30))
 check('the further beside, the more the hooks must hold', t['need_press_n'] > p['need_press_n'], t)
 check('24 holes, 15 degrees apart, with steel between them', p['step_deg'] == 15.0 and p['hole_wall_mm'] > 2.0, p)
+n = {'cup M6': H.lasts(c['M6']['mpa']), 'cup M4': H.lasts(c['M4']['mpa']), 'hooks': H.lasts(p['leaf_mpa'])}
+check('CUP AND HOOKS LAST WITHOUT END by textbook figures: ' + ', '.join('%s %.2f' % i for i in n.items()), all(v > 1.0 for v in n.values()), n)
+check('the same hook in half as soft a steel would not: %.2f' % H.lasts(p['leaf_mpa'], 850.0), H.lasts(p['leaf_mpa'], 850.0) < 1.0)
 y = H.carrying('M6', 40.0)
 check('the carried screw reaches its length below the seat', abs(y[-1][1] + c['M6']['stands_mm'] + 46.0) < 1e-9 and len(H.carrying('M6')) == 2, y)
 print('%d/%d checks passed' % (sum(ok), len(ok)))
