@@ -29,6 +29,16 @@ First results, 25 parts of our plan A arm and 8 kinds of parts of the printed sh
 - One plan A: 14 of the arm's 25 parts without a change, 3 after one. Two: 17 without any. Two and a suction arm: 23.
 - Two hands opening 125 mm and a suction arm hold all 33 without a change. So a wider opening is worth more than more kinds of fingers.
 
+THE VORON 0.2, 169 kinds of parts by sub-assembly (`custom/kit_parts.py` over econ's list and outlines in maker_kits, which comes with release 112; run 2027-01-01, safety 2). Kinds held without a change / after one / by nobody, lying as they rest:
+
+| | one plan A | two | two and suction | two opening 125 and suction |
+|---|---|---|---|---|
+| all | 124 / 23 / 22 | 147 / 0 / 22 | 157 / 0 / 12 | 162 / 0 / 7 |
+
+- Two arms, one with soft pads and one with thin tips or a V, do every frame, idler, X axis and skirt part without a change. Panels need the suction arm, or a rack: standing in racks two arms hold 161.
+- What nobody holds even then is small and odd: hotend, latch, shuttle, drive gear, idler gear, needle bearing of the toolhead, and a grub screw. They ask for fingers shaped to them, or a tray that holds them upright.
+- This is HOLDING only: no reach, no motion, no putting together.
+
 Not here: marks left on parts, parts that bend, neighbours in the way (shelving `part_trays`), putting a part down in a tight place, seconds a change takes, weight of the heads at the end of an arm, arms reaching each other's parts (assembly_orchestrator).
 
 ```

@@ -1,7 +1,9 @@
 """Selftest of gripper_fingers: variants of fingers over two real parts lists. Pure, seconds. From modules/:  PYTHONPATH=.:.. python3 -m robot_grippers.gripper_fingers_selftest"""
+import math
 import sys
 
 from robot_grippers.custom import gripper_fingers as F
+from robot_grippers.custom import kit_parts as K
 from robot_grippers.custom.example_parts import ARM, SHELF
 
 ok = []
@@ -41,5 +43,15 @@ for k, s in S.items():
 TABLES = {'arm flat': T['arm'], 'shelf flat': T['shelf'], 'arm rack': TR['arm']}
 check('the smallest sets really hold every part that can be held', all(any(h['finger'] in S[k]['sets'][0] for h in r['holds']) for k, t in TABLES.items() for r in t.values() if r['holds']))
 check('a rack makes the sets smaller: %s variants for the arm flat, %s standing' % (S['arm flat']['size'], S['arm rack']['size']), S['arm rack']['size'] < S['arm flat']['size'])
+# a parts list as maker_kits keeps them; these four are made up
+ring = [[round(5 * math.cos(i * math.pi / 8), 2), round(5 * math.sin(i * math.pi / 8), 2)] for i in range(16)]
+part = lambda name, size, **k: dict(dict(name=name, size_mm=size, g=5.0, count=1, mass_basis='volume x density: steel', sections={'A': 1, 'B': 2}), **k)
+kit = K.parts([part('knob', [10.0, 10.0, 8.0]), part('bolt', [20.0, 6.0, 6.0], screw=dict(head_mm=5.5)), part('tube', [30.0, 4.0, 4.0]), part('clip', [30.0, 20.0, 9.0], sections={'B': 1}), part('clip', [50.0, 20.0, 9.0], sections={'B': 1})],
+              [dict(name='knob', size_mm=[10.0, 10.0, 8.0], outline_mm=ring), dict(name='clip', size_mm=[30.0, 20.0, 9.0], outline_mm=[[0, 0], [30, 0], [30, 20], [0, 20]], grips=[dict(opens_mm=20.0, touch_mm=1.0), dict(opens_mm=30.0, touch_mm=2.0)])], ('tube',), (), None)
+B = {p['name']: p for p in kit['B']}
+check('a kit list by sub-assembly: circle, screw and named rod are round, two parts of one name told apart', len(kit['A']) == 3 and len(B) == 5 and [B[n]['d_mm'] for n in ('knob', 'bolt', 'tube')] == [B['knob']['d_mm'], 5.5, 4.0] and abs(B['knob']['d_mm'] - 10.0) < 0.1 and B['clip (50 x 20 x 9)'].get('grips') is None, kit)
+t = F.table(kit['B'], VAR, HAND, SAFE)
+check('A REAL OUTLINE COUNTS, NOT THE BOX: the clip whose sides give the jaws 2 mm is held by no finger, only by a magnet, a plain box by pads', [h['kind'] for h in t['clip (30 x 20 x 9)']['holds']] == ['magnet'] and t['clip (50 x 20 x 9)']['holds'][0]['kind'] == 'pads', t)
+check('a screw is taken across its head, not its length', next(h for h in t['bolt']['holds'] if h['kind'] == 'tips')['across_mm'] == 5.5, t['bolt'])
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

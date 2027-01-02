@@ -11,7 +11,7 @@ hold it, how many times over, how well is the part placed, what happens when the
   sets(parts, fingers, hand, safety, most)   the smallest sets of variants that hold every part, and what no variant holds: how many finger changes, or how many hands, a sub-assembly asks
 
 part: dict(name, size_mm (a, b, c) any order, g, shape 'box' | 'round' | 'ring', steel True | False, and if known: d_mm (round, ring: outside; its length is the size that is left), hole_mm, flat_mm (w, l) the smooth whole patch on top (None: unknown, no suction),
-      free_below_mm how much room a finger finds under its edge as it lies (0: flat on the table), lies 'flat' (on its largest face; the usual) | 'edge' (standing in a rack on its long narrow side)).
+      free_below_mm how much room a finger finds under its edge as it lies (0: flat on the table), grips [(opens_mm, touch_mm), ...] where flat jaws close on its real outline (then these count for pads and tips, not its box), lies 'flat' (on its largest face; the usual) | 'edge' (standing in a rack on its long narrow side)).
 THE HAND COMES FROM ABOVE: it closes across one of the two ways that lie level, never over the height. So a wide plate flat on a table has no grip for fingers, the same plate in a rack has one.
 hand: dict(force_n a finger, opens_mm, keeps True if it holds with the power off).
 safety: for shaking and speeding up, over the weight.
@@ -26,6 +26,7 @@ ONE_HAND = ('pads', 'vee', 'tips', 'hook', 'inside')
 #: what a kind must be told
 NEEDS = {'pads': ('friction', 'wide_mm', 'high_mm', 'thick_mm'), 'vee': ('friction', 'd_min', 'd_max', 'wide_mm', 'thick_mm'), 'tips': ('friction', 'wide_mm', 'thick_mm', 'most_n'), 'hook': ('ledge_mm', 'thick_mm', 'wide_mm', 'most_n'),
          'inside': ('friction', 'd_min', 'd_max'), 'suction': ('cup_mm', 'cups', 'kpa', 'friction'), 'magnet': ('pull_n', 'face_mm', 'friction')}
+LEAST_TOUCH = 3.0                                                    # a jaw must bear on so many mm of a real outline, as shelving part_trays asks
 PLACING = {'centred': 2, 'one way': 1, 'loose': 0}
 
 
@@ -67,8 +68,9 @@ def hold(p, f, hand, safety):
         if kind == 'pads' and shape != 'box':
             return _no(f, 'round: it rolls between flat pads')
         F = min(F, f.get('most_n', F))
-        fits = [w for w in _ways(p) if w[0] <= opens]
-        if kind == 'pads':                                             # the pad must bear on enough of the part
+        real = p.get('grips') if p.get('lies', 'flat') == 'flat' else None
+        fits = [(o, t, min(p['size_mm'])) for o, t in real if o <= opens and t >= LEAST_TOUCH] if real is not None else [w for w in (_ways(p) if shape == 'box' else [(p['d_mm'] or max(p['size_mm']), max(p['size_mm']), p['d_mm'] or min(p['size_mm']))]) if w[0] <= opens]
+        if kind == 'pads' and real is None:                                             # the pad must bear on enough of the part
             fits = [w for w in fits if min(w[2], f['high_mm']) * min(w[1], f['wide_mm']) >= 0.25 * f['high_mm'] * f['wide_mm']]
         elif min(p['size_mm']) > 12.0 * f['thick_mm']:
             return _no(f, 'too big for thin tips')

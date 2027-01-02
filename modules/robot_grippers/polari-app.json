@@ -51,7 +51,8 @@
   "custom": [
    "custom/example_parts",
    "custom/gripper_checks",
-   "custom/gripper_fingers"
+   "custom/gripper_fingers",
+   "custom/kit_parts"
   ]
  },
  "classes": [
