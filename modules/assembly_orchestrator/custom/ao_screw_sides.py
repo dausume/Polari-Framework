@@ -8,6 +8,7 @@ FROM WHICH SIDES ARE THE SCREWS DRIVEN, AND DOES THE SCREWDRIVER FIT THERE? (202
   sides(screws, up)                      -> {'above' | 'below' | 'level N', N = 1, 2 ... for each level direction: [screw names]}
   layings(screws, up, can)               how often the work must be laid another way for a screwdriver that can 'down', 'down+level' (on a head that tilts, or an arm), 'down+below' (a second one under the work) or 'all' -> dict(layings, left [sides the work is turned for])
   first(screws, parts, tool, bits)       -> [(screw, [parts that must come after it])]: what stands in the way is put on later; a part in the way that the screw itself holds is a clash
+  beside(screw, parts, head, stands, lifts, backs, turns) -> [degrees]: for a flat head whose screwdriver stands BESIDE the screw: how it may be turned round the screw so that it stands free at every lift and can be slid in from its own side
 
 screw: dict(name, at (top of its head's seat plus head), out (unit vector the head looks along), holds [parts it goes through]). tool: [(radius, from, to)] above the end of the bit's own length; the bit itself has bit_r.
 NOT here: the arm or gantry that carries the tool, side handle and posts of the dock, the way in from afar (only the tool standing over the screw), the work's own weight on its new side. near: parts closer than this to the head along the screw's axis are its own seat. mm; pure.
@@ -69,6 +70,32 @@ def fits(screw, parts, tool, bits, near=1.0, bit_r=BIT_R):
             return dict(bit_mm=b, blocked=blocked)
         blocked[b] = sorted(bad)
     return dict(bit_mm=None, blocked=blocked)
+
+
+def beside(screw, parts, head, stands, lifts=(0.0,), backs=(0.0,), turns=24):
+    """head: [(radius, from, to, off)], off: how far beside the bit's axis, from: above the head's own underside, which stands `stands` over the screw's head when the bit is home.
+    lifts: how far the screw still stands out; at the last of them the head is also slid back by each of backs (the way in, over the screw already started). Degrees are counted from a level direction of the caller's axes, the same for all screws that look one way"""
+    d, at = np.asarray(screw['out'], float), np.asarray(screw['at'], float)
+    u = np.eye(3)[int(np.argmin(np.abs(d)))]
+    u = u - (u @ d) * d
+    u /= np.linalg.norm(u)
+    v = np.cross(d, u)
+    far = max(o + r for r, _, _, o in head) + max(backs)
+    top = max(t for _, _, t, _ in head) + stands + max(lifts)
+    near = [p[(np.abs(p - at - 0.5 * top * d) < far + top).all(axis=1)] - at for p in parts.values()]
+    q = np.concatenate(near)
+    h, a, b = q @ d, q @ u, q @ v
+    k = (h > 0) & (h < top) & (a * a + b * b < far * far)
+    h, a, b = h[k], a[k], b[k]
+    free = []
+    for i in range(turns):
+        w = 2.0 * math.pi * i / turns
+        c, s = math.cos(w), math.sin(w)
+        x, y = a * c + b * s, b * c - a * s
+        places = [(lift, 0.0) for lift in lifts] + [(lifts[-1], back) for back in backs]
+        if not any(((h > stands + lift + lo) & (h < stands + lift + hi) & ((x - o - back) ** 2 + y * y < r * r)).any() for lift, back in places for r, lo, hi, o in head):
+            free.append(round(360.0 * i / turns, 1))
+    return free
 
 
 def sides(screws, up):

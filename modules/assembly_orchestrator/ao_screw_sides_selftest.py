@@ -44,5 +44,11 @@ try:
 except ValueError:
     bad = True
 check('an ability not in the list is refused', bad)
+slot = {'left cheek': box((-80, -30, 0), (80, -15, 60)), 'right cheek': box((-80, 15, 0), (80, 30, 60)), 'end': box((-80, -30, 0), (-60, 30, 60)), 'roof': box((-80, -30, 60), (10, 30, 64))}
+e = dict(name='e', at=(0.0, 0.0, 6.0), out=UP, holds=[])
+flat = [(12.75, 0.0, 19.0, 0.0), (12.75, 0.0, 19.0, 10.0), (12.75, 0.0, 19.0, 20.0), (12.75, 0.0, 19.0, 30.0), (12.75, 0.0, 19.0, 50.0), (12.0, 24.0, 120.0, 50.0)]
+r = S.beside(e, slot, flat, 8.0, (0.0, 20.0), (0.0, 30.0, 60.0))
+check('A SCREW DEEP IN A SLOT UNDER A ROOF: no straight screwdriver reaches it, a flat head does, only turned toward the open end', S.fits(e, slot, S.TWO_MOTORS, (25, 50))['bit_mm'] is None and r == [0.0], r)
+check('with the open end closed too there is no way in', S.beside(e, dict(slot, lid=box((80, -30, 0), (84, 30, 60))), flat, 8.0, (0.0, 20.0), (0.0, 30.0, 60.0)) == [])
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

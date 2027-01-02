@@ -325,6 +325,14 @@ Dustin 2027-01-01: for the robot probably the tool with two motors in line; wher
 - Height: M8 x 30 needs 424 mm from the top of the work to the plate. A screw every 26 s (M5 x 20), 28 (M6 x 25), 46 (M8 x 30) with the way down and up, without bringing the screw.
 - Only upright screws: others need the work turned (`shelving` turning cradle). Not done: how the screw gets there, a sensor for "in the dock", bending of plate and bars, clamps that hold the work against 39 N m.
 
+### A flat head for screws no straight screwdriver reaches (`custom/offset_head.py`, `custom/offset_head_cad.py`, 2027-01-02)
+
+Three spur gears side by side, one to one and the same way round: the screwdriver stands 50 beside the screw, the head is 19 high and 25.25 wide at the screw, about 0.26 kg with bit and bar. Made for 12 screws of Bill the Bootstrap Mill (4 M6 in a pocket 29 wide, 8 M4 inside the sensor mounts).
+- At the 10 N m of an M6 the weakest part, the middle gear's bronze bush, bears 1.6 times what it gets, the teeth 2.2 (gear steel 600 MPa, bronze 40 MPa ASSUMED). NOT for M8: the screwdriver must be held to 10 N m while the head is on, its full torque of 39 would break it.
+- `offset_head_cad.py` draws 13 parts in FreeCAD (FCStd and STEP): each one sound solid, none cuts another. The press on the bit goes into the one-piece body, the lid only holds the lower journals.
+- TIGHT: 0.3 between head and the sensor mount's wall. The arm must place it that well, or the wall guides it.
+- Not done: the stop on the screwdriver's nose, how the screw is brought into the pocket, grease, wear, making the thin case (1 mm walls, ASSUMED milled or printed in steel). Nothing built.
+
 ### Big bolts from the gantry, 2 to 8 motors (`custom/open_driver_big.py`)
 
 Dustin 2027-01-01: a moving robot arm takes two motors at most (`choose(carrier='arm')`), more hangs from the gantry; straight down also with 4, 6 and 8 motors for bolts of high tension.
