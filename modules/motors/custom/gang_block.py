@@ -23,7 +23,7 @@ import math
 MU0, E_STEEL = 4e-7 * math.pi, 2.0e11
 KNOBS = dict(shaft_mm=8.0, flat_mm=0.7, end_mm=5.0, end_long_mm=7.0, hub_mm=20.0, flange_mm=29.0, flange_thick_mm=2.6, hub_holes=16, rotor_holes=12, circle_mm=24.0, screw_mm=2.0, screw_head_mm=(3.8, 1.2), between_mm=4.0, ring_wall_mm=2.0, cap_mm=10.0, rods=6, rod_mm=3.0, rod_air_mm=0.55, collar_mm=12.0, back_thread_mm=6.0, back_long_mm=9.0, shoulder_mm=(30.0, 2.0), face_screws=(6, 3.0, 64.0, 7.0), face_hole_mm=9.0, rim_screws=(3.0, 8.0, (255.0, 285.0)), wire_slot=(8.0, 4.0, 75.0), sensor_hole=(4.0, 12.0, 75.0), spring_over_pull=1.3, bearing_mm=(8.0, 22.0, 7.0), lip_mm=1.2, sensor_mm=12.0, former_mm=0.42)
 #: WHICH BLOCK IS FOR WHAT: alike but for the front end of the shaft. Never put one in the other's place: the first sun differs
-VARIANTS = dict(driver=dict(use='screwdriver: its end runs through the magnet clutch (isle, robot_mounts open_driver_coupling) into the first sun, 18 teeth, module 0.5; that sun turns on it as on a bush', knobs=dict(end_mm=5.0, end_long_mm=13.8)), gripper=dict(use='gripper behind the elbow, one motor: sun of 18 teeth, module 0.4', knobs=dict(end_mm=3.0)))
+VARIANTS = dict(driver=dict(use='screwdriver: its end runs through the magnet clutch (isle, robot_mounts open_driver_coupling) into the first sun, 18 teeth, module 0.5; that sun turns on it as on a bush', knobs=dict(end_mm=5.0, end_long_mm=13.8, end_flat_mm=(0.5, 5.3))), gripper=dict(use='gripper behind the elbow, one motor: sun of 18 teeth, module 0.4', knobs=dict(end_mm=3.0)))
 RHO = dict(steel=7850.0, aluminium=2700.0, copper=8960.0)
 
 
@@ -129,4 +129,10 @@ def variant(name, g, count):
     v = VARIANTS[name]
     k = dict(KNOBS, **v['knobs'])
     b = block(g, count, k)
-    return dict(b, variant=name, use=v['use'], shaft_end_mm=k['end_mm'])
+    out = dict(b, variant=name, use=v['use'], shaft_end_mm=k['end_mm'])
+    if k.get('end_flat_mm'):                                                                          # a flat on the thin end, deep x long from the cap face: it turns the clutch's first disc; lengthwise washer, second disc, sun and carrier keep that disc in, so no screw
+        deep, long = k['end_flat_mm']
+        r = k['end_mm'] / 2
+        chord = 2 * math.sqrt(r * r - (r - deep) ** 2)
+        out['end_flat'] = dict(deep_mm=deep, long_mm=long, chord_mm=chord, mpa_per_nm=1e3 / (chord ** 2 / 6 * (long - 0.2)))
+    return out
