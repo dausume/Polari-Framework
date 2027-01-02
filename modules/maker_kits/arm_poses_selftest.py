@@ -97,5 +97,8 @@ _gr = AP.Poses(ARM, tuple(json.loads(BUILD['fixed_joints_json'])), dict(step_deg
 _bad = AP.Poses(ARM, tuple(json.loads(BUILD['fixed_joints_json'])), dict(step_deg=6.0, wrist_step_deg=15.0, grip_mm=[-23.0, 23.0], grip_at_mm=[62.0, 75.0], grip_r_mm=37.5))
 check('a motor for the gripper behind the elbow costs no pose; before the forearm it costs many', 'grip' in _gr.drives and _gr.left_out < 0.01 and _bad.left_out > 0.2, (_gr.left_out, _bad.left_out))
 
+_wide = AP.Poses(ARM, tuple(json.loads(BUILD['fixed_joints_json'])), dict(step_deg=6.0, wrist_step_deg=15.0, palm_mm=[[60.0, 185.0], 120.0, 120.0]))
+check('the hand is as large as the maker\'s with its covers, 105 by 90; a hand of 240 would strike the arm itself', P.k['palm_mm'] == [[101.0, 185.0], 52.5, 45.0] and _wide.left_out > 0.005, _wide.left_out)
+
 print('%d/%d' % (sum(RESULTS), len(RESULTS)))
 sys.exit(0 if all(RESULTS) else 1)

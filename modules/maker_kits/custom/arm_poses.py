@@ -73,6 +73,15 @@ class Poses:
             add(at[e] + f * (at[w] - at[e]), k['fore_r_mm'])
         for h in np.arange(k['hand_from_mm'], k['tip_mm'], 40.0):                                        # how far above the tip
             add(self.tip - self.dir * h, k['hand_r_mm'], h)
+        # the hand's body with its covers, above the fingers: a box, by points on its edges; taken as wide to either side as it is to its wider one
+        a6 = turn[w] @ np.asarray(J[w]['axis'], float)
+        if k.get('palm_mm'):
+            (h0, h1), wide, deep = k['palm_mm']
+            across, palm = np.cross(a6, self.dir), []
+            for h in np.linspace(h0, h1, 3):
+                for u, v in ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)):
+                    palm.append(self.tip - self.dir * h + a6 * (u * wide) + across * (v * deep))
+                    add(palm[-1], 0.0, h)
         # the drives as they are drawn: joint 2's stays with the shoulder, joint 4's with the upper arm, joint 6's rides on the back of the forearm
         a2, a4 = np.repeat(np.asarray(J[s]['axis'], float)[None], n, 0), turn[e] @ np.asarray(J[e]['axis'], float)
         back, down = turn[e][:, :, 0], -turn[e][:, :, 2]                                            # the elbow bends toward +x of the forearm
@@ -88,6 +97,7 @@ class Poses:
                 add(q, 0.0)
         self._limbs = dict(upper=[at[s] + f * (at[e] - at[s]) for f in (0.3, 0.5, 0.7, 0.9)], fore=[at[e] + f * (six - at[e]) for f in (0.35, 0.7)] + [six + f * (at[w] - six) for f in (0.5, 0.75)] + [at[w]],
                            hand=[self.tip - self.dir * h for h in np.arange(k['hand_from_mm'], k['tip_mm'], 20.0)])
+        self._limbs['palm'] = palm if k.get('palm_mm') else []
         ok = self.self_clear()
         self.left_out = float(1.0 - ok.mean())
         for x in ('q', 'dir', 'tip'):
@@ -138,6 +148,11 @@ class Poses:
                 ok &= off(p, name) > k['hand_r_mm'] + air
             for q in self._limbs['upper']:
                 ok &= np.linalg.norm(p - q, axis=1) > k['hand_r_mm'] + k['upper_r_mm'] + air
+        for p in self._limbs['palm']:
+            for name in [x for x in ('two', 'four', 'grip') if x in self.drives]:
+                ok &= off(p, name) > air
+            for q in self._limbs['upper']:
+                ok &= np.linalg.norm(p - q, axis=1) > k['upper_r_mm'] + air
         if 'grip' in self.drives:                                                                    # it must miss hand, upper arm and the boxes at the elbow in every turn: nobody has drawn it yet
             for p in self._limbs['hand']:
                 ok &= off(p, 'grip') > k['hand_r_mm'] + air
