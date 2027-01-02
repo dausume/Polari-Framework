@@ -355,3 +355,23 @@ Weight on the joints with the maker's links (his motors in them), hand and 0.5 k
 
 **Screwdriver**: a cord wound on a drum runs out after a few turns, so the bit needs an endless loop, a belt or a shaft. The motor may be one that also turns a joint, switched by robot_mounts' sleeve
 (locked | both | connected), while that joint stands locked: the scara's hand, joint 5 of the six-joint arm, joint 6 of plan A. Not designed: the loop, the torque limit, the bit's spring feed.
+
+## Arm studies by product and sub-assembly (`custom/ao_arm_studies.py`, `custom/ao_bench_study.py`)
+
+Dustin 2027-01-01: study the combinations of arms, grippers and hoists an assembly needs, ordered by sub-assembly and by the product it belongs to: the Vorons, Bill the Bootstrap Mill, the Milo, our arm itself, the shelves. A bench is asked every job of every step: grip each part, screw it, set the
+sub-assembly in, turn the whole over, lift it out. The answer is who does it or what is lacking; then the smallest benches that lack nothing, the smallest that never change fingers, and what each device is there for.
+LACKS NOTHING MEANS NOT YET SHOWN IMPOSSIBLE: reach, room, collisions, time, accuracy, cables and belts are not looked at.
+
+First run, plan A arms of 0.5 kg (lists: maker_kits voron_0_2 and openarm_own_a, which come with econ's releases; printed shelf from `robot_grippers` example_parts, its screws not counted):
+
+| Product | Sub-assemblies | Smallest bench for the whole | Without changing fingers |
+|---|---|---|---|
+| Voron 0.2 | 11 | 1 arm, racks, shaped fingers, screwdriver, hoist, cradle | 3 arms, the same helpers |
+| our arm, plan A | 7 | 1 arm, racks, shaped fingers, screwdriver, hoist | 3 arms, the same |
+| printed shelf, six drawers | 2 | 1 arm, screwdriver, hoist | the same |
+| Voron 2.4, Milo V2.0, Bill | - | no parts list yet | |
+
+- The bench "1 arm, screwdriver, hoist" makes six sub-assemblies of three products: the Voron's frame, our arm's shoulder, upper arm and elbow, the shelf's case and drawers. One arm and a screwdriver make four more.
+- Our arm's drives weigh 2.2 to 4.3 kg: no arm of 0.5 kg lifts them, the hoist does, an arm hooks it on.
+- Without hoist and cradle a Voron needs arms that carry 3.5 kg (two) or 2.5 (three); we have none.
+- Fingers of their own: hotend, latch, shuttle on the Voron; in our hand the old motor and three small bought parts.

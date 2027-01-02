@@ -155,13 +155,15 @@ def bench(manager=None, parts_json='', seats_json='[]', safety=2.0):
                 i = max(at, key=lambda q: (q[0], -q[1]))[1]
                 now[n] = dict(arm=i + 1, seat=seats[i].name, finger=start[i][1])
                 continue
-            # a change of fingers on a hand already there is easier than a change of hand
-            by = [(k[0] == start[i][0], q[n], -i, k) for i, can in enumerate(each) for k, q in can.items() if n in q]
-            if by:
-                easy, _, i, k = max(by)
-                later[n] = dict(arm=1 - i, seat=seats[-i].name, hand=k[0], finger=k[1], change='fingers' if easy else 'hand')
-            else:
+            if not any(n in q for can in each for q in can.values()):
                 nobody.append(n)
+        # the rest with few changes: again and again the outfit that takes most of what is left; a change of fingers before a change of hand
+        left = [p['name'] for p in parts if p['name'] not in now and p['name'] not in nobody]
+        while left:
+            _, _, _, i, k = max((sum(n in q for n in left), k[0] == start[i][0], sorted(q[n] for n in left if n in q), i, k) for i, can in enumerate(each) for k, q in can.items())
+            for n in [n for n in left if n in each[i][k]]:
+                later[n] = dict(arm=i + 1, seat=seats[i].name, hand=k[0], finger=k[1], change='fingers' if k[0] == start[i][0] else 'hand')
+            left = [n for n in left if n not in later]
         return dict(ok=True, outfits=[dict(arm=i + 1, seat=s.name, hand=k[0], finger=k[1]) for i, (s, k) in enumerate(zip(seats, start))], without_change=now, after_a_change=later, nobody=nobody, different_changes=len({(v['arm'], v['hand'], v['finger']) for v in later.values()}))
     except (ValueError, KeyError, TypeError) as exc:
         return dict(ok=False, error=str(exc))

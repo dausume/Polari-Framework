@@ -15,6 +15,7 @@ part: dict(name, size_mm (a, b, c) any order, g, shape 'box' | 'round' | 'ring',
 THE HAND COMES FROM ABOVE: it closes across one of the two ways that lie level, never over the height. So a wide plate flat on a table has no grip for fingers, the same plate in a rack has one.
 hand: dict(force_n a finger, opens_mm, keeps True if it holds with the power off).
 safety: for shaking and speeding up, over the weight.
+OUR FINGERS SWING, SO THE JAWS TILT as they open (econ 2027-01-01): a pair stands parallel at ONE width, at_mm, and serves spread_mm to either side (about 20 at a friction of 0.10, 30 at 0.15, 40 at 0.20); beyond it a flat part squirts out. Wide and narrow parts ask different fingers.
 RANK: what the SHAPE holds before what FRICTION holds, then placing (centred both ways, one way, not), then how many times over.
 NOT here: marks the fingers leave, parts that bend, reaching between neighbours (shelving part_trays), putting the part down in a tight place, a part held off its middle but for the sagging of plates (droop), changing fingers itself. mm, g, N, kPa; pure; no defaults but the kinds' own.
 """
@@ -24,7 +25,7 @@ import math
 G = 9.80665
 ONE_HAND = ('pads', 'vee', 'tips', 'hook', 'inside')
 #: what a kind must be told
-NEEDS = {'pads': ('friction', 'wide_mm', 'high_mm', 'thick_mm'), 'vee': ('friction', 'd_min', 'd_max', 'wide_mm', 'thick_mm'), 'tips': ('friction', 'wide_mm', 'thick_mm', 'most_n'), 'hook': ('ledge_mm', 'thick_mm', 'wide_mm', 'most_n'),
+NEEDS = {'pads': ('friction', 'wide_mm', 'high_mm', 'thick_mm', 'at_mm', 'spread_mm'), 'vee': ('friction', 'd_min', 'd_max', 'wide_mm', 'thick_mm'), 'tips': ('friction', 'wide_mm', 'thick_mm', 'most_n', 'at_mm', 'spread_mm'), 'hook': ('ledge_mm', 'thick_mm', 'wide_mm', 'most_n'),
          'inside': ('friction', 'd_min', 'd_max'), 'suction': ('cup_mm', 'cups', 'kpa', 'friction'), 'magnet': ('pull_n', 'face_mm', 'friction')}
 LEAST_TOUCH = 3.0                                                    # a jaw must bear on so many mm of a real outline, as shelving part_trays asks
 PLACING = {'centred': 2, 'one way': 1, 'loose': 0}
@@ -70,6 +71,10 @@ def hold(p, f, hand, safety):
         F = min(F, f.get('most_n', F))
         real = p.get('grips') if p.get('lies', 'flat') == 'flat' else None
         fits = [(o, t, min(p['size_mm'])) for o, t in real if o <= opens and t >= LEAST_TOUCH] if real is not None else [w for w in (_ways(p) if shape == 'box' else [(p['d_mm'] or max(p['size_mm']), max(p['size_mm']), p['d_mm'] or min(p['size_mm']))]) if w[0] <= opens]
+        open_enough = bool(fits)
+        fits = [w for w in fits if abs(w[0] - f['at_mm']) <= f['spread_mm']]
+        if open_enough and not fits:
+            return _no(f, 'made for %g to %g mm' % (max(0.0, f['at_mm'] - f['spread_mm']), min(opens, f['at_mm'] + f['spread_mm'])))
         if kind == 'pads' and real is None:                                             # the pad must bear on enough of the part
             fits = [w for w in fits if min(w[2], f['high_mm']) * min(w[1], f['wide_mm']) >= 0.25 * f['high_mm'] * f['wide_mm']]
         elif min(p['size_mm']) > 12.0 * f['thick_mm']:
