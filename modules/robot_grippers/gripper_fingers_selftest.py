@@ -53,6 +53,12 @@ check('a kit list by sub-assembly: circle, screw and named rod are round, two pa
 t = F.table(kit['B'], VAR, HAND, SAFE)
 check('A REAL OUTLINE COUNTS, NOT THE BOX: the clip whose sides give the jaws 2 mm is held by no finger, only by a magnet, a plain box by pads', [h['kind'] for h in t['clip (30 x 20 x 9)']['holds']] == ['magnet'] and t['clip (50 x 20 x 9)']['holds'][0]['kind'] == 'pads', t)
 check('a screw is taken across its head, not its length', next(h for h in t['bolt']['holds'] if h['kind'] == 'tips')['across_mm'] == 5.5, t['bolt'])
+col = lambda name, size, across: part(name, size, round=dict(across_mm=across, long_mm=size[0], whole_mm=size[0], all_round=True), smooth_up=dict(across_mm=30.0, off_middle_mm=5.0), material='carbon-steel')
+c = {p['name']: p for p in K.parts([col('rod', [100.0, 8.0, 8.0], 8.0), col('grill', [154.8, 37.6, 5.6], 6.0)], [], (), (), None)['A']}
+long = [[-18.9, -75.0], [-18.0, -77.0], [-15.0, -77.4], [15.0, -77.4], [18.0, -77.0], [18.9, -75.0], [18.9, 75.0], [18.0, 77.0], [15.0, 77.4], [-15.0, 77.4], [-18.0, 77.0], [-18.9, 75.0]]
+q = K.parts([part('grill', [154.8, 37.8, 5.6])], [dict(name='grill', size_mm=[154.8, 37.8, 5.6], outline_mm=long)], (), (), None)['A'][0]
+check('a long plate with rounded corners is not taken for a disc', q['shape'] == 'box', q)
+check('measured columns: a rod is round, a flat part with a small cylinder on it is not; smooth circle and steel are read', (c['rod']['shape'], c['grill']['shape'], c['grill']['smooth_mm'], c['grill']['steel']) == ('round', 'box', 30.0, True), c)
 # beams: grooves measured on CAD, Voron 0.2 and Milo V2.0
 beam = lambda n, a, b, c, g, op, lip, deep, free=0.0: dict(name=n, size_mm=(a, b, c), g=g, shape='box', steel=False, groove_mm=dict(open=op, lip=lip, deep=deep), free_below_mm=free)
 B15, V60, C55 = beam('1515', 200.0, 15.0, 15.0, 60.9, 3.0, 1.1, 5.0), beam('2060', 550.0, 60.0, 20.0, 633.3, 6.14, 1.8, 6.1), beam('C 550', 550.0, 80.0, 40.0, 1186.7, 6.79, 1.8, 6.1)

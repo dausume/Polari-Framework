@@ -33,6 +33,9 @@ d = [B.judge(dict(BENCH, driver='arm', carries_kg=c), todo, rows, 3.0)['lacks'] 
 check('our 3 kg screwdriver goes on an arm that carries 3.5, not on one of 0.5', any('screwdriver weighs' in x[2] for x in d[0]) and not any(x[1] == 'screw' for x in d[1]), d)
 big = B.judge(dict(BENCH, suction=0), [dict(step='x', job='grip', parts=pick('base_plate'))], rows, 3.0)
 check('fingers made for small odd parts are no excuse for a plate', big['lacks'] and not big['to_design'], big)
+board = [dict(name='board', size_mm=(89.6, 57.3, 18.6), g=50.0, count=1, shape='box', d_mm=None, steel=False, flat_mm=None, free_below_mm=0.0, grips=[(16.3, 1.3), (22.3, 0.9)])]
+e = [B.judge(dict(BENCH, suction=0, shaped=False, racks=k), [dict(step='x', job='grip', parts=board)], rows, 3.0)['lacks'] for k in (False, True)]
+check('a part whose outline gives the jaws nothing lying flat is taken standing in a rack', e[0] and not e[1], e)
 s = A.one(STEPS, TURNS, rows, 3.0, (0.5,), 10.0)
 for q in s['subs']:
     print('     %-8s %s; never changing fingers: %s' % (q['name'], A.words(q['fewest']), A.words(q['no_change'])))

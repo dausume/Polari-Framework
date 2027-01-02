@@ -11,7 +11,7 @@ is who does it, or what is lacking. Then the benches with nothing lacking, small
   why_each(bench, jobs, rows)  leave one device out at a time: what is lacking then. A device that changes nothing is not needed
 
 steps: [dict(name, parts [as robot_grippers.gripper_fingers.hold takes them, with count], screws (how many), kg (all of it))], in order; the first step is the base the others are set into. turns: [dict(before (step), kg)].
-bench: dict(arms (our gripper on plan A, its fingers changed as needed), carries_kg (each arm), suction (arms given to suction), racks (wide plates stand on edge), shaped (fingers or nests made for SMALL parts, up to SHAPED_MOST mm, that nothing else holds: TO BE DESIGNED), driver 'gantry' | 'arm' (one MORE arm, given to the screwdriver: an arm whose gripper is fixed cannot take one) | '',
+bench: dict(arms (our gripper on plan A, its fingers changed as needed), carries_kg (each arm), suction (arms given to suction), racks (wide plates stand on edge, and so does any other part that nothing takes lying flat), shaped (fingers or nests made for SMALL parts, up to SHAPED_MOST mm, that nothing else holds: TO BE DESIGNED), driver 'gantry' | 'arm' (one MORE arm, given to the screwdriver: an arm whose gripper is fixed cannot take one) | '',
        hoist_kg (0: none), cradle True | False). Our screwdriver weighs driver_kg: an arm takes it only if it carries that.
 A PART TOO HEAVY FOR AN ARM hangs on the hoist; an arm only hooks it on and guides it (shelving heavy_lift: that is the way meant). Whether it has a place to hook on is not asked here.
 One holds the part in its place, another drives the screw: so the screwdriver is always a device of its own.
@@ -53,7 +53,11 @@ def _grip(b, parts, rows, safety, kept):
     key = (tuple(seats), b['carries_kg'], b['racks'], safety, id(parts))
     if key not in kept:
         v = [dict(p, lies='edge') if b['racks'] and p['shape'] == 'box' and sorted(p['size_mm'])[1] > RACK_WIDE and min(p['size_mm']) <= RACK_THIN else p for p in parts]
-        kept[key] = C.bench(_manager(rows, b['carries_kg']), v, seats, safety)
+        m = _manager(rows, b['carries_kg'])
+        kept[key] = C.bench(m, v, seats, safety)
+        if b['racks'] and kept[key]['ok'] and kept[key]['nobody']:
+            v = [dict(p, lies='edge') if p['name'] in kept[key]['nobody'] and p['shape'] == 'box' else p for p in v]
+            kept[key] = C.bench(m, v, seats, safety)
         if not kept[key]['ok']:
             raise ValueError('ao_bench_study: %s' % kept[key]['error'])
     return kept[key]
