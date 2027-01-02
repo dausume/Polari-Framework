@@ -1,0 +1,1120 @@
+{
+ "name": "bill-bootstrap-mill",
+ "licence": "CERN-OHL-S-2.0",
+ "source": "Expatria-Technologies/bootstrap-bill-mill, commit 8701e089, CERN-OHL-S-2.0; SolidWorks files read with our own converter",
+ "made": "2027-01-02",
+ "shapes": [
+  {
+   "name": "Base casting",
+   "size_mm": [
+    600.0,
+    600.0,
+    100.0
+   ],
+   "grips": [
+    {
+     "opens_mm": 72.0,
+     "touch_mm": 600.0
+    },
+    {
+     "opens_mm": 160.0,
+     "touch_mm": 90.0
+    },
+    {
+     "opens_mm": 175.0,
+     "touch_mm": 155.0
+    },
+    {
+     "opens_mm": 200.6,
+     "touch_mm": 430.0
+    },
+    {
+     "opens_mm": 348.8,
+     "touch_mm": 430.0
+    },
+    {
+     "opens_mm": 430.0,
+     "touch_mm": 255.9
+    },
+    {
+     "opens_mm": 436.8,
+     "touch_mm": 90.0
+    },
+    {
+     "opens_mm": 451.8,
+     "touch_mm": 155.0
+    },
+    {
+     "opens_mm": 585.0,
+     "touch_mm": 90.0
+    },
+    {
+     "opens_mm": 600.0,
+     "touch_mm": 226.0
+    }
+   ]
+  },
+  {
+   "name": "Steel cross beam",
+   "size_mm": [
+    630.0,
+    76.2,
+    12.7
+   ],
+   "grips": [
+    {
+     "opens_mm": 76.2,
+     "touch_mm": 624.0
+    },
+    {
+     "opens_mm": 630.0,
+     "touch_mm": 70.2
+    }
+   ]
+  },
+  {
+   "name": "HGR20 rail 600",
+   "size_mm": [
+    600,
+    20,
+    17.5
+   ],
+   "grips": [
+    {
+     "opens_mm": 13.2,
+     "touch_mm": 600.0
+    },
+    {
+     "opens_mm": 16.6,
+     "touch_mm": 600.0
+    },
+    {
+     "opens_mm": 20.0,
+     "touch_mm": 600.0
+    },
+    {
+     "opens_mm": 600.0,
+     "touch_mm": 20.0
+    }
+   ]
+  },
+  {
+   "name": "Gantry casting",
+   "size_mm": [
+    600.0,
+    500.0,
+    226.0
+   ],
+   "grips": [
+    {
+     "opens_mm": 90.0,
+     "touch_mm": 198.4
+    },
+    {
+     "opens_mm": 245.0,
+     "touch_mm": 200.3
+    },
+    {
+     "opens_mm": 500.0,
+     "touch_mm": 90.0
+    },
+    {
+     "opens_mm": 600.0,
+     "touch_mm": 500.0
+    }
+   ]
+  },
+  {
+   "name": "HGR20 rail 800",
+   "size_mm": [
+    800,
+    20,
+    17.5
+   ],
+   "grips": [
+    {
+     "opens_mm": 13.2,
+     "touch_mm": 800.0
+    },
+    {
+     "opens_mm": 16.6,
+     "touch_mm": 800.0
+    },
+    {
+     "opens_mm": 20.0,
+     "touch_mm": 800.0
+    },
+    {
+     "opens_mm": 800.0,
+     "touch_mm": 20.0
+    }
+   ]
+  },
+  {
+   "name": "Overtravel bracket",
+   "size_mm": [
+    200.0,
+    148.0,
+    14.0
+   ],
+   "grips": [
+    {
+     "opens_mm": 20.0,
+     "touch_mm": 21.0
+    },
+    {
+     "opens_mm": 20.5,
+     "touch_mm": 72.0
+    },
+    {
+     "opens_mm": 31.0,
+     "touch_mm": 72.0
+    },
+    {
+     "opens_mm": 38.5,
+     "touch_mm": 72.0
+    },
+    {
+     "opens_mm": 80.5,
+     "touch_mm": 72.0
+    },
+    {
+     "opens_mm": 98.5,
+     "touch_mm": 72.0
+    },
+    {
+     "opens_mm": 100.0,
+     "touch_mm": 21.0
+    },
+    {
+     "opens_mm": 148.0,
+     "touch_mm": 200.0
+    },
+    {
+     "opens_mm": 200.0,
+     "touch_mm": 148.0
+    }
+   ]
+  },
+  {
+   "name": "Overtravel box plate",
+   "size_mm": [
+    200.0,
+    165.5,
+    12.0
+   ],
+   "grips": [
+    {
+     "opens_mm": 165.5,
+     "touch_mm": 200.0
+    },
+    {
+     "opens_mm": 200.0,
+     "touch_mm": 165.5
+    }
+   ]
+  },
+  {
+   "name": "Overtravel float bracket",
+   "size_mm": [
+    193.5,
+    176.0,
+    15.0
+   ],
+   "grips": [
+    {
+     "opens_mm": 1.5,
+     "touch_mm": 13.4
+    },
+    {
+     "opens_mm": 3.7,
+     "touch_mm": 13.4
+    },
+    {
+     "opens_mm": 41.5,
+     "touch_mm": 4.5
+    },
+    {
+     "opens_mm": 56.9,
+     "touch_mm": 2.5
+    },
+    {
+     "opens_mm": 59.1,
+     "touch_mm": 2.5
+    },
+    {
+     "opens_mm": 61.3,
+     "touch_mm": 2.5
+    },
+    {
+     "opens_mm": 69.4,
+     "touch_mm": 4.5
+    },
+    {
+     "opens_mm": 71.6,
+     "touch_mm": 4.5
+    },
+    {
+     "opens_mm": 81.5,
+     "touch_mm": 10.0
+    },
+    {
+     "opens_mm": 85.0,
+     "touch_mm": 10.0
+    },
+    {
+     "opens_mm": 103.9,
+     "touch_mm": 2.5
+    },
+    {
+     "opens_mm": 106.1,
+     "touch_mm": 2.5
+    },
+    {
+     "opens_mm": 108.3,
+     "touch_mm": 2.5
+    },
+    {
+     "opens_mm": 116.4,
+     "touch_mm": 4.5
+    },
+    {
+     "opens_mm": 118.6,
+     "touch_mm": 4.5
+    },
+    {
+     "opens_mm": 148.0,
+     "touch_mm": 32.2
+    },
+    {
+     "opens_mm": 168.5,
+     "touch_mm": 13.4
+    },
+    {
+     "opens_mm": 170.7,
+     "touch_mm": 13.4
+    },
+    {
+     "opens_mm": 172.9,
+     "touch_mm": 13.4
+    },
+    {
+     "opens_mm": 176.0,
+     "touch_mm": 23.9
+    },
+    {
+     "opens_mm": 181.0,
+     "touch_mm": 13.4
+    },
+    {
+     "opens_mm": 183.2,
+     "touch_mm": 13.4
+    },
+    {
+     "opens_mm": 193.5,
+     "touch_mm": 146.0
+    }
+   ]
+  },
+  {
+   "name": "Y plate",
+   "size_mm": [
+    400.0,
+    300.0,
+    25.0
+   ],
+   "grips": [
+    {
+     "opens_mm": 300.0,
+     "touch_mm": 390.0
+    },
+    {
+     "opens_mm": 400.0,
+     "touch_mm": 290.0
+    }
+   ]
+  },
+  {
+   "name": "HGH20CA carriage",
+   "size_mm": [
+    77.5,
+    44,
+    25.5
+   ],
+   "grips": [
+    {
+     "opens_mm": 3.5,
+     "touch_mm": 43.0
+    },
+    {
+     "opens_mm": 10.0,
+     "touch_mm": 43.0
+    },
+    {
+     "opens_mm": 11.5,
+     "touch_mm": 50.5
+    },
+    {
+     "opens_mm": 12.0,
+     "touch_mm": 50.5
+    },
+    {
+     "opens_mm": 13.5,
+     "touch_mm": 43.0
+    },
+    {
+     "opens_mm": 14.9,
+     "touch_mm": 50.5
+    },
+    {
+     "opens_mm": 15.4,
+     "touch_mm": 50.5
+    },
+    {
+     "opens_mm": 43.0,
+     "touch_mm": 50.5
+    },
+    {
+     "opens_mm": 43.5,
+     "touch_mm": 50.5
+    },
+    {
+     "opens_mm": 44.0,
+     "touch_mm": 50.5
+    },
+    {
+     "opens_mm": 50.5,
+     "touch_mm": 44.0
+    },
+    {
+     "opens_mm": 60.5,
+     "touch_mm": 43.0
+    },
+    {
+     "opens_mm": 64.0,
+     "touch_mm": 43.0
+    },
+    {
+     "opens_mm": 70.5,
+     "touch_mm": 43.0
+    },
+    {
+     "opens_mm": 74.0,
+     "touch_mm": 43.0
+    },
+    {
+     "opens_mm": 77.5,
+     "touch_mm": 43.0
+    }
+   ]
+  },
+  {
+   "name": "Ball nut housing",
+   "size_mm": [
+    52.0,
+    40.0,
+    40.0
+   ],
+   "grips": [
+    {
+     "opens_mm": 40.0,
+     "touch_mm": 50.0
+    },
+    {
+     "opens_mm": 52.0,
+     "touch_mm": 38.0
+    }
+   ]
+  },
+  {
+   "name": "Y motor plate",
+   "size_mm": [
+    199.7,
+    86.0,
+    17.0
+   ],
+   "grips": [
+    {
+     "opens_mm": 1.8,
+     "touch_mm": 56.8
+    },
+    {
+     "opens_mm": 9.5,
+     "touch_mm": 3.0
+    },
+    {
+     "opens_mm": 11.5,
+     "touch_mm": 59.7
+    },
+    {
+     "opens_mm": 13.5,
+     "touch_mm": 59.7
+    },
+    {
+     "opens_mm": 15.8,
+     "touch_mm": 9.5
+    },
+    {
+     "opens_mm": 17.7,
+     "touch_mm": 9.5
+    },
+    {
+     "opens_mm": 22.0,
+     "touch_mm": 10.0
+    },
+    {
+     "opens_mm": 24.0,
+     "touch_mm": 10.0
+    },
+    {
+     "opens_mm": 28.0,
+     "touch_mm": 10.0
+    },
+    {
+     "opens_mm": 30.0,
+     "touch_mm": 10.0
+    },
+    {
+     "opens_mm": 41.5,
+     "touch_mm": 9.5
+    },
+    {
+     "opens_mm": 53.0,
+     "touch_mm": 3.0
+    },
+    {
+     "opens_mm": 62.8,
+     "touch_mm": 9.5
+    },
+    {
+     "opens_mm": 64.7,
+     "touch_mm": 9.5
+    },
+    {
+     "opens_mm": 69.5,
+     "touch_mm": 3.0
+    },
+    {
+     "opens_mm": 86.0,
+     "touch_mm": 138.0
+    },
+    {
+     "opens_mm": 128.0,
+     "touch_mm": 35.9
+    },
+    {
+     "opens_mm": 199.7,
+     "touch_mm": 35.9
+    }
+   ]
+  },
+  {
+   "name": "Y float plate",
+   "size_mm": [
+    127.0,
+    86.0,
+    12.0
+   ],
+   "grips": [
+    {
+     "opens_mm": 9.5,
+     "touch_mm": 3.0
+    },
+    {
+     "opens_mm": 53.0,
+     "touch_mm": 3.0
+    },
+    {
+     "opens_mm": 69.5,
+     "touch_mm": 3.0
+    },
+    {
+     "opens_mm": 86.0,
+     "touch_mm": 65.2
+    },
+    {
+     "opens_mm": 127.0,
+     "touch_mm": 35.2
+    }
+   ]
+  },
+  {
+   "name": "FK spacer",
+   "size_mm": [
+    78.2,
+    45.0,
+    10.0
+   ],
+   "grips": [
+    {
+     "opens_mm": 45.0,
+     "touch_mm": 35.9
+    }
+   ]
+  },
+  {
+   "name": "FF spacer",
+   "size_mm": [
+    41.4,
+    41.4,
+    4.0
+   ],
+   "grips": [
+    {
+     "opens_mm": 41.4,
+     "touch_mm": 30.5
+    }
+   ]
+  },
+  {
+   "name": "Z axis plate",
+   "size_mm": [
+    400.0,
+    151.0,
+    18.8
+   ],
+   "grips": [
+    {
+     "opens_mm": 38.0,
+     "touch_mm": 32.0
+    },
+    {
+     "opens_mm": 50.0,
+     "touch_mm": 44.1
+    },
+    {
+     "opens_mm": 151.0,
+     "touch_mm": 400.0
+    },
+    {
+     "opens_mm": 368.0,
+     "touch_mm": 75.0
+    },
+    {
+     "opens_mm": 400.0,
+     "touch_mm": 151.0
+    }
+   ]
+  },
+  {
+   "name": "HGR20 rail 400",
+   "size_mm": [
+    400,
+    20,
+    17.5
+   ],
+   "grips": [
+    {
+     "opens_mm": 13.2,
+     "touch_mm": 400.0
+    },
+    {
+     "opens_mm": 16.6,
+     "touch_mm": 400.0
+    },
+    {
+     "opens_mm": 20.0,
+     "touch_mm": 400.0
+    },
+    {
+     "opens_mm": 400.0,
+     "touch_mm": 20.0
+    }
+   ]
+  },
+  {
+   "name": "Spindle plate",
+   "size_mm": [
+    195.5,
+    150.0,
+    18.8
+   ],
+   "grips": [
+    {
+     "opens_mm": 7.8,
+     "touch_mm": 33.7
+    },
+    {
+     "opens_mm": 47.8,
+     "touch_mm": 34.7
+    },
+    {
+     "opens_mm": 56.1,
+     "touch_mm": 11.1
+    },
+    {
+     "opens_mm": 58.2,
+     "touch_mm": 35.0
+    },
+    {
+     "opens_mm": 134.4,
+     "touch_mm": 34.7
+    },
+    {
+     "opens_mm": 150.0,
+     "touch_mm": 185.5
+    },
+    {
+     "opens_mm": 155.5,
+     "touch_mm": 33.7
+    },
+    {
+     "opens_mm": 195.5,
+     "touch_mm": 140.0
+    }
+   ]
+  },
+  {
+   "name": "Z axis wing",
+   "size_mm": [
+    400.0,
+    80.0,
+    18.0
+   ],
+   "grips": [
+    {
+     "opens_mm": 80.0,
+     "touch_mm": 300.0
+    },
+    {
+     "opens_mm": 400.0,
+     "touch_mm": 30.0
+    }
+   ]
+  },
+  {
+   "name": "Nut block spacer",
+   "size_mm": [
+    52.0,
+    40.0,
+    4.0
+   ],
+   "grips": [
+    {
+     "opens_mm": 40.0,
+     "touch_mm": 50.0
+    },
+    {
+     "opens_mm": 52.0,
+     "touch_mm": 38.0
+    }
+   ]
+  },
+  {
+   "name": "Ball nut housing X",
+   "size_mm": [
+    52.0,
+    40.0,
+    40.0
+   ],
+   "grips": [
+    {
+     "opens_mm": 40.0,
+     "touch_mm": 50.0
+    },
+    {
+     "opens_mm": 52.0,
+     "touch_mm": 38.0
+    }
+   ]
+  },
+  {
+   "name": "Ball nut housing, thinned",
+   "size_mm": [
+    52.0,
+    40.0,
+    34.0
+   ],
+   "grips": [
+    {
+     "opens_mm": 40.0,
+     "touch_mm": 50.0
+    },
+    {
+     "opens_mm": 52.0,
+     "touch_mm": 38.0
+    }
+   ]
+  },
+  {
+   "name": "BJ12 bearing and motor block",
+   "size_mm": [
+    83,
+    65,
+    57
+   ],
+   "grips": [
+    {
+     "opens_mm": 3.0,
+     "touch_mm": 7.0
+    },
+    {
+     "opens_mm": 9.0,
+     "touch_mm": 60.0
+    },
+    {
+     "opens_mm": 12.0,
+     "touch_mm": 6.0
+    },
+    {
+     "opens_mm": 13.0,
+     "touch_mm": 14.0
+    },
+    {
+     "opens_mm": 14.5,
+     "touch_mm": 32.1
+    },
+    {
+     "opens_mm": 15.1,
+     "touch_mm": 6.0
+    },
+    {
+     "opens_mm": 16.0,
+     "touch_mm": 14.0
+    },
+    {
+     "opens_mm": 16.1,
+     "touch_mm": 14.0
+    },
+    {
+     "opens_mm": 17.5,
+     "touch_mm": 32.1
+    },
+    {
+     "opens_mm": 17.6,
+     "touch_mm": 32.1
+    },
+    {
+     "opens_mm": 22.7,
+     "touch_mm": 36.0
+    },
+    {
+     "opens_mm": 34.0,
+     "touch_mm": 22.7
+    },
+    {
+     "opens_mm": 49.5,
+     "touch_mm": 22.7
+    },
+    {
+     "opens_mm": 60.0,
+     "touch_mm": 15.0
+    },
+    {
+     "opens_mm": 62.0,
+     "touch_mm": 14.0
+    },
+    {
+     "opens_mm": 62.5,
+     "touch_mm": 15.0
+    },
+    {
+     "opens_mm": 65.0,
+     "touch_mm": 41.1
+    },
+    {
+     "opens_mm": 77.0,
+     "touch_mm": 7.0
+    },
+    {
+     "opens_mm": 83.0,
+     "touch_mm": 65.0
+    }
+   ]
+  },
+  {
+   "name": "Y side cover",
+   "size_mm": [
+    600.0,
+    40.0,
+    30.0
+   ],
+   "grips": [
+    {
+     "opens_mm": 10.0,
+     "touch_mm": 600.0
+    },
+    {
+     "opens_mm": 40.0,
+     "touch_mm": 600.0
+    },
+    {
+     "opens_mm": 600.0,
+     "touch_mm": 40.0
+    }
+   ]
+  },
+  {
+   "name": "Y belt cover",
+   "size_mm": [
+    205.9,
+    92.2,
+    47.5
+   ],
+   "grips": [
+    {
+     "opens_mm": 3.0,
+     "touch_mm": 138.0
+    },
+    {
+     "opens_mm": 92.2,
+     "touch_mm": 138.0
+    },
+    {
+     "opens_mm": 205.9,
+     "touch_mm": 35.9
+    }
+   ]
+  },
+  {
+   "name": "Front roller holder",
+   "size_mm": [
+    254.3,
+    110.6,
+    63.5
+   ],
+   "grips": [
+    {
+     "opens_mm": 10.0,
+     "touch_mm": 67.3
+    },
+    {
+     "opens_mm": 18.5,
+     "touch_mm": 136.0
+    },
+    {
+     "opens_mm": 24.6,
+     "touch_mm": 11.6
+    },
+    {
+     "opens_mm": 24.9,
+     "touch_mm": 11.6
+    },
+    {
+     "opens_mm": 105.1,
+     "touch_mm": 50.8
+    },
+    {
+     "opens_mm": 233.2,
+     "touch_mm": 8.0
+    },
+    {
+     "opens_mm": 254.3,
+     "touch_mm": 8.0
+    }
+   ]
+  },
+  {
+   "name": "Back roller holder",
+   "size_mm": [
+    235.6,
+    104.0,
+    95.7
+   ],
+   "grips": [
+    {
+     "opens_mm": 11.0,
+     "touch_mm": 21.6
+    },
+    {
+     "opens_mm": 33.2,
+     "touch_mm": 131.4
+    },
+    {
+     "opens_mm": 103.2,
+     "touch_mm": 81.0
+    }
+   ]
+  },
+  {
+   "name": "X sensor mount",
+   "size_mm": [
+    106.5,
+    90.0,
+    38.5
+   ],
+   "grips": [
+    {
+     "opens_mm": 10.0,
+     "touch_mm": 36.0
+    },
+    {
+     "opens_mm": 17.0,
+     "touch_mm": 66.0
+    },
+    {
+     "opens_mm": 18.5,
+     "touch_mm": 44.0
+    },
+    {
+     "opens_mm": 36.5,
+     "touch_mm": 18.5
+    },
+    {
+     "opens_mm": 90.0,
+     "touch_mm": 106.5
+    },
+    {
+     "opens_mm": 98.0,
+     "touch_mm": 9.6
+    },
+    {
+     "opens_mm": 106.5,
+     "touch_mm": 90.0
+    }
+   ]
+  },
+  {
+   "name": "Y sensor mount",
+   "size_mm": [
+    98.5,
+    90.0,
+    38.5
+   ],
+   "grips": [
+    {
+     "opens_mm": 10.0,
+     "touch_mm": 36.0
+    },
+    {
+     "opens_mm": 17.0,
+     "touch_mm": 58.0
+    },
+    {
+     "opens_mm": 18.5,
+     "touch_mm": 44.0
+    },
+    {
+     "opens_mm": 36.5,
+     "touch_mm": 18.5
+    },
+    {
+     "opens_mm": 90.0,
+     "touch_mm": 98.5
+    },
+    {
+     "opens_mm": 98.5,
+     "touch_mm": 90.0
+    }
+   ]
+  },
+  {
+   "name": "Left sensor mount",
+   "size_mm": [
+    137.9,
+    38.0,
+    20.0
+   ],
+   "grips": [
+    {
+     "opens_mm": 6.7,
+     "touch_mm": 4.7
+    },
+    {
+     "opens_mm": 21.7,
+     "touch_mm": 47.2
+    },
+    {
+     "opens_mm": 38.0,
+     "touch_mm": 53.5
+    },
+    {
+     "opens_mm": 117.9,
+     "touch_mm": 9.9
+    },
+    {
+     "opens_mm": 137.9,
+     "touch_mm": 6.7
+    }
+   ]
+  },
+  {
+   "name": "Blast shield",
+   "size_mm": [
+    258.5,
+    226.3,
+    123.8
+   ],
+   "grips": [
+    {
+     "opens_mm": 3.0,
+     "touch_mm": 243.5
+    },
+    {
+     "opens_mm": 9.0,
+     "touch_mm": 14.5
+    },
+    {
+     "opens_mm": 15.0,
+     "touch_mm": 221.0
+    },
+    {
+     "opens_mm": 52.3,
+     "touch_mm": 190.9
+    },
+    {
+     "opens_mm": 56.6,
+     "touch_mm": 14.5
+    },
+    {
+     "opens_mm": 62.6,
+     "touch_mm": 158.7
+    },
+    {
+     "opens_mm": 226.0,
+     "touch_mm": 51.6
+    },
+    {
+     "opens_mm": 252.5,
+     "touch_mm": 14.5
+    },
+    {
+     "opens_mm": 258.5,
+     "touch_mm": 51.3
+    }
+   ]
+  },
+  {
+   "name": "Tool setter plate",
+   "size_mm": [
+    103.0,
+    52.0,
+    19.0
+   ],
+   "grips": [
+    {
+     "opens_mm": 2.0,
+     "touch_mm": 20.0
+    },
+    {
+     "opens_mm": 3.2,
+     "touch_mm": 20.0
+    },
+    {
+     "opens_mm": 32.0,
+     "touch_mm": 20.0
+    },
+    {
+     "opens_mm": 33.2,
+     "touch_mm": 20.0
+    },
+    {
+     "opens_mm": 34.4,
+     "touch_mm": 20.0
+    },
+    {
+     "opens_mm": 42.0,
+     "touch_mm": 20.0
+    },
+    {
+     "opens_mm": 43.2,
+     "touch_mm": 20.0
+    },
+    {
+     "opens_mm": 52.0,
+     "touch_mm": 72.0
+    }
+   ]
+  }
+ ]
+}

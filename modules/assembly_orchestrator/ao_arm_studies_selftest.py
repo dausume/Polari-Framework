@@ -52,5 +52,9 @@ n = {p['name']: p['count'] for s_ in shelf for p in s_['parts']}
 print('     shelf: %s; %.1f and %.1f kg; case: %s; drawers: %s; whole: %s' % (n, shelf[0]['kg'], shelf[1]['kg'], A.words(q['subs'][0]['fewest']), A.words(q['subs'][1]['fewest']), A.words(q['whole']['fewest'])))
 check("THE PRINTED SHELF FROM ITS OWN GENERATOR, screws and all: %d screws, %d nuts, %d drawers, and a bench for it" % (n['screw'], n['nut'], n['drawer']), n['drawer'] == 6 and n['screw'] == shelf[0]['screws'] > 20 and q['whole']['fewest'], q)
 check('what is to be studied is listed, and every product without a parts list says what is missing', {'voron-0.2', 'voron-2.4', 'bill-bootstrap-mill', 'milo-v2.0', 'openarm-plan-a'} <= {p['name'] for p in A.PRODUCTS} and all(bool(p['kit']) != bool(p['missing']) for p in A.PRODUCTS))
+rod = [dict(name='long smooth bar', size_mm=(850.0, 16.0, 16.0), g=1170.0, count=1, shape='round', d_mm=16.0, steel=False, flat_mm=None, free_below_mm=0.0, lies='flat'), dict(name='block of concrete', size_mm=(600.0, 600.0, 100.0), g=66800.0, count=1, shape='box', d_mm=None, steel=False, flat_mm=None, free_below_mm=0.0, lies='flat')]
+heavy = [dict(name='base', parts=rod, screws=0, kg=68.0)]
+weak, strong = (A.one(heavy, [], rows, 3.0, (c,), 100.0, 100.0) for c in (0.5, 3.0))
+check('A STRONGER ARM IS NEVER WORSE OFF: a bar no finger holds goes on the hoist with either; a casting of 67 kg needs a hoist that lifts it', weak['whole']['fewest'] and strong['whole']['fewest'] and not A.one(heavy, [], rows, 3.0, (0.5,), 25.0)['whole']['fewest'], (weak, strong))
 print('%d/%d checks passed' % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

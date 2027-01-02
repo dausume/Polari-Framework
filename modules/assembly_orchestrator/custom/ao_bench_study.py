@@ -13,7 +13,7 @@ is who does it, or what is lacking. Then the benches with nothing lacking, small
 steps: [dict(name, parts [as robot_grippers.gripper_fingers.hold takes them, with count], screws (how many), kg (all of it))], in order; the first step is the base the others are set into. turns: [dict(before (step), kg)].
 bench: dict(arms (our gripper on plan A, its fingers changed as needed), carries_kg (each arm), suction (arms given to suction), racks (wide plates stand on edge, and so does any other part that nothing takes lying flat), shaped (fingers or nests made for SMALL parts, up to SHAPED_MOST mm, that nothing else holds: TO BE DESIGNED), driver 'gantry' | 'arm' (one MORE arm, given to the screwdriver: an arm whose gripper is fixed cannot take one) | '',
        hoist_kg (0: none), cradle True | False). Our screwdriver weighs driver_kg: an arm takes it only if it carries that.
-A PART TOO HEAVY FOR AN ARM hangs on the hoist; an arm only hooks it on and guides it (shelving heavy_lift: that is the way meant). Whether it has a place to hook on is not asked here.
+A PART TOO HEAVY FOR AN ARM, or one of HOOK_LEAST or more that no finger holds, hangs on the hoist; an arm only hooks it on and guides it (shelving heavy_lift: that is the way meant). Whether it has a place to hook on is not asked here.
 One holds the part in its place, another drives the screw: so the screwdriver is always a device of its own.
 NOT here: reach, room, collisions, time, accuracy, cables and belts to thread, screws from the side on a gantry driver (the cradle turns the work), feeding screws. So 'lacks nothing' means NOT YET SHOWN IMPOSSIBLE, no more. kg, mm; pure.
 """
@@ -24,6 +24,7 @@ from types import SimpleNamespace as N
 from robot_grippers.custom import gripper_checks as C
 
 KEYS = ('arms', 'carries_kg', 'suction', 'racks', 'shaped', 'driver', 'hoist_kg', 'cradle')
+HOOK_LEAST = 0.5                                                     # kg, ASSUMED: below this a part is not worth a sling, so a part no finger holds is then a lack
 SHAPED_MOST = 60.0
 #: a plate this wide and this thin is stood on edge in a rack, when there are racks
 RACK_WIDE, RACK_THIN = 60.0, 15.0
@@ -82,7 +83,7 @@ def judge(b, todo, rows, driver_kg, safety=2.0, kept=None):
             for p in r['nobody']:
                 if b['shaped'] and size[p] <= SHAPED_MOST and heavy[p] <= b['carries_kg']:
                     made.add(p)
-                elif heavy[p] > b['carries_kg'] and b['arms'] and b['hoist_kg'] >= heavy[p]:
+                elif heavy[p] >= min(HOOK_LEAST, b['carries_kg']) and b['arms'] and b['hoist_kg'] >= heavy[p]:      # too heavy, or no finger holds it: a stronger arm is never worse off than a weak one
                     done('heavy part', 'hoist, an arm hooks it on')
                 elif heavy[p] > b['carries_kg']:
                     lacks.append((j['step'], k, '%s, %.1f kg, is too heavy for the arms%s' % (p, heavy[p], '' if b['hoist_kg'] else ', no hoist')))

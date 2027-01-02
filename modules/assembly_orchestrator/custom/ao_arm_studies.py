@@ -17,7 +17,7 @@ PRODUCTS = (dict(name='voron-0.2', title='Voron 0.2', kit='voron_0_2', missing='
             dict(name='printed-shelf-six-drawers', title='Printed shelf of six drawers', kit='generated: shelf_steps()', missing=''),
             dict(name='voron-2.4', title='Voron 2.4 of 350', kit='voron_2_4_350', missing=''),
             dict(name='milo-v2.0', title='Milo V2.0', kit='milo_v2_0', missing=''),
-            dict(name='bill-bootstrap-mill', title='Bill the Bootstrap Mill', kit='', missing='CAD is SolidWorks; its only whole STEP is older than the design. A frame of 120 to 140 kg: hoist work'))
+            dict(name='bill-bootstrap-mill', title='Bill the Bootstrap Mill', kit='bill_mill', missing=''))
 
 
 
@@ -40,9 +40,9 @@ def shelf_steps(u, w):
     return [dict(name='case', parts=case, screws=screws, kg=kg[0]), dict(name='drawers', parts=drawers, screws=0, kg=kg[1])], []
 
 
-def station_lists(carries_kg):
-    """benches for one sub-assembly: no hoist first, then with one"""
-    return dict(arms=(0, 1, 2, 3), carries_kg=tuple(carries_kg), suction=(0, 1), racks=(False, True), shaped=(False, True), driver=('', 'gantry'), hoist_kg=(0.0, 25.0), cradle=(False,))
+def station_lists(carries_kg, hoist_kg=25.0):
+    """benches for one sub-assembly: no hoist first, then with one of hoist_kg (a mill cast in concrete needs more than a printer)"""
+    return dict(arms=(0, 1, 2, 3), carries_kg=tuple(carries_kg), suction=(0, 1), racks=(False, True), shaped=(False, True), driver=('', 'gantry'), hoist_kg=(0.0, hoist_kg), cradle=(False,))
 
 
 def _short(r):
@@ -55,12 +55,12 @@ def _pick(s):
     return _short(ok[0] if ok else None), _short(min(still, key=lambda r: r['devices']) if still else None), [] if ok else s['best_short'][0]['lacks']
 
 
-def one(steps, turns, rows, driver_kg, carries_kg, most_kg):
-    """carries_kg: the arms to try; most_kg: what the hoist of the joining bench lifts"""
+def one(steps, turns, rows, driver_kg, carries_kg, most_kg, station_kg=25.0):
+    """carries_kg: the arms to try; most_kg: what the hoist of the joining bench lifts; station_kg: what a hoist at a sub-assembly's own bench lifts"""
     subs = []
     for s in steps:
         todo = [dict(step=s['name'], job='grip', parts=s['parts'])] + ([dict(step=s['name'], job='screw', count=s['screws'])] if s['screws'] else []) + [dict(step=s['name'], job='set in', kg=s['kg'])]
-        few, still, left = _pick(B.study(B.grow(**station_lists(carries_kg)), todo, rows, driver_kg))
+        few, still, left = _pick(B.study(B.grow(**station_lists(carries_kg, station_kg)), todo, rows, driver_kg))
         subs.append(dict(name=s['name'], kinds=len(s['parts']), kg=s['kg'], screws=s['screws'], fewest=few, no_change=still, leaves=left))
     whole = B.jobs(steps, turns)
     join = [j for j in whole if j['job'] in ('set in', 'turn', 'lift out')]

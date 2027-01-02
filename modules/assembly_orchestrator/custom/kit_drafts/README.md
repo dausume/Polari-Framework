@@ -1,0 +1,3 @@
+# Parts lists on their way to maker_kits
+
+`bill_mill_parts.json`, `bill_mill_shapes.json`: Bill the Bootstrap Mill (Expatria Technologies, commit 8701e089, CERN-OHL-S-2.0, which applies to these two files as well), in the form of `maker_kits/custom/parts_lists`. Sizes are measured on the maker's SolidWorks parts, read with our own converter; screws are worked out from holes that line up, as the maker draws almost none (`screw_at` tells each joint and how sure it is). Before `maker_kits` takes them in: a core material for the castings (`uhpc`, 2400 kg/m3 by the maker's own litres and kilograms), and catalogue rows for M10x40 and the flanged M12x120.
