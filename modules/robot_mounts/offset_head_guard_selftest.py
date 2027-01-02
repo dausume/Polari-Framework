@@ -26,6 +26,10 @@ n = G.GUARD['rods'] * G.GUARD['spring_n']
 t = [H.stop(50.0, 8.0, 0.35, behind_n=v)['margin'] for v in (n, n + 10.0)]
 check('the hooks hold against the springs 1.5 times, and still when a solenoid of 10 N tries the shut gear', t[0] > 1.5 and t[1] > 1.1, t)
 
+from robot_mounts.custom import open_driver_tilt as T
+nose = T.balance()['nose_mm']
+check('rods of %.1f behind the nose ring reach the third ring: free of it without head, %.1f further with' % (G.rod_mm(nose, False), l['travel_mm']), abs(nose - 8.0 - G.rod_mm(nose, False) - 83.1 - G.GUARD['clear_mm']) < 1e-9 and abs(G.rod_mm(nose) - G.rod_mm(nose, False) - 3.5) < 1e-9)
+check('the spindle begins no further back than the last carrier ends', nose - 40.0 >= G.LAST_CARRIER_MM, nose)
 check('the rods press on the third ring\'s solid rim, not on its teeth', G.GUARD['rod_r'] - G.GUARD['rod_d'] / 2.0 >= 22.6 and G.GUARD['rod_r'] + G.GUARD['rod_d'] / 2.0 <= 24.6 <= G.GUARD['plate_r'][1])
 
 names = {b: G.state(b) for b in itertools.product((0, 1), repeat=3)}

@@ -81,9 +81,9 @@ def spread(cold, warm, c=None, ends_share=ENDS_SHARE):
     return pull_nm(c, at(warm, -1), ends_share), pull_nm(c, at(cold, 1), ends_share)
 
 
-def command_most(cap_c, peak_nm, spare=1.1, c=None):
-    """share of full torque the control may ask with the cap at cap_c degrees, so that the weakest magnets still hold the motor's peak `spare` times; half the washer's drag counted"""
-    return min(1.0, (spread(cap_c, cap_c, c)[0] + washer_nm(c) / 2.0) / (spare * peak_nm))
+def command_most(cap_c, peak_nm, spare=1.1, c=None, lag_c=10.0):
+    """share of full torque the control may ask with the cap at cap_c degrees, so that the weakest magnets still hold the motor's peak `spare` times; half the washer's drag counted. The sensor sits in the cap's rim, not at the magnets: they may be lag_c warmer, ASSUMED"""
+    return min(1.0, (spread(cap_c + lag_c, cap_c + lag_c, c)[0] + washer_nm(c) / 2.0) / (spare * peak_nm))
 
 
 def washer_nm(c=None, friction=0.1, mid_r=3.5):

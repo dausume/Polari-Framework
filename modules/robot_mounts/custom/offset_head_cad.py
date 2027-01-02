@@ -16,6 +16,7 @@ def build(h=None, size='M6'):
     from robot_mounts.custom import offset_head as H
     from robot_mounts.custom import offset_head_guard as W
     from robot_mounts.custom import offset_head_rest as E
+    from robot_mounts.custom import open_driver_tilt as T
     h = dict(H.HEAD, **(h or {}))
     q, V, Z = H.lay_out(h), A.Vector, A.Vector(0, 0, 1)
     a, b = q['between_mm'], q['beside_mm']
@@ -94,14 +95,14 @@ def build(h=None, size='M6'):
     for j in range(s['pin_holes']):
         w = 2.0 * math.pi * j / s['pin_holes']
         ring = ring.cut(cyl(s['pin_d'] / 2.0 + 0.05, up, up + W.GUARD['face_mm'], b + s['pin_r'] * math.cos(w), s['pin_r'] * math.sin(w)))
-    # the loose plate in the ring, its rods to the third sliding ring (through spindle and clutch housing, length as guessed there), the cover behind; drawn with the head ON
+    # the loose plate in the ring, its rods to the third sliding ring (past the spindle's bearings, whose length of 40 is a guess), the cover behind; drawn with the head ON
     u, (p0, p1) = W.GUARD, W.GUARD['plate_r']
     ring = ring.cut(tube(p0 - u['side_mm'], p1 + u['side_mm'], up + u['face_mm'], up + s['ring_mm'], b))
     plate, cover = tube(p0, p1, up + s['pin_in'], up + s['pin_in'] + u['plate_mm'], b), tube(p0 - u['side_mm'], p1 + u['side_mm'], up + s['ring_mm'] - u['cover_mm'], up + s['ring_mm'], b)
     for j in range(u['rods']):
         w = math.radians(30.0 + 360.0 * j / u['rods'])
         x, y = b + u['rod_r'] * math.cos(w), u['rod_r'] * math.sin(w)
-        plate = plate.fuse(cyl(u['rod_d'] / 2.0, up + s['pin_in'] + u['plate_mm'], up + s['ring_mm'] + 54.0, x, y))
+        plate = plate.fuse(cyl(u['rod_d'] / 2.0, up + s['pin_in'] + u['plate_mm'], up + s['ring_mm'] + W.rod_mm(T.balance()['nose_mm']), x, y))
         cover = cover.cut(cyl(u['rod_d'] / 2.0 + 0.1, up, up + 20, x, y))
     out['loose plate with rods'], out['cover of the ring'] = (plate.removeSplitter(), 'steel'), (cover, 'steel')
     for w in (45, 135, 225, 315):

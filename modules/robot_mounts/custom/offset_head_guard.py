@@ -24,6 +24,8 @@ from robot_mounts.custom import open_driver as O
 
 #: of the ring on the nose: wall before the plate, plate, how deep the pins go in, rod, rod_r: on the third ring's solid rim, 22.6 to 24.6, its teeth stand inside that (econ's drawing), free between the rod and the third ring standing forward, cover behind, wider than the plate each side; spring_n: of each of the rods, together some 7 times the weight of plate and rods
 GUARD = dict(face_mm=1.5, plate_mm=1.5, pin_in=5.0, rods=3, rod_d=2.0, rod_r=23.6, clear_mm=0.3, cover_mm=1.0, plate_r=(20.0, 24.8), side_mm=0.2, spring_n=0.4)
+#: face of the third sliding ring standing forward, and the last carrier's end, from the motor block's front cap (econ's drawing with the magnetic clutch, 2027-01-02)
+THIRD_RING_MM, LAST_CARRIER_MM = 83.1, 80.6
 #: what offset_head_cad draws that belongs to the screwdriver
 ON_TOOL = ('ring on the screwdriver', 'loose plate with rods', 'cover of the ring')
 #: front, front, home
@@ -39,6 +41,12 @@ def lock(g=None):
     case_from = R['stroke_mm'] - R['case_mm']
     end = g['pin_in'] + g['plate_mm']
     return dict(travel_mm=travel, ring_stops_mm=stops, short_of_case_mm=case_from - stops, free_of_rods_mm=stops, room_behind_mm=H.STOP['ring_mm'] - g['cover_mm'] - end, shut=case_from - stops > 0.3 and stops > 0.3, opens=g['clear_mm'] > 0)
+
+
+def rod_mm(nose_mm, pushed=True, g=None):
+    """how far the rods stand out behind the ring on the nose, whose front lies nose_mm from the front cap; pushed: head on"""
+    g = dict(GUARD, **(g or {}))
+    return nose_mm - H.STOP['ring_mm'] - (THIRD_RING_MM + g['clear_mm']) + (lock(g)['travel_mm'] if pushed else 0.0)
 
 
 def state(bits):

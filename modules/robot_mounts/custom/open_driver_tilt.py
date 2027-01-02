@@ -26,14 +26,14 @@ YOKE = dict(cheek_mm=8.0, free_mm=2.0, deep_mm=40.0, behind_mm=16.0, post_mm=60.
 PARTS = dict(coupling=0.027, spindle=0.10, nose=0.148, shifting=0.25, sensor=0.02)
 
 
-def balance(shift_forward_mm=7.1, spindle_mm=40.0):
-    """the three-stage tool of two motors, no grip; the clutch is the magnetic one before the gears"""
-    ax = H.axis(2.5 + shift_forward_mm, 0.0, spindle_mm, 3.0, 0.3, O.LONG_M8_MM)
+def balance(second_stage_mm=16.1, spindle_mm=40.0):
+    """the three-stage tool of two motors, no grip; the clutch is the magnetic one before the gears. second_stage_mm: from the cap's face, 9.0 before the clutch came in, 7.1 more with it (econ's drawing)"""
+    ax = H.axis(second_stage_mm, 0.0, spindle_mm, 3.0, 0.3, O.LONG_M8_MM)
     g = O.gears(O.STAGES_M8, O.MOTORS['block 2'], 2.0)
     p = PARTS
     ps = [('coupling', p['coupling'], 5.0), ('spindle, bearings, bit holder', p['spindle'], ax['gears_end'] + spindle_mm / 2.0), ('nose ring', p['nose'], ax['tip'] - 4.0), ('solenoids, shifting', p['shifting'], 45.0), ('rotor sensor', p['sensor'], -H.BLOCKS[2]['long_mm'] - 6.0)]
     t = H.tool(2, ax, g['kg'], dict(d_out=58.0, d_in=50.0, flange_mm=5.0), dict(wall_mm=1.0), ps, dict(kg=0.0, down_mm=0.0), None)
-    return dict(kg=t['kg'], front_mm=ax['tip'] - t['balance_z'], back_mm=t['balance_z'] - t['back'], long_mm=t['long_mm'], at_cap_mm=t['balance_z'])
+    return dict(kg=t['kg'], front_mm=ax['tip'] - t['balance_z'], back_mm=t['balance_z'] - t['back'], long_mm=t['long_mm'], nose_mm=ax['tip'], at_cap_mm=t['balance_z'])
 
 
 def tilt(extra_kg, extra_front_mm, b=None, ratio=96.0, eff=0.96, motor_nm=O.MOTORS['0.7']['hold_nm'], drag_nm=0.2):
