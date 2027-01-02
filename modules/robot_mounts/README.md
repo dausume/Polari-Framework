@@ -327,11 +327,13 @@ Dustin 2027-01-01: for the robot probably the tool with two motors in line; wher
 
 ### A flat head for screws no straight screwdriver reaches (`custom/offset_head.py`, `custom/offset_head_cad.py`, 2027-01-02)
 
-Three spur gears side by side, one to one and the same way round: the screwdriver stands 50 beside the screw, the head is 19 high and 25.25 wide at the screw, about 0.26 kg with bit and bar. Made for 12 screws of Bill the Bootstrap Mill (4 M6 in a pocket 29 wide, 8 M4 inside the sensor mounts).
+Three spur gears side by side, one to one and the same way round: the screwdriver stands 50 beside the screw, the head is 19 high and 25.25 wide at the screw, 0.305 kg with bit, bar and stop. Made for 12 screws of Bill the Bootstrap Mill (4 M6 in a pocket 29 wide, 8 M4 inside the sensor mounts).
 - At the 10 N m of an M6 the weakest part, the middle gear's bronze bush, bears 1.6 times what it gets, the teeth 2.2 (gear steel 600 MPa, bronze 40 MPa ASSUMED). NOT for M8: the screwdriver must be held to 10 N m while the head is on, its full torque of 39 would break it.
-- `offset_head_cad.py` draws 13 parts in FreeCAD (FCStd and STEP): each one sound solid, none cuts another. The press on the bit goes into the one-piece body, the lid only holds the lower journals.
+- THE SCREW COMES IN ON THE BIT, no feeder in the pocket: a cup of thin spring steel (`cup`, 12 fingers, 0.3 wall) holds its head, 4.6 times the weight of an M6 x 40 and 17 times an M4 x 16 at the loosest. It turns freely on the bit's neck: fixed to it, it would turn the screw along and the bit would not find its recess. Press in the tray: 13 N, IF the tray's seat grips at least as well as the bit's end (up to 1.4 times more slippery is allowed; line it with rubber). A level M6 x 40 hangs 0.9 at its tip: aim half of that high, then 0.66 off is still caught (M4 x 16: 0.4). One bit with cup for M6, one for M4.
+- THE STOP (`stop`): the press on the bit acts 50 beside the screwdriver and wants to tip the head. A round plate on the head meets a ring at the front of the screwdriver's case; three leaf hooks snap into the ring's groove, two pins set the angle in steps of 15 degrees and take what the gears lose. Holds 50 N of press 1.7 times, 55 N on and up to 79 off: the lift's 80 is just enough, a rack must hold the head.
+- `offset_head_cad.py` draws 23 parts in FreeCAD (FCStd and STEP), with the bit for M6 or M4: each one sound solid, none cuts another; 0.305 kg with the stop, and 0.165 for the ring on the screwdriver, which takes the place of its case's front wall. The press on the bit goes into the one-piece body, the lid only holds the lower journals.
 - TIGHT: 0.3 between head and the sensor mount's wall. The arm must place it that well, or the wall guides it.
-- Not done: the stop on the screwdriver's nose, how the screw is brought into the pocket, grease, wear, making the thin case (1 mm walls, ASSUMED milled or printed in steel). Nothing built.
+- Not done: the tray, the rack, changing bits by itself, a sensor that tells the screwdriver the head is on (its torque limit hangs on that), fatigue of cup and hooks, grease, wear, making the thin case (1 mm walls, ASSUMED milled or printed in steel). Nothing built.
 
 ### Big bolts from the gantry, 2 to 8 motors (`custom/open_driver_big.py`)
 
