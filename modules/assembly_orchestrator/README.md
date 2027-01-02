@@ -387,3 +387,10 @@ Bill, 245 screw places worked out from holes that line up, on the finished geome
 - A TOOL THAT TILTS HANGS FROM A POST (`hung`; `robot_mounts` `open_driver_tilt.py`): fork and post over it stand free at all 130 level screws a straight tool reaches, each group driven when its turn comes. With the flat head on, the two upper bracket screws of the gantry go as it stands; the two lower ones once it lies on its head, which its 12 screws from below ask for anyway. So Bill is turned ONCE, its gantry, in place of 12 times.
 - Else bits of 25 to 50 mm do, 100 for the tool setter's plate.
 Ball nut screws, motors without a file and the belt cover are not in it.
+
+## Does the gantry bear a screwdriver that works level? (`custom/ao_bridge_stiff.py`, 2027-01-02)
+
+Level there are no posts that take the screw's torque: it goes up the tool's post into the bridge. A small space frame solver (checked against the closed formulas) on a bridge of 1500 x 1250 x 1350, room for the whole of Bill, pushes with 50 N and twists with the screw's torque at the worst of four places and four sides.
+- M6, post of 1200 down to the lowest screws: aluminium tube of 80 x 80 x 4 gives 0.20 mm to the side, 0.98 back along the screw, leans 0.05 degrees. 44 kg, 8 of it moving. Steel of 60 x 60 x 3 gives the same with 72 kg. M8: aluminium 100 x 100 x 4.
+- IT IS THE POST THAT GIVES, not the frame: diagonals change nothing; half the post is a third of the give.
+- A factor of 2 is kept for what is NOT reckoned: play and give of carriages and rails, bolted corners, feet, swinging. Nothing built. The hoist's load is not on this bridge.
