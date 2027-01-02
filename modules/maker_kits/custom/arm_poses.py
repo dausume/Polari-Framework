@@ -90,6 +90,10 @@ class Poses:
         self.drives = dict(two=(shoulder, a2, k['drive2_mm'], k['drive_r_mm']), four=(at[e], a4, k['drive4_mm'], k['drive_r_mm']), six=(six, a4, [-k['drive6_mm'][1], -k['drive6_mm'][0]], k['drive_r_mm']), crank=(six, a4, [-k['crank_mm'][1], -k['crank_mm'][0]], k['crank_r_mm']))
         if k.get('grip_mm'):                                                                         # a motor for the gripper behind the wrist, on the forearm
             self.drives['grip'] = (at[e] + back * k['grip_at_mm'][0] + down * k['grip_at_mm'][1], a4, [-k['grip_mm'][1], -k['grip_mm'][0]], k['grip_r_mm'])
+        if k.get('grip_line_mm'):                                                                    # or lying along it: two ends, each [along joint 6 (+ = away from joint 4's drive), before (+) or behind the elbow, down the forearm]
+            p0, p1 = (at[e] - a4 * q[0] + back * q[1] + down * q[2] for q in k['grip_line_mm'])
+            long_ = math.dist(*k['grip_line_mm'])
+            self.drives['grip'] = (p0, (p1 - p0) / long_, [0.0, long_], k['grip_r_mm'])
         for o, d, (v0, v1), r in self.drives.values():
             for v in np.linspace(v0 + min(r / 2, (v1 - v0) / 2), v1 - min(r / 2, (v1 - v0) / 2), 3 if v1 - v0 > r else 1):
                 add(o + d * v, min(r, (v1 - v0) / 2 if v1 - v0 < r else r))

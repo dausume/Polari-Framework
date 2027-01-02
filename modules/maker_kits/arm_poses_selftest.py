@@ -100,5 +100,9 @@ check('a motor for the gripper behind the elbow costs no pose; before the forear
 _wide = AP.Poses(ARM, tuple(json.loads(BUILD['fixed_joints_json'])), dict(step_deg=6.0, wrist_step_deg=15.0, palm_mm=[[60.0, 185.0], 120.0, 120.0]))
 check('the hand is as large as the maker\'s with its covers, 105 by 90; a hand of 240 would strike the arm itself', P.k['palm_mm'] == [[101.0, 185.0], 52.5, 45.0] and _wide.left_out > 0.005, _wide.left_out)
 
+_ln, _cr = (AP.Poses(ARM, tuple(json.loads(BUILD['fixed_joints_json'])), dict(step_deg=6.0, wrist_step_deg=15.0, grip_r_mm=37.5, **q)) for q in (dict(grip_line_mm=[[-40.0, -85.0, -5.0], [6.0, -85.0, -5.0]]), dict(grip_mm=[-40.0, 6.0], grip_at_mm=[-85.0, -5.0])))
+_e = lambda p: np.sort(np.stack([p.drives['grip'][0] + p.drives['grip'][1] * v for v in p.drives['grip'][2]], 1)[7], 0)
+check('a box given by its two ends lies where the same box given across does', np.allclose(_e(_ln), _e(_cr)) and len(_ln.q) == len(_cr.q), (_e(_ln), _e(_cr)))
+
 print('%d/%d' % (sum(RESULTS), len(RESULTS)))
 sys.exit(0 if all(RESULTS) else 1)
