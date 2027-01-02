@@ -100,12 +100,12 @@ def build(h=None, size='M6'):
     plate, cover = tube(p0, p1, up + s['pin_in'], up + s['pin_in'] + u['plate_mm'], b), tube(p0 - u['side_mm'], p1 + u['side_mm'], up + s['ring_mm'] - u['cover_mm'], up + s['ring_mm'], b)
     for j in range(u['rods']):
         w = math.radians(30.0 + 360.0 * j / u['rods'])
-        x, y = b + 22.0 * math.cos(w), 22.0 * math.sin(w)
+        x, y = b + u['rod_r'] * math.cos(w), u['rod_r'] * math.sin(w)
         plate = plate.fuse(cyl(u['rod_d'] / 2.0, up + s['pin_in'] + u['plate_mm'], up + s['ring_mm'] + 54.0, x, y))
         cover = cover.cut(cyl(u['rod_d'] / 2.0 + 0.1, up, up + 20, x, y))
     out['loose plate with rods'], out['cover of the ring'] = (plate.removeSplitter(), 'steel'), (cover, 'steel')
     for w in (45, 135, 225, 315):
-        x, y = b + 27.5 * math.cos(math.radians(w)), 27.5 * math.sin(math.radians(w))
+        x, y = b + 28.2 * math.cos(math.radians(w)), 28.2 * math.sin(math.radians(w))
         ring = ring.cut(sink(x, y, up, s['ring_mm'])).cut(Part.makeCone(3.1, 1.5, 1.6, V(x, y, up), Z))
     for j, y in enumerate((s['pin_r'], -s['pin_r'])):
         saddle = saddle.cut(cyl(s['pin_d'] / 2.0, top, up, b, y))

@@ -26,6 +26,8 @@ n = G.GUARD['rods'] * G.GUARD['spring_n']
 t = [H.stop(50.0, 8.0, 0.35, behind_n=v)['margin'] for v in (n, n + 10.0)]
 check('the hooks hold against the springs 1.5 times, and still when a solenoid of 10 N tries the shut gear', t[0] > 1.5 and t[1] > 1.1, t)
 
+check('the rods press on the third ring\'s solid rim, not on its teeth', G.GUARD['rod_r'] - G.GUARD['rod_d'] / 2.0 >= 22.6 and G.GUARD['rod_r'] + G.GUARD['rod_d'] / 2.0 <= 24.6 <= G.GUARD['plate_r'][1])
+
 names = {b: G.state(b) for b in itertools.product((0, 1), repeat=3)}
 check('of eight readings one is free, one is head, six are faults; all off and all on are faults', list(names.values()).count('fault') == 6 and names[0, 0, 0] == names[1, 1, 1] == 'fault', names)
 one = [G.state(tuple(v if i == j else b for j, b in enumerate((0, 0, 1)))) for i in range(3) for v in (0, 1)]

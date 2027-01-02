@@ -22,8 +22,8 @@ from assembly_orchestrator.custom import ao_arm_layouts as AL
 from robot_mounts.custom import offset_head as H
 from robot_mounts.custom import open_driver as O
 
-#: of the ring on the nose: wall before the plate, plate, how deep the pins go in, rod, free between the rod and the third ring standing forward, cover behind, wider than the plate each side; spring_n: of each of the rods, together some 7 times the weight of plate and rods
-GUARD = dict(face_mm=1.5, plate_mm=1.5, pin_in=5.0, rods=3, rod_d=3.0, clear_mm=0.3, cover_mm=1.0, plate_r=(20.0, 24.0), side_mm=0.2, spring_n=0.4)
+#: of the ring on the nose: wall before the plate, plate, how deep the pins go in, rod, rod_r: on the third ring's solid rim, 22.6 to 24.6, its teeth stand inside that (econ's drawing), free between the rod and the third ring standing forward, cover behind, wider than the plate each side; spring_n: of each of the rods, together some 7 times the weight of plate and rods
+GUARD = dict(face_mm=1.5, plate_mm=1.5, pin_in=5.0, rods=3, rod_d=2.0, rod_r=23.6, clear_mm=0.3, cover_mm=1.0, plate_r=(20.0, 24.8), side_mm=0.2, spring_n=0.4)
 #: what offset_head_cad draws that belongs to the screwdriver
 ON_TOOL = ('ring on the screwdriver', 'loose plate with rods', 'cover of the ring')
 #: front, front, home
