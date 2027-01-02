@@ -1,0 +1,48 @@
+"""ao_screw_sides: a plate on a table, a wall beside one screw, a lid over another"""
+import sys
+
+from assembly_orchestrator.custom import ao_screw_sides as S
+
+ok = []
+
+
+def check(what, good, got=''):
+    ok.append(bool(good))
+    print('%s %s%s' % ('PASS' if good else 'FAIL', what, '' if good else ' -> %s' % (got,)))
+
+
+def box(lo, hi):
+    v = [(x, y, z) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+    f = [(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)]
+    return S.points(v, f, 4.0)
+
+
+UP = (0.0, 0.0, 1.0)
+plate = box((0, 0, 0), (200, 200, 10))
+a = dict(name='a', at=(100.0, 100.0, 15.0), out=UP, holds=['plate'])
+b = dict(name='b', at=(20.0, 100.0, 15.0), out=UP, holds=['plate'])
+bits = (25, 50, 100, 150)
+check('a large face is covered by points no further apart than asked', len(plate) > 4000, len(plate))
+check('a screw in the open needs only the shortest bit', S.fits(a, {'plate': plate}, S.TWO_MOTORS, bits)['bit_mm'] == 25)
+wall = box((-10, 0, 10), (0, 200, 90))
+r = S.fits(b, {'plate': plate, 'wall': wall}, S.TWO_MOTORS, bits)
+check('a wall 75 high and 20 beside it: the case must stay above it, so a bit of 100', r['bit_mm'] == 100 and r['blocked'] == {25: ['wall'], 50: ['wall']}, r)
+lid = box((60, 60, 300), (140, 140, 310))
+r = S.fits(a, {'plate': plate, 'lid': lid}, S.TWO_MOTORS, (25, 50))
+check('a lid 285 over the screw leaves room for 50 and 224', r['bit_mm'] == 25, r)
+low = box((60, 60, 200), (140, 140, 210))
+check('WHAT STANDS IN THE WAY COMES LATER: a lid too low is to be put on after the screw', S.first([a, b], {'plate': plate, 'lid': low}, S.TWO_MOTORS, bits) == [dict(screw='a', after=['lid'], clash=[])], S.first([a, b], {'plate': plate, 'lid': low}, S.TWO_MOTORS, bits))
+c = dict(a, holds=['plate', 'lid'])
+check('a part the screw itself holds cannot come later: a clash', S.first([c], {'lid': low}, S.TWO_MOTORS, bits)[0]['clash'] == ['lid'])
+some = [a, b] + [dict(name=n, at=(0, 0, 0), out=o, holds=[]) for n, o in (('front', (0, -1, 0)), ('left', (-1, 0, 0)), ('under', (0, 0, -1)), ('front 2', (0, -1, 0)))]
+check('sides are counted, two screws of one side once', S.sides(some, UP) == {'above': ['a', 'b'], 'level 1': ['front', 'front 2'], 'level 2': ['left'], 'below': ['under']}, S.sides(some, UP))
+n = [S.layings(some, UP, k)['layings'] for k in ('down', 'down+level', 'down+below', 'all')]
+check('a screwdriver that only works downward has the work laid three times more, one that tilts once, all sides never', n == [3, 1, 2, 0], n)
+try:
+    S.layings(some, UP, 'up')
+    bad = False
+except ValueError:
+    bad = True
+check('an ability not in the list is refused', bad)
+print('%d/%d checks passed' % (sum(ok), len(ok)))
+sys.exit(0 if all(ok) else 1)

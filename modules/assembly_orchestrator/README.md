@@ -375,3 +375,14 @@ First run, plan A arms of 0.5 kg (lists: maker_kits voron_0_2 and openarm_own_a,
 - Our arm's drives weigh 2.2 to 4.3 kg: no arm of 0.5 kg lifts them, the hoist does, an arm hooks it on.
 - Without hoist and cradle a Voron needs arms that carry 3.5 kg (two) or 2.5 (three); we have none.
 - Fingers of their own: hotend, latch, shuttle on the Voron; in our hand the old motor and three small bought parts.
+
+## From which side is each screw driven (`custom/ao_screw_sides.py`, 2027-01-02)
+
+The bench studies count screws but not their direction, and for Bill the Bootstrap Mill that decides. `fits` stands our two-motor screwdriver (75 across, 224 long) over a screw with a six-sided bit of each length and says which parts it would touch; `sides` and `layings` say how often the work must be laid another way for a screwdriver that works down, down and level, or also from below. Only the tool standing over the screw is looked at, not the arm behind it or the way in.
+
+Bill, 245 screw places worked out from holes that line up, on the finished geometry:
+- Turned another way by a screwdriver that only works downward: gantry 3 times, X slide with Z axis 3, Y drive 2, covers 3, base and table never. One that also works LEVEL brings all of these to none but the gantry's, where 12 come from below: 4 under the overtravel box and the 8 M12 that hold it to the base.
+- ORDER IT FORCES: Y and X rails first; table plate before fixture plate; the Z axis plate on its X carriages BEFORE the Z rails go on, or 12 of its 16 screws are covered. So the Z axis is built with its X carriages loose and then slid onto the X rails from an open end.
+- 12 screws no straight screwdriver reaches: 4 M6 of the overtravel brackets (in a pocket 29 wide, about 70 long) and 8 M4 inside the two sensor mounts. An angle head 22 across and 22 high, TO BE DESIGNED, reaches them, if the mounts are screwed on before their plates go on the mill.
+- Else bits of 25 to 50 mm do, 100 for the tool setter's plate.
+Ball nut screws, motors without a file and the belt cover are not in it.
