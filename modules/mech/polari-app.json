@@ -550,6 +550,8 @@
    "custom/families/fixture_parts",
    "custom/families/flat_slot_probe",
    "custom/families/formed_steel",
+   "custom/families/stacked_profile",
+   "custom/families/stacked_profile_selftest",
    "custom/families/turned_section",
    "custom/families/gridfinity",
    "custom/families/mechanical_curves",

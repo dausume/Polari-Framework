@@ -41,3 +41,12 @@ engine solutions. It separates full-fidelity simulation from per-part display
 levels and shape aggregation, and separates real-time work, offline multi-camera
 recording, and finished-media playback. See [the rendering contract](custom/visualization/README.txt)
 for resource thresholds, provenance, worker integration and verification.
+
+## Generator `stacked-profile` (`custom/families/stacked_profile.py`, 2027-01-01)
+
+Dustin: as many parts as possible as math shapes, a part being a generator's name and a few numbers; every generator gives FreeCAD; the original stays as a FreeCAD file to compare with.
+A part is a stack of flat layers (outlines of lines and arcs), less round holes straight or tapered from any side, less pockets that are stacks themselves from another side: plates, blocks, brackets, rings, flanges.
+- `build` writes native FreeCAD objects (.FCStd opens and recomputes without Polari, and carries its recipe); `shape` the exact solid; `volume`, `revision`, `weigh` need no FreeCAD.
+- `recognise` READS the numbers off a bare solid, tries the main directions and says what is left over, each way, in mm3. Nothing is called exact unless volume and both differences agree.
+- Tried on the 17 drawings of our plan A arm: 13 exact, one within 0.02 mm3, shoulder (two forms) and wrist crank 3 to 6 % off. Recipes of 0.8 to 5.7 kB for STEP files of 12 to 137 kB. On 13 parts of Bill the Bootstrap Mill (old STEP): 2 exact, most plates within 0.5 %; on its cast base and gantry FreeCAD's own cuts failed, so nothing is claimed there.
+- Not held: threads, chamfers along an outline, rounded edges across the layers, free curves.
