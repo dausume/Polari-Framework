@@ -1,0 +1,337 @@
+{
+ "name": "printed-six-drawer-shelf",
+ "source": "our own generator: shelving.custom.printed_unit FRAMED with the full bar fronts, printed_screw M6 lying with a flat; solids drawn with FreeCAD",
+ "left_out": [
+  "glue: none is used",
+  "what lies in the drawers"
+ ],
+ "product": {
+  "name": "Framed six-drawer shelf, all printed",
+  "size_mm": [
+   348,
+   138,
+   138
+  ],
+  "kg": 3.8,
+  "item_ref": "item:polari:framed-six-drawer-shelf"
+ },
+ "parts": [
+  {
+   "name": "Side right",
+   "size_mm": [
+    114.0,
+    105.8,
+    14.0
+   ],
+   "g": 170.07,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume of our own solid x PLA 1.24, printed solid",
+   "sections": {
+    "Uprights": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 26.2,
+    "off_middle_mm": 39.4,
+    "face_high_mm": 14.0
+   },
+   "smooth_best": {
+    "across_mm": 105.4,
+    "off_middle_mm": 5.8
+   }
+  },
+  {
+   "name": "Side left",
+   "size_mm": [
+    114.0,
+    105.8,
+    14.0
+   ],
+   "g": 170.07,
+   "count": 1,
+   "need": "body",
+   "mass_basis": "volume of our own solid x PLA 1.24, printed solid",
+   "sections": {
+    "Uprights": 1
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 26.2,
+    "off_middle_mm": 33.0,
+    "face_high_mm": 14.0
+   },
+   "smooth_best": {
+    "across_mm": 105.4,
+    "off_middle_mm": 5.8
+   }
+  },
+  {
+   "name": "Middle",
+   "size_mm": [
+    114.0,
+    105.8,
+    28.0
+   ],
+   "g": 340.14,
+   "count": 2,
+   "need": "body",
+   "mass_basis": "volume of our own solid x PLA 1.24, printed solid",
+   "sections": {
+    "Uprights": 2
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 26.2,
+    "off_middle_mm": 33.0,
+    "face_high_mm": 28.0
+   },
+   "smooth_best": {
+    "across_mm": 27.5,
+    "off_middle_mm": 18.0
+   }
+  },
+  {
+   "name": "Front sole",
+   "size_mm": [
+    116.0,
+    116.0,
+    15.4
+   ],
+   "g": 196.18,
+   "count": 3,
+   "need": "body",
+   "mass_basis": "volume of our own solid x PLA 1.24, printed solid",
+   "sections": {
+    "Soles": 3
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 78.9,
+    "off_middle_mm": 19.0,
+    "face_high_mm": 12.0
+   },
+   "smooth_best": {
+    "across_mm": 91.9,
+    "off_middle_mm": 5.7
+   }
+  },
+  {
+   "name": "Rear sole",
+   "size_mm": [
+    116.0,
+    21.8,
+    15.4
+   ],
+   "g": 35.57,
+   "count": 3,
+   "need": "body",
+   "mass_basis": "volume of our own solid x PLA 1.24, printed solid",
+   "sections": {
+    "Soles": 3
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 21.5,
+    "off_middle_mm": 28.8,
+    "face_high_mm": 12.0
+   },
+   "smooth_best": {
+    "across_mm": 21.5,
+    "off_middle_mm": 32.0
+   }
+  },
+  {
+   "name": "Drawer",
+   "size_mm": [
+    101.4,
+    97.2,
+    48.4
+   ],
+   "g": 130.25,
+   "count": 6,
+   "need": "body",
+   "mass_basis": "volume of our own solid x PLA 1.24, printed solid",
+   "sections": {
+    "Drawers": 6
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 59.8,
+    "off_middle_mm": 12.7,
+    "face_high_mm": 4.4
+   },
+   "smooth_best": {
+    "across_mm": 66.5,
+    "off_middle_mm": 6.7
+   }
+  },
+  {
+   "name": "Back",
+   "size_mm": [
+    113.7,
+    96.8,
+    5.0
+   ],
+   "g": 68.24,
+   "count": 3,
+   "need": "flat",
+   "mass_basis": "volume of our own solid x PLA 1.24, printed solid",
+   "sections": {
+    "Backs and tops": 3
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 96.6,
+    "off_middle_mm": 8.4,
+    "face_high_mm": 5.0
+   },
+   "smooth_best": {
+    "across_mm": 96.6,
+    "off_middle_mm": 8.4
+   }
+  },
+  {
+   "name": "Top",
+   "size_mm": [
+    116.0,
+    115.8,
+    12.0
+   ],
+   "g": 194.88,
+   "count": 3,
+   "need": "body",
+   "mass_basis": "volume of our own solid x PLA 1.24, printed solid",
+   "sections": {
+    "Backs and tops": 3
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 109.0,
+    "off_middle_mm": 3.3,
+    "face_high_mm": 12.0
+   },
+   "smooth_best": {
+    "across_mm": 109.0,
+    "off_middle_mm": 3.3
+   }
+  },
+  {
+   "name": "Front plate with bar",
+   "size_mm": [
+    112.0,
+    50.0,
+    46.0
+   ],
+   "g": 75.16,
+   "count": 6,
+   "need": "body",
+   "mass_basis": "volume of our own solid x PLA 1.24, printed solid",
+   "sections": {
+    "Fronts": 6
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 19.6,
+    "off_middle_mm": 30.7,
+    "face_high_mm": 50.0
+   },
+   "smooth_best": {
+    "across_mm": 20.0,
+    "off_middle_mm": 2.8
+   }
+  },
+  {
+   "name": "M6x18 printed screw",
+   "size_mm": [
+    24.6,
+    12.0,
+    10.9
+   ],
+   "g": 1.1,
+   "count": 36,
+   "need": "small",
+   "mass_basis": "volume of our own solid x PLA 1.24, printed solid",
+   "sections": {
+    "Soles": 24,
+    "Backs and tops": 12
+   },
+   "round": {
+    "across_mm": 12.0,
+    "long_mm": 6.5,
+    "whole_mm": 24.6,
+    "most_across_mm": 12.0,
+    "all_round": true
+   },
+   "smooth_up": null,
+   "smooth_best": {
+    "across_mm": 6.5,
+    "off_middle_mm": 5.6
+   },
+   "screw": {
+    "shank_mm": 6.0,
+    "head_mm": 12.0,
+    "long_mm": 18.0
+   }
+  },
+  {
+   "name": "M6 printed square nut",
+   "size_mm": [
+    10.0,
+    10.0,
+    7.5
+   ],
+   "g": 0.68,
+   "count": 36,
+   "need": "small",
+   "mass_basis": "volume of our own solid x PLA 1.24, printed solid",
+   "sections": {
+    "Uprights": 36
+   },
+   "round": null,
+   "smooth_up": {
+    "across_mm": 2.0,
+    "off_middle_mm": 4.6,
+    "face_high_mm": 7.5
+   },
+   "smooth_best": {
+    "across_mm": 7.5,
+    "off_middle_mm": 0.3
+   }
+  }
+ ],
+ "order": [
+  "Uprights",
+  "Soles",
+  "Drawers",
+  "Backs and tops",
+  "Fronts"
+ ],
+ "order_basis": "shelving.custom.printed_unit_build.steps: nuts into the uprights, uprights stood on their front edges, soles from the end, drawers from behind, backs, tops; the fronts are not in that plan: they slide sideways onto the drawers' rails and are put last here",
+ "turning": {
+  "turns": [
+   {
+    "before": "Fronts",
+    "why": "built standing on its front edges; then set on its soles",
+    "from": "on its front",
+    "to": "upright",
+    "turns_deg": 90,
+    "about": "left-right axis",
+    "kg": 3.35,
+    "outer_mm": [
+     348,
+     138,
+     138
+    ],
+    "torque_nm": null
+   }
+  ],
+  "basis": "printed_unit_build.steps, last step; the torque is not worked out"
+ },
+ "columns": {
+  "round": "the outward cylinder with the longest stretch on which nothing stands out further: across_mm, long_mm of that stretch, whole_mm of the part along that axis; all_round = nothing anywhere stands out further. None = none of 1 mm or more",
+  "smooth_up": "largest circle without hole or edge on a level face seen from above in the resting pose: across_mm, off_middle_mm from above the middle of weight, face_high_mm. Measured on a grid of 1/400 of the part, 0.25 mm at least",
+  "smooth_best": "the same on the best face in any pose",
+  "surface": "a printed face is smooth by its CAD only: a cup on a printed top may leak; not tested"
+ }
+}
